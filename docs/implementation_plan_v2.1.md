@@ -19,7 +19,7 @@ v2.1 is v2 after a review and a requirements interview. Each change below is als
 | 4 | Sheets `41` and `49` are business lines: 41 = monitoring, 49 = subscriptions. Labels live in `import_profile`, so a new sheet needs no code change. | 1.2, 4.1 |
 | 5 | Sign-in: local accounts without MFA at go-live (owner's choice). **OPEN:** TOTP for Administrator is recommended; if refused, record the risk in an ADR. | 8, 11 |
 | 6 | Users build their own dashboards from a widget catalogue, share them and copy shared ones. The 7.2 layout becomes the default. | 4.1, 6.6, 7.2, 10 |
-| 7 | The source counts in section 1 do not add up in three places. **OPEN:** they must be derived again with one normalisation before they become golden tests. | 1.2, 1.4, 12 |
+| 7 | The source counts in section 1 did not add up in three places. Derived again with one normalisation on 20 Dec 2026 (owner); the golden values and their method are in `backend/tests/fixtures/EXPECTED.md`. | 1.2, 1.3, 1.4, 12 |
 | 8 | The unit listing used is the latest snapshot on or before the 3DT invoice date (v2 said "closest after the period end", which no file meets). | 5 |
 | 9 | The AX period comes from the period chosen at upload; the date in the file name only raises a warning. | 5 |
 | 10 | "Active in period" is defined once (section 2, step 2). | 2, 12 |
@@ -93,7 +93,7 @@ What we charge our customers in AX. One row per agreement line (device × servic
 
 4,218 serials appear on both sheets: the same device carries a monitoring line on `41` and a subscription line on `49`. Across both sheets there are 17,909 unique charged serials.
 
-> **OPEN (v2.1, change 7):** these counts don't add up. 9,757 + 12,485 − 4,218 = 18,024, not 17,909. And 8,998 + 11,019 − 15,782 = 4,235 devices on both sheets and the invoice, which is more than the 4,218 serials on both sheets. Some counts are probably raw and others normalised. Derive all of them again with the device-key normalisation in 1.4, and state the method next to each number, before any of them goes into `tests/golden`.
+> **Resolved (change 7, 20 Dec 2026):** 18,024 is the number of unique serials on any line; 17,909 are *charged* (at least one ΧΡΕΩΣΗ line), and 115 serials have only ΜΗ_ΧΡΕΩΣΗ lines. The "8,998 / 11,019 on the invoice" figures were not re-derived and are not golden values. All counts, with their method, are in `backend/tests/fixtures/EXPECTED.md`.
 
 Sheet labels (owner, 20 Dec 2026): the sheets are business lines, `41` = monitoring services, `49` = subscriptions. Labels are stored in the AX `import_profile`; a sheet not in the profile imports with its raw name and a warning.
 
@@ -101,7 +101,7 @@ This breaks the current `monthly_recon.py`, which reads only the first sheet bec
 
 Other things the profile turned up, each of which becomes a rule or a data-quality check:
 
-- 1,103 ΧΡΕΩΣΗ lines have `Λήξη Υπηρεσίας` (service end) before 1 December 2026. `1900-01-01` means "no end date". A line that ended before the period starts does not count as billing the device that month; see section 2, step 2.
+- 1,103 lines (of any `Ιδιότητα Γρ.`) have `Λήξη Υπηρεσίας` (service end) before 1 December 2026; 888 of them are ΧΡΕΩΣΗ lines, and 881 of those ended before 1 November 2026 (re-derived, change 7). `1900-01-01` means "no end date". A line that ended before the period starts does not count as billing the device that month; see section 2, step 2.
 - `Περ.Τιμ/σης` (billing frequency) is Ετήσια, Τρίμηνη, Μηνιαίο, Εξαμηνιαία, Διετία or Τριετία, and `Ημ.Τελ.Τιμ.` is the last invoice date. Together they give a "billed through" date per line, so the portal can flag lines whose next invoice is overdue. The v1 plan had no way to see this.
 - 10 serials are charged to more than one AX billing customer.
 - `Κωδ.Πελ.` equals `Κωδ.Πελ.Τιμ.` on every row in this file; keep both columns, since they can diverge for sub-accounts.
@@ -110,7 +110,7 @@ Other things the profile turned up, each of which becomes a rule or a data-quali
 
 Columns kept: Κωδ Σύμβασης, Ομάδα Έργου, Έργο Κωδικός, Έργο Όνομα, Κωδ.Πελ., Κωδ.Πελ.Τιμ., Πελάτης Τιμολόγησης, Συμφωνία, Αρ.Γρ., Job Number, Περιγραφή (1), Αριθμός οχήματος, SERIAL, SIM, Πάροχος Δικτύου, Υπηρεσία, Περιγραφή (2), Ιδιότητα Γρ., Ποσότητα, Περ.Τιμ/σης, Κωδ.Τελ.Τιμ., Ημ.Τελ.Τιμ., Διακοπή, Αναβλήθηκε, Έναρξη Υπηρεσίας, Λήξη Υπηρεσίας, Διευθυντής, STATUS, Γραμμή επιχ/σης, PRODUCT, Trans Type.
 
-Not imported until Phase 9: Τιμή, Έκπτωση Fix, Σύνολο. Always dropped: email, email2, Υπόλοιπο Πελάτη, and every staff column except Διευθυντής. The import profile lists dropped columns by name. **OPEN:** check this list against the real header row, because section 8 names columns that v2's kept list didn't mention. Any column that is neither kept nor dropped raises an import warning, so a new column in AX is noticed.
+Not imported until Phase 9: Τιμή, Έκπτωση Fix, Σύνολο. Always dropped: email, email2, Υπόλοιπο Πελάτη, and every staff column except Διευθυντής. The import profile lists dropped columns by name. Checked against the real header row on 20 Dec 2026: `Έναρξη JN`, `Εξ.Μαζ.Συμφ.`, `Εξ.Μαζ.Έργ.`, the staff columns `Διαχειριστής`, `Υπεύθυνος`, `Εργαζόμενος` and the euro columns are dropped (`app/imports/profiles.py`). Any column that is neither kept nor dropped raises an import warning, so a new column in AX is noticed.
 
 ### 1.3 Unit listing (`Mobility Units - 26_11_2026.xlsx`)
 
@@ -121,7 +121,7 @@ What is live on the 3DTracking platform. One row per unit.
 | Header row | row 4 (rows 1 to 3 are a title, a time zone and a blank row) |
 | Snapshot time | in the title: `Unit Listing Report as at 26/11/2026 11:02`, time zone GMT+02:00 |
 | Rows | 24,700 |
-| Unique Identifiers | 24,596 (104 duplicates) |
+| Unique Identifiers | 24,595, plus 55 rows with a blank Identifier; 47 Identifiers appear on more than one row (97 rows). Re-derived under change 7; v2 counted the blanks as one Identifier. |
 | Status | Active 16,859 · Inactive 7,841 |
 | Product Type | values have a leading space (`" SFM"`); trim on import |
 | Columns used | Company, Unit Name, Unit Group, Identifier, Last data received, Unit SIM, Last Data Elapsed, Tags, Product Type, Make, Product Info, Status, Created Date, Unit Model, Date Allocated |
@@ -151,7 +151,7 @@ Overlap in this file set:
 | AX charged ∩ unit listing | 16,089 |
 | All three | 15,782 |
 
-These overlaps come from the v2 profile. Derive them again under change 7 before they become golden values.
+Re-derived under change 7 (20 Dec 2026): all four values hold. Also: 38 invoiced IMEIs are not in the listing, and 100 Active units are neither invoiced nor charged.
 
 ---
 
@@ -589,5 +589,5 @@ Answered by the owner on 20 December 2026 and recorded as ADRs in `docs/decision
 - The November invoice total was quoted as 17,796 earlier. The file has 17,776 unique IMEIs plus 10 rows with a blank IMEI, which makes 17,786, not 17,796, so the gap of 20 is still unexplained. The import preview will show unique IMEIs and blank rows separately, so the source of the difference can be confirmed with 3DTracking.
 - ~~Are sheets `41` and `49` two AX legal entities or two business lines?~~ Answered: business lines, 41 = monitoring and 49 = subscriptions (20 Dec 2026).
 - Is the AX export always taken mid-month (this one is dated 14 December for the November invoice)? The "active in period" rule in section 2 uses the period's start and end, never the export date, so a mid-month export is fine. Lines changed in AX after the export date are not seen; the run page shows the export date.
-- The counts in sections 1.2 and 1.4 need deriving again (change 7).
-- Which columns are dropped from AX: check against the real header (1.2).
+- ~~The counts in sections 1.2 and 1.4 need deriving again (change 7).~~ Done 20 Dec 2026; see `backend/tests/fixtures/EXPECTED.md`.
+- ~~Which columns are dropped from AX: check against the real header (1.2).~~ Done 20 Dec 2026.
