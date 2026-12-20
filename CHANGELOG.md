@@ -4,6 +4,8 @@
 
 ### Added
 
+- Phase 1 parsers (`app/imports`): the 3DT invoice, AX agreements and unit listing are detected from their headers and parsed into typed rows plus issues. Key columns stay text, every AX sheet is read and de-duplicated on (Συμφωνία, Αρ.Γρ.), and a renamed column stops the import with a clear error.
+- `tools/anonymise.py`: builds anonymised fixtures from the real files on the owner's machine.
 - Phase 0 skeleton: `docker compose up` runs Postgres 16, migrations and seed, the API, a stub worker and the web shell at http://localhost:5173.
 - `/api/v1/health` and `/api/v1/health/ready`.
 - Sign-in with an email and password (argon2id), server-side sessions in an httpOnly cookie, sign-out, `/api/v1/auth/me`, and the `require()` permission guard (401 without a session, 403 without the permission).

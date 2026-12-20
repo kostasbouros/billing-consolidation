@@ -50,7 +50,7 @@ ignore = ["S101"]
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["app", "tests", "alembic"]
+files = ["app", "tests", "alembic", "tools"]
 
 # openpyxl ships no type hints; typed wrappers live in app/imports/workbook.py.
 [[tool.mypy.overrides]]

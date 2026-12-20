@@ -37,8 +37,8 @@ jobs:
       - run: uv sync --frozen
       - name: Lint
         run: |
-          uv run ruff check app tests alembic
-          uv run ruff format --check app tests alembic
+          uv run ruff check app tests alembic tools
+          uv run ruff format --check app tests alembic tools
       - run: uv run mypy
       - name: Tests (unit and database tiers)
         run: uv run pytest -q tests -m "not real_data"
