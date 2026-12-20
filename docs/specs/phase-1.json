@@ -1,0 +1,61 @@
+{
+ "title": "Phase 1: fixtures and parsers (pure Python)",
+ "type": ["script"],
+ "goal": "Build the three source parsers (3DT invoice, AX agreements, unit listing), with file detection, text-typed keys and AX de-duplication, and prove them on anonymised fixtures and, locally, on the real files.",
+ "success": "`uv run pytest -q tests/unit` passes in CI against the anonymised fixtures with hand-counted expected values, and on the owner's machine `pytest -m real_data` reproduces the counts the owner derives independently from the real November files.",
+ "users": "The developer and the owner, through tests and the anonymiser CLI; the parsers are used by the Phase 2 engine and the Phase 3 import pipeline, with no UI or API yet.",
+ "must_have": [
+  {"item": "openpyxl added as a runtime dependency (owner approved 2026-12-20), with the decision logged in CLAUDE.md", "accept": "`uv sync` installs it, `uv.lock` holds a pinned version, pip-audit in CI passes, and CLAUDE.md has a dated line that names its maintainer and why the standard library won't do."},
+  {"item": "Import profiles as frozen dataclasses in app/imports/profiles.py, shaped like the future core.import_profile row: header row, required columns, kept columns, dropped columns, columns mapped by position (the two Περιγραφή), sheet labels 41=monitoring and 49=subscriptions", "accept": "A unit test reads each profile and finds the kept, dropped and positional columns listed in plan section 1. No euro column (Cost, Service Cost, Total Cost, Τιμή, Έκπτωση Fix, Σύνολο) is in any kept list."},
+  {"item": "Detection: given an .xlsx, say which of the three sources it is from its header signature, not its file name", "accept": "Each fixture, renamed to x.xlsx, is detected as the right source; a workbook with unrelated headers gives a clear 'unknown source' error that lists the headers it found."},
+  {"item": "3DT invoice parser: rows with Invoice, Unit Name, IMEI, Company, Service Name, hours and UTC dates; period from the sheet name ('November 2026' gives 2026-11)", "accept": "On the fixture, the row count, unique IMEI count, blank-IMEI count and per-service counts equal the hand-counted table, and the period is 2026-11."},
+  {"item": "AX parser: reads every sheet, tags it as ax_entity, drops email, email2, Υπόλοιπο Πελάτη and staff columns, and de-duplicates on (Συμφωνία, Αρ.Γρ.) with the first sheet winning; each dropped copy is an issue ax_duplicate_line (info, or warning when kept columns differ)", "accept": "On the fixture, rows per sheet, ΧΡΕΩΣΗ/ΜΗ_ΧΡΕΩΣΗ per sheet, unique SERIAL per sheet, blank SERIAL, serials on both sheets and duplicate-line issues equal the hand-counted table. A test that reads only the first sheet gets a different count and fails."},
+  {"item": "Unit listing parser: header on row 4, snapshot time parsed from the title row with its GMT+02:00 offset, Product Type trimmed, Last Data Elapsed parsed to whole days, duplicate Identifiers reported", "accept": "On the fixture, rows, unique Identifiers, duplicate count, Active/Inactive counts and snapshot time equal the hand-counted table; '595 days ago' parses to 595; ' SFM' becomes 'SFM'."},
+  {"item": "Device-key normalisation (trim, upper-case, remove all whitespace) and text-typed IMEI, SERIAL, SIM and Identifier: numbers without a decimal point become digit strings; scientific notation or a fractional value raises an issue and is not guessed", "accept": "Unit tests: ' 3568 1234 ' gives '35681234'; the int 356812345678901 gives '356812345678901'; the float 3.56812345678901e14 raises issue key_scientific_notation; a cell holding '012345' keeps its leading zero."},
+  {"item": "A renamed or missing required column produces a clear error; an unknown extra column produces a warning", "accept": "A fixture copy with 'IMEI' renamed to 'IMEI No' fails with an error naming the missing column 'IMEI', the file and the header row; a fixture copy with an extra column 'Foo' parses and returns a warning issue naming 'Foo'."},
+  {"item": "Anonymiser CLI in backend/tools/anonymise.py that the owner runs on data/: stratified sample of about 200 devices with a fixed seed; IMEIs, SERIALs, Identifiers and SIMs replaced with HMAC(secret, value) formatted like the original; plates mapped consistently while keeping Greek/Latin letters, spaces and brackets; companies renamed consistently except names that match a rule pattern or the disregard list; private individuals, emails and phones always replaced; writes three .xlsx files to tests/fixtures/", "accept": "Running it twice with the same secret and seed gives byte-identical cell values; a test on a tiny synthetic workbook shows the same IMEI in all three outputs maps to the same fake value, and no input IMEI, SIM, plate or email appears in the output."},
+  {"item": "Fixture strata: matched, 3DT only, AX only, on both AX sheets, ended ΧΡΕΩΣΗ line, G4S and G4S DEMO COMPANY, blank IMEI, duplicate Identifier, Inactive unit, not in listing, serial charged to more than one customer, plus a duplicate AX key across sheets", "accept": "The anonymiser prints a count per stratum; each is at least 1 in the committed fixtures; the hand-count table names at least one device per stratum."},
+  {"item": "Hand-counted expected values for the fixtures, in tests/fixtures/EXPECTED.md, counted by hand from the anonymised files and never from parser output", "accept": "The file lists every count used by the fixture tests and how each was counted; each fixture test reads its expected values from constants that match this file, and the commit that adds them is a different commit from the parser code."},
+  {"item": "real_data tests for change 7: parse the real files in data/ and compare with the counts the owner derived in Excel, with the normalisation method written next to each number", "accept": "`pytest -m real_data` is skipped in CI and when data/ is missing; on the owner's machine it passes, or each mismatch is reported with its stratum for the owner to resolve."}
+ ],
+ "nice_to_have": [
+  "Parse timing printed by the real_data tests, as a first reading against the 60 s import target"
+ ],
+ "out_of_scope": [
+  "Reconciliation engine, matching, outcomes and golden reconciliation totals (Phase 2)",
+  "Database tables, COPY loading, import batches and import APIs (Phase 3)",
+  "Euro columns of any kind (Phase 9, ADR 0001)",
+  ".xls, .csv or Google Sheets input",
+  "Vehicle-key matching logic (Phase 2); Phase 1 only keeps the plate columns",
+  "Any UI"
+ ],
+ "constraints": [
+  "Claude never reads data/; the owner runs the anonymiser and the real_data tests and reviews the fixtures before Claude reads or commits them",
+  "The HMAC secret comes from an environment variable on the owner's machine and is never committed, printed or logged",
+  "app/imports has no DB or HTTP imports; Python 3.13; mypy strict; ruff clean",
+  "Never log IMEIs, SIMs, plates or customer names at INFO or above",
+  "Small commits (about 100 to 1,000 lines), each starting from a failing test; expected values hand-counted",
+  "No .xlsx, .xls or .csv file is committed outside backend/tests/fixtures/"
+ ],
+ "reject_if": [
+  "Any expected count was copied from parser or monthly_recon.py output",
+  "A committed fixture contains a real IMEI, SIM, plate, email, phone or a private individual's name",
+  "The AX parser reads only the first sheet, or de-duplication runs after loading instead of in the parser",
+  "A key column ever passes through float and loses digits or leading zeros",
+  "A euro column is parsed or kept"
+ ],
+ "open_risks": [
+  "The section 1 counts don't add up (change 7); the owner's Excel derivation may expose a normalisation the plan hasn't stated",
+  "The AX dropped-column list has not been checked against the real header row (plan 1.2, OPEN); the first anonymiser run will show it",
+  "Rule patterns (the two .txt files and STBY_PAT) are not in the repo; the anonymiser needs them to keep rule-matching company names",
+  "Anonymised fixtures built from 200 devices may still re-identify a customer through rare service or plate patterns; the owner's review is the control"
+ ],
+ "assumptions": [
+  {"text": "Phase 1 runs on a branch phase-1 with a PR to main, as Phase 0 did", "from": "inferred", "risk": "low"},
+  {"text": "The rule-pattern files and STBY_PAT exist on the owner's machine, and their paths are passed to the anonymiser as arguments; they are not committed until Phase 3 seeds them", "from": "inferred", "risk": "med"},
+  {"text": "Parsers return plain dataclasses (rows plus a list of issues with code, severity, sheet and row) and do not raise on data problems, only on structural ones (unknown source, missing required column)", "from": "inferred", "risk": "med"},
+  {"text": "Dates are returned as timezone-aware UTC datetimes; 1900-01-01 in Λήξη Υπηρεσίας is kept as is and interpreted in Phase 2", "from": "inferred", "risk": "low"},
+  {"text": "The fixtures use one 3DT invoice (Greek); a second, international invoice is added in Phase 2 if the engine tests need it", "from": "inferred", "risk": "low"},
+  {"text": "Hand counting is done by me on the reviewed anonymised fixtures (about 200 devices, small enough to count by sorting), and you spot-check the table", "from": "Q3", "risk": "med"}
+ ]
+}
