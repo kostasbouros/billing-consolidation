@@ -1,3 +1,4 @@
+from app.db.models.audit import AuditLog
 from app.db.models.base import Base
 from app.db.models.core import (
     AppUser,
@@ -14,6 +15,8 @@ from app.db.models.core import (
     Setting,
     UserSession,
 )
+from app.db.models.dashboards import Dashboard, DashboardShare
+from app.db.models.jobs import IdempotencyKey, Job
 from app.db.models.recon import (
     ActiveUnitFinding,
     BillingOverdueLine,
@@ -22,6 +25,7 @@ from app.db.models.recon import (
     PeriodKpi,
     ReconRun,
 )
+from app.db.models.review import CaseEvent, CaseNote, ReviewCase
 from app.db.models.staging import (
     AxAgreementLine,
     ImportBatch,
@@ -33,22 +37,30 @@ from app.db.models.staging import (
 __all__ = [
     "ActiveUnitFinding",
     "AppUser",
+    "AuditLog",
     "AxAgreementLine",
     "Base",
     "BillingOverdueLine",
+    "CaseEvent",
+    "CaseNote",
     "Customer",
     "CustomerAlias",
     "CustomerResult",
+    "Dashboard",
+    "DashboardShare",
     "DeviceResult",
+    "IdempotencyKey",
     "ImportBatch",
     "ImportIssue",
     "ImportProfile",
     "InvoiceRegion",
+    "Job",
     "LoginAttempt",
     "Period",
     "PeriodKpi",
     "Permission",
     "ReconRun",
+    "ReviewCase",
     "Role",
     "Rule",
     "RuleSet",

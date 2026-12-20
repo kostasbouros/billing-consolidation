@@ -29,6 +29,13 @@ EXPECTED: dict[str, set[str]] = {
         "invoice_region",
         "setting",
         "login_attempt",
+        "review_case",
+        "case_note",
+        "case_event",
+        "dashboard",
+        "dashboard_share",
+        "job",
+        "idempotency_key",
     },
     "staging": {
         "import_batch",
@@ -45,6 +52,7 @@ EXPECTED: dict[str, set[str]] = {
         "billing_overdue_line",
         "period_kpi",
     },
+    "audit": {"audit_log"},
 }
 
 
