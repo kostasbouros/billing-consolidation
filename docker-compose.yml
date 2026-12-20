@@ -1,6 +1,14 @@
-# Local development stack. Values come from .env (copy .env.example); the defaults
-# below are for a throwaway local database only, never for a shared or real host.
+# Local development stack: docker compose up, then open http://localhost:5173
+# Values come from .env (copy .env.example). The defaults below are for a throwaway
+# local database only, never for a shared or real host.
 name: billing-portal
+
+x-backend: &backend
+  build: ./backend
+  environment:
+    DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-portal}:${POSTGRES_PASSWORD:-portal}@postgres:5432/${POSTGRES_DB:-portal}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    COOKIE_SECURE: ${COOKIE_SECURE:-true}
 
 services:
   postgres:
@@ -18,6 +26,49 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # One-shot: apply migrations, then seed roles and the first administrator.
+  migrate:
+    <<: *backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-portal}:${POSTGRES_PASSWORD:-portal}@postgres:5432/${POSTGRES_DB:-portal}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    command: ["sh", "-c", "alembic upgrade head && python -m app.db.seed"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    stop_grace_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build: ./frontend
+    environment:
+      API_PROXY_TARGET: http://api:8000
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:
