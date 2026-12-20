@@ -53,7 +53,21 @@ INVOICE_3DT = Profile(
         Column("Start Utc", "start_utc", "datetime_utc"),
         Column("End Utc", "end_utc", "datetime_utc"),
     ),
-    dropped=frozenset({"Service Cost", "Cost", "Total Cost"}),
+    dropped=frozenset(
+        {
+            # Euro columns, until Phase 9 (ADR 0001).
+            "Service Cost",
+            "Address",
+            "Cost",
+            "Active Service Cost",
+            "Active Address Cost",
+            "Total Cost",
+            # Not used by the reconciliation.
+            "Company Units",
+            "Distributor Units",
+            "Group Units",
+        }
+    ),  # fmt: skip
 )
 
 AX = Profile(
@@ -94,9 +108,26 @@ AX = Profile(
         Column("PRODUCT", "product"),
         Column("Trans Type", "trans_type"),
     ),
-    # Staff columns other than Διευθυντής are not named yet (plan 1.2, OPEN): until they are,
-    # they show up as unknown-column warnings, which is how they get noticed.
-    dropped=frozenset({"Τιμή", "Έκπτωση Fix", "Σύνολο", "email", "email2", "Υπόλοιπο Πελάτη"}),
+    # Checked against the November 2026 header row (plan 1.2).
+    dropped=frozenset(
+        {
+            # Euro columns, until Phase 9 (ADR 0001).
+            "Τιμή",
+            "Έκπτωση Fix",
+            "Σύνολο",
+            "Υπόλοιπο Πελάτη",
+            # Personal data not needed: e-mails and staff other than Διευθυντής.
+            "email",
+            "email2",
+            "Διαχειριστής",
+            "Υπεύθυνος",
+            "Εργαζόμενος",
+            # Not used by the reconciliation.
+            "Έναρξη JN",
+            "Εξ.Μαζ.Συμφ.",
+            "Εξ.Μαζ.Έργ.",
+        }
+    ),  # fmt: skip
     sheet_labels={"41": "monitoring", "49": "subscriptions"},
     all_sheets=True,
 )
@@ -122,6 +153,26 @@ UNIT_LISTING = Profile(
         Column("Unit Model", "unit_model"),
         Column("Date Allocated", "date_allocated", "datetime_local"),
     ),
+    dropped=frozenset(
+        {
+            # Free text and vehicle details that can identify people: not needed.
+            "Notes",
+            "Information",
+            "VIN",
+            "Color",
+            "Year",
+            "Sim Code",
+            # Not used by the reconciliation.
+            "tag",
+            "Last Valid Point",
+            "TCP",
+            "test",
+            "test2",
+            "Model_1712069",
+            "Model_1712070",
+            "Tracker Type",
+        }
+    ),  # fmt: skip
 )
 
 PROFILES: tuple[Profile, ...] = (INVOICE_3DT, AX, UNIT_LISTING)
