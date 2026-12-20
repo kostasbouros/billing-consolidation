@@ -1,7 +1,8 @@
 """Idempotent seed: permissions, roles and the first administrator.
 
-Run with:  uv run python -m app.db.seed   (needs ADMIN_EMAIL and ADMIN_PASSWORD in the env)
-Running it again changes nothing, and never resets an existing user's password.
+Run with:  uv run python -m app.db.seed
+ADMIN_EMAIL and ADMIN_PASSWORD create the first administrator; without them only roles and
+permissions are seeded. Running it again changes nothing, and never resets a password.
 """
 
 import asyncio
@@ -20,7 +21,9 @@ from app.db.models.core import AppUser, Permission, Role, role_permission, user_
 log = logging.getLogger("app.seed")
 
 
-async def seed(sm: async_sessionmaker[AsyncSession], admin_email: str, admin_password: str) -> None:
+async def seed(
+    sm: async_sessionmaker[AsyncSession], admin_email: str | None, admin_password: str | None
+) -> None:
     async with sm.begin() as db:
         for code, description in PERMISSIONS.items():
             await db.execute(
@@ -43,6 +46,9 @@ async def seed(sm: async_sessionmaker[AsyncSession], admin_email: str, admin_pas
                     .on_conflict_do_nothing()
                 )
 
+        if not admin_email or not admin_password:
+            log.warning("seed: ADMIN_EMAIL or ADMIN_PASSWORD not set, no administrator created")
+            return
         email = admin_email.strip()
         user = await db.scalar(select(AppUser).where(func.lower(AppUser.email) == email.lower()))
         if user is None:
@@ -63,10 +69,7 @@ async def seed(sm: async_sessionmaker[AsyncSession], admin_email: str, admin_pas
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     email, password = os.environ.get("ADMIN_EMAIL"), os.environ.get("ADMIN_PASSWORD")
-    if not email or not password:
-        log.error("seed: ADMIN_EMAIL and ADMIN_PASSWORD must be set")
-        return 2
-    if len(password) < 12:
+    if password and len(password) < 12:
         log.error("seed: ADMIN_PASSWORD must be at least 12 characters")
         return 2
     from app.db.engine import get_sessionmaker

@@ -76,3 +76,11 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
             == 204
         )
         assert client.get("/api/v1/auth/me").json()["permissions"] == ["users:manage"]
+
+
+def test_seed_without_an_admin_still_creates_roles_and_permissions(db_url: str) -> None:
+    asyncio.run(seed(_sessionmaker(db_url), None, None))
+
+    assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.app_user")) == 0
+    assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.role")) == 1
+    assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.role_permission")) >= 1
