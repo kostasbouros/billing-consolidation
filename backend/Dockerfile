@@ -18,7 +18,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
 RUN uv sync --frozen --no-dev
 
-RUN useradd --system --uid 10001 portal
+RUN useradd --system --uid 10001 portal \
+    && mkdir -p /srv/uploads && chown portal /srv/uploads
 USER portal
 
 EXPOSE 8000
