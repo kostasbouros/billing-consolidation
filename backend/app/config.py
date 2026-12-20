@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -14,6 +15,8 @@ class Settings(BaseSettings):
     session_ttl_minutes: int = 480
     cookie_secure: bool = True
     log_level: str = "INFO"
+    # Original uploads, stored read-only under their SHA-256. Holds personal data.
+    upload_dir: Path = Path("uploads")
 
 
 @lru_cache

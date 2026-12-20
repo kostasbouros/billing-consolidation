@@ -21,9 +21,14 @@ from app.logging_config import configure_logging
 log = logging.getLogger("app.worker")
 
 Step = Callable[[], Awaitable[bool]]
-# Job kind -> handler. Filled as job kinds are added (imports next).
-HANDLERS: Mapping[str, jobs.Handler] = {}
 POLL_S = 2.0
+
+
+def handlers() -> Mapping[str, jobs.Handler]:
+    """Job kind -> handler."""
+    from app.db.imports import IMPORT_JOB, import_handler
+
+    return {IMPORT_JOB: import_handler(get_settings().upload_dir)}
 
 
 async def run(stop: asyncio.Event, step: Step | None = None, *, poll_s: float = POLL_S) -> None:
@@ -43,12 +48,13 @@ def _job_step() -> Step:
     from app.db.engine import get_sessionmaker  # DB only when run for real
 
     sm = get_sessionmaker()
+    kinds = handlers()
     worker_id = f"{socket.gethostname()}:{os.getpid()}"
 
     async def step() -> bool:
         now = datetime.now(UTC)
         await jobs.requeue_stale(sm, now=now)
-        return await jobs.process_one(sm, HANDLERS, worker_id, now=now, rand=random.random)
+        return await jobs.process_one(sm, kinds, worker_id, now=now, rand=random.random)
 
     return step
 

@@ -6,6 +6,8 @@
 *.db-shm
 data/
 logs/
+# Uploaded originals (UPLOAD_DIR): personal data.
+uploads/
 .venv/
 __pycache__/
 .pytest_cache/

@@ -25,6 +25,17 @@ def read_workbook(path: Path) -> list[Sheet]:
         wb.close()
 
 
+def sheet_names(path: Path) -> list[str] | None:
+    """Sheet names of a workbook, in order; None for a CSV, which has none."""
+    if path.suffix.lower() == ".csv":
+        return None
+    wb = load_workbook(path, read_only=True)
+    try:
+        return list(wb.sheetnames)
+    finally:
+        wb.close()
+
+
 CSV_DELIMITERS = (";", "\t", ",")  # tried in this order; the header row decides
 
 
