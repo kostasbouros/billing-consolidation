@@ -8,6 +8,7 @@ mypy or CI. They need `openpyxl` and `pandas`; pandas is not a project dependenc
 | Script | What it does |
 |---|---|
 | `make_fixtures.py` | Picks about 200 devices by case and writes anonymised `invoice_3dt.xlsx`, `ax.xlsx`, `unit_listing.xlsx` and `manifest.csv`. Without `--seed`, the fakes come from a random secret that is not kept. |
+| `monthly_recon.py` | The pre-portal monthly reconciliation the Phase 2 engine replaces. Reads only the first AX sheet, so it is wrong on multi-sheet exports; never a source of golden values. |
 | `real_counts.py` | Aggregate counts (no personal data) used as golden values; method in `tests/fixtures/EXPECTED.md`. |
 
 Run them with `python -I` so nothing next to the data files is imported. Never run them in CI,

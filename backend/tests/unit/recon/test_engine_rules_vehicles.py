@@ -1,0 +1,124 @@
+"""Steps 4 and 5: classification rules, then the second review by vehicle."""
+
+from typing import Any
+
+from app.recon.engine import Outcome, Reconciliation, reconcile
+from app.recon.rules import RuleSet
+from tests.unit.recon.rows import NOV, ax, ax_file, inv, invoice_file, listing, rules
+
+
+def run(
+    invoice_lines: list[Any], ax_lines: list[Any], rule_set: RuleSet | None = None
+) -> Reconciliation:
+    return reconcile(
+        invoices=[invoice_file(*invoice_lines)],
+        ax=ax_file(*ax_lines),
+        units=listing(),
+        rules=rule_set or rules(),
+        period=NOV,
+    )
+
+
+def by_key(result: Reconciliation) -> dict[str, tuple[Outcome, str | None]]:
+    return {d.device_key: (d.outcome, d.review_reason) for d in result.devices}
+
+
+def test_each_rule_category_names_the_outcome() -> None:
+    rs = rules(routes="^XPO", template="template", standby="^WUC#", once="DEDDIE")
+    result = run(
+        [
+            inv("1", company="XPO LOGISTICS"),
+            inv("2", company="Demo TEMPLATE"),
+            inv("3", company="wuc#7"),
+            inv("4", company="DEDDIE"),
+            inv("5", company="ACME"),
+        ],
+        [],
+        rs,
+    )
+    assert {k: o for k, (o, _) in by_key(result).items()} == {
+        "1": Outcome.ROUTES,
+        "2": Outcome.TEMPLATE,
+        "3": Outcome.STANDBY,
+        "4": Outcome.ONCE,
+        "5": Outcome.UNEXPLAINED,
+    }
+
+
+def test_rules_never_touch_matched_or_ended_devices() -> None:
+    rs = rules(routes="ACME")
+    result = run(
+        [inv("1"), inv("2")], [ax("1"), ax("2", end=NOV.start.replace(day=1).replace(month=10))], rs
+    )
+    assert {k: o for k, (o, _) in by_key(result).items()} == {
+        "1": Outcome.MATCHED_ID,
+        "2": Outcome.ENDED_LINE_STILL_INVOICED,
+    }
+
+
+def test_rules_win_over_a_vehicle_match() -> None:
+    result = run(
+        [inv("1", company="XPO", unit="ΙΚΑ-1234")],
+        [ax("2", vehicle="IKA1234")],
+        rules(routes="XPO"),
+    )
+    assert by_key(result)["1"] == (Outcome.ROUTES, None)
+    # monthly_recon.py line 112: still ax_only, with the vehicle noted for review.
+    assert by_key(result)["2"] == (Outcome.AX_ONLY, "vehicle_on_other_3dt_device")
+
+
+def test_vehicle_on_an_ax_only_serial_is_a_swap_and_both_sides_match() -> None:
+    result = run([inv("1", unit="ika 1234")], [ax("2", vehicle="ΙΚΑ-1234")])
+    assert by_key(result) == {
+        "1": (Outcome.MATCHED_VEHICLE, "vehicle_on_ax_only_serial"),
+        "2": (Outcome.MATCHED_VEHICLE, "vehicle_on_3dt_only_device"),
+    }
+
+
+def test_vehicle_billed_on_another_matched_serial() -> None:
+    result = run([inv("1", unit="IKA-1234"), inv("3")], [ax("3", vehicle="IKA 1234")])
+    assert by_key(result)["1"] == (Outcome.MATCHED_VEHICLE, "vehicle_on_other_serial")
+    assert by_key(result)["3"] == (Outcome.MATCHED_ID, None)
+
+
+def test_vehicle_billed_on_a_charged_line_without_serial() -> None:
+    result = run([inv("1", unit="IKA-1234")], [ax(None, vehicle="IKA-1234")])
+    assert by_key(result) == {"1": (Outcome.MATCHED_VEHICLE, "vehicle_on_line_without_serial")}
+
+
+def test_the_name_without_bracketed_text_is_tried_too() -> None:
+    result = run([inv("1", unit="IKA-1234 (truck 7)")], [ax(None, vehicle="IKA1234")])
+    assert by_key(result)["1"][0] is Outcome.MATCHED_VEHICLE
+
+
+def test_inactive_or_uncharged_lines_give_no_vehicle_match() -> None:
+    result = run(
+        [inv("1", unit="IKA-1234"), inv("2", unit="ABC-5678")],
+        [
+            ax(None, vehicle="IKA-1234", end=NOV.start.replace(month=10)),
+            ax(None, vehicle="ABC-5678", charge="ΜΗ_ΧΡΕΩΣΗ"),
+        ],
+    )
+    assert {k: o for k, (o, _) in by_key(result).items()} == {
+        "1": Outcome.UNEXPLAINED,
+        "2": Outcome.UNEXPLAINED,
+    }
+
+
+def test_ax_only_matches_only_a_3dt_only_vehicle_not_a_matched_one() -> None:
+    # "3" is matched by id and has the vehicle on the 3DT side; ax-only "2" has it too.
+    result = run([inv("3", unit="IKA-1234")], [ax("3"), ax("2", vehicle="IKA-1234")])
+    assert by_key(result)["2"] == (Outcome.AX_ONLY, "vehicle_on_other_3dt_device")
+
+
+def test_short_vehicle_names_never_match() -> None:
+    result = run([inv("1", unit="AB-12")], [ax("2", vehicle="AB-12")])
+    assert {k: o for k, (o, _) in by_key(result).items()} == {
+        "1": Outcome.UNEXPLAINED,
+        "2": Outcome.AX_ONLY,
+    }
+
+
+def test_probable_swap_flags_both_devices_by_plate() -> None:
+    result = run([inv("1", unit="Truck ΙΚΑ-1234 north")], [ax("2", vehicle="ika 1234")])
+    assert {d.device_key: d.probable_swap for d in result.devices} == {"1": True, "2": True}
