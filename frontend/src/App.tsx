@@ -1,0 +1,132 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { api } from "./api/client";
+import type { components } from "./api/schema";
+
+type Me = components["schemas"]["Me"];
+
+// Plan 7.1. Screens arrive in later phases; Phase 0 only lays out the shell.
+const NAV_MAIN = ["Dashboards", "Reconciliation", "Customers", "Devices", "Cases", "Trends"];
+const NAV_ADMIN = ["Imports", "Rules & mappings", "Administration"];
+
+export function App() {
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [unreachable, setUnreachable] = useState(false);
+
+  const loadMe = useCallback(async () => {
+    try {
+      const { data } = await api.GET("/api/v1/auth/me");
+      setUnreachable(false);
+      setMe(data ?? null);
+    } catch {
+      setUnreachable(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMe();
+  }, [loadMe]);
+
+  if (unreachable) {
+    return (
+      <p role="alert" className="loading error">
+        Cannot reach the API. Check that it is running, then reload the page.
+      </p>
+    );
+  }
+  if (me === undefined) return <p className="loading">Loading…</p>;
+  if (me === null) return <SignIn onSignedIn={loadMe} />;
+  return <Shell me={me} onSignedOut={() => setMe(null)} />;
+}
+
+function SignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const { response } = await api.POST("/api/v1/auth/login", { body: { email, password } });
+      if (response.status === 204) {
+        await onSignedIn();
+        return;
+      }
+      setError(response.status === 401 ? "Wrong email or password" : "Sign-in failed, try again");
+    } catch {
+      setError("Cannot reach the API, try again");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="signin">
+      <form onSubmit={submit} className="signin-card">
+        <h1>Sign in</h1>
+        <p className="muted">Billing Consolidation Portal</p>
+        <label>
+          Email
+          <input type="email" autoComplete="username" required value={email}
+            onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label>
+          Password
+          <input type="password" autoComplete="current-password" required value={password}
+            onChange={(e) => setPassword(e.target.value)} />
+        </label>
+        {error && <p role="alert" className="error">{error}</p>}
+        <button type="submit" disabled={busy}>Sign in</button>
+      </form>
+    </main>
+  );
+}
+
+function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
+  async function signOut() {
+    await api.POST("/api/v1/auth/logout");
+    onSignedOut();
+  }
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">Billing Portal</div>
+        <nav aria-label="Main">
+          <ul>{NAV_MAIN.map((item) => <li key={item}><a href="#">{item}</a></li>)}</ul>
+          <hr />
+          <ul>{NAV_ADMIN.map((item) => <li key={item}><a href="#">{item}</a></li>)}</ul>
+        </nav>
+      </aside>
+      <div className="main">
+        <header className="topbar">
+          <ApiStatus />
+          <span className="user">{me.email}</span>
+          <button type="button" className="link" onClick={signOut}>Sign out</button>
+        </header>
+        <section className="content">
+          <h1>Dashboards</h1>
+          <p className="muted">Nothing here yet. Screens arrive from Phase 6.</p>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function ApiStatus() {
+  const [ready, setReady] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    api.GET("/api/v1/health/ready").then(
+      ({ response }) => setReady(response.ok),
+      () => setReady(false),
+    );
+  }, []);
+
+  if (ready === null) return <span className="status">Checking API…</span>;
+  return (
+    <span className={`status ${ready ? "ok" : "bad"}`}>{ready ? "API ready" : "API not ready"}</span>
+  );
+}

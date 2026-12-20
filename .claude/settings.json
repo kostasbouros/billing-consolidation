@@ -36,7 +36,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -m pytest -q backend/tests/unit >&2; rc=$?; [ $rc -eq 0 ] || [ $rc -eq 5 ] || exit 2"
+            "command": "py=backend/.venv/Scripts/python.exe; [ -x \"$py\" ] || py=backend/.venv/bin/python; \"$py\" -m pytest -q -p no:warnings backend/tests/unit >&2; rc=$?; [ $rc -eq 0 ] || [ $rc -eq 5 ] || exit 2"
           }
         ]
       }

@@ -1,0 +1,95 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# No secrets in CI: tests fake external services and keep state in temporary databases.
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: portal
+          POSTGRES_USER: portal
+          POSTGRES_PASSWORD: portal
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U portal" --health-interval 2s --health-retries 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://portal:portal@127.0.0.1:5432/portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install uv==0.14.0
+      - run: uv sync --frozen
+      - name: Lint
+        run: |
+          uv run ruff check app tests alembic
+          uv run ruff format --check app tests alembic
+      - run: uv run mypy
+      - name: Tests (unit and database tiers)
+        run: uv run pytest -q tests -m "not real_data"
+      - name: OpenAPI document is up to date
+        run: uv run python -m app.export_openapi | diff -u ../frontend/openapi.json -
+      - name: Dependency vulnerability scan
+        run: |
+          uv export --frozen --no-emit-project --format requirements-txt -o /tmp/req.txt
+          uv run pip-audit --strict -r /tmp/req.txt
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Generated API client is up to date
+        run: npm run gen:api && git diff --exit-code src/api/schema.d.ts
+      - name: Dependency vulnerability scan
+        run: npm audit --audit-level=high
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose up
+        run: |
+          export ADMIN_EMAIL=ci-admin@example.test
+          export ADMIN_PASSWORD="$(openssl rand -base64 24)"
+          docker compose up -d --build --wait
+      - name: Phase 0 acceptance
+        run: |
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:5173/ && break; sleep 2; done
+          curl -fs http://127.0.0.1:5173/ | grep -q "<title>Billing Consolidation Portal</title>"
+          curl -fs http://127.0.0.1:5173/api/v1/health/ready | grep -q '"database":"ok"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5173/api/v1/auth/me)" = 401
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

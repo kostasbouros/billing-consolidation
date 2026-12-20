@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "db:up", "type": "shell", "command": "docker compose up -d --wait postgres", "problemMatcher": [] },
+    { "label": "db:migrate", "type": "shell", "command": "uv run alembic upgrade head", "options": { "cwd": "${workspaceFolder}/backend" }, "problemMatcher": [] },
+    { "label": "db:seed", "type": "shell", "command": "uv run python -m app.db.seed", "options": { "cwd": "${workspaceFolder}/backend" }, "problemMatcher": [] },
+    { "label": "api:test", "type": "shell", "command": "uv run pytest -q tests/unit", "options": { "cwd": "${workspaceFolder}/backend" }, "group": "test", "problemMatcher": [] },
+    { "label": "api:test-db", "type": "shell", "command": "uv run pytest -q tests/api", "options": { "cwd": "${workspaceFolder}/backend" }, "group": "test", "problemMatcher": [] },
+    { "label": "web:test", "type": "shell", "command": "npm test", "options": { "cwd": "${workspaceFolder}/frontend" }, "group": "test", "problemMatcher": [] },
+    { "label": "web:dev", "type": "shell", "command": "npm run dev", "options": { "cwd": "${workspaceFolder}/frontend" }, "isBackground": true, "problemMatcher": { "pattern": { "regexp": "^$" }, "background": { "activeBegins": "VITE", "activeEnds": "ready in" } } },
+    { "label": "gen:api", "type": "shell", "command": "uv run python -m app.export_openapi > ../frontend/openapi.json && cd ../frontend && npm run gen:api", "options": { "cwd": "${workspaceFolder}/backend" }, "problemMatcher": [] }
+  ]
+}

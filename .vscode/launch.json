@@ -1,0 +1,36 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.asgi:app", "--reload", "--port", "8000"],
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
+      "linux": { "python": "${workspaceFolder}/backend/.venv/bin/python" },
+      "justMyCode": true
+    },
+    {
+      "name": "Worker",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "app.worker",
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
+      "linux": { "python": "${workspaceFolder}/backend/.venv/bin/python" }
+    },
+    {
+      "name": "Front end",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/frontend",
+      "preLaunchTask": "web:dev"
+    }
+  ],
+  "compounds": [
+    { "name": "Full stack", "configurations": ["API", "Worker", "Front end"] }
+  ]
+}

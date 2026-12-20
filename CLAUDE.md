@@ -5,9 +5,15 @@ the Billing Consolidation Portal (G4S Mobility). The plan is `docs/implementatio
 `docs/implementation_plan_v2.md` is the superseded original; never edit it.
 
 ## Commands
-- Test (fast tier, run on every change and by the Stop hook): `python -m pytest -q backend/tests/unit`
-- Not set up yet, added in Phase 0: build, run, lint (`ruff`, `mypy`), front-end tests, `docker compose up`.
-- Slow or costly checks (ask first): `pytest -m real_data` (real files in `data/`, owner's machine only), Postgres/API tests needing Docker.
+- Backend commands run in `backend/` with uv (`uv sync` once).
+- Test, fast tier (every change; the Stop hook runs it with `backend/.venv`): `uv run pytest -q tests/unit`
+- Test, database tier (needs `docker compose up -d postgres`; local, no cost): `uv run pytest -q tests/api`
+- Lint and types: `uv run ruff check app tests alembic`, `uv run ruff format app tests alembic`, `uv run mypy`
+- Migrations: `uv run alembic upgrade head`; new one: `uv run alembic revision --autogenerate -m "..."`, then review it.
+- Front end (in `frontend/`): `npm run lint`, `npm run typecheck`, `npm test`, `npm run dev`.
+- After changing an API schema: `uv run python -m app.export_openapi > ../frontend/openapi.json`, then `npm run gen:api`. CI fails if either is stale.
+- Whole stack: `docker compose up --build` (needs `.env` from `.env.example`), page at http://localhost:5173.
+- Slow or costly checks (ask first): `pytest -m real_data` (real files in `data/`, owner's machine only).
 
 ## Architecture
 - `backend/app/recon`: the reconciliation engine. Pure Python, with no DB or HTTP imports. Takes parsed rows and a rule set, returns results. Tested without Postgres.
@@ -34,3 +40,6 @@ the Billing Consolidation Portal (G4S Mobility). The plan is `docs/implementatio
 ## Decisions
 - 2026-12-20: Plan v2 reviewed; v2.1 written. Decisions are in `docs/decisions/` 0001-0006: no euros until Phase 9; ended AX lines get their own outcome; G4S units get their own category; hosting is open; local sign-in without MFA (MFA for Administrator open); per-user dashboards.
 - 2026-12-20: Python 3.13 for CI and the dev container. The local interpreter is 3.14 until the uv virtual environment exists.
+- 2026-12-20 (Phase 0): Owner approved the Phase 0 dependencies (backend: fastapi, uvicorn, pydantic-settings, sqlalchemy[asyncio], asyncpg, argon2-cffi, alembic; dev: pytest, httpx, ruff, mypy, pip-audit; front end: react, vite, typescript, eslint, vitest, testing-library, jsdom, openapi-typescript, openapi-fetch) and installing uv. TypeScript pinned to 5.9 because openapi-typescript and typescript-eslint don't support 6.1+.
+- 2026-12-20 (Phase 0): Owner chose to bring the identity tables and Alembic forward from Phase 3. Phase 0 has `core.app_user`, `role`, `permission`, `role_permission`, `user_role` and `user_session` (server-side sessions; only the SHA-256 of the token is stored). Login rate limiting, lockout, CSRF tokens and the audit log stay in Phase 5.
+- 2026-12-20 (Phase 0): Migrations live in `backend/alembic/versions/`, which the `Edit(./migrations/**)` deny rule does not cover. The checksum test for applied migrations (planned for Phase 3) is now due as soon as one has been applied to a shared database.
