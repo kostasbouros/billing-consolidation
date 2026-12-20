@@ -84,7 +84,10 @@ each disagreement was traced to a cell value (below). Not from the engine, not f
 Method in short: 3DT side = unique device keys over invoice lines, after dropping each *line* whose
 company is on the disregard list (a device with lines under another company stays). AX side = unique
 SERIAL keys with a ΧΡΕΩΣΗ line active in November (start blank or ≤ 30/11, end 1900-01-01, blank or
-≥ 1/11). Vehicle key as in `monthly_recon.py` `nm()`. Unit status from the first listing row per
+≥ 1/11). Vehicle key: upper-case, accents removed, every Greek letter written as a Latin one
+(look-alikes as before; Γ→G Δ→D Θ→Q Λ→L Ξ→J Π→P Σ→S Φ→F Ψ→Y Ω→W), then only A-Z and 0-9, at least
+5 characters. Recounted with this rule on 20 Dec 2026: every value below is unchanged from the
+first count, which used `monthly_recon.py` `nm()`. Unit status from the first listing row per
 Identifier.
 
 | Count | Fixtures |

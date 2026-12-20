@@ -42,5 +42,22 @@ def test_vehicle_key_needs_five_characters() -> None:
     assert vehicle_key("ABC12") == "ABC12"
 
 
-def test_vehicle_key_keeps_greek_letters_that_have_no_latin_look_alike() -> None:
-    assert vehicle_key("ΓΔΛ 12") == "ΓΔΛ12"
+def test_vehicle_key_writes_greek_letters_without_a_look_alike_in_latin() -> None:
+    # Owner, 20 Dec 2026: every Greek letter is treated as Latin (was: kept as Greek).
+    assert vehicle_key("ΓΔΛ 12") == "GDL12"
+
+
+def test_vehicle_key_removes_greek_accents() -> None:
+    assert vehicle_key("BNY-9918 Όόχμζ") == "BNY9918OOXMZ"
+    assert vehicle_key("ΆΈΉΊΌΎΏ ϊΰ") == "AEHIOYWIY"
+
+
+def test_vehicle_key_transliterates_greek_letters_without_a_latin_look_alike() -> None:
+    assert vehicle_key("ΓΔΘΛΞΠΣΦΨΩ") == "GDQLJPSFYW"
+    assert vehicle_key("γδθλξπσςφψω") == "GDQLJPSSFYW"
+
+
+def test_vehicle_key_leaves_only_latin_letters_and_digits() -> None:
+    key = vehicle_key("Φορτηγό ΠΚΜ-1234 (Ψυγείο)")
+    assert key is not None
+    assert key.isascii()
