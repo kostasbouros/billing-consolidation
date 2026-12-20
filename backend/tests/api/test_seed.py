@@ -116,7 +116,7 @@ def test_each_stored_profile_equals_the_one_in_code(db_url: str, profile: Any) -
 def test_settings_have_their_defaults(db_url: str) -> None:
     async def work(db: AsyncSession) -> dict[str, Any]:
         rows = await db.execute(text("SELECT key, value FROM core.setting"))
-        return dict(rows.tuples().all())
+        return {key: value for key, value in rows}
 
     assert _with_db(db_url, work) == {"silent_unit_days": 90, "upload_max_mb": 50}
 

@@ -91,7 +91,7 @@ class Portal:
         from sqlalchemy import text
 
         async def go() -> list[Any]:
-            async with self.sm() as db:
-                return list((await db.execute(text(sql), params)).tuples())
+            async with self.sm.begin() as db:  # commits, so UPDATE ... RETURNING sticks
+                return [tuple(r) for r in await db.execute(text(sql), params)]
 
         return asyncio.run(go())

@@ -139,7 +139,7 @@ def test_the_fixture_ax_file_loads_every_sheet(db_url: str, tmp_path: Path) -> N
                 ),
                 {"b": batch_id},
             )
-            per_sheet: dict[str, int] = dict(rows.tuples().all())
+            per_sheet: dict[str, int] = {entity: n for entity, n in rows}
         return await _batch(sm, batch_id), per_sheet
 
     batch, per_sheet = _run(db_url, work)
@@ -179,7 +179,7 @@ def test_keys_are_stored_as_text_and_match_the_key_function(db_url: str, tmp_pat
                 text("SELECT imei, device_key FROM staging.td_invoice_line WHERE batch_id = :b"),
                 {"b": batch_id},
             )
-            return list(rows.tuples())
+            return [(imei, key) for imei, key in rows]
 
     rows = _run(db_url, work)
     assert all((imei is None) == (key is None) for imei, key in rows)
