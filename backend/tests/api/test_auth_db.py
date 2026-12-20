@@ -75,12 +75,24 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
             client.post("/api/v1/auth/login", json={"email": ADMIN, "password": PW}).status_code
             == 204
         )
-        assert client.get("/api/v1/auth/me").json()["permissions"] == ["users:manage"]
+        # The administrator holds the whole Phase 3 catalogue (phase-3 spec), sorted.
+        assert client.get("/api/v1/auth/me").json()["permissions"] == [
+            "imports:confirm",
+            "imports:create",
+            "imports:download",
+            "imports:read",
+            "jobs:read",
+            "periods:create",
+            "periods:read",
+            "profiles:read",
+            "users:manage",
+        ]
 
 
 def test_seed_without_an_admin_still_creates_roles_and_permissions(db_url: str) -> None:
     asyncio.run(seed(_sessionmaker(db_url), None, None))
 
     assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.app_user")) == 0
-    assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.role")) == 1
+    # The five roles of plan 6.5 (phase-3 spec).
+    assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.role")) == 5
     assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.role_permission")) >= 1
