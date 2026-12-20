@@ -8,7 +8,7 @@ from alembic import context
 from app.config import get_settings
 from app.db.models import Base
 
-SCHEMAS = ("core",)
+SCHEMAS = ("core", "staging", "recon", "audit")
 target_metadata = Base.metadata
 
 

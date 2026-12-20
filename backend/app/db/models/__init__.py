@@ -14,11 +14,21 @@ from app.db.models.core import (
     Setting,
     UserSession,
 )
+from app.db.models.staging import (
+    AxAgreementLine,
+    ImportBatch,
+    ImportIssue,
+    TdInvoiceLine,
+    UnitSnapshotRow,
+)
 
 __all__ = [
     "AppUser",
+    "AxAgreementLine",
     "Base",
     "Customer",
+    "ImportBatch",
+    "ImportIssue",
     "CustomerAlias",
     "ImportProfile",
     "InvoiceRegion",
@@ -29,5 +39,7 @@ __all__ = [
     "Rule",
     "RuleSet",
     "Setting",
+    "TdInvoiceLine",
+    "UnitSnapshotRow",
     "UserSession",
 ]

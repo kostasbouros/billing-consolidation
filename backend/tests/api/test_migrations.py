@@ -30,6 +30,13 @@ EXPECTED: dict[str, set[str]] = {
         "setting",
         "login_attempt",
     },
+    "staging": {
+        "import_batch",
+        "import_issue",
+        "td_invoice_line",
+        "ax_agreement_line",
+        "unit_snapshot_row",
+    },
 }
 
 
