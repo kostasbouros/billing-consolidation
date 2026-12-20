@@ -4,7 +4,7 @@ Messages name files, sheets, rows and columns, never cell values: a value may be
 a SIM, a plate or a person's name.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -39,7 +39,7 @@ class MissingColumnsError(ImportFileError):
 
 
 class UnknownSourceError(ImportFileError):
-    def __init__(self, file_name: str, headers: dict[str, Sequence[str]]) -> None:
+    def __init__(self, file_name: str, headers: Mapping[str, Sequence[str]]) -> None:
         self.headers = headers
         seen = "; ".join(f"sheet '{s}': {', '.join(h)}" for s, h in headers.items())
         super().__init__(
