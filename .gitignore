@@ -1,0 +1,22 @@
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+data/
+logs/
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.claude/settings.local.json
+CLAUDE.local.md
+.overnight/
+# Real source files hold personal data: never commit them. Anonymised fixtures only.
+*.xlsx
+*.xls
+*.csv
+!backend/tests/fixtures/**/*.xlsx
+!backend/tests/fixtures/**/*.xls
+!backend/tests/fixtures/**/*.csv

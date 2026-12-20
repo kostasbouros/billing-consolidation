@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git checkout -b overnight/*)",
+      "Bash(git push origin overnight/*)",
+      "Bash(gh pr create --draft *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(python -m pytest *)"
+    ]
+  }
+}

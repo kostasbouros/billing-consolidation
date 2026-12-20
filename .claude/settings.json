@@ -1,0 +1,45 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.development)",
+      "Read(./.env.production)",
+      "Read(./.env.staging)",
+      "Read(./.env.test)",
+      "Read(./secrets/**)",
+      "Read(./data/**)",
+      "Read(./*.db)",
+      "Read(./*.db-wal)",
+      "Read(./*.db-shm)",
+      "Read(./logs/**)",
+      "Edit(./migrations/**)",
+      "Bash(cat *.env)",
+      "Bash(type *.env)",
+      "Bash(cat *.env.local)",
+      "Bash(type *.env.local)",
+      "Bash(cat *.env.production)",
+      "Bash(type *.env.production)",
+      "Bash(git push * main)",
+      "Bash(git push * master)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(gh pr merge *)"
+    ],
+    "ask": [
+      "Bash(rm -rf *)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -m pytest -q backend/tests/unit >&2; rc=$?; [ $rc -eq 0 ] || [ $rc -eq 5 ] || exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}
