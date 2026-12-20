@@ -8,7 +8,7 @@ the Billing Consolidation Portal (G4S Mobility). The plan is `docs/implementatio
 - Backend commands run in `backend/` with uv (`uv sync` once).
 - Test, fast tier (every change; the Stop hook runs it with `backend/.venv`): `uv run pytest -q tests/unit`
 - Test, database tier (needs `docker compose up -d postgres`; local, no cost): `uv run pytest -q tests/api`
-- Lint and types: `uv run ruff check app tests alembic tools`, `uv run ruff format app tests alembic tools`, `uv run mypy`
+- Lint and types: `uv run ruff check app tests alembic`, `uv run ruff format app tests alembic`, `uv run mypy`
 - Migrations: `uv run alembic upgrade head`; new one: `uv run alembic revision --autogenerate -m "..."`, then review it.
 - Front end (in `frontend/`): `npm run lint`, `npm run typecheck`, `npm test`, `npm run dev`.
 - After changing an API schema: `uv run python -m app.export_openapi > ../frontend/openapi.json`, then `npm run gen:api`. CI fails if either is stale.
@@ -45,3 +45,4 @@ the Billing Consolidation Portal (G4S Mobility). The plan is `docs/implementatio
 - 2026-12-20 (Phase 0): Migrations live in `backend/alembic/versions/`, which the `Edit(./migrations/**)` deny rule does not cover. The checksum test for applied migrations (planned for Phase 3) is now due as soon as one has been applied to a shared database.
 - 2026-12-20 (Phase 1): Owner approved openpyxl (maintained by the openpyxl project on Heptapod/foss.heptapod.net; the standard library cannot read .xlsx) as the Excel reader. Phase 1 spec: `docs/specs/phase-1.json`. Fixtures come from an anonymiser the owner runs on `data/` (HMAC with a local secret, stratified sample of about 200 devices); fixture counts are hand-counted by Claude, real-file counts by the owner in Excel. Import profiles are frozen dataclasses until Phase 3 seeds `core.import_profile` from them.
 - 2026-12-20 (Phase 1): Owner supplied the fixtures (`backend/tests/fixtures/`, made with their own anonymiser), the real header rows and the real-file counts; change 7 is resolved and the golden values with their method are in `backend/tests/fixtures/EXPECTED.md`. ΧΡΕΩΣΗ / ΜΗ_ΧΡΕΩΣΗ is the AX column `Ιδιότητα Γρ.`. The extra real columns are listed as dropped in `app/imports/profiles.py`. `pytest` excludes `real_data` by default; the owner runs `uv run pytest -m real_data`.
+- 2026-12-20 (Phase 1): Owner chose to keep their own `make_fixtures.py` and `real_counts.py` (in `backend/tools/`, reference only, outside lint, mypy and CI; pandas is not a project dependency) and to delete Claude's `tools/anonymise.py`, because their scripts made the committed fixtures and counts.

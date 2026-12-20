@@ -51,7 +51,7 @@ npm run dev                                    # shell on :5173, /api proxied to
 |---|---|
 | Fast tests, no database | `uv run pytest -q tests/unit` (backend) |
 | Database tests (Postgres running) | `uv run pytest -q tests/api` (backend) |
-| Lint and types | `uv run ruff check app tests alembic tools` and `uv run mypy` (backend) |
+| Lint and types | `uv run ruff check app tests alembic` and `uv run mypy` (backend) |
 | Front end | `npm run lint`, `npm run typecheck`, `npm test` (frontend) |
 | Regenerate the API client after a schema change | `uv run python -m app.export_openapi > ../frontend/openapi.json` (backend), then `npm run gen:api` (frontend) |
 
@@ -62,20 +62,16 @@ CI (`.github/workflows/ci.yml`) runs all of these, plus `pip-audit`, `npm audit`
 Real source files hold personal data. They stay in `data/` on the owner's machine and are never committed.
 Tests use anonymised fixtures only.
 
-The owner builds the fixtures from the real files with the anonymiser (backend directory). The secret
-never leaves the owner's machine; the same secret and seed always give the same fixtures:
+The committed fixtures and golden counts were made on the owner's machine with two one-off reference
+scripts in `backend/tools/` (see its README). They need pandas, which is not a project dependency:
 
 ```bash
-ANONYMISE_SECRET='at-least-16-characters' uv run python -m tools.anonymise \
-  --invoice "../data/Mobility Invoice_27032.xlsx" \
-  --ax "../data/12.Συμφωνίες 14-12-2026.xlsx" \
-  --units "../data/Mobility Units - 26_11_2026.xlsx" \
-  --rules ../data/<rules file 1> --rules ../data/<rules file 2> \
-  --out tests/fixtures
+python -I backend/tools/make_fixtures.py "<invoice.xlsx>" "<ax.xlsx>" "<unit_listing.xlsx>" backend/tests/fixtures --seed 1
+python -I backend/tools/real_counts.py "<invoice.xlsx>" "<ax.xlsx>" "<unit_listing.xlsx>" counts.json
 ```
 
-It prints how many devices it chose per case, which columns it blanked and which company names it kept
-(G4S and rule matches). Review the three files before anyone else reads or commits them.
+Commit the generated fixtures; don't regenerate them in CI. The real-file tests run only on the owner's
+machine: `uv run pytest -q -s -m real_data` (backend).
 
 The parsers read a file and say which source it is:
 
