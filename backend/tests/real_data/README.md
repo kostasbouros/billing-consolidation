@@ -204,3 +204,27 @@ The plan said 24,596 unique and 104 duplicates. That counted the 55 blank rows a
 | Active listing units neither invoiced nor charged | 100 |
 
 Every device that is both invoiced and charged is also in the listing.
+
+## 5. Phase 2: reconciliation totals (`real_recon_2026-11.json`)
+
+`test_real_recon.py` compares the engine with totals the owner works out with their own script
+(not the engine, not `monthly_recon.py`), using the definitions in `docs/specs/phase-2.json` and
+the method in `../fixtures/EXPECTED.md`, section "Phase 2". Each section is skipped until it is in
+the file. Counts are aggregates only: no device keys, plates or names.
+
+```json
+{
+  "td_outcomes": {"matched_id": 0, "ended_line_still_invoiced": 0, "routes": 0, "template": 0,
+                  "standby": 0, "once": 0, "matched_vehicle": 0, "unexplained": 0},
+  "ax_outcomes": {"matched_id": 0, "matched_vehicle": 0, "ax_only": 0},
+  "unexplained_split": {"company_in_ax|Active": 0, "company_in_ax|Inactive": 0,
+                        "company_in_ax|not_in_listing": 0, "company_not_in_ax|Active": 0,
+                        "company_not_in_ax|Inactive": 0, "company_not_in_ax|not_in_listing": 0},
+  "active_units": {"g4s_internal": 0, "routes": 0, "template": 0, "standby": 0, "once": 0,
+                   "vehicle_billed_other_serial": 0, "vehicle_billed_no_serial": 0,
+                   "ax_line_not_charged": 0, "not_invoiced_anywhere": 0},
+  "billing_flags": {"overdue": 0, "no_last_invoice_date": 0, "unknown_frequency": 0}
+}
+```
+
+Leave out any key whose count is 0. Run: `uv run pytest -m real_data tests/real_data/test_real_recon.py -s`.
