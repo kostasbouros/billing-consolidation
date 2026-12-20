@@ -10,12 +10,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import IO, Annotated, Any
 
-from fastapi import APIRouter, Depends, File, Form, Header, UploadFile, status
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile, status
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.api import pages
 from app.api.deps import get_now, get_sm, get_upload_dir
 from app.api.problems import Problem
 from app.api.v1.periods import PERIOD_PATTERN, first_day
@@ -24,7 +25,7 @@ from app.auth.models import User
 from app.db import batches, jobs, periods
 from app.db.imports import IMPORT_JOB, stored_path
 from app.db.models import IdempotencyKey, ImportBatch
-from app.imports.profiles import AX
+from app.imports.profiles import AX, Source
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
@@ -217,3 +218,160 @@ async def upload(
         raise Problem(status.HTTP_409_CONFLICT, "A file in this upload was just imported") from None
     finally:
         _discard(saved)
+
+
+class BatchOut(BaseModel):
+    id: int
+    period: str
+    status: str
+    source_type: str | None
+    original_filename: str
+    size_bytes: int
+    sha256: str
+    ax_entity: str | None
+    sheet_names: list[str] | None
+    header_row: int | None
+    detected_period: str | None
+    snapshot_at: datetime | None
+    row_count: int | None
+    rejected_count: int | None
+    uploaded_by: int | None
+    uploaded_at: datetime
+    confirmed_by: int | None
+    confirmed_at: datetime | None
+    superseded_by: int | None
+
+    @classmethod
+    def of(cls, b: ImportBatch) -> "BatchOut":
+        return cls(
+            id=b.id,
+            period=b.period.strftime("%Y-%m"),
+            status=b.status,
+            source_type=b.source_type,
+            original_filename=b.original_filename,
+            size_bytes=b.size_bytes,
+            sha256=b.sha256,
+            ax_entity=b.ax_entity,
+            sheet_names=b.sheet_names,
+            header_row=b.header_row,
+            detected_period=b.detected_period.strftime("%Y-%m") if b.detected_period else None,
+            snapshot_at=b.snapshot_at,
+            row_count=b.row_count,
+            rejected_count=b.rejected_count,
+            uploaded_by=b.uploaded_by,
+            uploaded_at=b.created_at,
+            confirmed_by=b.confirmed_by,
+            confirmed_at=b.confirmed_at,
+            superseded_by=b.superseded_by,
+        )
+
+
+class IssueOut(BaseModel):
+    id: int
+    severity: str
+    code: str
+    message: str
+    sheet: str | None
+    row: int | None
+    column: str | None
+
+
+Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
+NOT_FOUND = "Import not found"
+
+
+async def _batch_or_404(db: AsyncSession, batch_id: int) -> ImportBatch:
+    batch = await batches.get_batch(db, batch_id)
+    if batch is None:
+        raise Problem(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    return batch
+
+
+@router.get("", dependencies=[Depends(require("imports:read"))])
+async def list_imports(
+    sm: Sm,
+    period: Annotated[str | None, Query(pattern=PERIOD_PATTERN)] = None,
+    source_type: Annotated[Source | None, Query()] = None,
+    batch_status: Annotated[str | None, Query(alias="status")] = None,
+    cursor: pages.Cursor = None,
+    limit: pages.Limit = 50,
+) -> pages.Page[BatchOut]:
+    async with sm() as db:
+        rows = await batches.list_batches(
+            db,
+            period=first_day(period) if period else None,
+            source_type=source_type,
+            status=batch_status,
+            before_id=pages.decode(cursor),
+            limit=limit,
+        )
+    return pages.page([BatchOut.of(b) for b in rows], rows[-1].id if rows else None, limit)
+
+
+@router.get("/{batch_id}", dependencies=[Depends(require("imports:read"))], responses={404: {}})
+async def get_import(batch_id: int, sm: Sm) -> BatchOut:
+    async with sm() as db:
+        return BatchOut.of(await _batch_or_404(db, batch_id))
+
+
+@router.get(
+    "/{batch_id}/issues", dependencies=[Depends(require("imports:read"))], responses={404: {}}
+)
+async def list_import_issues(
+    batch_id: int, sm: Sm, cursor: pages.Cursor = None, limit: pages.Limit = 200
+) -> pages.Page[IssueOut]:
+    async with sm() as db:
+        await _batch_or_404(db, batch_id)
+        rows = await batches.list_issues(db, batch_id, after_id=pages.decode(cursor), limit=limit)
+    items = [
+        IssueOut(
+            id=i.id,
+            severity=i.severity,
+            code=i.code,
+            message=i.message,
+            sheet=i.sheet,
+            row=i.row,
+            column=i.column_name,
+        )
+        for i in rows
+    ]
+    return pages.page(items, rows[-1].id if rows else None, limit)
+
+
+@router.get(
+    "/{batch_id}/download",
+    dependencies=[Depends(require("imports:download"))],
+    response_class=FileResponse,
+    responses={404: {}},
+)
+async def download_import(
+    batch_id: int, sm: Sm, upload_dir: Annotated[Path, Depends(get_upload_dir)]
+) -> FileResponse:
+    async with sm() as db:
+        batch = await _batch_or_404(db, batch_id)
+    path = stored_path(upload_dir, batch.sha256, batch.original_filename)
+    if not await asyncio.to_thread(path.exists):
+        raise Problem(status.HTTP_404_NOT_FOUND, "The original file is no longer kept")
+    return FileResponse(path, filename=batch.original_filename)
+
+
+profiles_router = APIRouter(prefix="/import-profiles", tags=["imports"])
+
+
+class ProfileOut(BaseModel):
+    source_type: str
+    schema_version: int
+    definition: dict[str, Any]
+
+
+@profiles_router.get(
+    "/{source_type}", dependencies=[Depends(require("profiles:read"))], responses={404: {}}
+)
+async def get_import_profile(source_type: str, sm: Sm) -> ProfileOut:
+    async with sm() as db:
+        row = await batches.get_profile(db, source_type)
+    if row is None:
+        raise Problem(status.HTTP_404_NOT_FOUND, "Import profile not found")
+    return ProfileOut(
+        source_type=row.source_type, schema_version=row.schema_version, definition=row.definition
+    )
