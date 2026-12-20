@@ -23,8 +23,7 @@
       "Bash(git push * main)",
       "Bash(git push * master)",
       "Bash(git push --force *)",
-      "Bash(git push -f *)",
-      "Bash(gh pr merge *)"
+      "Bash(git push -f *)"
     ],
     "ask": [
       "Bash(rm -rf *)"
