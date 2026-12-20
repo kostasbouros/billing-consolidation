@@ -34,6 +34,8 @@ module-root = ""
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# Real files are read only when asked for: `pytest -m real_data` (the last -m wins).
+addopts = "-m 'not real_data'"
 markers = [
     "real_data: uses the real files in data/ (owner's machine only)",
     "db: needs a running Postgres (DATABASE_URL)",
