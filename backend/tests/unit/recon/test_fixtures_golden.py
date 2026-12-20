@@ -14,7 +14,7 @@ from app.imports.ax import AxFile
 from app.imports.invoice import InvoiceFile
 from app.imports.parse import parse_file
 from app.imports.units import UnitListing
-from app.recon.engine import Outcome, Reconciliation, reconcile
+from app.recon.engine import ActiveFinding, Outcome, Reconciliation, reconcile
 from app.recon.period import Period
 from app.recon.rules import load_rule_files
 
@@ -113,3 +113,22 @@ def test_reading_only_the_first_ax_sheet_breaks_the_golden_matched_count(
     invoice, ax, units = sources
     first_sheet = replace(ax, lines=[line for line in ax.lines if line.ax_entity == "41"])
     assert _td(_run(invoice, first_sheet, units))[Outcome.MATCHED_ID] != 97
+
+
+def test_unexplained_split(result: Reconciliation) -> None:
+    split = Counter(
+        (d.unexplained_group, d.unit_status)
+        for d in result.devices
+        if d.outcome is Outcome.UNEXPLAINED
+    )
+    assert split == {
+        ("company_in_ax", "Active"): 10,
+        ("company_in_ax", "Inactive"): 4,
+        ("company_not_in_ax", "Active"): 9,
+        ("company_not_in_ax", "Inactive"): 8,
+        ("company_not_in_ax", None): 3,
+    }
+
+
+def test_active_units_check(result: Reconciliation) -> None:
+    assert Counter(u.finding for u in result.active_units) == {ActiveFinding.G4S_INTERNAL: 9}

@@ -6,12 +6,13 @@ Pure function of its inputs. Messages and logs never carry IMEIs, plates or name
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 
 from app.imports.ax import AxFile, AxLine
 from app.imports.invoice import InvoiceFile
 from app.imports.keys import GREEK_TO_LATIN, device_key, vehicle_key
-from app.imports.units import UnitListing
+from app.imports.units import Unit, UnitListing
 from app.recon.period import Period, is_active_in
 from app.recon.rules import Category, RuleSet
 
@@ -45,6 +46,35 @@ class DeviceResult:
     ax_products: tuple[str, ...] = ()
     review_reason: str | None = None
     probable_swap: bool = False
+    unexplained_group: str | None = None  # company_in_ax / company_not_in_ax, unexplained only
+    unit_status: str | None = None  # None: not in the unit listing
+    last_data_days: int | None = None
+    product_info: str | None = None
+    unit_model: str | None = None
+    sim: str | None = None
+    created_date: datetime | None = None
+
+
+class ActiveFinding(StrEnum):
+    """Step 7: why an Active unit is on no invoice and not on the AX side."""
+
+    G4S_INTERNAL = "g4s_internal"
+    ROUTES = "routes"
+    TEMPLATE = "template"
+    STANDBY = "standby"
+    ONCE = "once"
+    VEHICLE_BILLED_OTHER_SERIAL = "vehicle_billed_other_serial"
+    VEHICLE_BILLED_NO_SERIAL = "vehicle_billed_no_serial"
+    AX_LINE_NOT_CHARGED = "ax_line_not_charged"
+    NOT_INVOICED_ANYWHERE = "not_invoiced_anywhere"
+
+
+@dataclass(frozen=True)
+class ActiveUnitResult:
+    device_key: str
+    finding: ActiveFinding
+    company: str | None
+    unit_name: str | None
 
 
 @dataclass(frozen=True)
@@ -53,6 +83,7 @@ class Reconciliation:
     devices: list[DeviceResult]
     blank_imei_lines: int = 0
     disregarded_devices: int = 0
+    active_units: list[ActiveUnitResult] = field(default_factory=list)
 
 
 @dataclass
@@ -78,7 +109,7 @@ def _key(text: str | None) -> str | None:
 
 def _td_side(
     invoices: Sequence[InvoiceFile], rules: RuleSet
-) -> tuple[dict[str, _TdDevice], int, int]:
+) -> tuple[dict[str, _TdDevice], int, set[str]]:
     """Step 1. Lines of disregarded companies are dropped before devices are built."""
     devices: dict[str, _TdDevice] = {}
     blank = 0
@@ -97,7 +128,7 @@ def _td_side(
         device.company = line.company  # the last line's company wins, as in monthly_recon.py
         if line.service_name:
             device.services.add(line.service_name)
-    return devices, blank, len(dropped - devices.keys())
+    return devices, blank, dropped - devices.keys()
 
 
 def _ax_side(ax: AxFile, period: Period) -> tuple[dict[str, _AxDevice], set[str], set[str]]:
@@ -187,6 +218,11 @@ def reconcile(
     period: Period,
 ) -> Reconciliation:
     td, blank, disregarded = _td_side(invoices, rules)
+    unit_rows: dict[str, Unit] = {}
+    for row in units.units:
+        unit_key = _key(row.identifier)
+        if unit_key is not None:
+            unit_rows.setdefault(unit_key, row)  # the first row wins, as in monthly_recon.py
     ax_side, ended, not_started = _ax_side(ax, period)
     outcome: dict[str, Outcome] = {}
     reason: dict[str, str] = {}
@@ -245,6 +281,18 @@ def reconcile(
         elif ax_vehicle[key] in td_any_names:
             reason[key] = "vehicle_on_other_3dt_device"
 
+    # Step 6: split what is left by whether the 3DT company is billed in AX at all.
+    in_ax = {
+        td[key].company
+        for key in td
+        if outcome[key] in (Outcome.MATCHED_ID, Outcome.MATCHED_VEHICLE)
+    }
+    group = {
+        key: "company_in_ax" if td[key].company in in_ax else "company_not_in_ax"
+        for key in td
+        if outcome[key] is Outcome.UNEXPLAINED
+    }
+
     devices = [
         _with(
             key,
@@ -253,10 +301,51 @@ def reconcile(
             ax_side.get(key),
             review_reason=reason.get(key),
             probable_swap=key in swaps,
+            unexplained_group=group.get(key),
+            **_unit_fields(unit_rows.get(key)),
         )
         for key in [*td, *ax_only]
     ]
-    return Reconciliation(period, devices, blank, disregarded)
+
+    # Step 7: Active units on no invoice line (disregarded lines included) and not on the AX side.
+    on_any_ax_line = {k for line in ax.lines if (k := _key(line.serial)) is not None}
+    active_units = []
+    for key, row in unit_rows.items():
+        if (row.status or "").strip() != "Active" or key in td or key in disregarded:
+            continue
+        if key in ax_side:
+            continue
+        company = row.company or ""
+        category = rules.classify(company, period)
+        unit_names = _names(row.unit_name)
+        if rules.is_disregarded(company):
+            found = ActiveFinding.G4S_INTERNAL
+        elif category is not None:
+            found = ActiveFinding(category.value)
+        elif unit_names & ax_any_names:
+            found = ActiveFinding.VEHICLE_BILLED_OTHER_SERIAL
+        elif unit_names & no_serial_names:
+            found = ActiveFinding.VEHICLE_BILLED_NO_SERIAL
+        elif key in on_any_ax_line:
+            found = ActiveFinding.AX_LINE_NOT_CHARGED
+        else:
+            found = ActiveFinding.NOT_INVOICED_ANYWHERE
+        active_units.append(ActiveUnitResult(key, found, row.company, row.unit_name))
+
+    return Reconciliation(period, devices, blank, len(disregarded), active_units)
+
+
+def _unit_fields(row: Unit | None) -> dict[str, object]:
+    if row is None:
+        return {}
+    return {
+        "unit_status": (row.status or "").strip() or None,
+        "last_data_days": row.last_data_elapsed_days,
+        "product_info": row.product_info,
+        "unit_model": row.unit_model,
+        "sim": row.unit_sim,
+        "created_date": row.created_date,
+    }
 
 
 def _probable_swaps(
