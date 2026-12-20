@@ -1,6 +1,10 @@
 """Key columns (IMEI, SERIAL, SIM, Identifier) are always text, never numbers."""
 
+import re
 import unicodedata
+
+# What Excel writes for a long number it saved to CSV: 3.56938E+14. The digits are lost.
+SCIENTIFIC = re.compile(r"^[+-]?\d+(?:[.,]\d+)?[eE][+-]?\d+$")
 
 
 def device_key(text: str) -> str:
@@ -18,6 +22,8 @@ def key_text(value: object) -> tuple[str | None, str | None]:
         return None, None
     if isinstance(value, str):
         text = value.strip()
+        if SCIENTIFIC.match(text):
+            return None, "key_scientific_notation"
         return (text or None), None
     if isinstance(value, bool):
         return None, "key_unexpected_type"

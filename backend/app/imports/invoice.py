@@ -56,7 +56,8 @@ def parse_invoice(sheets: Sequence[Sheet], *, file_name: str) -> InvoiceFile:
     period = period_from_sheet_name(sheet.name)
     if period is None:
         raise ImportFileError(
-            f"{file_name}: sheet '{sheet.name}' is not a billing month like 'November 2026'"
+            f"{file_name}: sheet '{sheet.name}' is not a billing month like 'November 2026'",
+            code="invoice_period_unreadable",
         )
     parsed, issues = read_sheet(INVOICE_3DT, sheet, file_name=file_name)
     issues += [

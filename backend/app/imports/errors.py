@@ -22,7 +22,14 @@ class Issue:
 
 
 class ImportFileError(Exception):
-    """The file cannot be read as the source it claims to be. Nothing from it is imported."""
+    """The file cannot be read as the source it claims to be. Nothing from it is imported.
+
+    code is stored with the batch's import_issue, so the UI can explain it.
+    """
+
+    def __init__(self, message: str, code: str = "file_error") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 class MissingColumnsError(ImportFileError):
@@ -34,7 +41,8 @@ class MissingColumnsError(ImportFileError):
         names = ", ".join(f"'{m}'" for m in missing)
         super().__init__(
             f"{file_name}, sheet '{sheet}', header row {header_row}: missing column(s) {names}. "
-            f"Found: {', '.join(found)}"
+            f"Found: {', '.join(found)}",
+            code="missing_columns",
         )
 
 
@@ -43,5 +51,6 @@ class UnknownSourceError(ImportFileError):
         self.headers = headers
         seen = "; ".join(f"sheet '{s}': {', '.join(h)}" for s, h in headers.items())
         super().__init__(
-            f"{file_name}: not a 3DT invoice, AX agreements or unit listing. Headers found: {seen}"
+            f"{file_name}: not a 3DT invoice, AX agreements or unit listing. Headers found: {seen}",
+            code="unknown_source",
         )
