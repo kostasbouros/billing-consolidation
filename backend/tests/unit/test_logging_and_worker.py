@@ -28,3 +28,41 @@ def test_worker_returns_when_asked_to_stop() -> None:
         await asyncio.wait_for(task, timeout=1)
 
     asyncio.run(main())
+
+
+def test_worker_runs_jobs_until_none_is_due_then_waits() -> None:
+    async def main() -> list[str]:
+        stop = asyncio.Event()
+        calls: list[str] = []
+        queue = [True, True, False]
+
+        async def step() -> bool:
+            calls.append("step")
+            if not queue:
+                stop.set()
+                return False
+            return queue.pop(0)
+
+        await asyncio.wait_for(run(stop, step, poll_s=0), timeout=1)
+        return calls
+
+    # Two jobs, an empty queue (wait), then the step that asks to stop.
+    assert asyncio.run(main()) == ["step", "step", "step", "step"]
+
+
+def test_a_job_in_progress_finishes_before_the_worker_stops() -> None:
+    async def main() -> list[str]:
+        stop = asyncio.Event()
+        events: list[str] = []
+
+        async def step() -> bool:
+            events.append("start")
+            stop.set()  # SIGTERM arrives mid-job
+            await asyncio.sleep(0)
+            events.append("end")
+            return True
+
+        await asyncio.wait_for(run(stop, step, poll_s=60), timeout=1)
+        return events
+
+    assert asyncio.run(main()) == ["start", "end"]

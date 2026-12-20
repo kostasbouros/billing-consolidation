@@ -1,22 +1,56 @@
-"""Background worker. A stub until Phase 3 approves the job queue.
+"""Background worker: runs jobs from core.job (app.db.jobs).
 
-It starts, logs, and exits cleanly on SIGTERM or Ctrl+C, so Docker Compose can manage it.
+On SIGTERM or Ctrl+C it finishes the job in progress, then exits; Docker Compose gives it
+stop_grace_period to do so. A job left running by a worker that died is queued again after
+app.db.jobs.STALE_AFTER.
 """
 
 import asyncio
 import logging
+import os
+import random
 import signal
+import socket
+from collections.abc import Awaitable, Callable, Mapping
+from datetime import UTC, datetime
 
 from app.config import get_settings
+from app.db import jobs
 from app.logging_config import configure_logging
 
 log = logging.getLogger("app.worker")
 
+Step = Callable[[], Awaitable[bool]]
+# Job kind -> handler. Filled as job kinds are added (imports next).
+HANDLERS: Mapping[str, jobs.Handler] = {}
+POLL_S = 2.0
 
-async def run(stop: asyncio.Event) -> None:
-    log.info("worker: started (no job queue until Phase 3)")
-    await stop.wait()
+
+async def run(stop: asyncio.Event, step: Step | None = None, *, poll_s: float = POLL_S) -> None:
+    """Call step (run one job) until stop is set; wait poll_s when no job was due."""
+    log.info("worker: started")
+    while not stop.is_set():
+        if step is not None and await step():
+            continue
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=poll_s)
+        except TimeoutError:
+            pass
     log.info("worker: stopped")
+
+
+def _job_step() -> Step:
+    from app.db.engine import get_sessionmaker  # DB only when run for real
+
+    sm = get_sessionmaker()
+    worker_id = f"{socket.gethostname()}:{os.getpid()}"
+
+    async def step() -> bool:
+        now = datetime.now(UTC)
+        await jobs.requeue_stale(sm, now=now)
+        return await jobs.process_one(sm, HANDLERS, worker_id, now=now, rand=random.random)
+
+    return step
 
 
 async def _main() -> None:
@@ -27,7 +61,7 @@ async def _main() -> None:
             loop.add_signal_handler(sig, stop.set)
         except NotImplementedError:  # Windows event loop; Ctrl+C still raises KeyboardInterrupt
             pass
-    await run(stop)
+    await run(stop, _job_step())
 
 
 if __name__ == "__main__":
