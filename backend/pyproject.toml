@@ -49,4 +49,4 @@ ignore = ["S101"]
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["app", "tests"]
+files = ["app", "tests", "alembic"]

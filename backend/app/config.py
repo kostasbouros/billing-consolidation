@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: SecretStr = SecretStr("postgresql+asyncpg://portal:portal@localhost:5432/portal")
+    database_url: SecretStr = SecretStr("postgresql+asyncpg://portal:portal@127.0.0.1:5432/portal")
     db_connect_timeout_s: float = 5.0
     session_ttl_minutes: int = 480
     cookie_secure: bool = True
