@@ -1,0 +1,4 @@
+# Exact 3DTracking company names (trimmed, any case). Their devices are removed before anything is counted.
+# From IGNORE_COS in monthly_recon.py.
+G4S
+G4S DEMO COMPANY

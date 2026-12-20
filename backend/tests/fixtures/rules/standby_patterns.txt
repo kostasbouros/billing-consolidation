@@ -1,0 +1,9 @@
+# STBY_PAT from monthly_recon.py, one regex per line, matched against the UPPER-CASED, trimmed 3DTracking company name
+# with re.match (anchored at the start). Their 3DT-only devices count as "Standby (reseller stock)".
+# Original single-line form: ^((WU[CM]|MOTOREX|MOTOVINIOS|NIKOLAKOPOULOI|PADDOCK|PETSAS|MOTOBOX)#|MOTOBOX MOTO|MOTODIRECT|MOTODROMOS|MOTOHALL|MOTOTREND)
+^(WU[CM]|MOTOREX|MOTOVINIOS|NIKOLAKOPOULOI|PADDOCK|PETSAS|MOTOBOX)#
+^MOTOBOX MOTO
+^MOTODIRECT
+^MOTODROMOS
+^MOTOHALL
+^MOTOTREND
