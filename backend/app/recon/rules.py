@@ -1,7 +1,7 @@
 """Classification rules for 3DT-only devices (plan section 2, step 4), matched on the 3DT company.
 
-Until Phase 3 moves them into the database, the rules come from five .txt files: one entry per
-line, with '#' comments and blank lines skipped.
+The rules start as five .txt files in default_rules/, which the seed loads into the database:
+one entry per line, with '#' comments and blank lines skipped.
 """
 
 import re
@@ -29,6 +29,8 @@ RULE_FILES: Mapping[Category, str] = {
     Category.ONCE: "invoiced_once.txt",
 }
 DISREGARDED_FILE = "disregarded_companies.txt"
+# The rule files shipped with the app; the seed loads them into rule_set version 1.
+DEFAULT_RULES_DIR = Path(__file__).parent / "default_rules"
 
 
 @dataclass(frozen=True)
