@@ -1,0 +1,62 @@
+{
+ "title": "Phase 2: reconciliation engine (pure Python)",
+ "type": ["script"],
+ "status": "DRAFT for owner review, 2026-12-20. Assumptions marked 'check vs script' are settled against backend/tools/reference/monthly_recon.py once the owner copies it in.",
+ "goal": "Build app/recon: given the parsed 3DT invoice(s), the AX agreements, the unit listing, a rule set and a period, return one outcome per device, the customer roll-up, the active-units check, the billing-currency flags and the integrity checks, as plan section 2 defines them. Prove it on the fixtures (CI) and on the real November files (owner's machine).",
+ "success": "`uv run pytest -q tests/unit` reproduces the hand-counted golden totals on the fixtures; on the owner's machine `pytest -m real_data` reproduces the totals the owner derives with their own script; the integrity checks pass on both; an engine fed only the first AX sheet fails a golden test.",
+ "users": "The developer and the owner, through tests. The Phase 3 pipeline and Phase 4 run job call the engine; no DB, API or UI in this phase.",
+ "must_have": [
+  {"item": "Package app/recon with no DB, HTTP or openpyxl imports. Input: list of InvoiceFile, one AxFile, one UnitListing (from app/imports), a RuleSet and a period YYYY-MM. Output: frozen dataclasses: DeviceResult (fields of plan 4.3 device_result, no euro fields), CustomerResult, ActiveUnitResult, BillingFlag, IntegrityReport", "accept": "An import-linter-style unit test fails if app/recon imports sqlalchemy, fastapi, httpx, asyncpg or openpyxl; mypy strict and ruff pass."},
+  {"item": "RuleSet: disregarded companies, routes, template, standby, once, each a list of patterns with optional valid_from/valid_to periods; loader for the five .txt files in tests/fixtures/rules (comments and blank lines skipped; standby matched with re.match on the upper-cased, trimmed name; the others re.search, case-insensitive; disregarded = exact trimmed, any case)", "accept": "Unit tests: 'WUC#1039' is standby, 'MOTOBOX MOTO X' is standby, 'XPO LOGISTICS' is routes, 'ARCESE pilot' is routes, ' g4s ' is disregarded, 'G4S TRANSPORT' is not; a pattern with valid_to 2026-10 does not apply to 2026-11."},
+  {"item": "Step 1, 3DT side: unique device keys over all invoice lines of the period, blank IMEIs counted and reported but not devices, disregarded companies removed", "accept": "Fixture: 3DT devices after disregard equals the hand-counted value in EXPECTED.md; blank-IMEI rows reported as 10."},
+  {"item": "Step 2, AX side with the single 'active in period' rule (start blank or <= period end; end 1900-01-01/blank or >= period start), ΧΡΕΩΣΗ only; Διακοπή/Αναβλήθηκε lines reported separately", "accept": "Unit tests at the boundaries: end = period start is active, end = period start − 1 day is not, start = period end is active, start = period end + 1 day is not. Fixture: AX charged-active device count equals the hand-counted value."},
+  {"item": "Outcomes in the order of plan section 2: matched_id; ended_line_still_invoiced; rules routes, template, standby, once; matched_vehicle (both directions, with reason and probable_swap); unexplained split by company-in-AX and unit status; ax_only", "accept": "Each outcome count on the fixtures equals the hand-counted value in EXPECTED.md, and at least one manifest device per outcome is asserted by device key."},
+  {"item": "Active-units check: each Active listing unit neither invoiced nor charged is classified as covered by a rule, vehicle billed elsewhere, AX line not charged, g4s_internal or not invoiced anywhere", "accept": "Fixture: the categories sum to the hand-counted 'Active, neither invoiced nor charged' value (9) plus any G4S units, and each category count equals EXPECTED.md."},
+  {"item": "Customer roll-up (step 8) and billing-currency check (step 10)", "accept": "Fixture: customer rows sum to device totals per outcome; the serials charged to two billing customers (4) each land on one customer by a stated rule; overdue flags equal the hand count."},
+  {"item": "Integrity checks: matched + every 3DT category = 3DT devices; customer roll-up sums to device totals; no device in two categories. Returned as a report, never raised", "accept": "Pass on fixtures; a unit test that drops one device from a category makes the report fail with the check's name."},
+  {"item": "Golden fixture totals hand-counted by Claude from the raw fixture cells and manifest.csv (not from the engine), added to tests/fixtures/EXPECTED.md in a commit separate from engine code", "accept": "Every number the engine tests use is in EXPECTED.md with its method; the commit adding them touches no file under app/."},
+  {"item": "Regression: engine fed only AX sheet 41", "accept": "A test asserts that the first-sheet-only result differs from the golden matched count (the golden test would fail)."},
+  {"item": "real_data golden test for November 2026", "accept": "tests/real_data/real_recon_2026-11.json holds the owner's totals (from their own script, method in the README); `pytest -m real_data` compares every outcome and the integrity checks, and prints the run time."}
+ ],
+ "nice_to_have": [
+  "Run time on the real files printed against the 2-minute run target",
+  "A characterisation test on an older single-sheet export, if the owner has one where monthly_recon.py was right"
+ ],
+ "out_of_scope": [
+  "Database tables, run job, rule tables, publishing (Phases 3-4)",
+  "Euro fields and gap valuation, step 9 (Phase 9, ADR 0001)",
+  "Review cases and customer mapping overrides (Phase 7)",
+  "Exports (Phase 4)",
+  "New dependencies: none expected; pandas is not added"
+ ],
+ "constraints": [
+  "Golden values hand-derived, never copied from engine or monthly_recon.py output; a change needs the owner's approval in the same commit",
+  "monthly_recon.py is reference only (tools/reference/, outside lint, mypy, CI); its multi-sheet bug is not ported",
+  "Device key = app.imports.keys.device_key; vehicle key = app.imports.keys.vehicle_key",
+  "No IMEI, SIM, plate or customer name logged at INFO or above",
+  "Branch phase-2, small commits each starting from a failing test, PR to main"
+ ],
+ "reject_if": [
+  "Any golden value comes from engine or monthly_recon.py output",
+  "AX side built from one sheet, or 'active in period' defined in more than one place",
+  "A device appears in two outcomes, or integrity checks raise instead of reporting",
+  "A euro field appears in any result"
+ ],
+ "open_risks": [
+  "Section 2 is silent on several orderings (assumptions below); a wrong guess shifts devices between outcomes, so each is checked against monthly_recon.py and the owner",
+  "billing_frequency values are free text in AX; the mapping to months must come from the real distinct values",
+  "The owner's real-file totals must use the same outcome definitions; any mismatch is resolved by reading the definition, not by adjusting either side"
+ ],
+ "assumptions": [
+  {"text": "ended_line_still_invoiced is decided before the rules and vehicle matching: an invoiced device whose only ΧΡΕΩΣΗ lines ended before the period start gets that outcome even if a rule or vehicle would match", "from": "plan 2 step 2", "risk": "med"},
+  {"text": "Rules (step 4) run before vehicle matching (step 5): a rule-matched device is never matched_vehicle", "from": "plan 2 order; check vs script", "risk": "med"},
+  {"text": "An invoiced device whose only ΧΡΕΩΣΗ lines start after the period end is treated as 3dt_only (rules, vehicle, then unexplained with review_reason ax_line_not_started), not ended_line_still_invoiced", "from": "inferred", "risk": "med"},
+  {"text": "Lines with Διακοπή or Αναβλήθηκε set still count on the AX side if active and ΧΡΕΩΣΗ; they are listed separately", "from": "plan 2 step 2 wording; check vs script", "risk": "med"},
+  {"text": "Vehicle match uses the 3DT Unit Name (and the name without bracketed text) against the AX Αριθμός οχήματος; the AX vehicle description is not used", "from": "plan 1.4; check vs script", "risk": "med"},
+  {"text": "'Company in AX' for the unexplained split means the 3DT company has at least one matched_id device", "from": "inferred; check vs script", "risk": "med"},
+  {"text": "Disregarded companies are removed from the 3DT side only; an AX device whose only 3DT line is a G4S company is still ax_only", "from": "inferred; check vs script", "risk": "med"},
+  {"text": "Unit status for a duplicated Identifier is Active if any of its rows is Active", "from": "inferred", "risk": "low"},
+  {"text": "A serial charged to more than one billing customer is assigned to the customer with most active ΧΡΕΩΣΗ lines, ties broken by lowest Κωδ.Πελ.Τιμ.", "from": "inferred", "risk": "low"},
+  {"text": "The engine accepts several invoices per period and de-duplicates devices across them", "from": "plan 2 step 1", "risk": "low"}
+ ]
+}
