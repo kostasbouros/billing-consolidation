@@ -1,14 +1,25 @@
 {
   "name": "billing-portal",
-  "dockerComposeFile": ["../docker-compose.yml", "docker-compose.dev.yml"],
+  "dockerComposeFile": [
+    "../docker-compose.yml",
+    "docker-compose.dev.yml"
+  ],
   "service": "dev",
-  "runServices": ["postgres", "dev"],
+  "runServices": [
+    "postgres",
+    "dev"
+  ],
   "workspaceFolder": "/workspace",
   "features": {
-    "ghcr.io/devcontainers/features/node:1": { "version": "26" }
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "26"
+    }
   },
   "postCreateCommand": "pip install --user uv==0.14.0 && cd backend && uv sync --frozen && cd ../frontend && npm ci",
-  "forwardPorts": [5173, 8000],
+  "forwardPorts": [
+    5173,
+    8000
+  ],
   "customizations": {
     "vscode": {
       "extensions": [
@@ -22,7 +33,10 @@
         "mtxr.sqltools-driver-pg",
         "humao.rest-client",
         "anthropic.claude-code"
-      ]
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/workspace/backend/.venv/bin/python"
+      }
     }
   }
 }
