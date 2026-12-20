@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Vehicle keys write every Greek letter as Latin and drop accents (`ΓΔΛ 12` → `GDL12`, `Ό` → `O`), so plates typed in Greek or Latin match.
+
 ### Added
 
 - Phase 2 reconciliation engine (`app/recon`): one outcome per device for a period (matched by ID, ended line still invoiced, the four rule categories, matched by vehicle, unexplained, AX only), the unexplained split, the active-units check with `g4s_internal`, the customer roll-up with Greece/International tags, overdue-invoice flags and integrity checks. Pure Python, proven on the fixtures with hand-counted golden values; `pytest -m real_data` compares it with the owner's totals.

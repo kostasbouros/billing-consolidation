@@ -12,7 +12,7 @@ from enum import StrEnum
 
 from app.imports.ax import AxFile, AxLine
 from app.imports.invoice import InvoiceFile
-from app.imports.keys import GREEK_TO_LATIN, device_key, vehicle_key
+from app.imports.keys import device_key, latin, vehicle_key
 from app.imports.units import Unit, UnitListing
 from app.recon.billing import BillingFlag, billing_flags
 from app.recon.period import Period, is_active_in
@@ -268,7 +268,7 @@ def _plate(text: str | None) -> str | None:
     """A Greek-style plate (2-3 letters, 3-4 digits) anywhere in the text; for probable_swap."""
     if text is None:
         return None
-    match = _PLATE.search(text.upper().translate(GREEK_TO_LATIN))
+    match = _PLATE.search(latin(text))
     return match[1] + match[2] if match else None
 
 
