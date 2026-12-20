@@ -9,7 +9,7 @@ the Billing Consolidation Portal (G4S Mobility). The plan is `docs/implementatio
 - Test, fast tier (every change; the Stop hook runs it with `backend/.venv`): `uv run pytest -q tests/unit`
 - Test, database tier (needs `docker compose up -d postgres`; local, no cost): `uv run pytest -q tests/api`
 - Lint and types: `uv run ruff check app tests alembic`, `uv run ruff format app tests alembic`, `uv run mypy`
-- Migrations: `uv run alembic upgrade head`; new one: `uv run alembic revision --autogenerate -m "..."`, then review it.
+- Migrations: `uv run alembic upgrade head`; new one: `uv run alembic revision --autogenerate -m "..."`, then review it and add its file name and SHA-256 (CRLF read as LF) to `alembic/applied_migrations.json` in the same commit; `tests/unit/test_applied_migrations.py` fails otherwise.
 - Front end (in `frontend/`): `npm run lint`, `npm run typecheck`, `npm test`, `npm run dev`.
 - After changing an API schema: `uv run python -m app.export_openapi > ../frontend/openapi.json`, then `npm run gen:api`. CI fails if either is stale.
 - Whole stack: `docker compose up --build` (needs `.env` from `.env.example`), page at http://localhost:5173.
