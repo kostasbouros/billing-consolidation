@@ -14,7 +14,13 @@ from app.imports.ax import AxFile
 from app.imports.invoice import InvoiceFile
 from app.imports.parse import parse_file
 from app.imports.units import UnitListing
-from app.recon.engine import ActiveFinding, Outcome, Reconciliation, reconcile
+from app.recon.engine import (
+    ActiveFinding,
+    Outcome,
+    Reconciliation,
+    check_integrity,
+    reconcile,
+)
 from app.recon.period import Period
 from app.recon.rules import load_rule_files
 
@@ -50,7 +56,7 @@ def result(sources: tuple[InvoiceFile, AxFile, UnitListing]) -> Reconciliation:
 
 
 def _td(result: Reconciliation) -> Counter[Outcome]:
-    return Counter(d.outcome for d in result.devices if d.td_company is not None)
+    return Counter(d.outcome for d in result.devices if d.on_invoice)
 
 
 def test_3dt_devices_by_outcome(result: Reconciliation) -> None:
@@ -70,24 +76,18 @@ def test_3dt_devices_by_outcome(result: Reconciliation) -> None:
 
 
 def test_ax_side_devices_by_outcome(result: Reconciliation) -> None:
-    ax_side = Counter(
-        d.outcome
-        for d in result.devices
-        if d.ax_billing_customer_code is not None or d.outcome is Outcome.AX_ONLY
-    )
-    ax_vehicle = sum(
-        1 for d in result.devices if d.outcome is Outcome.MATCHED_VEHICLE and d.td_company is None
-    )
-    assert ax_side[Outcome.MATCHED_ID] == 97
-    assert ax_vehicle == 7
-    assert ax_side[Outcome.AX_ONLY] == 12
+    assert Counter(d.outcome for d in result.devices if d.on_ax) == {
+        Outcome.MATCHED_ID: 97,
+        Outcome.MATCHED_VEHICLE: 7,
+        Outcome.AX_ONLY: 12,
+    }
 
 
 def test_vehicle_reasons_and_swaps(result: Reconciliation) -> None:
     reasons = Counter(
         d.review_reason
         for d in result.devices
-        if d.outcome is Outcome.MATCHED_VEHICLE and d.td_company
+        if d.outcome is Outcome.MATCHED_VEHICLE and d.on_invoice
     )
     assert reasons == {"vehicle_on_ax_only_serial": 7, "vehicle_on_line_without_serial": 1}
     assert sum(d.probable_swap for d in result.devices) == 14
@@ -132,3 +132,12 @@ def test_unexplained_split(result: Reconciliation) -> None:
 
 def test_active_units_check(result: Reconciliation) -> None:
     assert Counter(u.finding for u in result.active_units) == {ActiveFinding.G4S_INTERNAL: 9}
+
+
+def test_billing_currency(result: Reconciliation) -> None:
+    assert result.billing_flags == []
+
+
+def test_integrity_checks_pass(result: Reconciliation) -> None:
+    report = check_integrity(result)
+    assert report.passed, report.failures

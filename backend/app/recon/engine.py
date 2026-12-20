@@ -4,6 +4,7 @@ Pure function of its inputs. Messages and logs never carry IMEIs, plates or name
 """
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -13,6 +14,7 @@ from app.imports.ax import AxFile, AxLine
 from app.imports.invoice import InvoiceFile
 from app.imports.keys import GREEK_TO_LATIN, device_key, vehicle_key
 from app.imports.units import Unit, UnitListing
+from app.recon.billing import BillingFlag, billing_flags
 from app.recon.period import Period, is_active_in
 from app.recon.rules import Category, RuleSet
 
@@ -35,6 +37,11 @@ class Outcome(StrEnum):
 class DeviceResult:
     device_key: str
     outcome: Outcome
+    on_invoice: bool = False
+    on_ax: bool = False  # has a ΧΡΕΩΣΗ line active in the period
+    customer_id: str = ""
+    customer_from_ax: bool = False  # False: customer_id is the 3DT company
+    td_region: str | None = None  # greece / international
     td_company: str | None = None
     td_unit_name: str | None = None
     td_services: tuple[str, ...] = ()
@@ -78,12 +85,55 @@ class ActiveUnitResult:
 
 
 @dataclass(frozen=True)
+class CustomerResult:
+    customer_id: str
+    from_ax: bool
+    td_devices: int
+    ax_devices: int
+    outcomes: dict[Outcome, int]
+    gap: int  # unexplained - ax_only
+    flag: str
+
+
+@dataclass(frozen=True)
 class Reconciliation:
     period: Period
     devices: list[DeviceResult]
     blank_imei_lines: int = 0
     disregarded_devices: int = 0
     active_units: list[ActiveUnitResult] = field(default_factory=list)
+    customers: list[CustomerResult] = field(default_factory=list)
+    billing_flags: list[BillingFlag] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class IntegrityReport:
+    failures: dict[str, str]  # check name -> what is wrong, in counts only
+
+    @property
+    def passed(self) -> bool:
+        return not self.failures
+
+
+def check_integrity(result: Reconciliation) -> IntegrityReport:
+    """The checks that block publishing (plan section 2). They report; they never raise."""
+    failures: dict[str, str] = {}
+    keys = Counter(d.device_key for d in result.devices)
+    if (twice := sum(1 for n in keys.values() if n > 1)) > 0:
+        failures["one_outcome_per_device"] = f"{twice} devices appear more than once"
+    on_invoice = [d for d in result.devices if d.on_invoice]
+    counted = sum(1 for d in on_invoice if d.outcome is not Outcome.AX_ONLY)
+    if counted != len(on_invoice):
+        failures["3dt_devices_add_up"] = (
+            f"matched plus every category is {counted}, 3DT devices are {len(on_invoice)}"
+        )
+    device_totals = Counter(d.outcome for d in result.devices)
+    customer_totals: Counter[Outcome] = Counter()
+    for row in result.customers:
+        customer_totals.update(row.outcomes)
+    if +customer_totals != +device_totals:
+        failures["customers_sum_to_devices"] = "customer rows do not add up to the device rows"
+    return IntegrityReport(failures)
 
 
 @dataclass
@@ -91,6 +141,7 @@ class _TdDevice:
     company: str | None
     unit_name: str | None
     invoice_no: str | None
+    region: str
     services: set[str] = field(default_factory=set)
 
 
@@ -107,27 +158,40 @@ def _key(text: str | None) -> str | None:
     return device_key(text) or None
 
 
+GREECE_SHARE = 0.5  # an invoice is Greek when more than half its IMEIs are in the unit listing
+
+
+def _region(invoice: InvoiceFile, listed: set[str]) -> str:
+    keys = {k for line in invoice.lines if (k := _key(line.imei)) is not None}
+    in_listing = len(keys & listed)
+    return "greece" if keys and in_listing / len(keys) > GREECE_SHARE else "international"
+
+
 def _td_side(
-    invoices: Sequence[InvoiceFile], rules: RuleSet
+    invoices: Sequence[InvoiceFile], rules: RuleSet, listed: set[str]
 ) -> tuple[dict[str, _TdDevice], int, set[str]]:
     """Step 1. Lines of disregarded companies are dropped before devices are built."""
     devices: dict[str, _TdDevice] = {}
     blank = 0
     dropped: set[str] = set()
-    for line in (line for f in invoices for line in f.lines):
-        key = _key(line.imei)
-        if key is None:
-            blank += 1
-            continue
-        if rules.is_disregarded(line.company or ""):
-            dropped.add(key)
-            continue
-        device = devices.get(key)
-        if device is None:
-            device = devices[key] = _TdDevice(line.company, line.unit_name, line.invoice)
-        device.company = line.company  # the last line's company wins, as in monthly_recon.py
-        if line.service_name:
-            device.services.add(line.service_name)
+    for invoice in invoices:
+        region = _region(invoice, listed)
+        for line in invoice.lines:
+            key = _key(line.imei)
+            if key is None:
+                blank += 1
+                continue
+            if rules.is_disregarded(line.company or ""):
+                dropped.add(key)
+                continue
+            device = devices.get(key)
+            if device is None:
+                device = devices[key] = _TdDevice(
+                    line.company, line.unit_name, line.invoice, region
+                )
+            device.company = line.company  # the last line's company wins, as in monthly_recon.py
+            if line.service_name:
+                device.services.add(line.service_name)
     return devices, blank, dropped - devices.keys()
 
 
@@ -163,6 +227,8 @@ def _with(
     values: dict[str, object] = {"device_key": key, "outcome": outcome}
     if td is not None:
         values |= {
+            "on_invoice": True,
+            "td_region": td.region,
             "td_company": td.company,
             "td_unit_name": td.unit_name,
             "td_services": tuple(sorted(td.services)),
@@ -170,6 +236,7 @@ def _with(
         }
     if axd is not None:
         values |= {
+            "on_ax": True,
             "ax_billing_customer_code": axd.first.billing_customer_code,
             "ax_billing_customer_name": axd.first.billing_customer_name,
             "ax_vehicle": axd.first.vehicle_plate,
@@ -217,12 +284,12 @@ def reconcile(
     rules: RuleSet,
     period: Period,
 ) -> Reconciliation:
-    td, blank, disregarded = _td_side(invoices, rules)
     unit_rows: dict[str, Unit] = {}
     for row in units.units:
         unit_key = _key(row.identifier)
         if unit_key is not None:
             unit_rows.setdefault(unit_key, row)  # the first row wins, as in monthly_recon.py
+    td, blank, disregarded = _td_side(invoices, rules, set(unit_rows))
     ax_side, ended, not_started = _ax_side(ax, period)
     outcome: dict[str, Outcome] = {}
     reason: dict[str, str] = {}
@@ -293,6 +360,18 @@ def reconcile(
         if outcome[key] is Outcome.UNEXPLAINED
     }
 
+    # Step 8: a 3DT device without an AX line takes the AX customer its company is most often
+    # matched to by id (ties: lowest code); otherwise its 3DT company.
+    pairs = Counter(
+        (td[key].company, ax_side[key].first.billing_customer_code)
+        for key in td
+        if outcome[key] is Outcome.MATCHED_ID and ax_side[key].first.billing_customer_code
+    )
+    company_customer: dict[str | None, str] = {}
+    for (company, code), _ in sorted(pairs.items(), key=lambda p: (-p[1], p[0][1] or "")):
+        if code is not None:
+            company_customer.setdefault(company, code)
+
     devices = [
         _with(
             key,
@@ -302,6 +381,7 @@ def reconcile(
             review_reason=reason.get(key),
             probable_swap=key in swaps,
             unexplained_group=group.get(key),
+            **_customer(key, td, ax_side, company_customer),
             **_unit_fields(unit_rows.get(key)),
         )
         for key in [*td, *ax_only]
@@ -332,7 +412,71 @@ def reconcile(
             found = ActiveFinding.NOT_INVOICED_ANYWHERE
         active_units.append(ActiveUnitResult(key, found, row.company, row.unit_name))
 
-    return Reconciliation(period, devices, blank, len(disregarded), active_units)
+    return Reconciliation(
+        period,
+        devices,
+        blank,
+        len(disregarded),
+        active_units,
+        roll_up(devices),
+        billing_flags(ax, period),
+    )
+
+
+def _customer(
+    key: str,
+    td: dict[str, _TdDevice],
+    ax_side: dict[str, _AxDevice],
+    company_customer: dict[str | None, str],
+) -> dict[str, object]:
+    code = ax_side[key].first.billing_customer_code if key in ax_side else None
+    if code is None and key in td:
+        code = company_customer.get(td[key].company)
+    if code is not None:
+        return {"customer_id": code, "customer_from_ax": True}
+    return {"customer_id": td[key].company or "" if key in td else "", "customer_from_ax": False}
+
+
+_QUIET_FLAGS = (
+    (Outcome.ROUTES, "routes"),
+    (Outcome.TEMPLATE, "template"),
+    (Outcome.STANDBY, "standby"),
+    (Outcome.ONCE, "once"),
+    (Outcome.MATCHED_VEHICLE, "matched_vehicle"),
+)
+
+
+def roll_up(devices: Sequence[DeviceResult]) -> list[CustomerResult]:
+    """Customer rows from device rows; the flags follow monthly_recon.py."""
+    by_customer: dict[tuple[str, bool], list[DeviceResult]] = {}
+    for device in devices:
+        by_customer.setdefault((device.customer_id, device.customer_from_ax), []).append(device)
+    rows = []
+    for (customer_id, from_ax), group in by_customer.items():
+        outcomes = dict(Counter(d.outcome for d in group))
+        unexplained = outcomes.get(Outcome.UNEXPLAINED, 0)
+        ax_only = outcomes.get(Outcome.AX_ONLY, 0)
+        gap = unexplained - ax_only
+        if gap > 0:
+            flag = "3dt_bills_more"
+        elif gap < 0:
+            flag = "ax_bills_more"
+        elif unexplained or ax_only:
+            flag = "same_count_different_units"
+        else:
+            flag = next((name for o, name in _QUIET_FLAGS if outcomes.get(o)), "ok")
+        rows.append(
+            CustomerResult(
+                customer_id,
+                from_ax,
+                td_devices=sum(d.on_invoice for d in group),
+                ax_devices=sum(d.on_ax for d in group),
+                outcomes=outcomes,
+                gap=gap,
+                flag=flag,
+            )
+        )
+    return rows
 
 
 def _unit_fields(row: Unit | None) -> dict[str, object]:
