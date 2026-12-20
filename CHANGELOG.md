@@ -8,6 +8,10 @@
 
 ### Added
 
+- Phase 3 schema: every table of plan section 4 (core reference, staging, recon results, review cases, dashboards, audit log, jobs), without euro columns, in Alembic migrations 0002-0005; a checksum list stops an applied migration being edited. The seed adds the five roles and their permissions, rule set 1, the import profiles and the default settings.
+- Phase 3 import pipeline: `POST /api/v1/imports` takes `.xlsx` and `.csv` files (UTF-8 or Windows-1253; `,` `;` or tab) with an Idempotency-Key; the worker detects, parses, checks and loads each file into staging in one transaction; then preview (with a diff against last month), confirm and supersede. Also billing periods, the import list, issues, original download (Administrator and Billing manager), import profiles and job status. Uploads live in the `uploads` volume.
+- A `real_data` test loads the real November files through the pipeline and times them against the 60 s target.
+
 - Phase 2 reconciliation engine (`app/recon`): one outcome per device for a period (matched by ID, ended line still invoiced, the four rule categories, matched by vehicle, unexplained, AX only), the unexplained split, the active-units check with `g4s_internal`, the customer roll-up with Greece/International tags, overdue-invoice flags and integrity checks. Pure Python, proven on the fixtures with hand-counted golden values; `pytest -m real_data` compares it with the owner's totals.
 - `backend/tools/monthly_recon.py`: the pre-portal script the engine replaces, kept for reference.
 - Phase 1 parsers (`app/imports`): the 3DT invoice, AX agreements and unit listing are detected from their headers and parsed into typed rows plus issues. Key columns stay text, every AX sheet is read and de-duplicated on (Συμφωνία, Αρ.Γρ.), and a renamed column stops the import with a clear error.
