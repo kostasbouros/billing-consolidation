@@ -1,0 +1,34 @@
+{
+ "title": "Billing Consolidation Portal",
+ "type": ["app"],
+ "goal": "Replace the monthly Excel and script reconciliation of 3DTracking invoices, AX agreements and the unit listing with a web portal that gives billing staff exact, repeatable, traceable device counts and a case history.",
+ "success": "Within 3 weeks of go-live the billing team runs the monthly close in the portal and no longer uses Excel; importing the three real files takes under 60 seconds and a reconciliation run under 2 minutes.",
+ "users": "2 to 5 billing and finance staff who run the monthly close, plus management viewers who read dashboards; all know the billing data well.",
+ "must_have": [
+  {"item": "Multi-file upload with type detection, preview and confirm", "accept": "Drop the three November files at once: each type is detected, the preview shows 30,792 invoice rows, 30,976 AX lines on 2 sheets and 24,700 units; uploading the same file again is refused."},
+  {"item": "Reconciliation run with integrity checks that block publishing", "accept": "Run the anonymised set: the golden totals are reproduced, and matched plus every category equals 3DT invoiced devices; corrupt one category and publish is refused."},
+  {"item": "Every AX sheet is read and lines are de-duplicated", "accept": "A regression test fails when the parser reads only the first sheet."},
+  {"item": "AX lines ended before the period get their own outcome", "accept": "A fixture device whose only charged line ended before the period appears as ended_line_still_invoiced, not as matched."},
+  {"item": "G4S units reported as their own category in the active-units check", "accept": "A fixture Active G4S unit appears under g4s_internal."},
+  {"item": "Counts-only dashboard with device and customer drill-down and a 12-month trend", "accept": "Click each KPI: the device list opens filtered and shows the same count as the KPI."},
+  {"item": "Review cases keyed by device or customer across periods", "accept": "Leave a device unexplained in two runs: one case shows both periods in its history."},
+  {"item": "xlsx export with today's workbook sheet names and headers", "accept": "An automated test compares the export's sheet names and headers with the fixture list from Reconciliation_2026-11_Greece.xlsx and finds no difference."},
+  {"item": "Five roles with permission checks and an audit log of every write and export", "accept": "The permission matrix test passes for every endpoint and role, and an export appears in the audit log with its filters."},
+  {"item": "Greek and English UI with Greek date and time formats", "accept": "Switch language: every screen label changes; dates show as dd/MM/yyyy in Europe/Athens time."},
+  {"item": "Per-user dashboards built from a widget catalogue, with sharing and copying", "accept": "As an Analyst, add a KPI widget filtered to one customer, save and reload: it is unchanged and its count equals the device grid for that filter; share it with a Viewer, who sees it read-only and can copy it; Reset brings the default back."}
+ ],
+ "nice_to_have": ["Dark mode", "Keyboard shortcuts in grids", "Saved filters on the device grid"],
+ "out_of_scope": ["Euro figures and cost or price storage (Phase 9)", "AI monthly summary", "Power BI reporting views", "Scheduled import from a shared folder", "Single sign-on", "User-defined measures, formulas or SQL in dashboards", "Editing a dashboard together with someone else"],
+ "constraints": ["PostgreSQL 16, FastAPI on Python 3.13, React front end", "Real source files never enter the repository", "Each dependency approved before it is added", "Built solo with Claude Code, phase by phase, no fixed date"],
+ "assumptions": [
+  {"text": "A company-approved EU host will exist before real data is loaded anywhere but the owner's machine.", "from": "app-hosting", "risk": "high"},
+  {"text": "Local sign-in without MFA is acceptable to the data owner.", "from": "inferred", "risk": "high"},
+  {"text": "The source counts in plan section 1 are correct once derived again with one normalisation.", "from": "inferred", "risk": "high"},
+  {"text": "The speed targets of 60 seconds per import and 2 minutes per run match what 'not slower than Excel' means to the team.", "from": "inferred", "risk": "med"},
+  {"text": "The unit listing used is the latest snapshot on or before the 3DT invoice date.", "from": "inferred", "risk": "med"},
+  {"text": "The AX period is the one chosen at upload, not the file-name date.", "from": "inferred", "risk": "med"},
+  {"text": "The 24-month retention applies to database rows that name people as well as to uploaded files.", "from": "inferred", "risk": "low"}
+ ],
+ "reject_if": ["Imports, runs or screens are slower than the current Excel workflow", "Any November total differs from the hand-checked numbers"],
+ "open_risks": ["Hosting and the legal basis for personal data are not yet approved", "Administrator MFA not yet decided", "Today's workbook may contain euro columns that the MVP export leaves out"]
+}
