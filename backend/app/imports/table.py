@@ -9,6 +9,7 @@ from typing import Any
 from app.imports.errors import Issue, MissingColumnsError
 from app.imports.keys import key_text
 from app.imports.profiles import Kind, Profile
+from app.imports.workbook import Sheet
 
 DATE_FORMATS = ("%d/%m/%Y", "%Y-%m-%d", "%d.%m.%Y")
 DATETIME_FORMATS = (
@@ -192,3 +193,22 @@ def read_rows(
                 )
         parsed.append((row_no, values))
     return parsed, issues
+
+
+def read_sheet(
+    profile: Profile, sheet: Sheet, *, file_name: str, tz: tzinfo | None = None
+) -> tuple[list[tuple[int, dict[str, Any]]], list[Issue]]:
+    """Check the header row of one sheet, then convert the rows below it."""
+    header = sheet.rows[profile.header_row - 1] if len(sheet.rows) >= profile.header_row else ()
+    index, issues = check_header(
+        profile, header_names(header), file_name=file_name, sheet=sheet.name
+    )
+    parsed, row_issues = read_rows(
+        profile,
+        index,
+        sheet.rows[profile.header_row :],
+        first_row=profile.header_row + 1,
+        sheet=sheet.name,
+        tz=tz,
+    )
+    return parsed, issues + row_issues
