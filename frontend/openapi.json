@@ -247,6 +247,29 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "IssueCount": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "severity",
+          "code",
+          "count"
+        ],
+        "title": "IssueCount",
+        "type": "object"
+      },
       "IssueOut": {
         "properties": {
           "code": {
@@ -515,6 +538,97 @@
         "title": "PeriodOut",
         "type": "object"
       },
+      "PreviewOut": {
+        "properties": {
+          "blank_key_rows": {
+            "title": "Blank Key Rows",
+            "type": "integer"
+          },
+          "issues_by_code": {
+            "items": {
+              "$ref": "#/components/schemas/IssueCount"
+            },
+            "title": "Issues By Code",
+            "type": "array"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviousOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows_per_sheet": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Rows Per Sheet",
+            "type": "object"
+          },
+          "rows_read": {
+            "title": "Rows Read",
+            "type": "integer"
+          },
+          "rows_rejected": {
+            "title": "Rows Rejected",
+            "type": "integer"
+          },
+          "unique_devices": {
+            "title": "Unique Devices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows_read",
+          "rows_rejected",
+          "unique_devices",
+          "blank_key_rows",
+          "rows_per_sheet",
+          "issues_by_code",
+          "previous"
+        ],
+        "title": "PreviewOut",
+        "type": "object"
+      },
+      "PreviousOut": {
+        "properties": {
+          "batch_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Batch Ids",
+            "type": "array"
+          },
+          "new_companies": {
+            "title": "New Companies",
+            "type": "integer"
+          },
+          "new_devices": {
+            "title": "New Devices",
+            "type": "integer"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "removed_devices": {
+            "title": "Removed Devices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period",
+          "batch_ids",
+          "new_devices",
+          "removed_devices",
+          "new_companies"
+        ],
+        "title": "PreviousOut",
+        "type": "object"
+      },
       "ProfileOut": {
         "properties": {
           "definition": {
@@ -537,6 +651,19 @@
           "definition"
         ],
         "title": "ProfileOut",
+        "type": "object"
+      },
+      "SupersedeIn": {
+        "properties": {
+          "by": {
+            "title": "By",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "by"
+        ],
+        "title": "SupersedeIn",
         "type": "object"
       },
       "UploadResult": {
@@ -1134,6 +1261,70 @@
         ]
       }
     },
+    "/api/v1/imports/{batch_id}/confirm": {
+      "post": {
+        "operationId": "confirm_import_api_v1_imports__batch_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Import",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
     "/api/v1/imports/{batch_id}/download": {
       "get": {
         "operationId": "download_import_api_v1_imports__batch_id__download_get",
@@ -1274,6 +1465,145 @@
           }
         },
         "summary": "List Import Issues",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{batch_id}/preview": {
+      "get": {
+        "operationId": "preview_import_api_v1_imports__batch_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Not loaded yet"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Import",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{batch_id}/supersede": {
+      "post": {
+        "description": "Replace a ready batch by a newer one of the same source and period. Nothing is\ndeleted: the old batch keeps its rows, so earlier runs stay reproducible.",
+        "operationId": "supersede_import_api_v1_imports__batch_id__supersede_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupersedeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Supersede Import",
         "tags": [
           "imports"
         ]

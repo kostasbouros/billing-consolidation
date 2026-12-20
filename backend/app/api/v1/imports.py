@@ -22,7 +22,7 @@ from app.api.problems import Problem
 from app.api.v1.periods import PERIOD_PATTERN, first_day
 from app.auth.deps import require
 from app.auth.models import User
-from app.db import batches, jobs, periods
+from app.db import batches, jobs, periods, preview
 from app.db.imports import IMPORT_JOB, stored_path
 from app.db.models import IdempotencyKey, ImportBatch
 from app.imports.profiles import AX, Source
@@ -375,3 +375,119 @@ async def get_import_profile(source_type: str, sm: Sm) -> ProfileOut:
     return ProfileOut(
         source_type=row.source_type, schema_version=row.schema_version, definition=row.definition
     )
+
+
+class IssueCount(BaseModel):
+    severity: str
+    code: str
+    count: int
+
+
+class PreviousOut(BaseModel):
+    period: str
+    batch_ids: list[int]
+    new_devices: int
+    removed_devices: int
+    new_companies: int
+
+
+class PreviewOut(BaseModel):
+    rows_read: int
+    rows_rejected: int
+    unique_devices: int
+    blank_key_rows: int
+    rows_per_sheet: dict[str, int]
+    issues_by_code: list[IssueCount]
+    previous: PreviousOut | None
+
+
+@router.get(
+    "/{batch_id}/preview",
+    dependencies=[Depends(require("imports:read"))],
+    responses={404: {}, 409: {"description": "Not loaded yet"}},
+)
+async def preview_import(batch_id: int, sm: Sm) -> PreviewOut:
+    async with sm() as db:
+        result = await preview.preview(db, await _batch_or_404(db, batch_id))
+    if result is None:
+        raise Problem(status.HTTP_409_CONFLICT, "The import has not been loaded yet")
+    prev = result.previous
+    return PreviewOut(
+        rows_read=result.rows_read,
+        rows_rejected=result.rows_rejected,
+        unique_devices=result.unique_devices,
+        blank_key_rows=result.blank_key_rows,
+        rows_per_sheet=result.rows_per_sheet,
+        issues_by_code=[
+            IssueCount(severity=s, code=c, count=n) for s, c, n in result.issues_by_code
+        ],
+        previous=None
+        if prev is None
+        else PreviousOut(
+            period=prev.period.strftime("%Y-%m"),
+            batch_ids=prev.batch_ids,
+            new_devices=prev.new_devices,
+            removed_devices=prev.removed_devices,
+            new_companies=prev.new_companies,
+        ),
+    )
+
+
+async def _locked_or_404(db: AsyncSession, batch_id: int) -> ImportBatch:
+    batch = await batches.lock_batch(db, batch_id)
+    if batch is None:
+        raise Problem(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    return batch
+
+
+@router.post("/{batch_id}/confirm", responses={404: {}, 409: {}})
+async def confirm_import(
+    batch_id: int,
+    sm: Sm,
+    user: Annotated[User, Depends(require("imports:confirm"))],
+    now: Annotated[datetime, Depends(get_now)],
+) -> BatchOut:
+    async with sm.begin() as db:
+        batch = await _locked_or_404(db, batch_id)
+        if batch.status != "needs_review":
+            raise Problem(
+                status.HTTP_409_CONFLICT,
+                f"Only an import waiting for review can be confirmed; this one is {batch.status}",
+            )
+        period = await periods.get_period(db, batch.period)
+        if period is not None and period.status == "locked":
+            raise Problem(status.HTTP_409_CONFLICT, "The period is locked")
+        batch.status, batch.confirmed_by, batch.confirmed_at = "ready", user.id, now
+        await db.flush()
+        await db.refresh(batch)
+        return BatchOut.of(batch)
+
+
+class SupersedeIn(BaseModel):
+    by: int
+
+
+@router.post(
+    "/{batch_id}/supersede",
+    dependencies=[Depends(require("imports:confirm"))],
+    responses={404: {}, 409: {}},
+)
+async def supersede_import(batch_id: int, body: SupersedeIn, sm: Sm) -> BatchOut:
+    """Replace a ready batch by a newer one of the same source and period. Nothing is
+    deleted: the old batch keeps its rows, so earlier runs stay reproducible."""
+    async with sm.begin() as db:
+        old = await _locked_or_404(db, batch_id)
+        new = await _locked_or_404(db, body.by)
+        if old.status != "ready":
+            raise Problem(status.HTTP_409_CONFLICT, "Only a ready import can be superseded")
+        if new.id <= old.id or new.source_type != old.source_type or new.period != old.period:
+            raise Problem(
+                status.HTTP_409_CONFLICT,
+                "The replacement must be a newer import of the same source and period",
+            )
+        if new.status not in ("needs_review", "ready"):
+            raise Problem(status.HTTP_409_CONFLICT, "The replacement has not loaded")
+        old.status, old.superseded_by = "superseded", new.id
+        await db.flush()
+        await db.refresh(old)
+        return BatchOut.of(old)

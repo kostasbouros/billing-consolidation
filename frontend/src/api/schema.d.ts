@@ -141,6 +141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/{batch_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Import */
+        post: operations["confirm_import_api_v1_imports__batch_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/{batch_id}/download": {
         parameters: {
             query?: never;
@@ -169,6 +186,44 @@ export interface paths {
         get: operations["list_import_issues_api_v1_imports__batch_id__issues_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{batch_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview Import */
+        get: operations["preview_import_api_v1_imports__batch_id__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{batch_id}/supersede": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Supersede Import
+         * @description Replace a ready batch by a newer one of the same source and period. Nothing is
+         *     deleted: the old batch keeps its rows, so earlier runs stay reproducible.
+         */
+        post: operations["supersede_import_api_v1_imports__batch_id__supersede_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -281,6 +336,15 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** IssueCount */
+        IssueCount: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /** Severity */
+            severity: string;
+        };
         /** IssueOut */
         IssueOut: {
             /** Code */
@@ -369,6 +433,37 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Blank Key Rows */
+            blank_key_rows: number;
+            /** Issues By Code */
+            issues_by_code: components["schemas"]["IssueCount"][];
+            previous: components["schemas"]["PreviousOut"] | null;
+            /** Rows Per Sheet */
+            rows_per_sheet: {
+                [key: string]: number;
+            };
+            /** Rows Read */
+            rows_read: number;
+            /** Rows Rejected */
+            rows_rejected: number;
+            /** Unique Devices */
+            unique_devices: number;
+        };
+        /** PreviousOut */
+        PreviousOut: {
+            /** Batch Ids */
+            batch_ids: number[];
+            /** New Companies */
+            new_companies: number;
+            /** New Devices */
+            new_devices: number;
+            /** Period */
+            period: string;
+            /** Removed Devices */
+            removed_devices: number;
+        };
         /** ProfileOut */
         ProfileOut: {
             /** Definition */
@@ -379,6 +474,11 @@ export interface components {
             schema_version: number;
             /** Source Type */
             source_type: string;
+        };
+        /** SupersedeIn */
+        SupersedeIn: {
+            /** By */
+            by: number;
         };
         /** UploadResult */
         UploadResult: {
@@ -744,6 +844,53 @@ export interface operations {
             };
         };
     };
+    confirm_import_api_v1_imports__batch_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_import_api_v1_imports__batch_id__download_get: {
         parameters: {
             query?: never;
@@ -810,6 +957,104 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_import_api_v1_imports__batch_id__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not loaded yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supersede_import_api_v1_imports__batch_id__supersede_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupersedeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

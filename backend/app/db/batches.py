@@ -82,3 +82,7 @@ async def get_job(db: AsyncSession, job_id: int) -> Job | None:
 
 async def get_profile(db: AsyncSession, source_type: str) -> ImportProfile | None:
     return await db.scalar(select(ImportProfile).where(ImportProfile.source_type == source_type))
+
+
+async def lock_batch(db: AsyncSession, batch_id: int) -> ImportBatch | None:
+    return await db.scalar(select(ImportBatch).where(ImportBatch.id == batch_id).with_for_update())
