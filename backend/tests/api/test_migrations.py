@@ -37,6 +37,14 @@ EXPECTED: dict[str, set[str]] = {
         "ax_agreement_line",
         "unit_snapshot_row",
     },
+    "recon": {
+        "recon_run",
+        "device_result",
+        "customer_result",
+        "active_unit_finding",
+        "billing_overdue_line",
+        "period_kpi",
+    },
 }
 
 

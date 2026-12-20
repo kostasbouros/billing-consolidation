@@ -14,6 +14,14 @@ from app.db.models.core import (
     Setting,
     UserSession,
 )
+from app.db.models.recon import (
+    ActiveUnitFinding,
+    BillingOverdueLine,
+    CustomerResult,
+    DeviceResult,
+    PeriodKpi,
+    ReconRun,
+)
 from app.db.models.staging import (
     AxAgreementLine,
     ImportBatch,
@@ -23,18 +31,24 @@ from app.db.models.staging import (
 )
 
 __all__ = [
+    "ActiveUnitFinding",
     "AppUser",
     "AxAgreementLine",
     "Base",
+    "BillingOverdueLine",
     "Customer",
+    "CustomerAlias",
+    "CustomerResult",
+    "DeviceResult",
     "ImportBatch",
     "ImportIssue",
-    "CustomerAlias",
     "ImportProfile",
     "InvoiceRegion",
     "LoginAttempt",
     "Period",
+    "PeriodKpi",
     "Permission",
+    "ReconRun",
     "Role",
     "Rule",
     "RuleSet",
