@@ -1,0 +1,3 @@
+# One regex per line, case-insensitive, matched against the 3DTracking company name.
+# Their 3DT-only devices count as "No invoice needed (template)". From monthly_recon.py.
+template

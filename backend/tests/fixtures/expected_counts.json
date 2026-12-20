@@ -1,0 +1,80 @@
+{
+  "invoice": {
+    "sheet": "November 2026",
+    "data_rows": 311,
+    "blank_imei_rows": 10,
+    "unique_normalised_imeis": 169,
+    "rows_per_service_name": {
+      "Google": 132,
+      "Ultimate": 129,
+      "SVR": 24,
+      "Advanced": 12,
+      "Base": 11,
+      "Media Enabled": 3
+    },
+    "distinct_company_raw": 107,
+    "distinct_company_trimmed_upper": 107,
+    "invoice_numbers": {
+      "27032": 311
+    }
+  },
+  "ax": {
+    "sheets_in_order": [
+      "41",
+      "49"
+    ],
+    "per_sheet": {
+      "41": {
+        "data_rows": 130,
+        "charge_rows_ΧΡΕΩΣΗ": 129,
+        "no_charge_rows_ΜΗ_ΧΡΕΩΣΗ": 1,
+        "other_charge_type_rows": 0,
+        "unique_normalised_serials": 74,
+        "blank_serial_rows": 6
+      },
+      "49": {
+        "data_rows": 103,
+        "charge_rows_ΧΡΕΩΣΗ": 100,
+        "no_charge_rows_ΜΗ_ΧΡΕΩΣΗ": 3,
+        "other_charge_type_rows": 0,
+        "unique_normalised_serials": 96,
+        "blank_serial_rows": 2
+      }
+    },
+    "both_sheets": {
+      "data_rows": 233,
+      "duplicate_agreement_line_pairs": 0,
+      "rows_in_duplicate_pairs": 0,
+      "unique_serials_on_both_sheets": 34,
+      "unique_serials_any_line": 136,
+      "charged_serials": 132,
+      "charge_lines_end_before_2026_11_01": 15,
+      "charge_lines_end_before_2026_12_01": 18,
+      "all_lines_end_before_2026_12_01": 18,
+      "charge_lines_with_end_1900_01_01": 211,
+      "serials_charged_to_more_than_one_billing_customer": 4,
+      "serials_with_only_no_charge_lines": 4
+    }
+  },
+  "unit_listing": {
+    "title_row_1": "Mobility Units - Unit Listing Report as at 26/11/2026 11:02",
+    "row_2": "(GMT +02:00) Athens, Istanbul, Bucharest",
+    "data_rows": 187,
+    "blank_identifier_rows": 2,
+    "unique_normalised_identifiers": 177,
+    "identifiers_appearing_more_than_once": 8,
+    "rows_in_duplicated_identifiers": 16,
+    "status_rows": {
+      "Active": 149,
+      "Inactive": 38
+    }
+  },
+  "overlaps": {
+    "invoice_imeis_and_ax_charged_serials": 111,
+    "invoice_imeis_and_listing_identifiers": 164,
+    "ax_charged_serials_and_listing_identifiers": 113,
+    "in_all_three": 111,
+    "invoice_imeis_not_in_listing": 5,
+    "listing_active_not_invoiced_not_charged": 9
+  }
+}

@@ -61,3 +61,24 @@ CI (`.github/workflows/ci.yml`) runs all of these, plus `pip-audit`, `npm audit`
 
 Real source files hold personal data. They stay in `data/` on the owner's machine and are never committed.
 Tests use anonymised fixtures only.
+
+The committed fixtures and golden counts were made on the owner's machine with two one-off reference
+scripts in `backend/tools/` (see its README). They need pandas, which is not a project dependency:
+
+```bash
+python -I backend/tools/make_fixtures.py "<invoice.xlsx>" "<ax.xlsx>" "<unit_listing.xlsx>" backend/tests/fixtures --seed 1
+python -I backend/tools/real_counts.py "<invoice.xlsx>" "<ax.xlsx>" "<unit_listing.xlsx>" counts.json
+```
+
+Commit the generated fixtures; don't regenerate them in CI. The real-file tests run only on the owner's
+machine: `uv run pytest -q -s -m real_data` (backend).
+
+The parsers read a file and say which source it is:
+
+```python
+from pathlib import Path
+from app.imports.parse import parse_file
+
+result = parse_file(Path("tests/fixtures/ax.xlsx"))   # InvoiceFile, AxFile or UnitListing
+print(len(result.lines), [i.code for i in result.issues])
+```

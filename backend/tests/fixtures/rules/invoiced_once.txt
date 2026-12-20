@@ -1,0 +1,4 @@
+# One pattern per line (regex, case-insensitive) matched against the 3dTracking company name.
+# Devices of these companies were already invoiced once in AX, so they are not a recurring gap.
+ΔΕΔΔΗΕ ΓΕΝΝΗΤΡΙΕΣ
+DEDDIE

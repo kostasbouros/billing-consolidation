@@ -1,0 +1,12 @@
+# One pattern per line (regex, case-insensitive) matched against the 3dTracking company name.
+# Their 3dT devices with no AX serial count as invoiced, labelled "Invoiced through routes".
+^DTS$
+^APM TRANSPORT
+ARCESE
+^EB ROAD CARGO
+^EUROHUB PHARMA
+^GEORGI GMBH
+^HELLENIC CONTAINER
+^MARYMANTES
+^TRANSCOM-? ?PHARMA
+^XPO
