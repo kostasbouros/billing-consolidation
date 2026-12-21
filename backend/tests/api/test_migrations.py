@@ -37,6 +37,7 @@ EXPECTED: dict[str, set[str]] = {
         "job",
         "idempotency_key",
         "password_reset_token",
+        "recovery_code",
     },
     "staging": {
         "import_batch",

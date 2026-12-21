@@ -15,9 +15,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.api.deps import get_now, get_sm, get_upload_dir
+from app.api.deps import get_now, get_secret_box, get_sm, get_upload_dir
 from app.auth.deps import get_auth_service
 from app.auth.passwords import hash_password
+from app.auth.secret_box import SecretBox
 from app.auth.service import AuthService
 from app.db import jobs
 from app.db.auth_repository import SqlAuthRepository
@@ -33,6 +34,8 @@ from app.main import create_app
 ROLES = ("administrator", "billing_manager", "analyst", "viewer", "auditor")
 PASSWORD = "a-long-test-password"  # noqa: S105 - test users on a throwaway database
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+# A throwaway Fernet key for the test database; never used anywhere else.
+TOTP_TEST_KEY = "ZmFrZS1rZXktZm9yLXRlc3RzLW9ubHktMDAwMDAwMDA="
 
 
 class Portal:
@@ -51,6 +54,7 @@ class Portal:
         self.app.dependency_overrides[get_sm] = lambda: self.sm
         self.app.dependency_overrides[get_upload_dir] = lambda: upload_dir
         self.app.dependency_overrides[get_now] = lambda: NOW
+        self.app.dependency_overrides[get_secret_box] = lambda: SecretBox(TOTP_TEST_KEY)
 
     async def _setup(self) -> None:
         await seed(self.sm, None, None)
@@ -67,8 +71,12 @@ class Portal:
                 self.user_ids[role] = user.id
 
     @contextmanager
-    def client(self, role: str | None) -> Iterator[TestClient]:
-        """A client signed in as the role's user; None = not signed in."""
+    def client(self, role: str | None, *, mfa_done: bool = True) -> Iterator[TestClient]:
+        """A client signed in as the role's user; None = not signed in.
+
+        An administrator's session needs the second step. By default it is marked done straight
+        in the database (a shortcut, so the other tests need not enrol); mfa_done=False leaves
+        the raw session, for the tests of the second step itself."""
         with TestClient(self.app, base_url="https://testserver") as client:
             if role is not None:
                 response = client.post(
@@ -76,6 +84,12 @@ class Portal:
                     json={"email": f"{role}@example.test", "password": PASSWORD},
                 )
                 assert response.status_code == 204
+                if role == "administrator" and mfa_done:
+                    self.query(
+                        "UPDATE core.user_session SET mfa_verified_at = now() "
+                        "WHERE user_id = :i RETURNING id",
+                        i=self.user_ids[role],
+                    )
                 # Every write needs the CSRF token (phase-5 spec): send it on all requests.
                 client.headers["X-CSRF-Token"] = client.cookies.get("portal_csrf") or ""
             yield client

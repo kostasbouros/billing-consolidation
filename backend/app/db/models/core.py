@@ -56,6 +56,10 @@ class AppUser(IdTimestamps, Base):
     sso_subject: Mapped[str | None] = mapped_column(Text, unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Phase 5: TOTP for administrators. The secret is Fernet-encrypted (app.auth.secret_box).
+    totp_secret_enc: Mapped[str | None] = mapped_column(Text)
+    totp_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class Role(IdTimestamps, Base):
@@ -85,6 +89,8 @@ class UserSession(IdTimestamps, Base):
     )
     token_hash: Mapped[str] = mapped_column(Text, unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    # Set when the second sign-in step is done (administrators); NULL until then.
+    mfa_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 def one_of(column: str, values: tuple[str, ...]) -> CheckConstraint:
@@ -242,3 +248,16 @@ class PasswordResetToken(IdTimestamps, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(USER_FK))
+
+
+class RecoveryCode(IdTimestamps, Base):
+    """One of a user's eight single-use sign-in codes. Only the SHA-256 is stored."""
+
+    __tablename__ = "recovery_code"
+    __table_args__ = {"schema": SCHEMA}
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey(USER_FK, ondelete="CASCADE"), index=True
+    )
+    code_hash: Mapped[str] = mapped_column(Text, unique=True)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
