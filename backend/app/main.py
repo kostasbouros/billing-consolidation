@@ -12,6 +12,7 @@ from app.api.v1 import (
     results,
     runs,
     trends,
+    users,
 )
 from app.auth.csrf import csrf_protect
 
@@ -36,4 +37,5 @@ def create_app() -> FastAPI:
     app.include_router(compare.router, prefix="/api/v1")
     app.include_router(trends.router, prefix="/api/v1")
     app.include_router(exports.router, prefix="/api/v1")
+    app.include_router(users.router, prefix="/api/v1")
     return app
