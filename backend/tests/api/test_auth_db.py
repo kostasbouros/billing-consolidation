@@ -75,16 +75,22 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
             client.post("/api/v1/auth/login", json={"email": ADMIN, "password": PW}).status_code
             == 204
         )
-        # The administrator holds the whole Phase 3 catalogue (phase-3 spec), sorted.
+        # The administrator holds the whole catalogue (phase-3 and phase-4 specs), sorted.
         assert client.get("/api/v1/auth/me").json()["permissions"] == [
+            "exports:create",
             "imports:confirm",
             "imports:create",
             "imports:download",
             "imports:read",
             "jobs:read",
             "periods:create",
+            "periods:lock",
             "periods:read",
+            "periods:unlock",
             "profiles:read",
+            "runs:create",
+            "runs:publish",
+            "runs:read",
             "users:manage",
         ]
 
