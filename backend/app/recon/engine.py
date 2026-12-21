@@ -266,7 +266,7 @@ def _names(unit_name: str | None) -> set[str]:
     return {k for k in keys if k}
 
 
-def _plate(text: str | None) -> str | None:
+def plate(text: str | None) -> str | None:
     """A Greek-style plate (2-3 letters, 3-4 digits) anywhere in the text; for probable_swap."""
     if text is None:
         return None
@@ -497,8 +497,8 @@ def _unit_fields(row: Unit | None) -> dict[str, object]:
 def _probable_swaps(
     td: dict[str, _TdDevice], ax_side: dict[str, _AxDevice], td_only: list[str], ax_only: list[str]
 ) -> set[str]:
-    td_plates = {key: _plate(td[key].unit_name) for key in td_only}
-    ax_plates = {key: _plate(ax_side[key].first.vehicle_plate) for key in ax_only}
+    td_plates = {key: plate(td[key].unit_name) for key in td_only}
+    ax_plates = {key: plate(ax_side[key].first.vehicle_plate) for key in ax_only}
     on_ax = set(ax_plates.values()) - {None}
     on_td = set(td_plates.values()) - {None}
     return {k for k, p in td_plates.items() if p in on_ax} | {
