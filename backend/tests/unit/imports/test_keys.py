@@ -26,6 +26,18 @@ def test_key_text_refuses_a_float_instead_of_guessing() -> None:
     assert key_text(12.5) == (None, "key_fractional")
 
 
+def test_key_text_refuses_text_in_excels_scientific_notation() -> None:
+    # Excel's General format: one digit, an optional decimal part, E, then a sign.
+    for text in ("3.56938E+14", "3,56938E+14", "4E+14", " 8.9E-05 ", "3.56938e+14"):
+        assert key_text(text) == (None, "key_scientific_notation"), text
+
+
+def test_key_text_keeps_ids_that_only_look_like_an_exponent() -> None:
+    # Real device IDs can be digits, E, digits; Excel never writes those without a sign.
+    for text in ("860E1234", "35E12", "1E5", "123456E+7", "12.5E+3"):
+        assert key_text(text) == (text, None), text
+
+
 def test_key_text_refuses_other_types() -> None:
     assert key_text(True) == (None, "key_unexpected_type")
     assert key_text(datetime(2026, 1, 1)) == (None, "key_unexpected_type")

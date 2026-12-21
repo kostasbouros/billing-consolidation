@@ -4,7 +4,9 @@ import re
 import unicodedata
 
 # What Excel writes for a long number it saved to CSV: 3.56938E+14. The digits are lost.
-SCIENTIFIC = re.compile(r"^[+-]?\d+(?:[.,]\d+)?[eE][+-]?\d+$")
+# Its General format has one digit, an optional decimal part, E and a sign. IDs such as
+# 860E1234 have no sign and stay text.
+SCIENTIFIC = re.compile(r"^[+-]?\d(?:[.,]\d+)?[eE][+-]\d+$")
 
 
 def device_key(text: str) -> str:
