@@ -68,7 +68,7 @@ def test_a_job_in_progress_finishes_before_the_worker_stops() -> None:
     assert asyncio.run(main()) == ["start", "end"]
 
 
-def test_the_worker_knows_the_import_and_run_jobs() -> None:
+def test_the_worker_knows_the_import_run_and_export_jobs() -> None:
     from app.worker import handlers
 
-    assert set(handlers()) == {"import_batch", "recon_run"}
+    assert set(handlers()) == {"import_batch", "recon_run", "export"}
