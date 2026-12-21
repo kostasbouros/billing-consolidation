@@ -72,6 +72,14 @@ curl -b jar $API/devices/860123456789012/history     # one device in every publi
 curl -b jar "$API/trends?from=2026-08&to=2026-12"    # the period_kpi series; history_loaded marks old months
 ```
 
+To start the trend chart with the months `monthly_recon.py` already counted, load its `dash_history.csv`
+once (from `backend/`, with `DATABASE_URL` set as for the seed). It needs exactly the columns the script
+writes, loads nothing if any row is bad, can be run again safely, and leaves a month that has a published run alone:
+
+```sh
+uv run python -m app.db.load_history path/to/dash_history.csv    # loaded 3 months: 2026-09, 2026-10, 2026-11
+```
+
 Viewer and Auditor see published runs only; an unpublished run is a 404 to them. Everyone with
 `runs:read` can read results, and `runs:create` (Administrator, Billing manager, Analyst) also sees unpublished runs.
 

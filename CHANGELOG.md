@@ -9,6 +9,7 @@
 ### Added
 
 - Phase 4 runs and results API: `POST /runs` starts a reconciliation of a month's ready imports; the worker runs the engine on staging and stores devices, customers, active-unit findings and overdue lines in one transaction. Publish one run per month (writes its `period_kpi` row; match % is matched by ID or vehicle over 3DT devices), lock and unlock a month (unlock is Administrator only; a locked month refuses uploads, confirm, supersede, runs and publishing). Result endpoints with filters and cursor pages, run-to-run compare, device history, trends. New permissions: `runs:read`, `runs:create`, `runs:publish`, `periods:lock`, `periods:unlock`, `exports:create`.
+- `python -m app.db.load_history`: one-off load of `dash_history.csv` into the trend series (`period_kpi`, no run), refusing a file with other columns than `monthly_recon.py` writes.
 - Phase 4 exports: xlsx with today's workbook sheets and headers (engine outcome names in the cells) and csv of five views, built by the worker. Spreadsheet cells that start like a formula are written as text.
 
 - Phase 3 schema: every table of plan section 4 (core reference, staging, recon results, review cases, dashboards, audit log, jobs), without euro columns, in Alembic migrations 0002-0005; a checksum list stops an applied migration being edited. The seed adds the five roles and their permissions, rule set 1, the import profiles and the default settings.
