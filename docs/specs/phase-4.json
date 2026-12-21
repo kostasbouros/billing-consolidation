@@ -1,0 +1,103 @@
+{
+  "title": "Phase 4: runs and results API",
+  "type": "service",
+  "status": "Draft for owner approval, 2026-12-21. Owner chose the same day: a run uses every confirmed file of the month; exported cells use the engine's outcome names; publishing and locking are separate steps; dash_history.csv is loaded in this phase.",
+  "goal": "Turn confirmed imports into reconciliation runs the team can read and share: a run job that feeds the Phase 2 engine from staging and stores its results, publishing one official run per month, locking and unlocking a month, every result endpoint of plan 6.3, exports (xlsx with today's workbook sheets and headers, csv), trends from period_kpi, run-to-run compare, and the one-off load of dash_history.csv.",
+  "success": "`uv run pytest -q tests/unit` and `uv run pytest -q tests/api` are green. On the fixtures, a run started through the API succeeds with integrity_ok and the Phase 2 golden outcome counts (EXPECTED.md); publish writes a period_kpi row whose values are worked out by hand; the xlsx export's sheet names and headers equal the list taken from Reconciliation_2026-11_Greece.xlsx; a locked month refuses runs, publishing, uploads and confirms. On the owner's machine, `pytest -m real_data` runs November end to end and matches real_recon_2026-11.json.",
+  "users": "The developer and the owner, through tests and /api/docs. Phase 6 builds the Reconciliation, Customers, Devices and Trends screens on these endpoints; Phase 7 links runs to review cases. No UI in this phase.",
+  "must_have": [
+    {
+      "item": "Permissions and seed: runs:read, runs:create, runs:publish, periods:lock, periods:unlock, exports:create. Administrator all; Billing manager runs:read/create/publish, periods:lock, exports:create; Analyst runs:read/create, exports:create; Viewer and Auditor runs:read. Viewer and Auditor see published runs only (plan 6.5).",
+      "accept": "Seed test: each role holds exactly the hand-written list; running the seed twice changes nothing. A Viewer asking for an unpublished run gets 404, not its data."
+    },
+    {
+      "item": "POST /runs {period} (Idempotency-Key): the month must exist and not be locked; the run takes every ready invoice and AX batch of the month and the newest ready unit listing (by snapshot time). No ready batch of a source gives 409 naming the missing sources. Creates recon_run (queued) with the batch ids, the current rule set and the engine version, plus a run job; 202 with run and job ids. GET /runs?period= (cursor) and GET /runs/{id} give status, inputs, totals and integrity result.",
+      "accept": "API tests: inputs recorded are exactly the ready batches (a superseded or needs_review batch is left out); missing AX gives 409 listing `ax`; a locked month gives 409; the same Idempotency-Key replays the first answer."
+    },
+    {
+      "item": "Run job: rebuilds the engine's inputs from staging (app.db.engine_inputs), runs the engine and its integrity checks, and in one transaction writes device_result, customer_result, active_unit_finding, billing_overdue_line and the run's totals, then sets succeeded (integrity_ok true or false, with the failures in counts only) or failed. A retried job never writes a run's rows twice. customer_id stays empty until Phase 7.",
+      "accept": "DB test on the fixtures: outcome counts equal EXPECTED.md by hand; the job run twice leaves one set of rows; an engine error marks the run failed with the error type only; no device key, name or SIM is logged at INFO or above."
+    },
+    {
+      "item": "POST /runs/{id}/publish: the run must have succeeded with integrity_ok and its month must not be locked. It becomes the month's published run (the earlier one is unpublished in the same transaction) and its period_kpi row is written (replacing the month's row, history-loaded or not).",
+      "accept": "API tests: publishing a failed or integrity-failing run gives 409; publishing a second run leaves one published run and one period_kpi row for the month, with run_id set; the period_kpi values on the fixtures equal hand-worked values recorded in EXPECTED.md."
+    },
+    {
+      "item": "POST /periods/{period}/lock (periods:lock) needs a published run and sets the month locked; POST /periods/{period}/unlock (periods:unlock, Administrator only) reopens it. A locked month refuses uploads, confirm, supersede, new runs and publishing with 409.",
+      "accept": "API tests for each refused action; locking without a published run gives 409; a Billing manager's unlock gives 403."
+    },
+    {
+      "item": "Result endpoints of plan 6.3: GET /runs/{id}/kpis, /devices (filters: outcome, company, customer, product, unit status, region, probable swap; cursor pages up to 200), /customers, /products, /services, /unexplained, /active-findings, /overdue, /ended-lines. No euro fields.",
+      "accept": "API tests on the fixture run: each filter returns the hand-counted number of devices; pages join up with no gaps or repeats; an unknown filter value gives 422."
+    },
+    {
+      "item": "GET /runs/{id}/compare/{other_id}: device movement (counts per from-outcome to-outcome, including devices that appear or disappear, with a paged list for one transition) and customer movement (change in gap per customer). Both runs must be readable by the caller.",
+      "accept": "DB test with two hand-built runs: every transition count is worked out by hand; comparing a run with itself gives no movement."
+    },
+    {
+      "item": "GET /devices/{device_key}/history: one device across every published run (outcome, customer, unit status per month); the key is normalised like the engine's.",
+      "accept": "API test with two published months: the history lists both in month order; a key typed with spaces and lower case finds the same device."
+    },
+    {
+      "item": "Exports: POST /runs/{id}/exports {format: xlsx | csv, view, region: greece | international | all (default greece)} starts an export job; GET /exports/{id} gives its status and GET /exports/{id}/download the file (exports:create to start, runs:read to fetch). xlsx reproduces today's Reconciliation_YYYY-MM_<Region>.xlsx sheet names and headers; cells use the engine's outcome names; frozen header row and filters as today. csv exports one view (devices, customers, unexplained, active-findings, overdue) as UTF-8 with BOM.",
+      "accept": "Acceptance test: the xlsx export's sheet names and each sheet's header row equal tests/fixtures/workbook_headers.json (taken from Reconciliation_2026-11_Greece.xlsx by the owner), except the By region outcome columns, which use the engine's outcome names (owner's choice). The region filter keeps only that region's 3DT devices. csv headers are listed in the spec of each view and tested."
+    },
+    {
+      "item": "GET /trends?from=&to=: the period_kpi series, one point per month, history-loaded months included.",
+      "accept": "API test: months come in order; a month with no row is absent, not zero; from after to gives 422."
+    },
+    {
+      "item": "History load: `uv run python -m app.db.load_history <dash_history.csv>` upserts one period_kpi row per month (run_id empty). It refuses a file whose header has unknown or missing columns, and never overwrites a month that has a published run.",
+      "accept": "DB tests on a small hand-written CSV with the real header (supplied by the owner): rows load; a second load changes nothing; a month with a published run is skipped and reported."
+    },
+    {
+      "item": "OpenAPI client regenerated; every new endpoint declares its permission and is in the 401-without-session test.",
+      "accept": "tests/unit/test_route_permissions.py covers the new routes; CI's staleness check passes."
+    },
+    {
+      "item": "Real data, owner's machine: the November files imported, confirmed, run and published through the API give the totals in real_recon_2026-11.json; the run time is printed against a 60 s target.",
+      "accept": "`pytest -m real_data` green on the owner's machine; times recorded in CLAUDE.md."
+    }
+  ],
+  "nice_to_have": [
+    "Run duration stored on recon_run for the Phase 8 load test",
+    "An `X-Total-Count` on paged result endpoints"
+  ],
+  "out_of_scope": [
+    "Screens of any kind (Phase 6)",
+    "Review cases and linking runs to them (Phase 7); customer_id on results stays empty until the mapping queue exists",
+    "Euro figures, gap valuation and finance:view (Phase 9)",
+    "The full permission matrix test, audit log and rate limits (Phase 5)",
+    "Editing rules or settings through the API (Phase 7 and Phase 5)",
+    "dash_customers.csv: it is rebuilt from customer_result of published runs, not loaded"
+  ],
+  "constraints": [
+    "No new dependency: openpyxl writes the xlsx, csv is the standard library",
+    "Exports are built by the worker as jobs and stored under UPLOAD_DIR/exports; they are deleted with the run's retention, never served from a public path",
+    "Golden and KPI values are worked out by hand and recorded in EXPECTED.md with their method; a changed value needs the owner's approval in the same commit",
+    "Every endpoint declares its permission with Depends(require(...)); no raw SQL in routers",
+    "Results are written in one transaction per run; a failed job leaves no partial rows"
+  ],
+  "reject_if": [
+    "A run reads a source file directly instead of staging",
+    "A result endpoint or export carries a cost, price or total in euros",
+    "A Viewer or Auditor can read an unpublished run",
+    "Golden or KPI values copied from engine output or from monthly_recon.py",
+    "More than one published run for a month"
+  ],
+  "open_risks": [
+    "Today's Device detail sheet has columns the engine does not produce (3dT active hours, grp). Unless the owner says otherwise they stay as headers with empty cells, and the spec lists them",
+    "Old KPI names map onto new outcomes (td_only = unexplained, name_matched = matched_vehicle, templates = template); td_only_silent_90d uses the silent_unit_days setting and ax_vehicles_without_serial counts ΧΡΕΩΣΗ lines active in the period with a blank serial. These are definitions, not values, and are worked out by hand on the fixtures",
+    "The real-data run must stay under 60 s; if writing device_result is slow, COPY is used as in the import pipeline",
+    "History months before November 2026 came from the old one-sheet script and are not comparable with engine runs; the trends response marks them as history-loaded"
+  ],
+  "assumptions": [
+    {"text": "Publishing does not change the month's status; only lock and unlock do. in_review stays unused until Phase 7", "from": "owner chose a separate lock step", "risk": "low"},
+    {"text": "A run whose integrity checks fail is kept (succeeded, integrity_ok false) so it can be read, but it cannot be published", "from": "plan 2: integrity checks block publishing", "risk": "low"},
+    {"text": "The run uses the rule set version with the highest number; rule editing comes in Phase 7", "from": "inferred", "risk": "low"},
+    {"text": "Only one run per month may be queued or running at a time; a second POST /runs gives 409 with the running run's id", "from": "inferred", "risk": "medium"},
+    {"text": "Exports default to region greece because today's workbook is Greece only; the file name carries the region", "from": "Reconciliation_2026-11_Greece.xlsx", "risk": "low"},
+    {"text": "The owner supplies two header lists with no data rows: every sheet name and header row of Reconciliation_2026-11_Greece.xlsx, and the header row of dash_history.csv. Both go into backend/tests/fixtures/", "from": "acceptance check of plan 10, Phase 4", "risk": "low"},
+    {"text": "A locked month refuses confirm and supersede as well as uploads, so its published numbers cannot be undermined", "from": "inferred from plan 6.5", "risk": "medium"}
+  ]
+}
