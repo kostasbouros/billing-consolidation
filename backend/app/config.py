@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     upload_dir: Path = Path("uploads")
     # Where people open the site; set-password links are built on it.
     public_base_url: str = "http://localhost:5173"
+    # Fernet key for the stored TOTP secrets: `python -c "from cryptography.fernet import Fernet;
+    # print(Fernet.generate_key().decode())"`. Never committed; without it enrolment is refused.
+    totp_encryption_key: SecretStr | None = None
+    totp_issuer: str = "Billing Consolidation Portal"
 
 
 @lru_cache

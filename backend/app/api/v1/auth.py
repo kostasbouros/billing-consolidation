@@ -5,14 +5,17 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import get_now, get_sm
+from app.api.deps import get_now, get_secret_box, get_sm
 from app.api.problems import Problem
+from app.auth import totp
 from app.auth.csrf import CSRF_COOKIE, csrf_token_for
 from app.auth.deps import SESSION_COOKIE, get_auth_service, require
 from app.auth.models import User
+from app.auth.secret_box import SecretBox
 from app.auth.service import AuthService, TooManyAttempts
 from app.config import get_settings
 from app.db import password_reset
+from app.db import totp as totp_db
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -121,3 +124,62 @@ async def reset_password(
             status.HTTP_422_UNPROCESSABLE_ENTITY, "The password cannot be your e-mail address"
         ) from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class TotpEnrolment(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class TotpConfirm(BaseModel):
+    code: str = Field(min_length=6, max_length=10)
+
+
+class RecoveryCodes(BaseModel):
+    recovery_codes: list[str]
+
+
+Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
+Box = Annotated[SecretBox, Depends(get_secret_box)]
+CurrentUser = Annotated[User, Depends(require())]
+
+
+async def _administrators_only(sm: Sm, user: User) -> None:
+    async with sm() as db:
+        if not await totp_db.is_administrator(db, user.id):
+            raise Problem(status.HTTP_403_FORBIDDEN, "Two-factor sign-in is for administrators")
+
+
+@router.post("/totp/enroll", responses={403: {}, 409: {}, 503: {}})
+async def totp_enroll(user: CurrentUser, sm: Sm, box: Box) -> TotpEnrolment:
+    """A new authenticator secret, shown once. It stays unconfirmed until a code is checked."""
+    await _administrators_only(sm, user)
+    try:
+        async with sm.begin() as db:
+            secret = await totp_db.enroll(db, box, user.id)
+    except totp_db.AlreadyEnrolled:
+        raise Problem(status.HTTP_409_CONFLICT, "Two-factor sign-in is already set up") from None
+    uri = totp.provisioning_uri(secret, user.email, get_settings().totp_issuer)
+    return TotpEnrolment(secret=secret, otpauth_uri=uri)
+
+
+@router.post("/totp/confirm", responses={400: {}, 403: {}, 409: {}, 503: {}})
+async def totp_confirm(
+    body: TotpConfirm,
+    user: CurrentUser,
+    sm: Sm,
+    box: Box,
+    now: Annotated[datetime, Depends(get_now)],
+) -> RecoveryCodes:
+    """Check the first code. Returns the 8 one-time recovery codes, shown only this once."""
+    await _administrators_only(sm, user)
+    try:
+        async with sm.begin() as db:
+            codes = await totp_db.confirm(db, box, user.id, body.code, now)
+    except totp_db.AlreadyEnrolled:
+        raise Problem(status.HTTP_409_CONFLICT, "Two-factor sign-in is already set up") from None
+    except totp_db.NotEnrolling:
+        raise Problem(status.HTTP_409_CONFLICT, "Start set-up first") from None
+    except totp_db.WrongCode:
+        raise Problem(status.HTTP_400_BAD_REQUEST, "That code is not right") from None
+    return RecoveryCodes(recovery_codes=codes)
