@@ -208,3 +208,23 @@ async def get_run(
 ) -> RunOut:
     async with sm() as db:
         return RunOut.of(await readable_run(db, run_id, user))
+
+
+@router.post("/{run_id}/publish", responses={404: {}, 409: {}})
+async def publish_run(
+    run_id: int,
+    sm: Sm,
+    user: Annotated[User, Depends(require("runs:publish"))],
+    now: Annotated[datetime, Depends(get_now)],
+) -> RunOut:
+    """Make the run its month's official one: the run published before it goes back to
+    succeeded, and the month's period_kpi row is replaced by this run's."""
+    async with sm.begin() as db:
+        try:
+            run = await runs.publish(db, run_id, user.id, now)
+        except runs.PublishRefused as exc:
+            raise Problem(status.HTTP_409_CONFLICT, str(exc)) from None
+        if run is None:
+            raise Problem(status.HTTP_404_NOT_FOUND, RUN_NOT_FOUND)
+        await db.refresh(run)
+        return RunOut.of(run)

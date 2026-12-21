@@ -134,3 +134,34 @@ Where the result differs from a manifest label, and why:
 
 The fixtures have no device for: matched_vehicle "other serial", the active-units categories other
 than g4s_internal, and an overdue line. Those are covered by unit tests with hand-built rows.
+
+## Phase 4: period_kpi golden values (period 2026-11)
+
+Definitions: `docs/specs/phase-4.json` (open risks) and the owner's choice of 21 December 2026 for
+match %. Counted on 21 December 2026 by Claude with a one-off script that reads the raw fixture
+cells with openpyxl and imports nothing from `app/` (it reads only the rule files' text). The
+script first reproduced every Phase 2 outcome total above (169 on the 3DT side, 116 on the AX side);
+only then were its new counts taken. Not from the engine, not from `monthly_recon.py`.
+
+Old `dash_history.csv` names map onto the engine's outcomes: matched = matched_id, td_only =
+unexplained, templates = template, name_matched = matched_vehicle on the 3DT side. "3DT side"
+counts are over devices on the invoice.
+
+| period_kpi column | Definition | Fixtures |
+|---|---|---:|
+| td_units / ax_units | 3DT devices / AX-side serials | 169 / 116 |
+| matched / td_only / ax_only | 3DT matched_id / 3DT unexplained / ax_only | 97 / 34 / 12 |
+| routes / templates / standby / once | 3DT devices with that outcome | 6 / 3 / 6 / 2 |
+| name_matched | 3DT matched_vehicle | 8 |
+| ended_line_still_invoiced | 3DT devices | 13 |
+| probable_swaps | devices flagged, both sides | 14 |
+| td_only_name_match | unexplained devices whose unit name matches an AX vehicle (always 0: those become matched_vehicle) | 0 |
+| ax_only_name_match | ax_only devices whose AX vehicle matches any 3DT unit name | 0 |
+| td_only_silent_90d | unexplained devices whose first listing row says more than `silent_unit_days` (90) days ago; minutes or hours ago count as 0 | 7 |
+| ax_vehicles_without_serial | ΧΡΕΩΣΗ lines active in the period with a blank SERIAL (lines, not vehicles) | 8 |
+| customers_ok / customers_routes | customer rows flagged ok / routes | 63 / 2 |
+| customers_gap | customer rows flagged 3dt_bills_more, ax_bills_more or same_count_different_units (24 + 4 + 0) | 28 |
+| match_pct | (3DT matched_id + matched_vehicle) ÷ 3DT devices × 100, two decimals: 105 ÷ 169 | 62.13 |
+
+Customer rows (step 8): 108 in all; flags ok 63, 3dt_bills_more 24, matched_vehicle 5, standby 6,
+ax_bills_more 4, template 3, routes 2, once 1.

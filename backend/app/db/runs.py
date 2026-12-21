@@ -1,12 +1,12 @@
 """Reconciliation runs (recon.recon_run): choosing their inputs, creating and reading them."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import ImportBatch, ReconRun
+from app.db.models import ImportBatch, Period, PeriodKpi, ReconRun
 
 RUN_JOB = "recon_run"
 PUBLISHED = "published"
@@ -81,3 +81,60 @@ async def list_runs(
     if before_id is not None:
         query = query.where(ReconRun.id < before_id)
     return list(await db.scalars(query))
+
+
+KPI_FIELDS = (
+    "td_units",
+    "ax_units",
+    "matched",
+    "td_only",
+    "ax_only",
+    "routes",
+    "templates",
+    "standby",
+    "once",
+    "name_matched",
+    "ended_line_still_invoiced",
+    "probable_swaps",
+    "td_only_name_match",
+    "ax_only_name_match",
+    "td_only_silent_90d",
+    "ax_vehicles_without_serial",
+    "customers_ok",
+    "customers_gap",
+    "customers_routes",
+    "match_pct",
+)
+
+
+class PublishRefused(Exception):
+    """The run cannot be published; the message says why and names no cell values."""
+
+
+async def publish(db: AsyncSession, run_id: int, user_id: int, now: datetime) -> ReconRun | None:
+    """Make the run its month's published run and write the month's period_kpi row, in the
+    caller's transaction. None if the run does not exist."""
+    run = await db.scalar(select(ReconRun).where(ReconRun.id == run_id).with_for_update())
+    if run is None:
+        return None
+    month = await db.scalar(select(Period).where(Period.period == run.period).with_for_update())
+    if month is not None and month.status == "locked":
+        raise PublishRefused(f"Period {run.period:%Y-%m} is locked")
+    if run.status == PUBLISHED:
+        return run
+    if run.status != "succeeded":
+        raise PublishRefused(f"Only a succeeded run can be published; this one is {run.status}")
+    if not run.integrity_ok:
+        raise PublishRefused("The run's integrity checks failed; it cannot be published")
+    await db.execute(
+        update(ReconRun)
+        .where(ReconRun.period == run.period, ReconRun.status == PUBLISHED)
+        .values(status="succeeded")
+    )
+    await db.flush()  # the unique index allows one published run per month
+    run.status, run.published_by, run.published_at = PUBLISHED, user_id, now
+    kpi = (run.totals or {}).get("kpi", {})
+    await db.execute(delete(PeriodKpi).where(PeriodKpi.period == run.period))
+    db.add(PeriodKpi(period=run.period, run_id=run.id, **{f: kpi.get(f) for f in KPI_FIELDS}))
+    await db.flush()
+    return run
