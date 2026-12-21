@@ -234,6 +234,77 @@
         "title": "Body_upload_api_v1_imports_post",
         "type": "object"
       },
+      "CompareOut": {
+        "properties": {
+          "customers": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerMove"
+            },
+            "title": "Customers",
+            "type": "array"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceMove"
+            },
+            "title": "Devices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "devices",
+          "customers"
+        ],
+        "title": "CompareOut",
+        "type": "object"
+      },
+      "CustomerMove": {
+        "properties": {
+          "change": {
+            "title": "Change",
+            "type": "integer"
+          },
+          "customer_from_ax": {
+            "title": "Customer From Ax",
+            "type": "boolean"
+          },
+          "customer_key": {
+            "title": "Customer Key",
+            "type": "string"
+          },
+          "from_gap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Gap"
+          },
+          "to_gap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Gap"
+          }
+        },
+        "required": [
+          "customer_key",
+          "customer_from_ax",
+          "from_gap",
+          "to_gap",
+          "change"
+        ],
+        "title": "CustomerMove",
+        "type": "object"
+      },
       "CustomerOut": {
         "properties": {
           "ax_devices": {
@@ -278,6 +349,29 @@
           "flag"
         ],
         "title": "CustomerOut",
+        "type": "object"
+      },
+      "DeviceMove": {
+        "properties": {
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          },
+          "from_outcome": {
+            "title": "From Outcome",
+            "type": "string"
+          },
+          "to_outcome": {
+            "title": "To Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_outcome",
+          "to_outcome",
+          "devices"
+        ],
+        "title": "DeviceMove",
         "type": "object"
       },
       "DeviceOut": {
@@ -595,6 +689,46 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HistoryOut": {
+        "properties": {
+          "customer_key": {
+            "title": "Customer Key",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          },
+          "unit_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Status"
+          }
+        },
+        "required": [
+          "period",
+          "run_id",
+          "outcome",
+          "customer_key",
+          "unit_status"
+        ],
+        "title": "HistoryOut",
+        "type": "object"
+      },
       "IssueCount": {
         "properties": {
           "code": {
@@ -855,6 +989,19 @@
         "title": "Me",
         "type": "object"
       },
+      "MovedDevice": {
+        "properties": {
+          "device_key": {
+            "title": "Device Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_key"
+        ],
+        "title": "MovedDevice",
+        "type": "object"
+      },
       "OverdueOut": {
         "properties": {
           "agreement": {
@@ -1060,6 +1207,34 @@
           "next_cursor"
         ],
         "title": "Page[IssueOut]",
+        "type": "object"
+      },
+      "Page_MovedDevice_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MovedDevice"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "Page[MovedDevice]",
         "type": "object"
       },
       "Page_OverdueOut_": {
@@ -1804,6 +1979,69 @@
         "summary": "Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/devices/{key}/history": {
+      "get": {
+        "description": "One device in every published run, in month order. The key is normalised like the\nengine's (trimmed, upper-cased, whitespace removed). Published runs only, for everyone.",
+        "operationId": "device_history_api_v1_devices__key__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryOut"
+                  },
+                  "title": "Response Device History Api V1 Devices  Key  History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Device History",
+        "tags": [
+          "results"
         ]
       }
     },
@@ -3182,6 +3420,234 @@
           }
         },
         "summary": "Run Active Findings",
+        "tags": [
+          "results"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/compare/{other_id}": {
+      "get": {
+        "description": "Devices whose outcome changed from run other_id to run run_id ('absent': not in\nthat run), and customers whose gap (unexplained - ax_only) changed.",
+        "operationId": "compare_runs_api_v1_runs__run_id__compare__other_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "other_id",
+            "required": true,
+            "schema": {
+              "title": "Other Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Runs",
+        "tags": [
+          "results"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/compare/{other_id}/devices": {
+      "get": {
+        "description": "The devices of one transition, in device key order.",
+        "operationId": "compare_devices_api_v1_runs__run_id__compare__other_id__devices_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "other_id",
+            "required": true,
+            "schema": {
+              "title": "Other Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from_outcome",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "matched_id",
+                    "matched_vehicle",
+                    "routes",
+                    "template",
+                    "standby",
+                    "once",
+                    "ended_line_still_invoiced",
+                    "unexplained",
+                    "ax_only"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": "absent",
+                  "type": "string"
+                }
+              ],
+              "title": "From Outcome"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to_outcome",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "matched_id",
+                    "matched_vehicle",
+                    "routes",
+                    "template",
+                    "standby",
+                    "once",
+                    "ended_line_still_invoiced",
+                    "unexplained",
+                    "ax_only"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": "absent",
+                  "type": "string"
+                }
+              ],
+              "title": "To Outcome"
+            }
+          },
+          {
+            "description": "next_cursor of the previous page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "next_cursor of the previous page",
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MovedDevice_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Devices",
         "tags": [
           "results"
         ]

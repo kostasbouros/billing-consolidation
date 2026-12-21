@@ -55,6 +55,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devices/{key}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Device History
+         * @description One device in every published run, in month order. The key is normalised like the
+         *     engine's (trimmed, upper-cased, whitespace removed). Published runs only, for everyone.
+         */
+        get: operations["device_history_api_v1_devices__key__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -355,6 +376,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/compare/{other_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Runs
+         * @description Devices whose outcome changed from run other_id to run run_id ('absent': not in
+         *     that run), and customers whose gap (unexplained - ax_only) changed.
+         */
+        get: operations["compare_runs_api_v1_runs__run_id__compare__other_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/compare/{other_id}/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Devices
+         * @description The devices of one transition, in device key order.
+         */
+        get: operations["compare_devices_api_v1_runs__run_id__compare__other_id__devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/customers": {
         parameters: {
             query?: never;
@@ -595,6 +657,26 @@ export interface components {
              */
             period: string;
         };
+        /** CompareOut */
+        CompareOut: {
+            /** Customers */
+            customers: components["schemas"]["CustomerMove"][];
+            /** Devices */
+            devices: components["schemas"]["DeviceMove"][];
+        };
+        /** CustomerMove */
+        CustomerMove: {
+            /** Change */
+            change: number;
+            /** Customer From Ax */
+            customer_from_ax: boolean;
+            /** Customer Key */
+            customer_key: string;
+            /** From Gap */
+            from_gap: number | null;
+            /** To Gap */
+            to_gap: number | null;
+        };
         /** CustomerOut */
         CustomerOut: {
             /** Ax Devices */
@@ -613,6 +695,15 @@ export interface components {
             };
             /** Td Devices */
             td_devices: number;
+        };
+        /** DeviceMove */
+        DeviceMove: {
+            /** Devices */
+            devices: number;
+            /** From Outcome */
+            from_outcome: string;
+            /** To Outcome */
+            to_outcome: string;
         };
         /** DeviceOut */
         DeviceOut: {
@@ -684,6 +775,19 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryOut */
+        HistoryOut: {
+            /** Customer Key */
+            customer_key: string;
+            /** Outcome */
+            outcome: string;
+            /** Period */
+            period: string;
+            /** Run Id */
+            run_id: number;
+            /** Unit Status */
+            unit_status: string | null;
         };
         /** IssueCount */
         IssueCount: {
@@ -780,6 +884,11 @@ export interface components {
             /** Permissions */
             permissions: string[];
         };
+        /** MovedDevice */
+        MovedDevice: {
+            /** Device Key */
+            device_key: string;
+        };
         /** OverdueOut */
         OverdueOut: {
             /** Agreement */
@@ -827,6 +936,13 @@ export interface components {
         Page_IssueOut_: {
             /** Items */
             items: components["schemas"]["IssueOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[MovedDevice] */
+        Page_MovedDevice_: {
+            /** Items */
+            items: components["schemas"]["MovedDevice"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -1125,6 +1241,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    device_history_api_v1_devices__key__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryOut"][];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -1937,6 +2086,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_FindingOut_"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_runs_api_v1_runs__run_id__compare__other_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+                other_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_devices_api_v1_runs__run_id__compare__other_id__devices_get: {
+        parameters: {
+            query: {
+                from_outcome: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | "absent";
+                to_outcome: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | "absent";
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                run_id: number;
+                other_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MovedDevice_"];
                 };
             };
             /** @description Not Found */
