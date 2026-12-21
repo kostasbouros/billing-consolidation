@@ -1,3 +1,4 @@
+import ipaddress
 from datetime import datetime
 
 from sqlalchemy import delete, func, select
@@ -5,7 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.auth.models import User
 from app.db.engine import get_sessionmaker
-from app.db.models.core import AppUser, Permission, UserSession, role_permission, user_role
+from app.db.models.core import (
+    AppUser,
+    LoginAttempt,
+    Permission,
+    UserSession,
+    role_permission,
+    user_role,
+)
 
 
 class SqlAuthRepository:
@@ -53,3 +61,61 @@ class SqlAuthRepository:
     async def delete_session(self, token_hash: str) -> None:
         async with self._sm.begin() as db:
             await db.execute(delete(UserSession).where(UserSession.token_hash == token_hash))
+
+    async def record_attempt(
+        self, email_hash: str, ip: str | None, at: datetime, succeeded: bool
+    ) -> None:
+        async with self._sm.begin() as db:
+            db.add(
+                LoginAttempt(email_hash=email_hash, ip=_valid_ip(ip), at=at, succeeded=succeeded)
+            )
+
+    async def failures_for_email(self, email_hash: str, since: datetime) -> int:
+        """Failures in the window after the last success (by id: several can share a time)."""
+        async with self._sm() as db:
+            last_ok = (
+                select(func.max(LoginAttempt.id))
+                .where(
+                    LoginAttempt.email_hash == email_hash,
+                    LoginAttempt.at > since,
+                    LoginAttempt.succeeded.is_(True),
+                )
+                .scalar_subquery()
+            )
+            count = await db.scalar(
+                select(func.count())
+                .select_from(LoginAttempt)
+                .where(
+                    LoginAttempt.email_hash == email_hash,
+                    LoginAttempt.at > since,
+                    LoginAttempt.succeeded.is_(False),
+                    LoginAttempt.id > func.coalesce(last_ok, 0),
+                )
+            )
+            return int(count or 0)
+
+    async def failures_for_ip(self, ip: str, since: datetime) -> int:
+        valid = _valid_ip(ip)
+        if valid is None:
+            return 0
+        async with self._sm() as db:
+            count = await db.scalar(
+                select(func.count())
+                .select_from(LoginAttempt)
+                .where(
+                    LoginAttempt.ip == valid,
+                    LoginAttempt.at > since,
+                    LoginAttempt.succeeded.is_(False),
+                )
+            )
+            return int(count or 0)
+
+
+def _valid_ip(ip: str | None) -> str | None:
+    """The column is INET: anything that is not an address is stored as NULL, never an error."""
+    if ip is None:
+        return None
+    try:
+        return str(ipaddress.ip_address(ip))
+    except ValueError:
+        return None

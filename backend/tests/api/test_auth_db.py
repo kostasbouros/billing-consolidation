@@ -75,8 +75,9 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
             client.post("/api/v1/auth/login", json={"email": ADMIN, "password": PW}).status_code
             == 204
         )
-        # The administrator holds the whole catalogue (phase-3 and phase-4 specs), sorted.
+        # The administrator holds the whole catalogue (phase-3 to phase-5 specs), sorted.
         assert client.get("/api/v1/auth/me").json()["permissions"] == [
+            "audit:read",
             "exports:create",
             "imports:confirm",
             "imports:create",
@@ -88,9 +89,12 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
             "periods:read",
             "periods:unlock",
             "profiles:read",
+            "roles:read",
             "runs:create",
             "runs:publish",
             "runs:read",
+            "settings:edit",
+            "settings:read",
             "users:manage",
         ]
 
@@ -102,3 +106,44 @@ def test_seed_without_an_admin_still_creates_roles_and_permissions(db_url: str) 
     # The five roles of plan 6.5 (phase-3 spec).
     assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.role")) == 5
     assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.role_permission")) >= 1
+
+
+def test_lockout_counts_in_postgres_and_stores_no_email(db_url: str) -> None:
+    sm = _sessionmaker(db_url)
+    asyncio.run(seed(sm, ADMIN, PW))
+    clock = FakeClock(datetime(2026, 12, 20, 9, 0, tzinfo=UTC))
+    service = AuthService(SqlAuthRepository(sm), clock=clock)
+
+    for _ in range(5):
+        assert asyncio.run(service.login(ADMIN, "wrong", "203.0.113.7")) is None
+    assert asyncio.run(service.login(ADMIN, PW, "203.0.113.7")) is None  # locked
+    assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.login_attempt")) == 5
+    assert (
+        asyncio.run(
+            _count(db_url, "SELECT count(*) FROM core.login_attempt WHERE email_hash ~* 'admin'")
+        )
+        == 0
+    )
+    assert (
+        asyncio.run(
+            _count(db_url, "SELECT count(*) FROM core.login_attempt WHERE host(ip) = '203.0.113.7'")
+        )
+        == 5
+    )
+
+    clock.advance(minutes=15, seconds=1)
+    assert asyncio.run(service.login(ADMIN, PW, "203.0.113.7")) is not None
+
+
+def test_a_failure_after_a_success_counts_from_zero_in_postgres(db_url: str) -> None:
+    sm = _sessionmaker(db_url)
+    asyncio.run(seed(sm, ADMIN, PW))
+    service = AuthService(SqlAuthRepository(sm), clock=FakeClock())
+
+    for _ in range(4):
+        asyncio.run(service.login(ADMIN, "wrong"))
+    assert asyncio.run(service.login(ADMIN, PW)) is not None
+    for _ in range(4):
+        asyncio.run(service.login(ADMIN, "wrong"))
+
+    assert asyncio.run(service.login(ADMIN, PW)) is not None

@@ -18,10 +18,28 @@ class AuthRepository(Protocol):
     async def create_session(self, user_id: int, token_hash: str, expires_at: datetime) -> None: ...
     async def get_session_user(self, token_hash: str, now: datetime) -> User | None: ...
     async def delete_session(self, token_hash: str) -> None: ...
+    async def record_attempt(
+        self, email_hash: str, ip: str | None, at: datetime, succeeded: bool
+    ) -> None: ...
+    async def failures_for_email(self, email_hash: str, since: datetime) -> int: ...
+    async def failures_for_ip(self, ip: str, since: datetime) -> int: ...
 
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+class TooManyAttempts(Exception):
+    """Too many failed sign-ins from one address; try again after `retry_after` seconds."""
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("Too many sign-in attempts")
+        self.retry_after = retry_after
+
+
+def hash_email(email: str) -> str:
+    """Attempts are kept under this hash, so the table holds no e-mail addresses."""
+    return hashlib.sha256(email.strip().lower().encode()).hexdigest()
 
 
 def hash_token(token: str) -> str:
@@ -31,14 +49,38 @@ def hash_token(token: str) -> str:
 
 class AuthService:
     def __init__(
-        self, repo: AuthRepository, *, clock: Clock = _utcnow, session_ttl_minutes: int = 480
+        self,
+        repo: AuthRepository,
+        *,
+        clock: Clock = _utcnow,
+        session_ttl_minutes: int = 480,
+        max_email_failures: int = 5,
+        max_ip_failures: int = 20,
+        window_minutes: int = 15,
     ) -> None:
         self._repo = repo
         self._clock = clock
         self._ttl = timedelta(minutes=session_ttl_minutes)
+        self._max_email_failures = max_email_failures
+        self._max_ip_failures = max_ip_failures
+        self._window = timedelta(minutes=window_minutes)
 
-    async def login(self, email: str, password: str) -> str | None:
-        """Return a new session token, or None. Never says which part was wrong."""
+    async def login(self, email: str, password: str, ip: str | None = None) -> str | None:
+        """Return a new session token, or None. Never says which part was wrong, or whether the
+        account is locked. Raises TooManyAttempts when the address has failed too often."""
+        now = self._clock()
+        since = now - self._window
+        email_hash = hash_email(email)
+        if ip is not None and await self._repo.failures_for_ip(ip, since) >= self._max_ip_failures:
+            raise TooManyAttempts(int(self._window.total_seconds()))
+        if await self._repo.failures_for_email(email_hash, since) >= self._max_email_failures:
+            verify_password(_DUMMY_HASH, password)  # locked: not recorded, so it cannot extend
+            return None
+        token = await self._check(email, password)
+        await self._repo.record_attempt(email_hash, ip, now, token is not None)
+        return token
+
+    async def _check(self, email: str, password: str) -> str | None:
         found = await self._repo.get_credentials(email.strip())
         if found is None:
             verify_password(_DUMMY_HASH, password)
