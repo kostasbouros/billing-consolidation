@@ -5,7 +5,7 @@ Generated 20/12/2026 from the three files uploaded to the project thread. Everyt
 | Item | Where |
 |---|---|
 | 1. Header rows | this file, section 1 (also `header_rows.txt`, column-by-column with letters) |
-| 2. Rule files | `../fixtures/rules/` |
+| 2. Rule files | `../../app/recon/default_rules/` |
 | 3. Anonymised fixtures | `../fixtures/invoice_3dt.xlsx`, `ax.xlsx`, `unit_listing.xlsx`, `manifest.csv`, `expected_counts.json` |
 | 4. Real-file counts | this file, section 4, and `real_counts_2026-11.json` |
 | Scripts | `tools/real_counts.py` (counts), `tools/make_fixtures.py` (anonymiser) |

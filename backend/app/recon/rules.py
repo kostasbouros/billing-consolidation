@@ -1,7 +1,7 @@
 """Classification rules for 3DT-only devices (plan section 2, step 4), matched on the 3DT company.
 
-Until Phase 3 moves them into the database, the rules come from five .txt files: one entry per
-line, with '#' comments and blank lines skipped.
+The rules start as five .txt files in default_rules/, which the seed loads into the database:
+one entry per line, with '#' comments and blank lines skipped.
 """
 
 import re
@@ -29,6 +29,8 @@ RULE_FILES: Mapping[Category, str] = {
     Category.ONCE: "invoiced_once.txt",
 }
 DISREGARDED_FILE = "disregarded_companies.txt"
+# The rule files shipped with the app; the seed loads them into rule_set version 1.
+DEFAULT_RULES_DIR = Path(__file__).parent / "default_rules"
 
 
 @dataclass(frozen=True)
@@ -80,6 +82,22 @@ class RuleSet:
         return None
 
 
+DISREGARD = "disregard"
+
+
+@dataclass(frozen=True)
+class RuleEntry:
+    """One rule as stored: a category (a Category value or 'disregard'), its place within the
+    category, the pattern text and the periods it applies in."""
+
+    category: str
+    position: int
+    text: str
+    valid_from: Period | None = None
+    valid_to: Period | None = None
+    source: str = ""  # where it came from, for error messages
+
+
 def _entries(path: Path) -> list[tuple[int, str]]:
     lines = path.read_text(encoding="utf-8").splitlines()
     return [
@@ -89,16 +107,39 @@ def _entries(path: Path) -> list[tuple[int, str]]:
     ]
 
 
-def load_rule_files(directory: Path) -> RuleSet:
-    """Read the five rule files; an invalid regex raises ValueError naming the file and line."""
-    disregarded = frozenset(text.upper() for _, text in _entries(directory / DISREGARDED_FILE))
+def read_rule_files(directory: Path) -> list[RuleEntry]:
+    """The entries of the five rule files, in file order within each category."""
+    files = {DISREGARD: DISREGARDED_FILE, **{c.value: f for c, f in RULE_FILES.items()}}
+    return [
+        RuleEntry(category, position, text, source=f"{file_name} line {number}")
+        for category, file_name in files.items()
+        for position, (number, text) in enumerate(_entries(directory / file_name), start=1)
+    ]
+
+
+def build_rule_set(entries: list[RuleEntry]) -> RuleSet:
+    """An invalid regex raises ValueError naming where the entry came from."""
+    ordered = sorted(entries, key=lambda e: e.position)
+    disregarded = frozenset(e.text.upper() for e in ordered if e.category == DISREGARD)
     patterns: dict[Category, tuple[Pattern, ...]] = {}
-    for category, file_name in RULE_FILES.items():
+    for category in Category:
         compiled: list[Pattern] = []
-        for number, text in _entries(directory / file_name):
+        for entry in (e for e in ordered if e.category == category.value):
             try:
-                compiled.append(Pattern.compile(text, category))
+                compiled.append(
+                    Pattern.compile(
+                        entry.text,
+                        category,
+                        valid_from=entry.valid_from,
+                        valid_to=entry.valid_to,
+                    )
+                )
             except re.error as exc:
-                raise ValueError(f"{file_name} line {number}: invalid pattern: {exc}") from exc
+                raise ValueError(f"{entry.source}: invalid pattern: {exc}") from exc
         patterns[category] = tuple(compiled)
     return RuleSet(disregarded=disregarded, patterns=patterns)
+
+
+def load_rule_files(directory: Path) -> RuleSet:
+    """Read the five rule files; an invalid regex raises ValueError naming the file and line."""
+    return build_rule_set(read_rule_files(directory))

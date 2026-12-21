@@ -22,7 +22,7 @@ from app.recon.engine import (
     reconcile,
 )
 from app.recon.period import Period
-from app.recon.rules import load_rule_files
+from app.recon.rules import DEFAULT_RULES_DIR, load_rule_files
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
@@ -45,7 +45,7 @@ def _run(invoice: InvoiceFile, ax: AxFile, units: UnitListing) -> Reconciliation
         invoices=[invoice],
         ax=ax,
         units=units,
-        rules=load_rule_files(FIXTURES / "rules"),
+        rules=load_rule_files(DEFAULT_RULES_DIR),
         period=Period.parse("2026-11"),
     )
 

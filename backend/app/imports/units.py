@@ -54,7 +54,8 @@ def _preamble(sheet: Sheet, file_name: str) -> tuple[datetime, timezone]:
     if snapshot is None or zone is None:
         raise ImportFileError(
             f"{file_name}: rows 1 to {UNIT_LISTING.header_row - 1} must give the snapshot time "
-            "('as at dd/mm/yyyy hh:mm') and the time zone ('GMT+02:00')"
+            "('as at dd/mm/yyyy hh:mm') and the time zone ('GMT+02:00')",
+            code="snapshot_missing",
         )
     sign = 1 if zone.group(1) == "+" else -1
     tz = timezone(sign * timedelta(hours=int(zone.group(2)), minutes=int(zone.group(3))))

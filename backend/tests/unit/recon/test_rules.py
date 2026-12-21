@@ -3,9 +3,9 @@ from pathlib import Path
 import pytest
 
 from app.recon.period import Period
-from app.recon.rules import Category, Pattern, RuleSet, load_rule_files
+from app.recon.rules import DEFAULT_RULES_DIR, Category, Pattern, RuleSet, load_rule_files
 
-RULES_DIR = Path(__file__).parents[2] / "fixtures" / "rules"
+RULES_DIR = DEFAULT_RULES_DIR
 NOV = Period.parse("2026-11")
 
 

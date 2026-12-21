@@ -1,0 +1,113 @@
+{
+ "title": "Phase 3: schema and import pipeline",
+ "type": [
+  "service"
+ ],
+ "status": "Draft for owner approval, 2026-12-20. Owner chose the same day: a job table instead of Procrastinate, all of plan section 4 migrated now, python-multipart approved, uploads in a local directory from the environment.",
+ "goal": "Give the portal its database and a working import pipeline: Alembic migrations for every table in plan section 4 (no euro columns), an idempotent seed (roles, Phase 3 permissions, rules, import profiles, settings), a Postgres job table with a worker, and the import APIs of plan 6.2 that take a file from upload through detection, parsing, validation, COPY load and preview to confirm or supersede.",
+ "success": "`uv run pytest -q tests/unit` and `uv run pytest -q tests/api` are green; migrations go up, down and up again on an empty database; the seed run twice leaves the same rows; the three fixture files uploaded through the API load with the counts in expected_counts.json and reach `ready` after confirm; re-uploading one of them is refused with a link to the earlier batch; on the owner's machine `pytest -m real_data` loads the three November files with the section 1 counts in under 60 s.",
+ "users": "The developer and the owner, through tests and /api/docs. Phase 4 builds the run job on the staging tables and the job queue; Phase 6 builds the Imports screen on these endpoints. No UI in this phase.",
+ "must_have": [
+  {
+   "item": "Refactor first: move the five rule files from tests/fixtures/rules to app/recon/default_rules (package data the seed can read in the container); the Phase 2 tests read them from there. No behaviour change.",
+   "accept": "Separate `refactor:` commit; tests/unit unchanged in count and green; no test assertion changes."
+  },
+  {
+   "item": "Checksum test for applied migrations: alembic/applied_migrations.json lists every migration file on main with its SHA-256; a test fails if a listed file changes or disappears, and if a migration file is not listed",
+   "accept": "Editing 0001 by one character makes tests/unit fail with the file name; adding a new migration without listing it fails too. Fast tier, no database needed."
+  },
+  {
+   "item": "Migrations for plan section 4, one per group, each with a working downgrade: core reference (period, customer, customer_alias, rule_set, rule, import_profile, invoice_region, setting, login_attempt), staging (import_batch, import_issue, td_invoice_line, ax_agreement_line, unit_snapshot_row), recon (recon_run, device_result, customer_result, active_unit_finding, billing_overdue_line, period_kpi), review (review_case, case_note, case_event), dashboards (dashboard, dashboard_share with the exactly-one-grantee CHECK), audit (audit_log), plus core.job and core.idempotency_key (needed by this phase, not in section 4). SQLAlchemy models for each table in app/db/models",
+   "accept": "test_migrations: upgrade head creates all tables in schemas core, staging, recon, audit; downgrade base leaves none; upgrade again works. Every table has id, created_at, updated_at; staging line tables have batch_id and source_row; ax_agreement_line has UNIQUE (batch_id, agreement_no, line_no); device_key and vehicle_key are indexed on the three line tables; import_batch has the (period, source_type, status) index. A grep test finds no column named like cost, price, total, discount, τιμή or σύνολο."
+  },
+  {
+   "item": "Idempotent seed (python -m app.db.seed, already run by compose): the five roles of plan 6.5; the permissions Phase 3 endpoints use (periods:read, periods:create, imports:read, imports:create, imports:confirm, imports:download, profiles:read, jobs:read) granted per 6.5; rule_set version 1 with one rule row per pattern from app/recon/default_rules; one import_profile row per profile in app/imports/profiles.py; settings that code already uses (silent-unit days 90, upload limit 50 MB)",
+   "accept": "Running the seed twice gives identical row counts and no changed updated_at; a rule set loaded from the database equals the one loaded from the files (same patterns, categories, order); each seeded import_profile row converts back to a Profile equal to the one in profiles.py."
+  },
+  {
+   "item": "Job queue: core.job (kind, payload, status queued/running/succeeded/failed, attempts, max_attempts, run_after, locked_by, locked_at, last_error code, result). The worker claims with SELECT ... FOR UPDATE SKIP LOCKED, retries transient errors with jittered exponential backoff up to max_attempts, fails permanent errors (ImportFileError) at once, re-queues jobs whose lock is older than a timeout, and on SIGTERM finishes its current job and exits",
+   "accept": "DB tests: two workers never claim the same job; a job raising a transient error is retried with run_after in the future and fails after max_attempts; an ImportFileError fails the job on the first try; a stale running job is re-queued; GET /jobs/{id} returns status and result. Backoff delays come from an injected clock and random source, no sleeps in tests."
+  },
+  {
+   "item": "Upload: POST /imports (multipart, several files, period, Idempotency-Key header) streams each file to UPLOAD_DIR under its SHA-256, read-only; .xlsx and .csv, 50 MB each; one import_batch per file with status uploaded and one import job; returns batch ids and job ids with 202",
+   "accept": "API tests: a 51 MB file and a .xls are refused with problem+json naming the file; a file whose SHA-256 matches a batch that is not failed is refused with 409 and the earlier batch id; the same Idempotency-Key from the same user returns the first response and creates nothing; upload to a locked period is refused; without imports:create the answer is 403."
+  },
+  {
+   "item": "Import job: detect (existing app.imports.detect), parse (existing parsers, so AX de-duplication and text-typed keys are reused, not re-implemented), validate, then in one transaction COPY the rows into the staging table, write import_issue rows and set status needs_review, or failed with the error as an issue. Re-running the job for the same batch loads nothing twice",
+   "accept": "DB tests on the fixtures: row counts per staging table equal expected_counts.json; AX rows per ax_entity equal the per-sheet counts after de-duplication; IMEI, SERIAL, SIM and Identifier are stored as text with leading zeros kept; device_key and vehicle_key equal app.imports.keys on the same values; a workbook with a renamed required column ends failed with an import_issue naming the column; running the job twice leaves one copy of the rows."
+  },
+  {
+   "item": "CSV for all three sources (owner, 2026-12-20), with the standard library csv module: a CSV becomes one Sheet and goes through the same detection, header check, parsers and cell converters as .xlsx. Encoding: UTF-8 with or without BOM, else Windows-1253 (Greek) with an info issue saying so. Delimiter detected among comma, semicolon and tab from the header line. Every cell arrives as text, so keys stay text by construction",
+   "accept": "Unit tests: each fixture .xlsx written to CSV in a temp dir (UTF-8 BOM with ';', Windows-1253 with ',', UTF-8 with tab) parses to the same records as the .xlsx; an IMEI, SERIAL or Identifier cell in scientific notation (like 3.5E+14, what Excel writes when it saved the CSV) is an error issue naming the row and column, never a key; a file that is neither valid UTF-8 nor Windows-1253 Greek fails with code csv_encoding; a header that detects as no source fails as for .xlsx. Pipeline test: the fixture invoice uploaded as CSV loads the same staging counts as the .xlsx."
+  },
+  {
+   "item": "Period checks at import: invoice period from the sheet name must equal the upload period (error otherwise); unit listing snapshot_at from the title line; AX period is the upload period, and a date in the file name more than 45 days after the period end adds a warning (plan 5 step 2)",
+   "accept": "Unit tests with the clock and file names injected: 'November 2026' sheet uploaded for 2026-10 fails with code period_mismatch; '12.Συμφωνίες 14-12-2026.xlsx' for 2026-11 gives no warning, for 2026-09 gives ax_file_date_late."
+  },
+  {
+   "item": "Preview, confirm, supersede: GET /imports/{id}/preview returns rows read, rows rejected, unique devices, blank-ID rows, per-sheet counts, top warnings by code, and a diff against the ready batch of the same source in the previous period (new devices, removed devices, new companies, as counts); POST /imports/{id}/confirm moves needs_review to ready; POST /imports/{id}/supersede marks an older ready batch superseded by a newer one; nothing is deleted",
+   "accept": "API tests: preview counts on the fixture invoice show 10 blank-IMEI rows apart from unique IMEIs (plan 12); confirm from any status but needs_review returns 409; confirm needs imports:confirm (Analyst gets 403); after supersede the old batch keeps its rows and points to the new one."
+  },
+  {
+   "item": "Read endpoints: GET /periods, POST /periods (open a period, first of month, unique); GET /imports with period, source_type and status filters and cursor pagination; GET /imports/{id}, /imports/{id}/issues; GET /imports/{id}/download (imports:download, streams the original); GET /import-profiles/{source_type}; GET /jobs/{id}. Every endpoint declares Depends(require(...))",
+   "accept": "API tests for each endpoint with and without the permission; a test walks the app's routes and fails if any /api/v1 route other than health and login lacks a require() dependency. OpenAPI export and frontend/src/api regenerated in the same commit as each schema change."
+  },
+  {
+   "item": "Whole-pipeline test on the fixtures: upload the three fixture files in one request, run the worker until the queue is empty, confirm each, then build the engine inputs from the staging tables and compare the Phase 2 golden totals",
+   "accept": "The engine fed from staging gives the same EXPECTED.md totals as the engine fed from the parsers; this proves the load loses nothing the engine needs."
+  },
+  {
+   "item": "real_data test: the three November files through the same pipeline against a local database",
+   "accept": "Staging counts equal real_counts_2026-11.json (section 1 counts); the test prints upload-to-needs_review time for each file and the total, against the 60 s target; marked real_data and db, owner's machine only."
+  }
+ ],
+ "nice_to_have": [
+  "Import time per file stored on import_batch (parse_ms, load_ms) for the Phase 8 load test",
+  "docker compose gets the upload volume and the worker runs import jobs, so the stack can import through /api/docs"
+ ],
+ "out_of_scope": [
+  "The run job, unit-listing selection for a run, publishing, period lock/unlock and in_review (Phase 4); locked periods are tested by setting the status directly",
+  "Filling customer, customer_alias and invoice_region (Phase 4 run and Phase 7 mapping); the tables exist and stay empty",
+  "PUT /import-profiles (Phase 5 admin); the pipeline already reads the profile from the database",
+  "Audit middleware, login rate limiting, CSRF, the remaining permissions and the Postgres roles app_rw / app_migrate / reporting_ro (Phase 5 and Phase 8); audit_log and login_attempt tables exist but nothing writes them yet",
+  "Importing dash_history.csv into period_kpi (Phase 4, with trends)",
+  ".xls uploads: refused with a clear message (save as .xlsx or .csv) until a source actually arrives in that format",
+  "python-calamine: openpyxl met the parse target in Phase 1 (17 s for the three files)",
+  "Euro columns (Phase 9, ADR 0001); retention job (Phase 8); S3 storage (after hosting, ADR 0004)",
+  "Any UI (Phase 6)"
+ ],
+ "constraints": [
+  "New dependency: python-multipart only (approved 2026-12-20). No Procrastinate, no pandas",
+  "app/recon stays free of DB and HTTP imports; the DB-to-engine conversion lives in app/db",
+  "All DB access through SQLAlchemy in app/db; COPY through the asyncpg driver connection inside app/db; no raw SQL in routers",
+  "Applied migrations are never edited; a change is a new migration, and the checksum test enforces it",
+  "No IMEI, SIM, plate or customer name in logs at INFO or above, in job.last_error or in problem+json messages; messages name file, sheet, row and column only",
+  "Golden values are not touched; the pipeline test reuses EXPECTED.md as it stands",
+  "Branch phase-3, small commits each starting from a failing test (one migration group or one endpoint group per commit), PR to main"
+ ],
+ "reject_if": [
+  "A staging row is updated or deleted by the pipeline after load (superseding only changes import_batch)",
+  "An import loads rows twice when its job runs twice",
+  "An endpoint without a declared permission, or a 403 that reveals data",
+  "A euro column in any table",
+  "A cell value (IMEI, SIM, plate, name) in a log line, job error or API error message"
+ ],
+ "open_risks": [
+  "SQLAlchemy models and migrations can drift; an autogenerate check in the DB tier (no diff after upgrade head) guards it",
+  "COPY through the asyncpg connection under SQLAlchemy's async session needs care with transactions; the idempotency test covers it",
+  "The section 4 tables for recon, review and dashboards are designed before the phases that use them; a later change to them is a new migration, never an edit",
+  "Duplicate refusal by SHA-256 only catches byte-identical files; the same export saved again in Excel is a new file and needs supersede"
+ ],
+ "assumptions": [
+  {"text": "SHA-256 uniqueness ignores failed batches, so a file that failed (for example on a period mismatch) can be uploaded again for the right period; it is enforced with a partial unique index", "from": "inferred from plan 5 step 1", "risk": "low"},
+  {"text": "Upload requires the period to exist (POST /periods first) and not be locked; otherwise 409 with a message saying so", "from": "plan 6.2", "risk": "low"},
+  {"text": "Permission grants: Administrator all; Billing manager periods:read/create, imports:read/create/confirm/download, profiles:read, jobs:read; Analyst periods:read, imports:read/create, profiles:read, jobs:read; Viewer periods:read; Auditor periods:read, imports:read, profiles:read, jobs:read. imports:download (originals hold personal data) is Administrator and Billing manager only", "from": "plan 6.5, download inferred", "risk": "med"},
+  {"text": "A batch goes uploaded -> validating -> needs_review, or -> failed; only confirm makes it ready, and only ready batches feed a run", "from": "plan 4.2 and 5", "risk": "low"},
+  {"text": "Rule rows keep the file order within each category, and disregarded companies are a sixth rule category ('disregard', as plan 4.1 lists)", "from": "plan 4.1", "risk": "low"},
+  {"text": "A CSV 3DT invoice has no sheet name to take the period from, so its period is the upload period, checked against the End Utc dates: if most dated lines end outside that month (a day in it, or 00:00 on the 1st of the next), the batch fails with period_mismatch. Changed 2026-12-20 from Start Utc: the fixture shows Start Utc is the service start, often years back, and End Utc the end of the billed window", "from": "inferred; plan 5 step 2 reads the period from the sheet name", "risk": "med"},
+  {"text": "A CSV AX file holds one business line; its ax_entity is chosen at upload (41 or 49, from the profile's sheet labels) and is required for an AX CSV. Two AX CSVs for the same period are de-duplicated against each other on (Συμφωνία, Αρ.Γρ.) when the run's inputs are built from staging (app/db/engine_inputs.py), in the same first-loaded-wins way as sheets. Changed 2026-12-20 from 'at confirm': staging rows are never edited, so confirm cannot drop them", "from": "inferred from plan 1.2", "risk": "med"},
+  {"text": "A CSV unit listing keeps the three title rows, so the snapshot time is still read from row 1; without them the upload fails with code snapshot_missing", "from": "plan 1.3, inferred", "risk": "med"},
+  {"text": "Text dates in CSV use the formats already in table.DATETIME_FORMATS; a new format shows up as not_a_date issues, never as a silently empty date, and is added once a real export shows it", "from": "existing converter behaviour", "risk": "low"},
+  {"text": "Unit listing batches carry the upload period plus snapshot_at; which snapshot a run uses is decided in Phase 4", "from": "plan 5", "risk": "low"}
+ ]
+}

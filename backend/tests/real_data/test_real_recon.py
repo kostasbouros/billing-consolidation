@@ -17,14 +17,14 @@ from app.imports.parse import parse_file
 from app.imports.units import UnitListing
 from app.recon.engine import Reconciliation, check_integrity, reconcile
 from app.recon.period import Period
-from app.recon.rules import load_rule_files
+from app.recon.rules import DEFAULT_RULES_DIR, load_rule_files
 from tests.real_data.test_real_files import real_file
 
 pytestmark = pytest.mark.real_data
 
 HERE = Path(__file__).resolve().parent
 EXPECTED = HERE / "real_recon_2026-11.json"
-RULES = HERE.parents[0] / "fixtures" / "rules"
+RULES = DEFAULT_RULES_DIR
 RUN_TARGET_S = 120
 
 

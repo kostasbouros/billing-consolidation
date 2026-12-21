@@ -1,33 +1,110 @@
 import asyncio
+from typing import Any
 
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
 from sqlalchemy import text
+from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import command
+from app.db.models import Base
 from tests.api.conftest import alembic_config
 
+# Plan section 4, plus core.job and core.idempotency_key (Phase 3 spec). Grows per migration.
+EXPECTED: dict[str, set[str]] = {
+    "core": {
+        "app_user",
+        "role",
+        "permission",
+        "role_permission",
+        "user_role",
+        "user_session",
+        "period",
+        "customer",
+        "customer_alias",
+        "rule_set",
+        "rule",
+        "import_profile",
+        "invoice_region",
+        "setting",
+        "login_attempt",
+        "review_case",
+        "case_note",
+        "case_event",
+        "dashboard",
+        "dashboard_share",
+        "job",
+        "idempotency_key",
+    },
+    "staging": {
+        "import_batch",
+        "import_issue",
+        "td_invoice_line",
+        "ax_agreement_line",
+        "unit_snapshot_row",
+    },
+    "recon": {
+        "recon_run",
+        "device_result",
+        "customer_result",
+        "active_unit_finding",
+        "billing_overdue_line",
+        "period_kpi",
+    },
+    "audit": {"audit_log"},
+}
 
-async def _tables(url: str) -> set[str]:
+
+async def _tables(url: str) -> dict[str, set[str]]:
     engine = create_async_engine(url)
     async with engine.connect() as conn:
         rows = await conn.execute(
-            text("SELECT table_name FROM information_schema.tables WHERE table_schema = 'core'")
+            text(
+                "SELECT table_schema, table_name FROM information_schema.tables "
+                "WHERE table_schema IN ('core', 'staging', 'recon', 'audit')"
+            )
         )
-        names = {r[0] for r in rows}
+        found: dict[str, set[str]] = {}
+        for schema, name in rows:
+            found.setdefault(schema, set()).add(name)
     await engine.dispose()
-    return names
+    return found
 
 
 def test_migrations_go_up_down_and_up_again_on_an_empty_database(empty_db_url: str) -> None:
     cfg = alembic_config(empty_db_url)
 
     command.upgrade(cfg, "head")
-    assert {"app_user", "role", "permission", "role_permission", "user_role", "user_session"} <= (
-        asyncio.run(_tables(empty_db_url))
-    )
+    assert asyncio.run(_tables(empty_db_url)) == EXPECTED
 
     command.downgrade(cfg, "base")
-    assert asyncio.run(_tables(empty_db_url)) == set()
+    assert asyncio.run(_tables(empty_db_url)) == {}
 
     command.upgrade(cfg, "head")
-    assert "app_user" in asyncio.run(_tables(empty_db_url))
+    assert asyncio.run(_tables(empty_db_url)) == EXPECTED
+
+
+def _diff(conn: Connection) -> list[Any]:
+    ctx = MigrationContext.configure(
+        conn,
+        opts={
+            "include_schemas": True,
+            "include_name": lambda name, type_, _: (
+                not (type_ == "table" and name == "alembic_version")
+            ),
+        },
+    )
+    return list(compare_metadata(ctx, Base.metadata))
+
+
+async def _model_diff(url: str) -> list[Any]:
+    engine = create_async_engine(url)
+    async with engine.connect() as conn:
+        diff = await conn.run_sync(_diff)
+    await engine.dispose()
+    return diff
+
+
+def test_models_match_the_migrated_schema(db_url: str) -> None:
+    assert asyncio.run(_model_diff(db_url)) == []

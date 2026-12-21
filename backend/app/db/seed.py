@@ -1,8 +1,9 @@
-"""Idempotent seed: permissions, roles and the first administrator.
+"""Idempotent seed: permissions, roles, rules, import profiles, settings, first administrator.
 
 Run with:  uv run python -m app.db.seed
-ADMIN_EMAIL and ADMIN_PASSWORD create the first administrator; without them only roles and
-permissions are seeded. Running it again changes nothing, and never resets a password.
+ADMIN_EMAIL and ADMIN_PASSWORD create the first administrator; without them the rest is still
+seeded. Running it again changes nothing: it never resets a password, and never overwrites a
+rule set, profile or setting that already exists (later edits win).
 """
 
 import asyncio
@@ -16,9 +17,49 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.auth.passwords import hash_password
 from app.auth.permissions import ADMINISTRATOR, PERMISSIONS, ROLES
-from app.db.models.core import AppUser, Permission, Role, role_permission, user_role
+from app.db.models.core import (
+    AppUser,
+    ImportProfile,
+    Permission,
+    Role,
+    Rule,
+    RuleSet,
+    Setting,
+    role_permission,
+    user_role,
+)
+from app.imports.profiles import PROFILES, profile_to_json
+from app.recon.rules import DEFAULT_RULES_DIR, read_rule_files
 
 log = logging.getLogger("app.seed")
+
+SETTINGS: dict[str, tuple[object, str]] = {
+    "silent_unit_days": (90, "A unit with no data for more than this many days is silent"),
+    "upload_max_mb": (50, "Largest file accepted by an upload, in MB"),
+}
+
+
+async def _seed_reference(db: AsyncSession) -> None:
+    if await db.scalar(select(RuleSet.id).where(RuleSet.version == 1)) is None:
+        rule_set = RuleSet(version=1, note="Seeded from app/recon/default_rules")
+        db.add(rule_set)
+        await db.flush()
+        db.add_all(
+            Rule(rule_set_id=rule_set.id, category=e.category, position=e.position, pattern=e.text)
+            for e in read_rule_files(DEFAULT_RULES_DIR)
+        )
+    for profile in PROFILES:
+        await db.execute(
+            insert(ImportProfile)
+            .values(source_type=profile.source, definition=profile_to_json(profile))
+            .on_conflict_do_nothing(index_elements=["source_type"])
+        )
+    for key, (value, description) in SETTINGS.items():
+        await db.execute(
+            insert(Setting)
+            .values(key=key, value=value, description=description)
+            .on_conflict_do_nothing(index_elements=["key"])
+        )
 
 
 async def seed(
@@ -45,6 +86,7 @@ async def seed(
                     .values(role_id=role_id, permission_id=perm_id)
                     .on_conflict_do_nothing()
                 )
+        await _seed_reference(db)
 
         if not admin_email or not admin_password:
             log.warning("seed: ADMIN_EMAIL or ADMIN_PASSWORD not set, no administrator created")

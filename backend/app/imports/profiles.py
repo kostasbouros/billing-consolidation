@@ -5,8 +5,9 @@ Every kept column is required: a renamed column stops the import with a clear er
 Euro columns (cost, price, totals) are dropped until Phase 9 (ADR 0001).
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 Source = Literal["invoice_3dt", "ax", "unit_listing"]
 
@@ -176,3 +177,29 @@ UNIT_LISTING = Profile(
 )
 
 PROFILES: tuple[Profile, ...] = (INVOICE_3DT, AX, UNIT_LISTING)
+
+
+def profile_to_json(profile: Profile) -> dict[str, Any]:
+    """The core.import_profile definition: plain JSON, sets as sorted lists."""
+    return {
+        "header_row": profile.header_row,
+        "signature": sorted(profile.signature),
+        "columns": [
+            {"header": c.header, "field": c.field, "kind": c.kind} for c in profile.columns
+        ],
+        "dropped": sorted(profile.dropped),
+        "sheet_labels": dict(profile.sheet_labels),
+        "all_sheets": profile.all_sheets,
+    }
+
+
+def profile_from_json(source: Source, data: Mapping[str, Any]) -> Profile:
+    return Profile(
+        source=source,
+        header_row=int(data["header_row"]),
+        signature=frozenset(data["signature"]),
+        columns=tuple(Column(c["header"], c["field"], c["kind"]) for c in data["columns"]),
+        dropped=frozenset(data["dropped"]),
+        sheet_labels=dict(data["sheet_labels"]),
+        all_sheets=bool(data["all_sheets"]),
+    )

@@ -9,6 +9,10 @@ x-backend: &backend
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-portal}:${POSTGRES_PASSWORD:-portal}@postgres:5432/${POSTGRES_DB:-portal}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
     COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    UPLOAD_DIR: /srv/uploads
+  # Uploaded originals: the API writes them, the worker's import jobs read them.
+  volumes:
+    - uploads:/srv/uploads
 
 services:
   postgres:
@@ -72,3 +76,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:
