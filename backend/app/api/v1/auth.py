@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
+from app.auth.csrf import CSRF_COOKIE, csrf_token_for
 from app.auth.deps import SESSION_COOKIE, get_auth_service, require
 from app.auth.models import User
 from app.auth.service import AuthService, TooManyAttempts
@@ -21,6 +22,7 @@ class Me(BaseModel):
     email: str
     display_name: str
     permissions: list[str]
+    csrf_token: str
 
 
 @router.post("/login", status_code=status.HTTP_204_NO_CONTENT, responses={401: {}, 429: {}})
@@ -51,6 +53,15 @@ async def login(
         samesite="lax",
         path="/api",
     )
+    # Readable by the page (not httpOnly) so it can send the token back in a header.
+    response.set_cookie(
+        CSRF_COOKIE,
+        csrf_token_for(token),
+        max_age=settings.session_ttl_minutes * 60,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        path="/",
+    )
     return response
 
 
@@ -63,14 +74,16 @@ async def logout(
         await service.logout(token)
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     response.delete_cookie(SESSION_COOKIE, path="/api")
+    response.delete_cookie(CSRF_COOKIE, path="/")
     return response
 
 
 @router.get("/me", responses={401: {}})
-async def me(user: Annotated[User, Depends(require())]) -> Me:
+async def me(request: Request, user: Annotated[User, Depends(require())]) -> Me:
     return Me(
         id=user.id,
         email=user.email,
         display_name=user.display_name,
         permissions=sorted(user.permissions),
+        csrf_token=csrf_token_for(request.cookies[SESSION_COOKIE]),
     )
