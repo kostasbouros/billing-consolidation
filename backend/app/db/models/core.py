@@ -226,3 +226,19 @@ class LoginAttempt(IdTimestamps, Base):
     ip: Mapped[str | None] = mapped_column(INET)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     succeeded: Mapped[bool] = mapped_column(Boolean)
+
+
+class PasswordResetToken(IdTimestamps, Base):
+    """A one-time link an administrator issues (phase 5). Only the SHA-256 of the token is
+    stored, so a database read gives no usable link."""
+
+    __tablename__ = "password_reset_token"
+    __table_args__ = {"schema": SCHEMA}
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey(USER_FK, ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(Text, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(USER_FK))

@@ -1,17 +1,19 @@
 """User management (plan 6.1). Administrator only; no response carries a secret."""
 
 from dataclasses import asdict
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Response, status
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import get_sm
+from app.api.deps import get_now, get_sm
 from app.api.problems import Problem
 from app.auth.deps import require
 from app.auth.models import User
-from app.db import users
+from app.config import get_settings
+from app.db import password_reset, users
 
 router = APIRouter(prefix="/users", tags=["users"])
 Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
@@ -31,6 +33,11 @@ class UserOut(BaseModel):
     display_name: str
     is_active: bool
     roles: list[str]
+
+
+class ResetLinkOut(BaseModel):
+    url: str
+    expires_at: datetime
 
 
 class UserIn(BaseModel):
@@ -148,3 +155,18 @@ async def remove_role(user_id: UserId, role: str, sm: Sm, actor: Admin) -> UserO
     if view is None:
         raise _not_found(user_id)
     return UserOut(**asdict(view))
+
+
+@router.post("/{user_id}/reset-link", responses={404: {}})
+async def issue_reset_link(
+    user_id: UserId, sm: Sm, actor: Admin, now: Annotated[datetime, Depends(get_now)]
+) -> ResetLinkOut:
+    """A one-time set-password link, shown once and valid for 24 hours. The token sits in the
+    URL fragment, so it never reaches a server or proxy log. Not stored: only its hash is."""
+    async with sm.begin() as db:
+        issued = await password_reset.issue(db, user_id, actor.id, now)
+    if issued is None:
+        raise _not_found(user_id)
+    token, expires_at = issued
+    base = get_settings().public_base_url.rstrip("/")
+    return ResetLinkOut(url=f"{base}/set-password#token={token}", expires_at=expires_at)
