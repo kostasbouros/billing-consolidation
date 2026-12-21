@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # Original uploads, stored read-only under their SHA-256. Holds personal data.
     upload_dir: Path = Path("uploads")
+    # Where people open the site; set-password links are built on it.
+    public_base_url: str = "http://localhost:5173"
 
 
 @lru_cache

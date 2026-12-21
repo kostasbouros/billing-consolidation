@@ -1,13 +1,18 @@
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.api.deps import get_now, get_sm
+from app.api.problems import Problem
 from app.auth.csrf import CSRF_COOKIE, csrf_token_for
 from app.auth.deps import SESSION_COOKIE, get_auth_service, require
 from app.auth.models import User
 from app.auth.service import AuthService, TooManyAttempts
 from app.config import get_settings
+from app.db import password_reset
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -87,3 +92,32 @@ async def me(request: Request, user: Annotated[User, Depends(require())]) -> Me:
         permissions=sorted(user.permissions),
         csrf_token=csrf_token_for(request.cookies[SESSION_COOKIE]),
     )
+
+
+class PasswordReset(BaseModel):
+    token: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=12, max_length=256)
+
+
+@router.post(
+    "/password/reset",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={400: {"description": "Link wrong, used or expired"}, 422: {}},
+)
+async def reset_password(
+    body: PasswordReset,
+    sm: Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)],
+    now: Annotated[datetime, Depends(get_now)],
+) -> Response:
+    """Set a password with an administrator's one-time link. Needs no session; ends every
+    session of that user."""
+    try:
+        async with sm.begin() as db:
+            await password_reset.redeem(db, body.token, body.new_password, now)
+    except password_reset.InvalidResetLink:
+        raise Problem(status.HTTP_400_BAD_REQUEST, "This link is invalid or has expired") from None
+    except password_reset.PasswordIsEmail:
+        raise Problem(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "The password cannot be your e-mail address"
+        ) from None
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
