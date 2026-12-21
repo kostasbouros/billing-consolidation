@@ -1,11 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
 from app.auth.deps import SESSION_COOKIE, get_auth_service, require
 from app.auth.models import User
-from app.auth.service import AuthService
+from app.auth.service import AuthService, TooManyAttempts
 from app.config import get_settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -23,11 +23,21 @@ class Me(BaseModel):
     permissions: list[str]
 
 
-@router.post("/login", status_code=status.HTTP_204_NO_CONTENT, responses={401: {}})
+@router.post("/login", status_code=status.HTTP_204_NO_CONTENT, responses={401: {}, 429: {}})
 async def login(
-    body: LoginRequest, service: Annotated[AuthService, Depends(get_auth_service)]
+    body: LoginRequest,
+    request: Request,
+    service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> Response:
-    token = await service.login(body.email, body.password)
+    ip = request.client.host if request.client else None
+    try:
+        token = await service.login(body.email, body.password, ip)
+    except TooManyAttempts as too_many:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many sign-in attempts",
+            headers={"Retry-After": str(too_many.retry_after)},
+        ) from too_many
     if token is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
     settings = get_settings()

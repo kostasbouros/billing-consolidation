@@ -17,6 +17,10 @@ PERMISSIONS: dict[str, str] = {
     "periods:lock": "Lock a month that has a published run",
     "periods:unlock": "Reopen a locked month",
     "exports:create": "Export a run's results as xlsx or csv",
+    "roles:read": "See roles and the permission catalogue",
+    "settings:read": "See thresholds and settings",
+    "settings:edit": "Change thresholds and settings",
+    "audit:read": "Read the audit log",
 }
 
 ADMINISTRATOR = "administrator"
@@ -35,9 +39,11 @@ ROLES: dict[str, tuple[str, frozenset[str]]] = {
             "runs:publish",
             "periods:lock",
             "exports:create",
+            "roles:read",
+            "settings:read",
         },
     ),
     "analyst": ("Analyst", _READ | {"imports:create", "runs:create", "exports:create"}),
     "viewer": ("Viewer", frozenset({"periods:read", "runs:read"})),
-    "auditor": ("Auditor", _READ),
+    "auditor": ("Auditor", _READ | {"roles:read", "audit:read"}),
 }

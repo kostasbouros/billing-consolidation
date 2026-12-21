@@ -28,6 +28,7 @@ class FakeAuthRepository:
     def __init__(self) -> None:
         self._users: dict[str, _Row] = {}
         self.sessions: dict[str, tuple[int, datetime]] = {}
+        self.attempts: list[tuple[str, str | None, datetime, bool]] = []
 
     def add_user(
         self,
@@ -63,3 +64,19 @@ class FakeAuthRepository:
 
     async def delete_session(self, token_hash: str) -> None:
         self.sessions.pop(token_hash, None)
+
+    async def record_attempt(
+        self, email_hash: str, ip: str | None, at: datetime, succeeded: bool
+    ) -> None:
+        self.attempts.append((email_hash, ip, at, succeeded))
+
+    async def failures_for_email(self, email_hash: str, since: datetime) -> int:
+        """Failures in the window that came after the last success."""
+        mine = [a for a in self.attempts if a[0] == email_hash and a[2] > since]
+        count = 0
+        for _, _, _, succeeded in mine:  # recorded order, like the table's id
+            count = 0 if succeeded else count + 1
+        return count
+
+    async def failures_for_ip(self, ip: str, since: datetime) -> int:
+        return sum(1 for a in self.attempts if a[1] == ip and not a[3] and a[2] > since)

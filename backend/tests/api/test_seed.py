@@ -73,7 +73,7 @@ async def _grants(db: AsyncSession) -> dict[str, set[str]]:
     return grants
 
 
-def test_roles_get_the_phase_4_permissions_of_plan_6_5(db_url: str) -> None:
+def test_roles_get_the_phase_5_permissions_of_plan_6_5(db_url: str) -> None:
     grants = _with_db(db_url, _grants)
     assert grants["billing_manager"] == {
         "periods:read",
@@ -89,6 +89,8 @@ def test_roles_get_the_phase_4_permissions_of_plan_6_5(db_url: str) -> None:
         "runs:create",
         "runs:publish",
         "exports:create",
+        "roles:read",
+        "settings:read",
     }
     assert grants["analyst"] == {
         "periods:read",
@@ -107,10 +109,14 @@ def test_roles_get_the_phase_4_permissions_of_plan_6_5(db_url: str) -> None:
         "profiles:read",
         "jobs:read",
         "runs:read",
+        "roles:read",
+        "audit:read",
     }
     assert grants["administrator"] == grants["billing_manager"] | {
         "users:manage",
         "periods:unlock",
+        "settings:edit",
+        "audit:read",
     }
 
 

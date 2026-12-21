@@ -2282,6 +2282,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too Many Requests"
           }
         },
         "summary": "Login",
