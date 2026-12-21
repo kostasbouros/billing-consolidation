@@ -126,7 +126,14 @@ async def _rows(
     return columns, list(rows)
 
 
-def _cell(value: Any) -> str:
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def cell(value: Any) -> str:
+    """A cell as text. Text that starts like a formula gets a leading apostrophe, so a company
+    name such as '=1+1' cannot run when the file is opened in a spreadsheet."""
+    if isinstance(value, str) and value.startswith(FORMULA_STARTS):
+        return "'" + value
     if value is None:
         return ""
     if isinstance(value, bool):
@@ -145,7 +152,7 @@ def write_csv(path: Path, columns: Sequence[str], rows: Iterable[Any]) -> None:
         writer = csv.writer(out)
         writer.writerow(columns)
         for row in rows:
-            writer.writerow([_cell(getattr(row, c)) for c in columns])
+            writer.writerow([cell(getattr(row, c)) for c in columns])
     os.replace(temp, path)
 
 
