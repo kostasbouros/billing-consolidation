@@ -17,11 +17,16 @@ def _period(day: date | None) -> Period | None:
     return None if day is None else Period(day.year, day.month)
 
 
-async def load_rule_set(db: AsyncSession, version: int | None = None) -> tuple[int, EngineRuleSet]:
-    """The given rule set version, or the latest. Returns its id and the engine RuleSet."""
+async def load_rule_set(
+    db: AsyncSession, version: int | None = None, *, rule_set_id: int | None = None
+) -> tuple[int, EngineRuleSet]:
+    """The rule set with the given id or version, or the latest. Returns its id and the
+    engine RuleSet."""
     query = select(RuleSet).order_by(RuleSet.version.desc()).limit(1)
     if version is not None:
         query = select(RuleSet).where(RuleSet.version == version)
+    if rule_set_id is not None:
+        query = select(RuleSet).where(RuleSet.id == rule_set_id)
     rule_set = (await db.scalars(query)).one()
     rows = await db.scalars(select(Rule).where(Rule.rule_set_id == rule_set.id))
     entries = [
