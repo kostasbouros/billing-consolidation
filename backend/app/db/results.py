@@ -1,0 +1,140 @@
+"""Reading a run's results (recon.device_result and friends) for the result endpoints."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import ColumnElement, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import ActiveUnitFinding, BillingOverdueLine, CustomerResult, DeviceResult
+
+NOT_IN_LISTING = "not_in_listing"
+
+
+@dataclass(frozen=True)
+class DeviceFilter:
+    outcome: str | None = None
+    company: str | None = None
+    customer: str | None = None
+    product: str | None = None
+    unit_status: str | None = None  # NOT_IN_LISTING: no unit listing row
+    region: str | None = None
+    probable_swap: bool | None = None
+
+    def clauses(self) -> list[ColumnElement[bool]]:
+        d = DeviceResult
+        out: list[ColumnElement[bool]] = []
+        if self.outcome is not None:
+            out.append(d.outcome == self.outcome)
+        if self.company is not None:
+            out.append(d.td_company == self.company)
+        if self.customer is not None:
+            out.append(d.customer_key == self.customer)
+        if self.product is not None:
+            out.append(d.product_info == self.product)
+        if self.unit_status == NOT_IN_LISTING:
+            out.append(d.unit_status.is_(None))
+        elif self.unit_status is not None:
+            out.append(d.unit_status == self.unit_status)
+        if self.region is not None:
+            out.append(d.td_region == self.region)
+        if self.probable_swap is not None:
+            out.append(d.probable_swap.is_(self.probable_swap))
+        return out
+
+
+async def _page[T](
+    db: AsyncSession,
+    model: type[T],
+    run_id: int,
+    where: Sequence[ColumnElement[bool]],
+    after_id: int | None,
+    limit: int,
+) -> list[T]:
+    """Rows of one run in id order; after_id is the cursor."""
+    m: Any = model
+    query = select(model).where(m.run_id == run_id, *where).order_by(m.id).limit(limit)
+    if after_id is not None:
+        query = query.where(m.id > after_id)
+    return list(await db.scalars(query))
+
+
+async def devices(
+    db: AsyncSession, run_id: int, f: DeviceFilter, *, after_id: int | None, limit: int
+) -> list[DeviceResult]:
+    return await _page(db, DeviceResult, run_id, f.clauses(), after_id, limit)
+
+
+async def customers(
+    db: AsyncSession, run_id: int, flag: str | None, *, after_id: int | None, limit: int
+) -> list[CustomerResult]:
+    where = [] if flag is None else [CustomerResult.flag == flag]
+    return await _page(db, CustomerResult, run_id, where, after_id, limit)
+
+
+async def active_findings(
+    db: AsyncSession, run_id: int, finding: str | None, *, after_id: int | None, limit: int
+) -> list[ActiveUnitFinding]:
+    where = [] if finding is None else [ActiveUnitFinding.finding == finding]
+    return await _page(db, ActiveUnitFinding, run_id, where, after_id, limit)
+
+
+async def overdue(
+    db: AsyncSession, run_id: int, kind: str | None, *, after_id: int | None, limit: int
+) -> list[BillingOverdueLine]:
+    where = [] if kind is None else [BillingOverdueLine.kind == kind]
+    return await _page(db, BillingOverdueLine, run_id, where, after_id, limit)
+
+
+@dataclass(frozen=True)
+class Group:
+    key: str | None
+    devices: int
+    outcomes: dict[str, int]
+
+
+def _groups(rows: Sequence[Any]) -> list[Group]:
+    """(key, outcome, count) rows -> one Group per key, most devices first."""
+    by_key: dict[str | None, dict[str, int]] = {}
+    for key, outcome, n in rows:
+        by_key.setdefault(key, {})[outcome] = n
+    groups = [Group(k, sum(o.values()), dict(sorted(o.items()))) for k, o in by_key.items()]
+    return sorted(groups, key=lambda g: (-g.devices, g.key or ""))
+
+
+async def by_product(db: AsyncSession, run_id: int) -> list[Group]:
+    """Every device of the run by its unit listing Product Info."""
+    d = DeviceResult
+    rows = await db.execute(
+        select(d.product_info, d.outcome, func.count())
+        .where(d.run_id == run_id)
+        .group_by(d.product_info, d.outcome)
+    )
+    return _groups(rows.all())
+
+
+async def by_service(db: AsyncSession, run_id: int) -> list[Group]:
+    """3DT devices by service name; a device with two services counts under both."""
+    d = DeviceResult
+    service = func.unnest(d.td_services).label("service")
+    inner = select(service, d.outcome).where(d.run_id == run_id).subquery()
+    rows = await db.execute(
+        select(inner.c.service, inner.c.outcome, func.count()).group_by(
+            inner.c.service, inner.c.outcome
+        )
+    )
+    return _groups(rows.all())
+
+
+async def unexplained_matrix(db: AsyncSession, run_id: int) -> list[tuple[str | None, str, int]]:
+    """Unexplained devices by (company in AX or not, unit status)."""
+    d = DeviceResult
+    status = func.coalesce(d.unit_status, NOT_IN_LISTING)
+    rows = await db.execute(
+        select(d.unexplained_group, status, func.count())
+        .where(d.run_id == run_id, d.outcome == "unexplained")
+        .group_by(d.unexplained_group, status)
+        .order_by(d.unexplained_group, status)
+    )
+    return [(g, s, n) for g, s, n in rows]

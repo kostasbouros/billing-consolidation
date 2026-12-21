@@ -26,9 +26,17 @@ POLL_S = 2.0
 
 def handlers() -> Mapping[str, jobs.Handler]:
     """Job kind -> handler."""
+    from app.db.exports import EXPORT_JOB, export_handler
     from app.db.imports import IMPORT_JOB, import_handler
+    from app.db.run_job import run_handler
+    from app.db.runs import RUN_JOB
 
-    return {IMPORT_JOB: import_handler(get_settings().upload_dir)}
+    upload_dir = get_settings().upload_dir
+    return {
+        IMPORT_JOB: import_handler(upload_dir),
+        RUN_JOB: run_handler(),
+        EXPORT_JOB: export_handler(upload_dir),
+    }
 
 
 async def run(stop: asyncio.Event, step: Step | None = None, *, poll_s: float = POLL_S) -> None:

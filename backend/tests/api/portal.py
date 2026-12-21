@@ -21,9 +21,12 @@ from app.auth.passwords import hash_password
 from app.auth.service import AuthService
 from app.db import jobs
 from app.db.auth_repository import SqlAuthRepository
+from app.db.exports import EXPORT_JOB, export_handler
 from app.db.imports import IMPORT_JOB, import_handler
 from app.db.models import AppUser, Role
 from app.db.models.core import user_role
+from app.db.run_job import run_handler
+from app.db.runs import RUN_JOB
 from app.db.seed import seed
 from app.main import create_app
 
@@ -79,7 +82,11 @@ class Portal:
         """Run queued jobs until none is due; returns how many ran."""
 
         async def drain() -> int:
-            handlers = {IMPORT_JOB: import_handler(self.upload_dir)}
+            handlers = {
+                IMPORT_JOB: import_handler(self.upload_dir),
+                RUN_JOB: run_handler(),
+                EXPORT_JOB: export_handler(self.upload_dir),
+            }
             ran = 0
             while await jobs.process_one(self.sm, handlers, "test", now=NOW, rand=lambda: 0.0):
                 ran += 1

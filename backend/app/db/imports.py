@@ -103,7 +103,7 @@ def _records(batch_id: int, parsed: Parsed) -> tuple[type[Any], list[dict[str, A
     ]
 
 
-async def _copy(db: AsyncSession, model: type[Any], records: Sequence[dict[str, Any]]) -> None:
+async def copy_rows(db: AsyncSession, model: type[Any], records: Sequence[dict[str, Any]]) -> None:
     """COPY through the session's own asyncpg connection, inside its transaction."""
     if not records:
         return
@@ -212,7 +212,7 @@ def import_handler(upload_dir: Path) -> Handler:
             batch = await _locked_batch(db, batch_id)
             if batch.status != "validating":  # another run got here first
                 return {"batch_id": batch_id, "status": batch.status}
-            await _copy(db, model, records)
+            await copy_rows(db, model, records)
             if issues:
                 await db.execute(insert(ImportIssue), _issue_rows(batch_id, issues))
             for name, value in values.items():

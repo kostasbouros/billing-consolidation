@@ -1,6 +1,7 @@
 """The seed: roles and permissions (plan 6.5), rules, import profiles and settings.
 
-Expected grants are written out here by hand from the Phase 3 spec, not read from the code.
+Expected grants are written out here by hand from the Phase 3 and Phase 4 specs,
+not read from the code.
 """
 
 import asyncio
@@ -72,17 +73,22 @@ async def _grants(db: AsyncSession) -> dict[str, set[str]]:
     return grants
 
 
-def test_roles_get_the_phase_3_permissions_of_plan_6_5(db_url: str) -> None:
+def test_roles_get_the_phase_4_permissions_of_plan_6_5(db_url: str) -> None:
     grants = _with_db(db_url, _grants)
     assert grants["billing_manager"] == {
         "periods:read",
         "periods:create",
+        "periods:lock",
         "imports:read",
         "imports:create",
         "imports:confirm",
         "imports:download",
         "profiles:read",
         "jobs:read",
+        "runs:read",
+        "runs:create",
+        "runs:publish",
+        "exports:create",
     }
     assert grants["analyst"] == {
         "periods:read",
@@ -90,10 +96,22 @@ def test_roles_get_the_phase_3_permissions_of_plan_6_5(db_url: str) -> None:
         "imports:create",
         "profiles:read",
         "jobs:read",
+        "runs:read",
+        "runs:create",
+        "exports:create",
     }
-    assert grants["viewer"] == {"periods:read"}
-    assert grants["auditor"] == {"periods:read", "imports:read", "profiles:read", "jobs:read"}
-    assert grants["administrator"] >= grants["billing_manager"] | {"users:manage"}
+    assert grants["viewer"] == {"periods:read", "runs:read"}
+    assert grants["auditor"] == {
+        "periods:read",
+        "imports:read",
+        "profiles:read",
+        "jobs:read",
+        "runs:read",
+    }
+    assert grants["administrator"] == grants["billing_manager"] | {
+        "users:manage",
+        "periods:unlock",
+    }
 
 
 def test_the_rules_in_the_database_equal_the_rule_files(db_url: str) -> None:

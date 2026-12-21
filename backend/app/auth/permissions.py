@@ -11,17 +11,33 @@ PERMISSIONS: dict[str, str] = {
     "imports:download": "Download an original uploaded file (holds personal data)",
     "profiles:read": "See import profiles",
     "jobs:read": "See background job status",
+    "runs:read": "See reconciliation runs and their results (Viewer and Auditor: published only)",
+    "runs:create": "Start a reconciliation run",
+    "runs:publish": "Publish a run as the month's official one",
+    "periods:lock": "Lock a month that has a published run",
+    "periods:unlock": "Reopen a locked month",
+    "exports:create": "Export a run's results as xlsx or csv",
 }
 
 ADMINISTRATOR = "administrator"
-_READ = frozenset({"periods:read", "imports:read", "profiles:read", "jobs:read"})
+_READ = frozenset({"periods:read", "imports:read", "profiles:read", "jobs:read", "runs:read"})
 ROLES: dict[str, tuple[str, frozenset[str]]] = {
     ADMINISTRATOR: ("Administrator", frozenset(PERMISSIONS)),
     "billing_manager": (
         "Billing manager",
-        _READ | {"periods:create", "imports:create", "imports:confirm", "imports:download"},
+        _READ
+        | {
+            "periods:create",
+            "imports:create",
+            "imports:confirm",
+            "imports:download",
+            "runs:create",
+            "runs:publish",
+            "periods:lock",
+            "exports:create",
+        },
     ),
-    "analyst": ("Analyst", _READ | {"imports:create"}),
-    "viewer": ("Viewer", frozenset({"periods:read"})),
+    "analyst": ("Analyst", _READ | {"imports:create", "runs:create", "exports:create"}),
+    "viewer": ("Viewer", frozenset({"periods:read", "runs:read"})),
     "auditor": ("Auditor", _READ),
 }

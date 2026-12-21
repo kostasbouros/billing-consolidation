@@ -477,6 +477,9 @@ async def supersede_import(batch_id: int, body: SupersedeIn, sm: Sm) -> BatchOut
     deleted: the old batch keeps its rows, so earlier runs stay reproducible."""
     async with sm.begin() as db:
         old = await _locked_or_404(db, batch_id)
+        period = await periods.get_period(db, old.period)
+        if period is not None and period.status == "locked":
+            raise Problem(status.HTTP_409_CONFLICT, "The period is locked")
         new = await _locked_or_404(db, body.by)
         if old.status != "ready":
             raise Problem(status.HTTP_409_CONFLICT, "Only a ready import can be superseded")
