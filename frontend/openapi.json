@@ -1092,6 +1092,10 @@
       },
       "Me": {
         "properties": {
+          "csrf_token": {
+            "title": "Csrf Token",
+            "type": "string"
+          },
           "display_name": {
             "title": "Display Name",
             "type": "string"
@@ -1116,7 +1120,8 @@
           "id",
           "email",
           "display_name",
-          "permissions"
+          "permissions",
+          "csrf_token"
         ],
         "title": "Me",
         "type": "object"

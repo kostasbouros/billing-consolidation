@@ -76,6 +76,8 @@ class Portal:
                     json={"email": f"{role}@example.test", "password": PASSWORD},
                 )
                 assert response.status_code == 204
+                # Every write needs the CSRF token (phase-5 spec): send it on all requests.
+                client.headers["X-CSRF-Token"] = client.cookies.get("portal_csrf") or ""
             yield client
 
     def run_jobs(self) -> int:

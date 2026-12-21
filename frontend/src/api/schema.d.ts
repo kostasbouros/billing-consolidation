@@ -988,6 +988,8 @@ export interface components {
         };
         /** Me */
         Me: {
+            /** Csrf Token */
+            csrf_token: string;
             /** Display Name */
             display_name: string;
             /** Email */

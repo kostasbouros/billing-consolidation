@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 
 from app.api.problems import Problem, http_problem, problem
 from app.api.v1 import (
@@ -13,6 +13,7 @@ from app.api.v1 import (
     runs,
     trends,
 )
+from app.auth.csrf import csrf_protect
 
 
 def create_app() -> FastAPI:
@@ -20,6 +21,7 @@ def create_app() -> FastAPI:
         title="Billing Consolidation Portal",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
+        dependencies=[Depends(csrf_protect)],
     )
     app.add_exception_handler(HTTPException, http_problem)
     app.add_exception_handler(Problem, problem)

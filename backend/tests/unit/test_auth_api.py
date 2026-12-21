@@ -87,7 +87,8 @@ def test_logout_ends_the_session_on_the_server(
     token = client.cookies.get("portal_session")
     assert token
 
-    assert client.post("/api/v1/auth/logout").status_code == 204
+    csrf = {"X-CSRF-Token": client.cookies.get("portal_csrf") or ""}
+    assert client.post("/api/v1/auth/logout", headers=csrf).status_code == 204
 
     assert repo.sessions == {}
     client.cookies.set("portal_session", token, path="/api")  # replaying the old cookie fails
