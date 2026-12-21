@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 
 from app.api.problems import Problem, http_problem, problem
-from app.api.v1 import auth, health, imports, jobs, periods, runs
+from app.api.v1 import auth, health, imports, jobs, periods, results, runs
 
 
 def create_app() -> FastAPI:
@@ -19,4 +19,5 @@ def create_app() -> FastAPI:
     app.include_router(imports.profiles_router, prefix="/api/v1")
     app.include_router(jobs.router, prefix="/api/v1")
     app.include_router(runs.router, prefix="/api/v1")
+    app.include_router(results.router, prefix="/api/v1")
     return app

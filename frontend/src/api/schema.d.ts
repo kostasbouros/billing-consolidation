@@ -338,6 +338,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/active-findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Active Findings */
+        get: operations["run_active_findings_api_v1_runs__run_id__active_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Customers */
+        get: operations["run_customers_api_v1_runs__run_id__customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Devices */
+        get: operations["run_devices_api_v1_runs__run_id__devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/ended-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Ended Lines
+         * @description 3DT devices still invoiced whose AX lines all ended before the month.
+         */
+        get: operations["run_ended_lines_api_v1_runs__run_id__ended_lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/kpis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Kpis */
+        get: operations["run_kpis_api_v1_runs__run_id__kpis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/overdue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Overdue
+         * @description Active ΧΡΕΩΣΗ lines whose next invoice was due before the month ended, or that
+         *     cannot be checked (no last invoice date, unknown frequency).
+         */
+        get: operations["run_overdue_api_v1_runs__run_id__overdue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Products
+         * @description Every device of the run by unit listing Product Info (null: not in the listing or
+         *     blank), most devices first.
+         */
+        get: operations["run_products_api_v1_runs__run_id__products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/publish": {
         parameters: {
             query?: never;
@@ -353,6 +483,46 @@ export interface paths {
          *     succeeded, and the month's period_kpi row is replaced by this run's.
          */
         post: operations["publish_run_api_v1_runs__run_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Services
+         * @description 3DT devices by invoice service name; a device on two services counts under both.
+         */
+        get: operations["run_services_api_v1_runs__run_id__services_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/unexplained": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Unexplained
+         * @description Unexplained devices by whether their company is billed in AX, and unit status.
+         */
+        get: operations["run_unexplained_api_v1_runs__run_id__unexplained_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -425,6 +595,91 @@ export interface components {
              */
             period: string;
         };
+        /** CustomerOut */
+        CustomerOut: {
+            /** Ax Devices */
+            ax_devices: number;
+            /** Customer From Ax */
+            customer_from_ax: boolean;
+            /** Customer Key */
+            customer_key: string;
+            /** Flag */
+            flag: string;
+            /** Gap */
+            gap: number;
+            /** Outcomes */
+            outcomes: {
+                [key: string]: number;
+            };
+            /** Td Devices */
+            td_devices: number;
+        };
+        /** DeviceOut */
+        DeviceOut: {
+            /** Ax Billing Customer Code */
+            ax_billing_customer_code: string | null;
+            /** Ax Billing Customer Name */
+            ax_billing_customer_name: string | null;
+            /** Ax Entities */
+            ax_entities: string[];
+            /** Ax Products */
+            ax_products: string[];
+            /** Ax Vehicle */
+            ax_vehicle: string | null;
+            /** Created Date */
+            created_date: string | null;
+            /** Customer From Ax */
+            customer_from_ax: boolean;
+            /** Customer Key */
+            customer_key: string;
+            /** Device Key */
+            device_key: string;
+            /** Last Data Days */
+            last_data_days: number | null;
+            /** On Ax */
+            on_ax: boolean;
+            /** On Invoice */
+            on_invoice: boolean;
+            /** Outcome */
+            outcome: string;
+            /** Probable Swap */
+            probable_swap: boolean;
+            /** Product Info */
+            product_info: string | null;
+            /** Review Reason */
+            review_reason: string | null;
+            /** Sim */
+            sim: string | null;
+            /** Td Company */
+            td_company: string | null;
+            /** Td Invoice No */
+            td_invoice_no: string | null;
+            /** Td Region */
+            td_region: string | null;
+            /** Td Services */
+            td_services: string[];
+            /** Td Unit Name */
+            td_unit_name: string | null;
+            /** Unexplained Group */
+            unexplained_group: string | null;
+            /** Unit Model */
+            unit_model: string | null;
+            /** Unit Status */
+            unit_status: string | null;
+        };
+        /** FindingOut */
+        FindingOut: {
+            /** Company */
+            company: string | null;
+            /** Device Key */
+            device_key: string;
+            /** Finding */
+            finding: string;
+            /** Product Type */
+            product_type: string | null;
+            /** Unit Name */
+            unit_name: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -480,6 +735,33 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** KpisOut */
+        KpisOut: {
+            /** Ax Devices */
+            ax_devices: number;
+            /** Ax Outcomes */
+            ax_outcomes: {
+                [key: string]: number;
+            };
+            /** Devices */
+            devices: number;
+            /** Kpi */
+            kpi: {
+                [key: string]: number;
+            };
+            /** Outcomes */
+            outcomes: {
+                [key: string]: number;
+            };
+            /** Period */
+            period: string;
+            /** Td Devices */
+            td_devices: number;
+            /** Td Outcomes */
+            td_outcomes: {
+                [key: string]: number;
+            };
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Email */
@@ -498,6 +780,21 @@ export interface components {
             /** Permissions */
             permissions: string[];
         };
+        /** OverdueOut */
+        OverdueOut: {
+            /** Agreement */
+            agreement: string | null;
+            /** Ax Entity */
+            ax_entity: string;
+            /** Ax Line Id */
+            ax_line_id: number | null;
+            /** Due */
+            due: string | null;
+            /** Kind */
+            kind: string;
+            /** Line No */
+            line_no: string | null;
+        };
         /** Page[BatchOut] */
         Page_BatchOut_: {
             /** Items */
@@ -505,10 +802,38 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** Page[CustomerOut] */
+        Page_CustomerOut_: {
+            /** Items */
+            items: components["schemas"]["CustomerOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[DeviceOut] */
+        Page_DeviceOut_: {
+            /** Items */
+            items: components["schemas"]["DeviceOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[FindingOut] */
+        Page_FindingOut_: {
+            /** Items */
+            items: components["schemas"]["FindingOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** Page[IssueOut] */
         Page_IssueOut_: {
             /** Items */
             items: components["schemas"]["IssueOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[OverdueOut] */
+        Page_OverdueOut_: {
+            /** Items */
+            items: components["schemas"]["OverdueOut"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -564,6 +889,17 @@ export interface components {
             period: string;
             /** Removed Devices */
             removed_devices: number;
+        };
+        /** ProductOut */
+        ProductOut: {
+            /** Devices */
+            devices: number;
+            /** Outcomes */
+            outcomes: {
+                [key: string]: number;
+            };
+            /** Product Info */
+            product_info: string | null;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -635,10 +971,30 @@ export interface components {
             /** Run Id */
             run_id: number;
         };
+        /** ServiceOut */
+        ServiceOut: {
+            /** Devices */
+            devices: number;
+            /** Outcomes */
+            outcomes: {
+                [key: string]: number;
+            };
+            /** Service */
+            service: string | null;
+        };
         /** SupersedeIn */
         SupersedeIn: {
             /** By */
             by: number;
+        };
+        /** UnexplainedOut */
+        UnexplainedOut: {
+            /** Devices */
+            devices: number;
+            /** Unexplained Group */
+            unexplained_group: string | null;
+            /** Unit Status */
+            unit_status: string;
         };
         /** UploadResult */
         UploadResult: {
@@ -1556,6 +1912,326 @@ export interface operations {
             };
         };
     };
+    run_active_findings_api_v1_runs__run_id__active_findings_get: {
+        parameters: {
+            query?: {
+                finding?: ("g4s_internal" | "routes" | "template" | "standby" | "once" | "vehicle_billed_other_serial" | "vehicle_billed_no_serial" | "ax_line_not_charged" | "not_invoiced_anywhere") | null;
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FindingOut_"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_customers_api_v1_runs__run_id__customers_get: {
+        parameters: {
+            query?: {
+                flag?: ("ok" | "routes" | "template" | "standby" | "once" | "matched_vehicle" | "3dt_bills_more" | "ax_bills_more" | "same_count_different_units") | null;
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CustomerOut_"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_devices_api_v1_runs__run_id__devices_get: {
+        parameters: {
+            query?: {
+                outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | null;
+                /** @description 3DT company, as written */
+                company?: string | null;
+                /** @description customer_key */
+                customer?: string | null;
+                /** @description Unit listing Product Info */
+                product?: string | null;
+                unit_status?: ("Active" | "Inactive" | "not_in_listing") | null;
+                region?: ("greece" | "international") | null;
+                probable_swap?: boolean | null;
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DeviceOut_"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_ended_lines_api_v1_runs__run_id__ended_lines_get: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DeviceOut_"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_kpis_api_v1_runs__run_id__kpis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KpisOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No results yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_overdue_api_v1_runs__run_id__overdue_get: {
+        parameters: {
+            query?: {
+                kind?: ("overdue" | "no_last_invoice_date" | "unknown_frequency") | null;
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OverdueOut_"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_products_api_v1_runs__run_id__products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     publish_run_api_v1_runs__run_id__publish_post: {
         parameters: {
             query?: never;
@@ -1587,6 +2263,86 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_services_api_v1_runs__run_id__services_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_unexplained_api_v1_runs__run_id__unexplained_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnexplainedOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

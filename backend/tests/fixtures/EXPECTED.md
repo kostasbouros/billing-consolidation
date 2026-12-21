@@ -165,3 +165,18 @@ counts are over devices on the invoice.
 
 Customer rows (step 8): 108 in all; flags ok 63, 3dt_bills_more 24, matched_vehicle 5, standby 6,
 ax_bills_more 4, template 3, routes 2, once 1.
+
+### Result endpoint counts (same script and date)
+
+All 188 devices of the run (169 on the 3DT side plus 19 AX-side serials not invoiced). Unit fields
+come from the first listing row per Identifier; Product Info as written.
+
+| Filter or breakdown | Fixtures |
+|---|---:|
+| Unit status Active / Inactive / not in the listing | 136 / 28 / 24 |
+| Product Info `SFM` | 90 |
+| 3DT company `PKEA_BBP` (the company of each device's last line) | 24 |
+| Customer `542655552` | 44 |
+| Region greece / international (164 of 169 invoice IMEIs are in the listing, so the invoice is Greek) | 169 / 0 |
+| 3DT devices per service: Google / Ultimate / SVR / Advanced / Base / Media Enabled | 124 / 121 / 24 / 12 / 11 / 3 |
+| Google devices that are matched_id | 70 |
