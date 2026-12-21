@@ -45,6 +45,9 @@ def test_every_endpoint_but_health_and_login_needs_a_signed_in_user() -> None:
 
 def test_the_walk_sees_the_import_routes() -> None:
     # Guards against a walk that finds nothing and passes vacuously.
-    assert {("POST", "/api/v1/imports"), ("GET", "/api/v1/imports/{batch_id}/download")} <= set(
-        _operations()
-    )
+    assert {
+        ("POST", "/api/v1/imports"),
+        ("GET", "/api/v1/imports/{batch_id}/download"),
+        ("POST", "/api/v1/runs"),
+        ("GET", "/api/v1/runs/{run_id}"),
+    } <= set(_operations())

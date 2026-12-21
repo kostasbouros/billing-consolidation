@@ -19,6 +19,8 @@ from app.recon.period import Period, is_active_in
 from app.recon.rules import Category, RuleSet
 
 CHARGE = "ΧΡΕΩΣΗ"
+# Recorded on each run. Raise it with any change that can alter a result.
+ENGINE_VERSION = "1"
 
 
 class Outcome(StrEnum):
