@@ -17,6 +17,7 @@ the Billing Consolidation Portal (G4S Mobility). The plan is `docs/implementatio
 
 ## Architecture
 - `backend/app/recon`: the reconciliation engine. Pure Python, with no DB or HTTP imports. Takes parsed rows and a rule set, returns results. Tested without Postgres.
+- `backend/app/exports`: builds the xlsx workbook from engine device rows. Pure, with no DB or HTTP; `app/recon` may not import openpyxl, so it lives apart.
 - `backend/app/imports`: profiles, detection and the three parsers. IMEI, SERIAL, SIM and Identifier are always read as text.
 - `backend/app/db`: all DB access, through SQLAlchemy. No raw SQL in routers.
 - `backend/app/api/v1`: routers. Every endpoint declares its permission with `Depends(require("..."))`.

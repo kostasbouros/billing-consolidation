@@ -1,0 +1,94 @@
+{
+  "source": "Reconciliation_2026-11_Greece.xlsx",
+  "sheets": [
+    {
+      "name": "Summary",
+      "header": [
+        "Metric",
+        "Value"
+      ]
+    },
+    {
+      "name": "By region",
+      "header": [
+        "region",
+        "3dT only",
+        "AX only",
+        "Invoiced once (not recurring)",
+        "Invoiced through routes",
+        "Matched by vehicle name",
+        "No invoice needed (template)",
+        "Standby (reseller stock)",
+        "matched",
+        "Total"
+      ]
+    },
+    {
+      "name": "By customer",
+      "header": [
+        "customer",
+        "ax_units",
+        "td_units",
+        "matched",
+        "td_only",
+        "routes",
+        "templates",
+        "standby",
+        "once",
+        "name_matched",
+        "ax_only",
+        "probable_swaps",
+        "regions",
+        "td_names",
+        "ax_vehicles_without_serial",
+        "td_only_silent_90d",
+        "gap_3dT_minus_AX",
+        "flag"
+      ]
+    },
+    {
+      "name": "Device detail",
+      "header": [
+        "IMEI/SERIAL",
+        "status",
+        "customer",
+        "region",
+        "3dT invoice",
+        "3dT company",
+        "3dT unit name",
+        "3dT services",
+        "3dT active hours",
+        "AX billing customer",
+        "ax_code",
+        "AX vehicle",
+        "product",
+        "grp",
+        "us_Status",
+        "us_Last Data Elapsed",
+        "days_silent",
+        "probable_swap",
+        "review2"
+      ]
+    },
+    {
+      "name": "Probable swaps",
+      "header": [
+        "k_3dT",
+        "unit",
+        "td_co",
+        "k_AX",
+        "veh_AX",
+        "ax_cust_AX",
+        "p_td"
+      ]
+    },
+    {
+      "name": "Customer name map",
+      "header": [
+        "td_co",
+        "ax_cust",
+        "n"
+      ]
+    }
+  ]
+}

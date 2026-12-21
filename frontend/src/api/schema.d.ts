@@ -833,20 +833,17 @@ export interface components {
         ExportIn: {
             /**
              * Format
-             * @constant
+             * @enum {string}
              */
-            format: "csv";
+            format: "xlsx" | "csv";
             /**
              * Region
              * @default greece
              * @enum {string}
              */
             region: "greece" | "international" | "all";
-            /**
-             * View
-             * @enum {string}
-             */
-            view: "devices" | "customers" | "unexplained" | "active-findings" | "overdue";
+            /** View */
+            view?: ("devices" | "customers" | "unexplained" | "active-findings" | "overdue") | null;
         };
         /** ExportOut */
         ExportOut: {

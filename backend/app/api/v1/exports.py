@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.deps import get_now, get_sm, get_upload_dir
@@ -18,7 +18,7 @@ from app.api.v1.runs import readable_run
 from app.auth.deps import require
 from app.auth.models import User
 from app.db import batches, jobs
-from app.db.exports import EXPORT_JOB, HAS_RESULTS, export_dir, new_payload
+from app.db.exports import EXPORT_JOB, HAS_RESULTS, WORKBOOK_VIEW, export_dir, new_payload
 from app.db.models import Job
 
 router = APIRouter(tags=["exports"])
@@ -28,9 +28,15 @@ NOT_FOUND = "Export not found"
 
 
 class ExportIn(BaseModel):
-    format: Literal["csv"]
-    view: Literal["devices", "customers", "unexplained", "active-findings", "overdue"]
+    format: Literal["xlsx", "csv"]
+    view: Literal["devices", "customers", "unexplained", "active-findings", "overdue"] | None = None
     region: Literal["greece", "international", "all"] = "greece"
+
+    @model_validator(mode="after")
+    def _csv_needs_its_view(self) -> "ExportIn":
+        if self.format == "csv" and self.view is None:
+            raise ValueError("a csv export needs a view")
+        return self
 
 
 class ExportStarted(BaseModel):
@@ -65,7 +71,7 @@ async def start_export(
         run = await readable_run(db, run_id, user)
         if run.status not in HAS_RESULTS:
             raise Problem(status.HTTP_409_CONFLICT, f"The run has no results; it is {run.status}")
-        payload = new_payload(run_id, body.format, body.view, body.region)
+        payload = new_payload(run_id, body.format, body.view or WORKBOOK_VIEW, body.region)
         job_id = await jobs.add_job(db, EXPORT_JOB, payload, now=now, created_by=user.id)
     return ExportStarted(export_id=job_id)
 

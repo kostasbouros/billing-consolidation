@@ -625,7 +625,10 @@
       "ExportIn": {
         "properties": {
           "format": {
-            "const": "csv",
+            "enum": [
+              "xlsx",
+              "csv"
+            ],
             "title": "Format",
             "type": "string"
           },
@@ -640,20 +643,26 @@
             "type": "string"
           },
           "view": {
-            "enum": [
-              "devices",
-              "customers",
-              "unexplained",
-              "active-findings",
-              "overdue"
+            "anyOf": [
+              {
+                "enum": [
+                  "devices",
+                  "customers",
+                  "unexplained",
+                  "active-findings",
+                  "overdue"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "View",
-            "type": "string"
+            "title": "View"
           }
         },
         "required": [
-          "format",
-          "view"
+          "format"
         ],
         "title": "ExportIn",
         "type": "object"
