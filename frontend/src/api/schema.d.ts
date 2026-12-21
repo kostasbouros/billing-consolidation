@@ -45,7 +45,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Me */
+        /**
+         * Me
+         * @description Who is signed in, and whether an administrator still has the second step to do. Until
+         *     then no permission is listed, because none works.
+         */
         get: operations["me_api_v1_auth_me_get"];
         put?: never;
         post?: never;
@@ -110,6 +114,29 @@ export interface paths {
          * @description A new authenticator secret, shown once. It stays unconfirmed until a code is checked.
          */
         post: operations["totp_enroll_api_v1_auth_totp_enroll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/totp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Totp Verify
+         * @description The second sign-in step: a code from the authenticator app, or a recovery code.
+         *
+         *     Wrong codes are counted apart from password failures; after 5 the step is refused, and the
+         *     refusal looks like any wrong code. A TOTP code or a recovery code works once.
+         */
+        post: operations["totp_verify_api_v1_auth_totp_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1155,6 +1182,11 @@ export interface components {
             email: string;
             /** Id */
             id: number;
+            /**
+             * Mfa
+             * @enum {string}
+             */
+            mfa: "ok" | "code_required" | "enrolment_required";
             /** Permissions */
             permissions: string[];
         };
@@ -1387,6 +1419,11 @@ export interface components {
             job_id: number;
             /** Run Id */
             run_id: number;
+        };
+        /** SecondStep */
+        SecondStep: {
+            /** Code */
+            code: string;
         };
         /** ServiceOut */
         ServiceOut: {
@@ -1792,6 +1829,74 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    totp_verify_api_v1_auth_totp_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondStep"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Service Unavailable */
             503: {

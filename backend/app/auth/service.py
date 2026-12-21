@@ -92,6 +92,25 @@ class AuthService:
         await self._repo.create_session(user.id, hash_token(token), self._clock() + self._ttl)
         return token
 
+    @staticmethod
+    def _second_step_key(email: str) -> str:
+        """Wrong codes are kept under their own hash, so a correct password (which clears the
+        password failures) cannot also clear them."""
+        return hash_email("second-step:" + email.strip().lower())
+
+    async def second_step_locked(self, email: str, ip: str | None) -> bool:
+        """True after 5 wrong codes for the account in the window. Raises TooManyAttempts when
+        the address has failed 20 times. Locked attempts are not recorded, so they cannot
+        extend the lock."""
+        since = self._clock() - self._window
+        if ip is not None and await self._repo.failures_for_ip(ip, since) >= self._max_ip_failures:
+            raise TooManyAttempts(int(self._window.total_seconds()))
+        failures = await self._repo.failures_for_email(self._second_step_key(email), since)
+        return failures >= self._max_email_failures
+
+    async def record_second_step(self, email: str, ip: str | None, *, succeeded: bool) -> None:
+        await self._repo.record_attempt(self._second_step_key(email), ip, self._clock(), succeeded)
+
     async def user_for_token(self, token: str) -> User | None:
         user = await self._repo.get_session_user(hash_token(token), self._clock())
         return user if user is not None and user.is_active else None

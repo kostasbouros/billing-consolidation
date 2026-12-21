@@ -63,6 +63,11 @@ def test_session_round_trip_with_permissions_and_expiry(db_url: str) -> None:
     assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.user_session")) == 0
 
 
+async def _mark_sessions_verified(sm: async_sessionmaker) -> None:  # type: ignore[type-arg]
+    async with sm.begin() as db:
+        await db.execute(text("UPDATE core.user_session SET mfa_verified_at = now()"))
+
+
 def test_login_over_http_against_postgres(db_url: str) -> None:
     sm = _sessionmaker(db_url)
     asyncio.run(seed(sm, ADMIN, PW))
@@ -75,6 +80,10 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
             client.post("/api/v1/auth/login", json={"email": ADMIN, "password": PW}).status_code
             == 204
         )
+        # An administrator's session is gated until the second step: nothing is listed yet.
+        gated = client.get("/api/v1/auth/me").json()
+        assert gated["permissions"] == [] and gated["mfa"] == "enrolment_required"
+        asyncio.run(_mark_sessions_verified(sm))
         # The administrator holds the whole catalogue (phase-3 to phase-5 specs), sorted.
         assert client.get("/api/v1/auth/me").json()["permissions"] == [
             "audit:read",

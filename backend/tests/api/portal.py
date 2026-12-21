@@ -71,8 +71,12 @@ class Portal:
                 self.user_ids[role] = user.id
 
     @contextmanager
-    def client(self, role: str | None) -> Iterator[TestClient]:
-        """A client signed in as the role's user; None = not signed in."""
+    def client(self, role: str | None, *, mfa_done: bool = True) -> Iterator[TestClient]:
+        """A client signed in as the role's user; None = not signed in.
+
+        An administrator's session needs the second step. By default it is marked done straight
+        in the database (a shortcut, so the other tests need not enrol); mfa_done=False leaves
+        the raw session, for the tests of the second step itself."""
         with TestClient(self.app, base_url="https://testserver") as client:
             if role is not None:
                 response = client.post(
@@ -80,6 +84,12 @@ class Portal:
                     json={"email": f"{role}@example.test", "password": PASSWORD},
                 )
                 assert response.status_code == 204
+                if role == "administrator" and mfa_done:
+                    self.query(
+                        "UPDATE core.user_session SET mfa_verified_at = now() "
+                        "WHERE user_id = :i RETURNING id",
+                        i=self.user_ids[role],
+                    )
                 # Every write needs the CSRF token (phase-5 spec): send it on all requests.
                 client.headers["X-CSRF-Token"] = client.cookies.get("portal_csrf") or ""
             yield client

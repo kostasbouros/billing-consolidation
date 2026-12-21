@@ -89,6 +89,8 @@ class UserSession(IdTimestamps, Base):
     )
     token_hash: Mapped[str] = mapped_column(Text, unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    # Set when the second sign-in step is done (administrators); NULL until then.
+    mfa_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 def one_of(column: str, values: tuple[str, ...]) -> CheckConstraint:

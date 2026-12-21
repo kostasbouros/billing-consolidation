@@ -10,6 +10,7 @@ from app.db.models.core import (
     AppUser,
     LoginAttempt,
     Permission,
+    Role,
     UserSession,
     role_permission,
     user_role,
@@ -20,11 +21,16 @@ class SqlAuthRepository:
     def __init__(self, sessionmaker: async_sessionmaker[AsyncSession] | None = None) -> None:
         self._sm = sessionmaker or get_sessionmaker()
 
-    async def _to_user(self, db: AsyncSession, row: AppUser) -> User:
+    async def _to_user(self, db: AsyncSession, row: AppUser, mfa_verified: bool = True) -> User:
         perms = await db.scalars(
             select(Permission.code)
             .join(role_permission, role_permission.c.permission_id == Permission.id)
             .join(user_role, user_role.c.role_id == role_permission.c.role_id)
+            .where(user_role.c.user_id == row.id)
+        )
+        roles = await db.scalars(
+            select(Role.code)
+            .join(user_role, user_role.c.role_id == Role.id)
             .where(user_role.c.user_id == row.id)
         )
         return User(
@@ -33,6 +39,9 @@ class SqlAuthRepository:
             display_name=row.display_name,
             is_active=row.is_active,
             permissions=frozenset(perms),
+            roles=frozenset(roles),
+            totp_enrolled=row.totp_confirmed_at is not None,
+            mfa_verified=mfa_verified,
         )
 
     async def get_credentials(self, email: str) -> tuple[User, str] | None:
@@ -51,12 +60,17 @@ class SqlAuthRepository:
 
     async def get_session_user(self, token_hash: str, now: datetime) -> User | None:
         async with self._sm() as db:
-            row = await db.scalar(
-                select(AppUser)
-                .join(UserSession, UserSession.user_id == AppUser.id)
-                .where(UserSession.token_hash == token_hash, UserSession.expires_at > now)
-            )
-            return await self._to_user(db, row) if row else None
+            found = (
+                await db.execute(
+                    select(AppUser, UserSession.mfa_verified_at)
+                    .join(UserSession, UserSession.user_id == AppUser.id)
+                    .where(UserSession.token_hash == token_hash, UserSession.expires_at > now)
+                )
+            ).first()
+            if found is None:
+                return None
+            row, verified_at = found
+            return await self._to_user(db, row, mfa_verified=verified_at is not None)
 
     async def delete_session(self, token_hash: str) -> None:
         async with self._sm.begin() as db:

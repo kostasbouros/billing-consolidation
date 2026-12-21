@@ -6,13 +6,13 @@ import hashlib
 import secrets
 from datetime import datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import totp
 from app.auth.permissions import ADMINISTRATOR
 from app.auth.secret_box import SecretBox
-from app.db.models import AppUser, RecoveryCode, Role
+from app.db.models import AppUser, RecoveryCode, Role, UserSession
 from app.db.models.core import user_role
 
 RECOVERY_CODE_COUNT = 8
@@ -29,6 +29,10 @@ class NotEnrolling(Exception):
 
 class WrongCode(Exception):
     pass
+
+
+class NotEnrolled(Exception):
+    """The second step was asked for before any enrolment was confirmed."""
 
 
 async def is_administrator(db: AsyncSession, user_id: int) -> bool:
@@ -86,3 +90,44 @@ async def confirm(
     await db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user_id))
     db.add_all(RecoveryCode(user_id=user_id, code_hash=hash_recovery_code(c)) for c in codes)
     return codes
+
+
+async def mark_session_verified(db: AsyncSession, token_hash: str, now: datetime) -> None:
+    await db.execute(
+        update(UserSession).where(UserSession.token_hash == token_hash).values(mfa_verified_at=now)
+    )
+
+
+def _six_digits(code: str) -> bool:
+    cleaned = "".join(code.split())
+    return len(cleaned) == totp.DIGITS and cleaned.isascii() and cleaned.isdigit()
+
+
+async def verify_second_step(
+    db: AsyncSession, box: SecretBox, user_id: int, code: str, now: datetime
+) -> bool:
+    """A TOTP code or a recovery code. A TOTP code counts only if its step is newer than the
+    last one accepted, so it works once; a recovery code works once. Wrong codes change
+    nothing."""
+    user = await _user(db, user_id)
+    if user.totp_confirmed_at is None or user.totp_secret_enc is None:
+        raise NotEnrolled
+    if _six_digits(code):
+        step = totp.verify(box.decrypt(user.totp_secret_enc), code, int(now.timestamp()))
+        if step is None or (user.totp_last_step is not None and step <= user.totp_last_step):
+            return False
+        user.totp_last_step = step
+        return True
+    row = await db.scalar(
+        select(RecoveryCode)
+        .where(
+            RecoveryCode.user_id == user_id,
+            RecoveryCode.code_hash == hash_recovery_code(code),
+            RecoveryCode.used_at.is_(None),
+        )
+        .with_for_update()
+    )
+    if row is None:
+        return False
+    row.used_at = now
+    return True

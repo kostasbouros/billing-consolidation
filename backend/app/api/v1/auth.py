@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
@@ -12,7 +12,7 @@ from app.auth.csrf import CSRF_COOKIE, csrf_token_for
 from app.auth.deps import SESSION_COOKIE, get_auth_service, require
 from app.auth.models import User
 from app.auth.secret_box import SecretBox
-from app.auth.service import AuthService, TooManyAttempts
+from app.auth.service import AuthService, TooManyAttempts, hash_token
 from app.config import get_settings
 from app.db import password_reset
 from app.db import totp as totp_db
@@ -31,6 +31,8 @@ class Me(BaseModel):
     display_name: str
     permissions: list[str]
     csrf_token: str
+    # ok, or what an administrator still has to do: code_required or enrolment_required.
+    mfa: Literal["ok", "code_required", "enrolment_required"]
 
 
 @router.post("/login", status_code=status.HTTP_204_NO_CONTENT, responses={401: {}, 429: {}})
@@ -87,13 +89,19 @@ async def logout(
 
 
 @router.get("/me", responses={401: {}})
-async def me(request: Request, user: Annotated[User, Depends(require())]) -> Me:
+async def me(
+    request: Request, user: Annotated[User, Depends(require(allow_unverified=True))]
+) -> Me:
+    """Who is signed in, and whether an administrator still has the second step to do. Until
+    then no permission is listed, because none works."""
+    state = user.mfa_state
     return Me(
         id=user.id,
         email=user.email,
         display_name=user.display_name,
-        permissions=sorted(user.permissions),
+        permissions=sorted(user.permissions) if state == "ok" else [],
         csrf_token=csrf_token_for(request.cookies[SESSION_COOKIE]),
+        mfa=state,
     )
 
 
@@ -141,7 +149,8 @@ class RecoveryCodes(BaseModel):
 
 Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
 Box = Annotated[SecretBox, Depends(get_secret_box)]
-CurrentUser = Annotated[User, Depends(require())]
+# These finish the sign-in, so they answer before the second step is done.
+CurrentUser = Annotated[User, Depends(require(allow_unverified=True))]
 
 
 async def _administrators_only(sm: Sm, user: User) -> None:
@@ -166,6 +175,7 @@ async def totp_enroll(user: CurrentUser, sm: Sm, box: Box) -> TotpEnrolment:
 @router.post("/totp/confirm", responses={400: {}, 403: {}, 409: {}, 503: {}})
 async def totp_confirm(
     body: TotpConfirm,
+    request: Request,
     user: CurrentUser,
     sm: Sm,
     box: Box,
@@ -176,6 +186,10 @@ async def totp_confirm(
     try:
         async with sm.begin() as db:
             codes = await totp_db.confirm(db, box, user.id, body.code, now)
+            # The code was just proved, so this session has done the second step as well.
+            await totp_db.mark_session_verified(
+                db, hash_token(request.cookies[SESSION_COOKIE]), now
+            )
     except totp_db.AlreadyEnrolled:
         raise Problem(status.HTTP_409_CONFLICT, "Two-factor sign-in is already set up") from None
     except totp_db.NotEnrolling:
@@ -183,3 +197,56 @@ async def totp_confirm(
     except totp_db.WrongCode:
         raise Problem(status.HTTP_400_BAD_REQUEST, "That code is not right") from None
     return RecoveryCodes(recovery_codes=codes)
+
+
+class SecondStep(BaseModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+_WRONG_CODE = "That code is not right"
+
+
+@router.post(
+    "/totp/verify",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={401: {}, 403: {}, 409: {}, 429: {}, 503: {}},
+)
+async def totp_verify(
+    body: SecondStep,
+    request: Request,
+    user: CurrentUser,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+    sm: Sm,
+    box: Box,
+    now: Annotated[datetime, Depends(get_now)],
+) -> Response:
+    """The second sign-in step: a code from the authenticator app, or a recovery code.
+
+    Wrong codes are counted apart from password failures; after 5 the step is refused, and the
+    refusal looks like any wrong code. A TOTP code or a recovery code works once."""
+    await _administrators_only(sm, user)
+    if user.mfa_verified:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    ip = request.client.host if request.client else None
+    try:
+        if await service.second_step_locked(user.email, ip):
+            raise Problem(status.HTTP_401_UNAUTHORIZED, _WRONG_CODE)
+    except TooManyAttempts as too_many:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many sign-in attempts",
+            headers={"Retry-After": str(too_many.retry_after)},
+        ) from too_many
+    try:
+        async with sm.begin() as db:
+            accepted = await totp_db.verify_second_step(db, box, user.id, body.code, now)
+            if accepted:
+                await totp_db.mark_session_verified(
+                    db, hash_token(request.cookies[SESSION_COOKIE]), now
+                )
+    except totp_db.NotEnrolled:
+        raise Problem(status.HTTP_409_CONFLICT, "Set up two-factor sign-in first") from None
+    await service.record_second_step(user.email, ip, succeeded=accepted)
+    if not accepted:
+        raise Problem(status.HTTP_401_UNAUTHORIZED, _WRONG_CODE)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
