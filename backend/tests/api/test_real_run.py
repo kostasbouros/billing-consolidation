@@ -23,9 +23,11 @@ RUN_TARGET_S = 60.0
 
 
 def test_november_end_to_end_matches_the_owners_totals(portal: Portal) -> None:
-    if not EXPECTED.exists():
-        pytest.skip(f"{EXPECTED.name} not supplied yet (tests/real_data/README.md section 5)")
-    expected = json.loads(EXPECTED.read_text(encoding="utf-8"))
+    # Without the owner's totals the run is still timed and integrity-checked; only the
+    # comparison with their numbers is left out (tests/real_data/README.md section 5).
+    expected = json.loads(EXPECTED.read_text(encoding="utf-8")) if EXPECTED.exists() else {}
+    if not expected:
+        print(f"\n{EXPECTED.name} not supplied: totals are not compared")
     _open(portal)
     batches = [
         _load(portal, real_file(pattern))[0]
