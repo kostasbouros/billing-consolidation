@@ -1,0 +1,111 @@
+{
+  "title": "Phase 5: auth and admin",
+  "type": "service",
+  "status": "Approved by the owner 2026-12-21, including the `cryptography` dependency for the TOTP secret. Owner chose the same day: API and admin screens in this phase; password reset by an Administrator-issued one-time link (no email); TOTP for Administrators.",
+  "goal": "Finish sign-in and administration: login rate limit and lockout, CSRF on writes, TOTP for Administrators, user and role management, reset links, settings, an append-only audit log with a viewer, the full permission matrix test, and the Administration screens (Users, Roles, Settings, Audit log) in the React app.",
+  "success": "`uv run pytest -q tests/unit`, `uv run pytest -q tests/api`, `npm run lint`, `npm run typecheck` and `npm test` are green. The permission matrix test (every route x every role, expected 2xx or 403, and 401 with no session) passes. Five failed logins lock the account; a write without the CSRF token gets 403; an Administrator cannot sign in without a valid TOTP code once enrolled; every create, update, delete, login, export, role change and reset appears in audit_log without passwords, tokens or secrets.",
+  "users": "Administrator (users, roles, settings, audit), Auditor (audit read-only), every signed-in user (login, logout, change own password, TOTP enrolment for Administrators).",
+  "must_have": [
+    {
+      "item": "Permissions and seed: add settings:read, settings:edit, audit:read, roles:read; users:manage stays. Administrator all; Auditor audit:read and roles:read; Billing manager roles:read and settings:read. Viewer and Analyst unchanged.",
+      "accept": "Seed test: each role holds exactly the hand-written list; the seed run twice changes nothing."
+    },
+    {
+      "item": "Login rate limit and lockout from core.login_attempt: 5 failed attempts for one email hash within 15 minutes lock that email for 15 minutes; 20 failed attempts from one IP in 15 minutes refuse that IP. Thresholds are settings. A locked login gets the same 401 body as a wrong password, with a Retry-After header only on the IP limit (429). Only a hash of the email is stored.",
+      "accept": "DB tests with an injected clock: 4 failures then success works; 5 failures lock even a correct password; the lock ends after 15 minutes; an unknown email counts and behaves the same; no plain email in login_attempt."
+    },
+    {
+      "item": "CSRF: login sets a readable csrf cookie and /auth/me returns the token; every POST, PUT, PATCH and DELETE except /auth/login and /auth/password/reset needs a matching X-CSRF-Token header. The token is derived per session and stored only as a hash.",
+      "accept": "API test: a write with a valid session but no or wrong token gets 403; with the token it succeeds; GETs never need it; the generated client sends the header."
+    },
+    {
+      "item": "Sessions: POST /auth/refresh extends the session by the TTL (cap 24 h from sign-in); password change and deactivation delete the user's other sessions; GET /auth/sessions is not built.",
+      "accept": "Tests: a deactivated user's open session returns 401 on the next request; changing a password ends the other sessions and keeps the current one."
+    },
+    {
+      "item": "Users API (users:manage): GET/POST /users, GET/PATCH/DELETE /users/{id} (DELETE deactivates, never removes a row), POST /users/{id}/roles, DELETE /users/{id}/roles/{role}. A new user gets a one-time set-password link. The last active Administrator can neither be deactivated nor lose the role; users cannot change their own roles.",
+      "accept": "API tests for each rule above; duplicate email (case-insensitive) gives 409; GET /users never returns password_hash or the TOTP secret."
+    },
+    {
+      "item": "Reset links, no email: POST /users/{id}/reset-link (users:manage) returns a one-time token URL once and stores only its SHA-256 with a 24 h expiry; POST /auth/password/reset {token, new_password} sets the password, uses the token up and ends all that user's sessions. POST /auth/password/forgot is not built. A password needs 12 characters or more and is not the email.",
+      "accept": "Tests: the token works once; an expired or used token gets 400; the old password stops working; a short password gets 422; the token never appears in logs or audit_log."
+    },
+    {
+      "item": "TOTP for Administrators using the standard library (RFC 6238: HMAC-SHA1, 30 s step, 6 digits, one step of clock skew either side). POST /auth/totp/enroll returns the secret and otpauth URI (no QR library; the screen shows the secret text); POST /auth/totp/confirm {code} activates it and returns 8 one-time recovery codes (stored hashed). Login for a user holding the Administrator role then needs a code, or a recovery code, as a second step; an Administrator who has not enrolled can only reach the enrolment endpoints until they do. The secret is stored encrypted with a key from the environment (TOTP_ENCRYPTION_KEY).",
+      "accept": "Tests against RFC 6238 test vectors worked out from the RFC, not from the code; a wrong code counts as a failed login attempt; a recovery code works once; an unenrolled Administrator gets 403 on every other endpoint; a non-Administrator never sees a second step. Encryption: see open_risks."
+    },
+    {
+      "item": "Audit log (audit:read): every create, update, delete, login (success and failure), logout, lock and unlock, publish, export, role change, reset-link issue and password reset writes a row in the same transaction as the change, with actor, action, entity, entity id, before and after, IP and user agent. Passwords, tokens, TOTP secrets, recovery codes and reset links never reach before or after (an allow-list of fields per entity, not a block-list). The app database role gets INSERT and SELECT on audit.audit_log only. GET /audit-log filters by actor, action, entity, date range, cursor pages up to 200.",
+      "accept": "DB tests: each listed action leaves one row; a test walks every field of the user, session and TOTP entities and fails if a secret-bearing field appears in a row; an UPDATE or DELETE on audit_log through the app role is refused by Postgres; a failed request leaves no row for the change."
+    },
+    {
+      "item": "Settings (settings:read, settings:edit): GET /settings, PATCH /settings/{key} with ETag and If-Match, validated by type and range per key (overdue grace days, silent-unit days, match % alert, lockout thresholds, session TTL). Each change is audited with before and after. The engine and run job read the values from the table.",
+      "accept": "API tests: a stale If-Match gets 412; an out-of-range value gets 422; changing silent-unit days changes the next run's td_only_silent_90d on the fixtures by a hand-worked amount."
+    },
+    {
+      "item": "Roles API: GET /roles (with their permissions) and GET /permissions (roles:read). Read-only: roles and grants change by seed, as today.",
+      "accept": "API test: the matrix returned equals the seeded one; no write route exists."
+    },
+    {
+      "item": "Permission matrix test: a test builds the list of every route from the app, and for every role asserts the expected status class (2xx, 403 or 404) from a hand-written table of route x role. A new route missing from the table fails the test. Without a session every route except health and login returns 401.",
+      "accept": "tests/api/test_permission_matrix.py passes; adding a route without a table row fails it; the table is written by hand from plan 6.5, not generated."
+    },
+    {
+      "item": "Administration screens in the React app (frontend/src, generated client only): Users (list, create, edit, deactivate, assign roles, issue a reset link and copy it once), Roles (read-only permission matrix), Settings (edit with validation messages), Audit log (filters, paged table, detail of before and after), Sign-in (second step, lockout message), Set password page for reset links, TOTP enrolment page. Sidebar shows Administration only with a matching permission.",
+      "accept": "Vitest and testing-library tests per screen: loading, empty, error, success; a user without users:manage does not see Users and a direct visit shows a forbidden message; keyboard-only use of the sign-in and set-password forms; labels on every field."
+    },
+    {
+      "item": "OpenAPI client regenerated; ADR 0005 updated: TOTP for Administrator accepted, no email reset, lockout numbers; CHANGELOG and README examples for the new commands, settings and TOTP_ENCRYPTION_KEY.",
+      "accept": "CI staleness check passes; docs read end to end by the owner."
+    },
+    {
+      "item": "Real-data, owner's machine: sign in as Administrator with TOTP against the docker compose stack, create an Analyst, issue its reset link, set the password, sign in as that user, and see the audit rows for all of it.",
+      "accept": "Owner confirms in a short manual checklist in docs/specs; no real data is involved."
+    }
+  ],
+  "nice_to_have": [
+    "A cleanup for expired sessions and old login_attempt rows (24 months applies to IP addresses) as a job, ahead of the Phase 8 retention job",
+    "An audit log CSV export"
+  ],
+  "out_of_scope": [
+    "Email of any kind (no SMTP in this phase); forgot-password by the user themselves",
+    "Entra ID single sign-on",
+    "Editing roles or permissions through the API or screens",
+    "Per-user dashboards, share and dashboards:* permissions (Phase 6)",
+    "Rules, mappings and import-profile editing (Phase 7)",
+    "The Dashboards, Reconciliation, Customers, Devices and Trends screens (Phase 6)",
+    "Euro fields and finance:view (Phase 9)"
+  ],
+  "constraints": [
+    "No new dependency: TOTP, HMAC, hashing and encryption helpers use the standard library where possible. The encryption of the TOTP secret needs a decision, see open_risks",
+    "Config and keys come from the environment (.env.example gets names only)",
+    "Migrations are new files, never edits; each is added to alembic/applied_migrations.json with its SHA-256",
+    "Audit rows use an allow-list of fields per entity; secrets never in logs at any level",
+    "Every endpoint declares its permission with Depends(require(...)); no raw SQL in routers",
+    "Every outbound or time-based step takes an injected clock; no fixed sleeps in tests",
+    "Work test-first, one test at a time; the matrix table and RFC vectors are written by hand"
+  ],
+  "reject_if": [
+    "A password, token, reset link, TOTP secret or recovery code appears in audit_log, a log line or an API response after its first display",
+    "A user row is ever deleted (deactivate only)",
+    "The last active Administrator can be removed",
+    "A write succeeds without the CSRF token",
+    "Login tells a caller whether the email exists or whether the account is locked",
+    "The permission matrix is generated from the code it tests"
+  ],
+  "open_risks": [
+    "Stdlib has no authenticated encryption. Encrypting the TOTP secret needs `cryptography` (Fernet), a new dependency that needs your approval at the start of this phase. Alternative: store the secret as-is in an app-restricted column and accept that a database read exposes it (weaker). Recommended: approve `cryptography` (maintained by the pyca project, long established, and argon2-cffi already depends on cffi)",
+    "Without email, a lost Administrator password or authenticator needs another Administrator, or a command-line recovery (`python -m app.auth.reset_admin`) run on the server; that command is in scope and audited",
+    "Lockout can be used to lock out a real user by guessing their email; the 15-minute length and per-IP limit limit this, and Administrators can clear a lock",
+    "The audit log INSERT-only grant needs a separate Postgres role for the app; docker compose and CI must create it, which changes the local setup",
+    "IP addresses are personal data; they are kept 24 months like other rows that name people (plan 8)"
+  ],
+  "assumptions": [
+    {"text": "Lockout is 5 failures per email and 20 per IP in 15 minutes, with a 15-minute lock; all are settings", "from": "inferred, plan 8 says 'locked after repeated failures'", "risk": "low"},
+    {"text": "Session lifetime stays 8 hours with a 24-hour cap on refresh", "from": "existing session_ttl_minutes = 480", "risk": "low"},
+    {"text": "Only the Administrator role needs TOTP, by role not by user flag", "from": "owner answer 2026-12-21 and ADR 0005", "risk": "low"},
+    {"text": "Passwords need 12 characters or more and no other composition rules", "from": "inferred (current practice)", "risk": "low"},
+    {"text": "Roles and their permissions stay seed-managed, so Phase 5 has no role editor", "from": "plan 6.1 lists only GET /roles and GET /permissions", "risk": "low"},
+    {"text": "The Administration screens use the same generated client, styles and test setup as the Phase 0 shell", "from": "CLAUDE.md architecture", "risk": "low"}
+  ]
+}
