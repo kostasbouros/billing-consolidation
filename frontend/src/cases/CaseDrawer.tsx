@@ -23,18 +23,20 @@ export function CaseDrawer({ caseId, me, users, onChanged, onClose }: {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
+  /** With resetForm the state and reason pickers take the saved values; a note's reload keeps
+   * what the user has picked but not saved. */
+  async function load(resetForm: boolean) {
     const { data } = await api.GET("/api/v1/cases/{case_id}", { params: { path: { case_id: caseId } } });
     setDetail(data ?? "error");
-    if (data) { setState(data.state); setCode(data.resolution_code ?? ""); }
+    if (data && resetForm) { setState(data.state); setCode(data.resolution_code ?? ""); }
   }
-  useEffect(() => { setDetail(null); void load(); }, [caseId]); // load reads only caseId
+  useEffect(() => { setDetail(null); void load(true); }, [caseId]); // load reads only caseId
 
   async function change(body: Patch) {
     setError(null);
     const { response } = await api.PATCH("/api/v1/cases/{case_id}", { params: { path: { case_id: caseId } }, body });
     if (!response.ok) { setError(t(response.status === 409 ? "cases.bulk.conflict" : "cases.saveFailed")); return; }
-    await load();
+    await load(true);
     onChanged();
   }
 
@@ -45,7 +47,7 @@ export function CaseDrawer({ caseId, me, users, onChanged, onClose }: {
     });
     if (!response.ok) { setError(t("cases.saveFailed")); return; }
     setNote("");
-    await load();
+    await load(false);
   }
 
   if (detail === null || detail === "error") {
