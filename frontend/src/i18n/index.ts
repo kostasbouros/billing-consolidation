@@ -37,11 +37,13 @@ export function initI18n(lang?: Language): i18n {
     initAsync: false,
   });
   current = instance;
+  document.documentElement.lang = instance.language;
   return instance;
 }
 
 export function setLanguage(lang: Language): void {
   void (current ?? initI18n()).changeLanguage(lang);
+  document.documentElement.lang = lang; // so screen readers pronounce the page in its language
   try {
     localStorage.setItem(STORED, lang);
   } catch {

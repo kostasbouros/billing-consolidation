@@ -140,16 +140,13 @@
   "frame": {
     "brand": "Billing Portal",
     "main": "Main",
-    "nothingYet": "Nothing here yet. Screens arrive from Phase 6.",
     "nav": {
       "dashboards": "Dashboards",
       "reconciliation": "Reconciliation",
       "customers": "Customers",
       "devices": "Devices",
-      "cases": "Cases",
       "trends": "Trends",
-      "imports": "Imports",
-      "rules": "Rules & mappings"
+      "imports": "Imports"
     },
     "api": {
       "checking": "Checking API…",
@@ -161,6 +158,26 @@
       "notPublished": "{{period}} (not published)",
       "none": "No published results yet",
       "failed": "The periods could not be loaded"
+    },
+    "collapse": "Collapse the menu",
+    "expand": "Expand the menu",
+    "groups": {
+      "own": "Own",
+      "shared": "Shared with me",
+      "default": "Default"
+    },
+    "laterSlice": "Arrives in a later slice.",
+    "notFound": "Page not found",
+    "notFoundWhy": "This address does not open a page. Use the menu to go on.",
+    "user": {
+      "menu": "Account",
+      "language": "Language",
+      "theme": "Theme",
+      "themes": {
+        "system": "As the system",
+        "light": "Light",
+        "dark": "Dark"
+      }
     }
   }
 }

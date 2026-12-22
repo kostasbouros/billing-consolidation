@@ -2,18 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "./api/client";
 import type { components } from "./api/schema";
-import { Administration, canAdminister } from "./admin/Administration";
 import { Enrol } from "./auth/Enrol";
 import { tooManyAttempts } from "./auth/messages";
 import { SecondStep } from "./auth/SecondStep";
 import { SET_PASSWORD_PATH, SetPassword } from "./auth/SetPassword";
-import { useHash } from "./useHash";
+import { Frame } from "./frame/Frame";
 
 type Me = components["schemas"]["Me"];
-
-// Plan 7.1. Screens arrive in later phases; Phase 0 only lays out the shell.
-const NAV_MAIN = ["dashboards", "reconciliation", "customers", "devices", "cases", "trends"];
-const NAV_ADMIN = ["imports", "rules"];
 
 export function App() {
   // A set-password link is used before there is any session, so it skips the sign-in check.
@@ -53,7 +48,7 @@ function Portal() {
   };
   if (me.mfa === "code_required") return <SecondStep onDone={loadMe} onSignOut={signOut} />;
   if (me.mfa === "enrolment_required") return <Enrol onDone={loadMe} onSignOut={signOut} />;
-  return <Shell me={me} onSignedOut={() => setMe(null)} />;
+  return <Frame me={me} onSignedOut={() => setMe(null)} />;
 }
 
 function SignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
@@ -101,65 +96,5 @@ function SignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
         <button type="submit" disabled={busy}>{t("auth.signIn")}</button>
       </form>
     </main>
-  );
-}
-
-function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
-  const { t } = useTranslation();
-  const hash = useHash();
-  const admin = /^\/admin(\/|$)/.test(hash);
-  async function signOut() {
-    await api.POST("/api/v1/auth/logout");
-    onSignedOut();
-  }
-
-  return (
-    <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">{t("frame.brand")}</div>
-        <nav aria-label={t("frame.main")}>
-          <ul>{NAV_MAIN.map((item) => <li key={item}><a href="#">{t(`frame.nav.${item}`)}</a></li>)}</ul>
-          <hr />
-          <ul>
-            {NAV_ADMIN.map((item) => <li key={item}><a href="#">{t(`frame.nav.${item}`)}</a></li>)}
-            {canAdminister(me) && <li><a href="#/admin">{t("admin.title")}</a></li>}
-          </ul>
-        </nav>
-      </aside>
-      <div className="main">
-        <header className="topbar">
-          <ApiStatus />
-          <span className="user">{me.email}</span>
-          <button type="button" className="link" onClick={signOut}>{t("common.signOut")}</button>
-        </header>
-        <section className="content">
-          {admin ? (
-            <Administration me={me} path={hash.slice("/admin".length)} />
-          ) : (
-            <>
-              <h1>{t("frame.nav.dashboards")}</h1>
-              <p className="muted">{t("frame.nothingYet")}</p>
-            </>
-          )}
-        </section>
-      </div>
-    </div>
-  );
-}
-
-function ApiStatus() {
-  const { t } = useTranslation();
-  const [ready, setReady] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    api.GET("/api/v1/health/ready").then(
-      ({ response }) => setReady(response.ok),
-      () => setReady(false),
-    );
-  }, []);
-
-  if (ready === null) return <span className="status">{t("frame.api.checking")}</span>;
-  return (
-    <span className={`status ${ready ? "ok" : "bad"}`}>{t(ready ? "frame.api.ready" : "frame.api.notReady")}</span>
   );
 }
