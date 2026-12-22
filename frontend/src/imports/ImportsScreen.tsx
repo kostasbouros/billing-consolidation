@@ -28,6 +28,7 @@ export function ImportsScreen({ me }: { me: Me }) {
 
   useEffect(() => {
     setReviewing(null);
+    setBatches(null); // never the previous month's files under this month's name
   }, [period]);
 
   useEffect(() => {
@@ -63,11 +64,11 @@ export function ImportsScreen({ me }: { me: Me }) {
           {may("runs:read") && <StatusStrip key={month.period} me={me} month={month} batches={list} onChanged={reload} />}
           {may("imports:create") && (
             <Dropzone key={`drop-${month.period}`} period={month.period} locked={month.status === "locked"}
-              onUploaded={() => undefined} sent={(id) => <FollowBatch id={id} onSettled={reload} />} />
+              onUploaded={() => undefined} onRefused={reload} sent={(id) => <FollowBatch id={id} onSettled={reload} />} />
           )}
           {review && (
             <Preview key={review.id} batch={review} ready={replaces} canConfirm={may("imports:confirm") && month.status !== "locked"}
-              onChanged={() => { setReviewing(null); reload(); }} />
+              onChanged={() => { setReviewing(null); reload(); }} onRefused={reload} />
           )}
           <h2>{t("imports.history.title")}</h2>
           <History batches={batches} canDownload={may("imports:download")} onReview={setReviewing} />

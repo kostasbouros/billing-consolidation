@@ -110,3 +110,12 @@ test("a sent file shows what the caller renders for its import", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Send 1 file" }));
   expect(await within(rowOf("units.xlsx")).findByText("import 61")).toBeTruthy();
 });
+
+test("a refused file tells the screen, so it can read the month again (it may have been locked)", async () => {
+  const onRefused = vi.fn();
+  render(<Dropzone period="2026-11" locked={false} onUploaded={vi.fn()} onRefused={onRefused}
+    upload={async () => ({ ok: false, message: "Period 2026-11 is locked" })} />);
+  choose(file("units.xlsx"));
+  fireEvent.click(screen.getByRole("button", { name: "Send 1 file" }));
+  await waitFor(() => expect(onRefused).toHaveBeenCalledOnce());
+});

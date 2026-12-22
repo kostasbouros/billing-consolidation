@@ -6,13 +6,17 @@ export type Batch = components["schemas"]["BatchOut"];
 export type Issue = components["schemas"]["IssueOut"];
 
 /** Where an import stops moving on its own: the rest needs a person (or is over). */
+/** Why an import can't be shown: gone, the session ended (both stop the asking), or the API
+ * could not be reached (asked again). */
+export type BatchError = "gone" | "signedOut" | "unreachable";
+
 export const SETTLED = ["needs_review", "ready", "failed", "superseded"];
 
 /** An import, asked again every `everyMs` until it settles; a failed one brings its first
  * issues. Stops when the component goes or the id changes. Requests never overlap: the next
  * one is set up after the answer. */
-export function useBatch(id: number | null, everyMs = 2000): { batch?: Batch; issues?: Issue[]; error?: "gone" | "unreachable" } {
-  const [state, setState] = useState<{ batch?: Batch; issues?: Issue[]; error?: "gone" | "unreachable" }>({});
+export function useBatch(id: number | null, everyMs = 2000): { batch?: Batch; issues?: Issue[]; error?: BatchError } {
+  const [state, setState] = useState<{ batch?: Batch; issues?: Issue[]; error?: BatchError }>({});
 
   useEffect(() => {
     setState({});
@@ -26,6 +30,7 @@ export function useBatch(id: number | null, everyMs = 2000): { batch?: Batch; is
         if (!live) return;
         if (!data) {
           if (response.status === 404) return setState({ error: "gone" });
+          if (response.status === 401) return setState((s) => ({ ...s, error: "signedOut" }));
           setState((s) => ({ ...s, error: "unreachable" }));
         } else if (SETTLED.includes(data.status)) {
           let issues: Issue[] | undefined;

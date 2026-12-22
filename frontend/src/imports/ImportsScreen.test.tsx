@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
 import { ImportsScreen } from "./ImportsScreen";
@@ -70,4 +70,25 @@ test("the month's files are asked for that month", async () => {
   render(<ImportsScreen me={READER} />);
   expect(await screen.findByText("No files for this month yet")).toBeTruthy();
   expect(api.calls.find((c) => c.path === "/api/v1/imports")?.query).toBe("?period=2026-11&limit=200");
+});
+
+test("on a month change the previous month's files are not shown while the new ones load", async () => {
+  const api = month();
+  api.replies["GET /api/v1/periods"] = { status: 200, body: [{ period: "2026-11", status: "open" }, { period: "2026-10", status: "open" }] };
+  api.replies["GET /api/v1/imports"] = { status: 200, body: { items: [batch(31, "needs_review")], next_cursor: null } };
+  render(<ImportsScreen me={{ ...ME_ADMIN, permissions: ["imports:read", "periods:read", "runs:read"] }} />);
+  await screen.findByRole("button", { name: "Review units-31.xlsx" });
+
+  const served = globalThis.fetch;
+  let release = () => undefined as void;
+  const gate = new Promise<void>((r) => { release = r; });
+  vi.stubGlobal("fetch", async (input: Request) => {
+    if (new URL(input.url).pathname === "/api/v1/imports") await gate;
+    return served(input);
+  });
+  fireEvent.change(screen.getByLabelText("Month"), { target: { value: "2026-10" } });
+
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Review units-31.xlsx" })).toBeNull());
+  expect(within(screen.getByRole("list", { name: "Sources of the month" })).queryByText(/Ready/)).toBeNull();
+  release();
 });

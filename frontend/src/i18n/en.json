@@ -228,6 +228,7 @@
         "unit_listing": "Unit listing"
       },
       "gone": "This import no longer exists",
+      "signedOut": "Your session has ended. Sign in again.",
       "stages": "Stage of import {{id}}"
     },
     "preview": {

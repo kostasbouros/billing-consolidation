@@ -86,3 +86,27 @@ test("no id asks nothing", async () => {
   await new Promise((r) => setTimeout(r, 30));
   expect(asked).toEqual([]);
 });
+
+test("an ended session stops the asking and says to sign in again", async () => {
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (input: Request) => {
+    asked.push(new URL(input.url).pathname);
+    return new Response(JSON.stringify({ title: "Not signed in", status: 401 }), { status: 401, headers: { "content-type": "application/json" } });
+  });
+  render(<Probe id={31} />);
+  expect(await screen.findByText("Your session has ended. Sign in again.")).toBeTruthy();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(asked.length).toBe(1);
+});
+
+test("a server error is asked again", async () => {
+  let calls = 0;
+  vi.stubGlobal("fetch", async () => {
+    calls += 1;
+    return calls === 1
+      ? new Response(null, { status: 503 })
+      : new Response(JSON.stringify(batch("needs_review")), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  render(<Probe id={31} />);
+  expect(await screen.findByText("Ready for review")).toBeTruthy();
+});

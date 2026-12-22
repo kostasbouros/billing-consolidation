@@ -103,3 +103,25 @@ test("without imports:confirm there is no button", async () => {
   await screen.findByRole("list", { name: "Counts of invoice-31.xlsx" });
   expect(screen.queryByRole("button")).toBeNull();
 });
+
+test("a refused confirm tells the screen to read the month again, and the review stays open", async () => {
+  const api = withPreview();
+  api.replies["POST /api/v1/imports/31/confirm"] = { status: 409, body: { title: "The period is locked", status: 409 } };
+  const onChanged = vi.fn();
+  const onRefused = vi.fn();
+  render(<Preview batch={batch(31, "needs_review")} canConfirm onChanged={onChanged} onRefused={onRefused} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(onRefused).toHaveBeenCalledOnce());
+  expect(onChanged).not.toHaveBeenCalled();
+});
+
+test("replaced but not confirmed: the screen reads the month again, so the old file is no longer offered", async () => {
+  const api = withPreview();
+  api.replies["POST /api/v1/imports/7/supersede"] = { status: 200, body: batch(7, "superseded") };
+  api.replies["POST /api/v1/imports/31/confirm"] = { status: 409, body: { title: "The period is locked", status: 409 } };
+  const onRefused = vi.fn();
+  render(<Preview batch={batch(31, "needs_review")} ready={batch(7, "ready")} canConfirm onChanged={vi.fn()} onRefused={onRefused} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Confirm and replace import #7" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("The period is locked");
+  expect(onRefused).toHaveBeenCalledOnce();
+});

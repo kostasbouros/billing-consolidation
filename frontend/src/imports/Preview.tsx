@@ -11,11 +11,14 @@ type PreviewOut = components["schemas"]["PreviewOut"];
 
 /** What a loaded file holds, before anyone relies on it, and the confirm step. With `ready` (a
  * confirmed import of the same source and month) confirming replaces that one first. */
-export function Preview({ batch, ready, canConfirm, onChanged }: {
+export function Preview({ batch, ready, canConfirm, onChanged, onRefused }: {
   batch: Batch;
   ready?: Batch;
   canConfirm: boolean;
   onChanged: () => void;
+  /** The server refused: the month may be locked, or a replace went through before the
+   * confirm failed. The review stays open; the screen reads the month again. */
+  onRefused?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const [preview, setPreview] = useState<PreviewOut | "not_read" | "failed" | null>(null);
@@ -33,6 +36,11 @@ export function Preview({ batch, ready, canConfirm, onChanged }: {
     };
   }, [batch.id]);
 
+  function refused(message: string) {
+    setError(message);
+    onRefused?.();
+  }
+
   async function confirm() {
     setBusy(true);
     setError(null);
@@ -41,10 +49,10 @@ export function Preview({ batch, ready, canConfirm, onChanged }: {
         const replaced = await api.POST("/api/v1/imports/{batch_id}/supersede", {
           params: { path: { batch_id: ready.id } }, body: { by: batch.id },
         });
-        if (!replaced.data) return setError(problemTitle(replaced.error, t("common.unreachable")));
+        if (!replaced.data) return refused(problemTitle(replaced.error, t("common.unreachable")));
       }
       const confirmed = await api.POST("/api/v1/imports/{batch_id}/confirm", { params: { path: { batch_id: batch.id } } });
-      if (!confirmed.data) return setError(problemTitle(confirmed.error, t("common.unreachable")));
+      if (!confirmed.data) return refused(problemTitle(confirmed.error, t("common.unreachable")));
       onChanged();
     } catch {
       setError(t("common.unreachable"));

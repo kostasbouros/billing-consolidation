@@ -11,11 +11,13 @@ const SENDABLE: State[] = ["listed", "unreachable"];
 
 /** Files for one month: listed first (a CSV gets its AX business line), then sent one by one.
  * `sent` renders a sent file's import (its progress), given the batch id. */
-export function Dropzone({ period, locked, upload = uploadOne, onUploaded, sent }: {
+export function Dropzone({ period, locked, upload = uploadOne, onUploaded, onRefused, sent }: {
   period: string;
   locked: boolean;
   upload?: typeof uploadOne;
   onUploaded: (batchId: number) => void;
+  /** The server refused a file: the month may have changed (been locked) meanwhile. */
+  onRefused?: () => void;
   sent?: (batchId: number) => ReactNode;
 }) {
   const { t } = useTranslation();
@@ -45,7 +47,10 @@ export function Dropzone({ period, locked, upload = uploadOne, onUploaded, sent 
         change(row.id, { state: "sent", batchId: outcome.batchId });
         onUploaded(outcome.batchId);
       } else if (outcome.message === null) change(row.id, { state: "unreachable" });
-      else change(row.id, { state: "refused", message: outcome.message });
+      else {
+        change(row.id, { state: "refused", message: outcome.message });
+        onRefused?.();
+      }
     }
     setBusy(false);
   }

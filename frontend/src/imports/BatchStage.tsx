@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { SETTLED, useBatch, type Batch, type Issue } from "./useBatch";
+import { SETTLED, useBatch, type Batch, type BatchError, type Issue } from "./useBatch";
 
 /** An import's stage in words, with its detected source; a failed one lists its issues. */
-export function BatchStage({ batch, issues, error }: { batch?: Batch; issues?: Issue[]; error?: "gone" | "unreachable" }) {
+export function BatchStage({ batch, issues, error }: { batch?: Batch; issues?: Issue[]; error?: BatchError }) {
   const { t } = useTranslation();
   if (error === "gone") return <span className="error">{t("imports.batch.gone")}</span>;
+  if (error === "signedOut") return <span className="error">{t("imports.batch.signedOut")}</span>;
   if (!batch) return error ? <span className="error">{t("common.unreachable")}</span> : <span className="muted">{t("common.loading")}</span>;
   const failed = batch.status === "failed";
   return (
