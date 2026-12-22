@@ -144,3 +144,40 @@ test("a click on a row opens its drawer", async () => {
   fireEvent.click(screen.getByText("D2"));
   expect(screen.getByRole("dialog", { name: "Device D2" })).toBeTruthy();
 });
+
+test("a failed later page says so beside the count and Retry asks for it again", async () => {
+  let fail = true;
+  const asked: (string | null)[] = [];
+  vi.stubGlobal("fetch", async (input: Request) => {
+    const url = new URL(input.url);
+    const cursor = url.searchParams.get("cursor");
+    asked.push(cursor);
+    if (cursor && fail) return new Response(null, { status: 500 });
+    const items = cursor ? [device("LAST")] : Array.from({ length: 3 }, (_, i) => device(`D${i}`));
+    return new Response(JSON.stringify({ items, next_cursor: cursor ? null : "p2" }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  openAt("/devices?period=2026-11&run=12");
+  expect(await screen.findByText("Could not load this list")).toBeTruthy();
+  expect(screen.getByText("D0")).toBeTruthy();
+  expect(screen.queryByText(/Loading more/)).toBeNull();
+  fail = false;
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("LAST")).toBeTruthy();
+  expect(asked.filter((c) => c === "p2")).toHaveLength(2);
+});
+
+test("a month whose run has no results shows no devices of the month before", async () => {
+  vi.stubGlobal("fetch", async (input: Request) => {
+    const url = new URL(input.url);
+    if (url.pathname.includes("/runs/13/")) return new Response(null, { status: 409 });
+    return new Response(JSON.stringify({ items: [device("NOV1")], next_cursor: null }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  openAt("/devices?period=2026-11&run=12");
+  await screen.findByText("NOV1");
+  act(() => {
+    window.history.replaceState(null, "", "/#/devices?period=2026-12&run=13");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(await screen.findByText("This month's run has no results")).toBeTruthy();
+  expect(screen.queryByText("NOV1")).toBeNull();
+});

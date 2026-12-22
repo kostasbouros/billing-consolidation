@@ -34,8 +34,14 @@ export function DevicesScreen() {
               <>
                 <p className="muted" role="status">
                   {t("analysis.devices.loaded", { count: rows.length, n: rows.length.toLocaleString(i18n.language) })}
-                  {!done && ` · ${t("analysis.devices.more")}`}
+                  {!done && status === "ready" && ` · ${t("analysis.devices.more")}`}
                 </p>
+                {status === "error" && (
+                  <p className="error">
+                    {t("analysis.error")}{" "}
+                    <button type="button" className="secondary" onClick={more}>{t("analysis.retry")}</button>
+                  </p>
+                )}
                 <DeviceGrid rows={rows} selected={selected} onOpen={(i) => { setSelected(i); setOpen(true); }} onNearEnd={more} />
                 {shown && <DeviceDrawer device={shown} onClose={() => setOpen(false)} />}
               </>

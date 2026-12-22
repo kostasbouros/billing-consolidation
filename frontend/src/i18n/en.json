@@ -558,6 +558,7 @@
       "devices_other": "{{count}} devices",
       "list": "Devices of {{key}}",
       "openInDevices": "Open in Devices"
-    }
+    },
+    "retry": "Retry"
   }
 }
