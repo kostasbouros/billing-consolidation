@@ -1,4 +1,5 @@
 import type { components } from "../api/schema";
+import { AuditLog } from "./AuditLog";
 import { Roles } from "./Roles";
 import { Settings } from "./Settings";
 import { Users } from "./Users";
@@ -57,7 +58,7 @@ function AdminPage({ slug, me }: { slug: Slug; me: Me }) {
       return <Roles />;
     case "settings":
       return <Settings canEdit={me.permissions.includes("settings:edit")} />;
-    default:
-      return <p className="muted">This page arrives in the next change.</p>;
+    case "audit":
+      return <AuditLog />;
   }
 }
