@@ -1,0 +1,127 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import type { Widget, WidgetResult } from "../api";
+import { WidgetView } from "./WidgetView";
+
+afterEach(cleanup);
+
+const w = (type: string, config: Record<string, unknown> = {}): Widget =>
+  ({ id: "w1", type, version: 1, config, x: 0, y: 0, w: 2, h: 2 });
+const ok = (data: Record<string, unknown>): WidgetResult => ({ id: "w1", status: "ok", data });
+const show = (widget: Widget, result?: WidgetResult) =>
+  render(<WidgetView widget={widget} result={result} period="2026-11" run={12} />);
+
+test("a KPI card shows its count the Greek way and its change from the previous run", () => {
+  show(w("kpi_card", { kpi: "unexplained" }), ok({ value: 1234, previous: 1237 }));
+  expect(screen.getByRole("heading", { name: "Unexplained" })).toBeTruthy();
+  expect(screen.getByText("1.234")).toBeTruthy();
+  expect(screen.getByText("−3 from the previous month")).toBeTruthy();
+});
+
+test("a rise shows a plus; no previous run shows no change line", () => {
+  show(w("kpi_card", { kpi: "ax_only" }), ok({ value: 10, previous: 7 }));
+  expect(screen.getByText("+3 from the previous month")).toBeTruthy();
+  cleanup();
+  show(w("kpi_card", { kpi: "ax_only" }), ok({ value: 10, previous: null }));
+  expect(screen.queryByText(/previous month/)).toBeNull();
+});
+
+test("the matched card shows the match rate and its change in points", () => {
+  show(w("kpi_card", { kpi: "matched" }), ok({ value: 105, previous: 100, percent: 62.13, previous_percent: 60.5 }));
+  expect(screen.getByText("62,13% of the 3DT devices")).toBeTruthy();
+  expect(screen.getByText("+5 from the previous month (+1,63 points)")).toBeTruthy();
+});
+
+test("a KPI the grid can reproduce links to Devices with the widget's filters; one it can't is plain", () => {
+  show(w("kpi_card", { kpi: "unexplained", filters: { region: "greece" } }), ok({ value: 34, previous: null }));
+  expect(screen.getByRole("link", { name: /Unexplained/ }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&region=greece&outcome=unexplained");
+  cleanup();
+  show(w("kpi_card", { kpi: "td_devices" }), ok({ value: 169, previous: null }));
+  expect(screen.queryByRole("link")).toBeNull();
+});
+
+test("a card's filters are named under its title", () => {
+  show(w("kpi_card", { kpi: "devices", filters: { region: "greece", customer: "542655552" } }), ok({ value: 44, previous: null }));
+  expect(screen.getByText("Customer 542655552 · Region Greece")).toBeTruthy();
+});
+
+test("the outcome bar labels each outcome and links all but a vehicle match", () => {
+  show(w("outcome_bar"), ok({ segments: { matched_id: 97, matched_vehicle: 8, unexplained: 34 } }));
+  const table = screen.getByRole("table", { name: "Where the 3DT invoice lands" });
+  expect(within(table).getByRole("link", { name: "Matched by ID" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&outcome=matched_id");
+  expect(within(table).getByText("Matched by vehicle")).toBeTruthy();
+  expect(within(table).queryByRole("link", { name: "Matched by vehicle" })).toBeNull();
+});
+
+test("the trend shows matched and 3DT-only devices by month", () => {
+  show(w("trend_12m"), ok({ points: [
+    { period: "2026-10", matched: 90, td_only: 12 }, { period: "2026-11", matched: 105, td_only: 34 },
+  ] }));
+  const table = screen.getByRole("table", { name: "The last 12 months" });
+  expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Month", "Matched", "3DT only"]);
+});
+
+test("top customers list name, devices on each side and the gap, each row a link", () => {
+  show(w("top_customers_by_gap", { n: 10 }), ok({ customers: [
+    { customer_key: "542655552", name: "Customer A", td_devices: 44, ax_devices: 40, gap: 4 },
+    { customer_key: "x9", name: null, td_devices: 0, ax_devices: 3, gap: -3 },
+  ] }));
+  const rows = screen.getAllByRole("row").slice(1);
+  expect([...rows[0]!.children].map((c) => c.textContent)).toEqual(["Customer A", "44", "40", "+4"]);
+  expect([...rows[1]!.children].map((c) => c.textContent)).toEqual(["x9", "0", "3", "−3"]);
+  expect(screen.getByRole("link", { name: "Customer A" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&customer=542655552");
+});
+
+test("the unexplained matrix puts unit status in rows and company in or out of AX in columns", () => {
+  show(w("unexplained_matrix"), ok({ rows: [
+    { unexplained_group: "company_in_ax", unit_status: "Active", devices: 5 },
+    { unexplained_group: "company_not_in_ax", unit_status: "Active", devices: 2 },
+    { unexplained_group: "company_not_in_ax", unit_status: "not_in_listing", devices: 27 },
+  ] }));
+  const rows = screen.getAllByRole("row").map((r) => [...r.children].map((c) => c.textContent));
+  expect(rows).toEqual([
+    ["Unit status", "Company in AX", "Company not in AX", "Total"],
+    ["Active", "5", "2", "7"],
+    ["Not in the unit listing", "0", "27", "27"],
+  ]);
+  expect(screen.getByRole("link", { name: "Not in the unit listing" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&unit_status=not_in_listing&outcome=unexplained");
+});
+
+test("the import status lists the three sources", () => {
+  show(w("import_status"), ok({ sources: [
+    { source_type: "invoice_3dt", ready: 1, needs_review: 0, warnings: 2 },
+    { source_type: "ax", ready: 0, needs_review: 1, warnings: 0 },
+    { source_type: "unit_listing", ready: 1, needs_review: 0, warnings: 0 },
+  ], finished_at: "2026-12-05T08:00:00Z", published_at: null }));
+  const list = screen.getByRole("list", { name: "Sources of the month" });
+  expect(within(list).getAllByRole("listitem").map((i) => i.textContent)).toEqual([
+    "3DT invoice: Ready (2 warnings)", "AX agreements: Waiting for review", "Unit listing: Ready",
+  ]);
+  expect(screen.getByText("Not published")).toBeTruthy();
+});
+
+test("the device list shows each device's key, outcome and customer", () => {
+  show(w("device_list", { limit: 20 }), ok({ devices: [
+    { device_key: "ABC123", outcome: "unexplained", customer_key: "542655552", ax_billing_customer_name: null, td_company: "PKEA_BBP" },
+  ] }));
+  const rows = screen.getAllByRole("row").slice(1);
+  expect([...rows[0]!.children].map((c) => c.textContent)).toEqual(["ABC123", "Unexplained", "542655552"]);
+  expect(screen.getByRole("link", { name: "All in Devices" }).getAttribute("href")).toBe("#/devices?period=2026-11&run=12");
+});
+
+test("a retired widget and an invalid one say so instead of breaking", () => {
+  show(w("old_thing"), { id: "w1", status: "retired", data: null });
+  expect(screen.getByText("Widget no longer available")).toBeTruthy();
+  cleanup();
+  show(w("kpi_card", { kpi: "active_not_billed", filters: { region: "greece" } }), { id: "w1", status: "invalid", data: null });
+  expect(screen.getByText("This widget's settings are not valid")).toBeTruthy();
+});
+
+test("before its data arrives a widget says it is loading", () => {
+  show(w("outcome_bar"));
+  expect(screen.getByText("Loading…")).toBeTruthy();
+});

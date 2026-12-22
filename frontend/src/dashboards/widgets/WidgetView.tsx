@@ -1,0 +1,32 @@
+import type { ComponentType } from "react";
+import { useTranslation } from "react-i18next";
+import type { Widget, WidgetResult } from "../api";
+import type { ViewProps } from "./common";
+import { DeviceList } from "./DeviceList";
+import { ImportStatus } from "./ImportStatus";
+import { KpiCard } from "./KpiCard";
+import { OutcomeBar } from "./OutcomeBar";
+import { TopCustomers } from "./TopCustomers";
+import { Trend } from "./Trend";
+import { UnexplainedMatrix } from "./UnexplainedMatrix";
+
+const VIEWS: Record<string, ComponentType<ViewProps>> = {
+  kpi_card: KpiCard,
+  outcome_bar: OutcomeBar,
+  trend_12m: Trend,
+  top_customers_by_gap: TopCustomers,
+  unexplained_matrix: UnexplainedMatrix,
+  import_status: ImportStatus,
+  device_list: DeviceList,
+};
+
+/** One widget: its view with its data, or why there is none. A type this web app doesn't know
+ * is shown as retired, like one the server retired. */
+export function WidgetView({ widget, result, period, run }: { widget: Widget; result?: WidgetResult; period?: string; run?: number }) {
+  const { t } = useTranslation();
+  const View = VIEWS[widget.type];
+  if (!View || result?.status === "retired") return <p className="muted">{t("dashboards.widget.retired")}</p>;
+  if (result?.status === "invalid") return <p className="error">{t("dashboards.widget.invalid")}</p>;
+  if (!result?.data) return <p className="muted">{t("common.loading")}</p>;
+  return <View widget={widget} data={result.data} period={period} run={run} />;
+}
