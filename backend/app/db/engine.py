@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async
 
 from app.config import get_settings
 
-
 # Made by migration 0009: may read and write the app's tables, but only add and read audit
 # rows. The login user (who owns the tables and runs migrations) switches to it on connect.
 APP_ROLE = "portal_app"
