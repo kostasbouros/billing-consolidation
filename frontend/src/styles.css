@@ -277,7 +277,7 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 .grid th[aria-sort="ascending"] button.sort::after { content: " ▲"; }
 .grid th[aria-sort="descending"] button.sort::after { content: " ▼"; }
 .grid tr.openable { cursor: pointer; }
-.grid tr[aria-selected="true"], .vrow[aria-selected="true"] { background: var(--bg); box-shadow: inset 3px 0 0 var(--accent); }
+.grid tr[aria-selected="true"], .vrow[aria-selected="true"] { background: var(--bg); outline: 2px solid var(--accent); outline-offset: -2px; }
 .vgrid { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
 .vscroll { height: calc(100vh - 18rem); min-height: 20rem; overflow-y: auto; min-width: 64rem; }
 .vrow {
