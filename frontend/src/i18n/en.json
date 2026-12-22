@@ -193,6 +193,25 @@
       "open": "Open a month",
       "openButton": "Open",
       "failed": "The months could not be loaded"
+    },
+    "drop": {
+      "hint": "Drop the month's files here, or choose them (.xlsx or .csv)",
+      "file": "File",
+      "size": "Size",
+      "state": "State",
+      "line": "Business line of {{name}}",
+      "notAx": "Not an AX file",
+      "ax41": "41 monitoring",
+      "ax49": "49 subscriptions",
+      "listed": "Ready to send",
+      "sending": "Sending",
+      "sent": "Sent",
+      "wrongType": "Only .xlsx and .csv files can be imported (save an .xls as .xlsx)",
+      "remove": "Remove {{name}}",
+      "send_one": "Send {{count}} file",
+      "send_other": "Send {{count}} files",
+      "locked": "This month is locked; files can't be added",
+      "refused": "The server refused this file"
     }
   }
 }

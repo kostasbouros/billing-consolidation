@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
+import { Dropzone } from "./Dropzone";
 import { MonthBar, type Month } from "./MonthBar";
 
 type Me = components["schemas"]["Me"];
@@ -22,7 +23,10 @@ export function ImportsScreen({ me }: { me: Me }) {
     <>
       <h1>{t("imports.title")}</h1>
       <MonthBar me={me} onMonth={setMonth} />
-      {month && <div className="imports-month" data-period={month.period} />}
+      {month && me.permissions.includes("imports:create") && (
+        <Dropzone key={month.period} period={month.period} locked={month.status === "locked"}
+          onUploaded={() => undefined} />
+      )}
     </>
   );
 }
