@@ -4,6 +4,7 @@ Users are named after their role (analyst@example.test, ...). Each holds that on
 """
 
 import asyncio
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -109,6 +110,22 @@ class Portal:
             return ran
 
         return asyncio.run(drain())
+
+    def audit(self) -> list[dict[str, Any]]:
+        """Every audit row, oldest first, as dicts."""
+        keys = ("action", "entity", "entity_id", "actor_id", "before", "after", "ip", "user_agent")
+        rows = self.query(
+            "SELECT action, entity, entity_id, actor_id, before, after, ip, user_agent "
+            "FROM audit.audit_log ORDER BY id"
+        )
+        out = []
+        for r in rows:
+            row = dict(zip(keys, r, strict=True))
+            for k in ("before", "after"):
+                if isinstance(row[k], str):
+                    row[k] = json.loads(row[k])
+            out.append(row)
+        return out
 
     def query(self, sql: str, **params: Any) -> list[Any]:
         from sqlalchemy import text

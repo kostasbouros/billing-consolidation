@@ -17,12 +17,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api import pages
-from app.api.deps import get_now, get_sm
+from app.api.deps import get_now, get_origin, get_sm
 from app.api.problems import Problem
 from app.api.v1.periods import PERIOD_PATTERN, first_day
 from app.auth.deps import require
 from app.auth.models import User
-from app.db import batches, jobs, runs
+from app.db import audit, batches, jobs, runs
 from app.db.models import IdempotencyKey, Period, ReconRun, RuleSet
 from app.recon.engine import ENGINE_VERSION
 
@@ -88,7 +88,9 @@ class RunOut(BaseModel):
         )
 
 
-async def _create(db: AsyncSession, user: User, period: str, now: datetime) -> RunStarted:
+async def _create(
+    db: AsyncSession, user: User, period: str, now: datetime, origin: audit.Origin
+) -> RunStarted:
     day = first_day(period)
     # Locking the month's row serialises two starts for the same month.
     month = await db.scalar(select(Period).where(Period.period == day).with_for_update())
@@ -122,6 +124,16 @@ async def _create(db: AsyncSession, user: User, period: str, now: datetime) -> R
     )
     db.add(run)
     await db.flush()
+    await db.refresh(run)  # server defaults (status) for the audit row
+    await audit.record(
+        db,
+        actor_id=user.id,
+        action="run.create",
+        entity="run",
+        entity_id=run.id,
+        after=audit.snapshot(run),
+        origin=origin,
+    )
     job_id = await jobs.add_job(
         db, runs.RUN_JOB, {"run_id": run.id}, now=now, max_attempts=3, created_by=user.id
     )
@@ -144,6 +156,7 @@ async def start_run(
     body: RunIn,
     sm: Sm,
     user: Annotated[User, Depends(require("runs:create"))],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
     now: Annotated[datetime, Depends(get_now)],
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> Any:
@@ -160,7 +173,7 @@ async def start_run(
                         "This Idempotency-Key was used for a different request",
                     )
                 return JSONResponse(earlier.response, status_code=earlier.status_code)
-        result = await _create(db, user, body.period, now)
+        result = await _create(db, user, body.period, now, origin)
         if idempotency_key is not None:
             db.add(
                 IdempotencyKey(
@@ -215,11 +228,14 @@ async def publish_run(
     run_id: int,
     sm: Sm,
     user: Annotated[User, Depends(require("runs:publish"))],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
     now: Annotated[datetime, Depends(get_now)],
 ) -> RunOut:
     """Make the run its month's official one: the run published before it goes back to
     succeeded, and the month's period_kpi row is replaced by this run's."""
     async with sm.begin() as db:
+        found = await db.scalar(select(ReconRun).where(ReconRun.id == run_id).with_for_update())
+        before = None if found is None else audit.snapshot(found)
         try:
             run = await runs.publish(db, run_id, user.id, now)
         except runs.PublishRefused as exc:
@@ -227,4 +243,16 @@ async def publish_run(
         if run is None:
             raise Problem(status.HTTP_404_NOT_FOUND, RUN_NOT_FOUND)
         await db.refresh(run)
+        after = audit.snapshot(run)
+        if before != after:  # publishing a published run again changes nothing
+            await audit.record(
+                db,
+                actor_id=user.id,
+                action="run.publish",
+                entity="run",
+                entity_id=run.id,
+                before=before,
+                after=after,
+                origin=origin,
+            )
         return RunOut.of(run)

@@ -38,12 +38,11 @@ class Me(BaseModel):
 @router.post("/login", status_code=status.HTTP_204_NO_CONTENT, responses={401: {}, 429: {}})
 async def login(
     body: LoginRequest,
-    request: Request,
     service: Annotated[AuthService, Depends(get_auth_service)],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
 ) -> Response:
-    ip = request.client.host if request.client else None
     try:
-        token = await service.login(body.email, body.password, ip)
+        token = await service.login(body.email, body.password, origin.ip, origin.user_agent)
     except TooManyAttempts as too_many:
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
@@ -78,10 +77,11 @@ async def login(
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(
     service: Annotated[AuthService, Depends(get_auth_service)],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
     token: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
 ) -> Response:
     if token:
-        await service.logout(token)
+        await service.logout(token, origin.ip, origin.user_agent)
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     response.delete_cookie(SESSION_COOKIE, path="/api")
     response.delete_cookie(CSRF_COOKIE, path="/")
@@ -162,6 +162,7 @@ Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
 Box = Annotated[SecretBox, Depends(get_secret_box)]
 # These finish the sign-in, so they answer before the second step is done.
 CurrentUser = Annotated[User, Depends(require(allow_unverified=True))]
+From = Annotated[audit.Origin, Depends(get_origin)]
 
 
 async def _administrators_only(sm: Sm, user: User) -> None:
@@ -171,12 +172,20 @@ async def _administrators_only(sm: Sm, user: User) -> None:
 
 
 @router.post("/totp/enroll", responses={403: {}, 409: {}, 503: {}})
-async def totp_enroll(user: CurrentUser, sm: Sm, box: Box) -> TotpEnrolment:
+async def totp_enroll(user: CurrentUser, sm: Sm, box: Box, origin: From) -> TotpEnrolment:
     """A new authenticator secret, shown once. It stays unconfirmed until a code is checked."""
     await _administrators_only(sm, user)
     try:
         async with sm.begin() as db:
             secret = await totp_db.enroll(db, box, user.id)
+            await audit.record(
+                db,
+                actor_id=user.id,
+                action="auth.totp_enroll",
+                entity="user",
+                entity_id=user.id,
+                origin=origin,
+            )
     except totp_db.AlreadyEnrolled:
         raise Problem(status.HTTP_409_CONFLICT, "Two-factor sign-in is already set up") from None
     uri = totp.provisioning_uri(secret, user.email, get_settings().totp_issuer)
@@ -190,6 +199,7 @@ async def totp_confirm(
     user: CurrentUser,
     sm: Sm,
     box: Box,
+    origin: From,
     now: Annotated[datetime, Depends(get_now)],
 ) -> RecoveryCodes:
     """Check the first code. Returns the 8 one-time recovery codes, shown only this once."""
@@ -200,6 +210,16 @@ async def totp_confirm(
             # The code was just proved, so this session has done the second step as well.
             await totp_db.mark_session_verified(
                 db, hash_token(request.cookies[SESSION_COOKIE]), now
+            )
+            await audit.record(
+                db,
+                actor_id=user.id,
+                action="auth.totp_confirm",
+                entity="user",
+                entity_id=user.id,
+                before={"id": user.id, "totp_confirmed_at": None},
+                after={"id": user.id, "totp_confirmed_at": now},
+                origin=origin,
             )
     except totp_db.AlreadyEnrolled:
         raise Problem(status.HTTP_409_CONFLICT, "Two-factor sign-in is already set up") from None
@@ -229,6 +249,7 @@ async def totp_verify(
     service: Annotated[AuthService, Depends(get_auth_service)],
     sm: Sm,
     box: Box,
+    origin: From,
     now: Annotated[datetime, Depends(get_now)],
 ) -> Response:
     """The second sign-in step: a code from the authenticator app, or a recovery code.
@@ -238,11 +259,13 @@ async def totp_verify(
     await _administrators_only(sm, user)
     if user.mfa_verified:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
-    ip = request.client.host if request.client else None
+    ip, agent = origin.ip, origin.user_agent
     try:
         if await service.second_step_locked(user.email, ip):
+            await service.refuse_second_step(user.email, ip, user_id=user.id, user_agent=agent)
             raise Problem(status.HTTP_401_UNAUTHORIZED, _WRONG_CODE)
     except TooManyAttempts as too_many:
+        await service.refuse_second_step(user.email, ip, user_id=user.id, user_agent=agent)
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
             "Too many sign-in attempts",
@@ -257,7 +280,9 @@ async def totp_verify(
                 )
     except totp_db.NotEnrolled:
         raise Problem(status.HTTP_409_CONFLICT, "Set up two-factor sign-in first") from None
-    await service.record_second_step(user.email, ip, succeeded=accepted)
+    await service.record_second_step(
+        user.email, ip, succeeded=accepted, user_id=user.id, user_agent=agent
+    )
     if not accepted:
         raise Problem(status.HTTP_401_UNAUTHORIZED, _WRONG_CODE)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

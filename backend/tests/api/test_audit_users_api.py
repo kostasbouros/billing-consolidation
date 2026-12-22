@@ -12,19 +12,7 @@ GOOD = "a-brand-new-passphrase"
 
 
 def audit(portal: Portal) -> list[dict[str, Any]]:
-    keys = ("action", "entity", "entity_id", "actor_id", "before", "after", "ip", "user_agent")
-    rows = portal.query(
-        "SELECT action, entity, entity_id, actor_id, before, after, ip, user_agent "
-        "FROM audit.audit_log ORDER BY id"
-    )
-    out = []
-    for r in rows:
-        row = dict(zip(keys, r, strict=True))
-        for k in ("before", "after"):
-            if isinstance(row[k], str):
-                row[k] = json.loads(row[k])
-        out.append(row)
-    return out
+    return portal.audit()
 
 
 def make_user(c: TestClient, email: str = "new.person@example.test", **extra: Any) -> int:

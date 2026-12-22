@@ -17,10 +17,38 @@ class AuthRepository(Protocol):
     async def get_credentials(self, email: str) -> tuple[User, str] | None: ...
     async def create_session(self, user_id: int, token_hash: str, expires_at: datetime) -> None: ...
     async def get_session_user(self, token_hash: str, now: datetime) -> User | None: ...
-    async def delete_session(self, token_hash: str) -> None: ...
-    async def record_attempt(
-        self, email_hash: str, ip: str | None, at: datetime, succeeded: bool
+    async def delete_session(
+        self, token_hash: str, *, ip: str | None = None, user_agent: str | None = None
     ) -> None: ...
+    async def record_attempt(
+        self,
+        email_hash: str,
+        ip: str | None,
+        at: datetime,
+        succeeded: bool,
+        *,
+        action: str = "auth.login",
+        user_id: int | None = None,
+        user_agent: str | None = None,
+    ) -> None:
+        """Store the attempt and its audit row in one transaction: `action` on success,
+        `action`_failed otherwise. The actor is user_id on success only."""
+        ...
+
+    async def record_refusal(
+        self,
+        email_hash: str,
+        ip: str | None,
+        at: datetime,
+        *,
+        action: str = "auth.login",
+        user_id: int | None = None,
+        user_agent: str | None = None,
+    ) -> None:
+        """Audit a locked or rate-limited attempt (`action`_refused). No attempt is stored, so
+        a refused try cannot extend the lock."""
+        ...
+
     async def failures_for_email(self, email_hash: str, since: datetime) -> int: ...
     async def failures_for_ip(self, ip: str, since: datetime) -> int: ...
 
@@ -65,22 +93,33 @@ class AuthService:
         self._max_ip_failures = max_ip_failures
         self._window = timedelta(minutes=window_minutes)
 
-    async def login(self, email: str, password: str, ip: str | None = None) -> str | None:
+    async def login(
+        self, email: str, password: str, ip: str | None = None, user_agent: str | None = None
+    ) -> str | None:
         """Return a new session token, or None. Never says which part was wrong, or whether the
         account is locked. Raises TooManyAttempts when the address has failed too often."""
         now = self._clock()
         since = now - self._window
         email_hash = hash_email(email)
         if ip is not None and await self._repo.failures_for_ip(ip, since) >= self._max_ip_failures:
+            await self._repo.record_refusal(email_hash, ip, now, user_agent=user_agent)
             raise TooManyAttempts(int(self._window.total_seconds()))
         if await self._repo.failures_for_email(email_hash, since) >= self._max_email_failures:
             verify_password(_DUMMY_HASH, password)  # locked: not recorded, so it cannot extend
+            await self._repo.record_refusal(email_hash, ip, now, user_agent=user_agent)
             return None
-        token = await self._check(email, password)
-        await self._repo.record_attempt(email_hash, ip, now, token is not None)
-        return token
+        signed_in = await self._check(email, password)
+        await self._repo.record_attempt(
+            email_hash,
+            ip,
+            now,
+            signed_in is not None,
+            user_id=None if signed_in is None else signed_in[1],
+            user_agent=user_agent,
+        )
+        return None if signed_in is None else signed_in[0]
 
-    async def _check(self, email: str, password: str) -> str | None:
+    async def _check(self, email: str, password: str) -> tuple[str, int] | None:
         found = await self._repo.get_credentials(email.strip())
         if found is None:
             verify_password(_DUMMY_HASH, password)
@@ -90,7 +129,7 @@ class AuthService:
             return None
         token = secrets.token_urlsafe(32)
         await self._repo.create_session(user.id, hash_token(token), self._clock() + self._ttl)
-        return token
+        return token, user.id
 
     @staticmethod
     def _second_step_key(email: str) -> str:
@@ -108,12 +147,43 @@ class AuthService:
         failures = await self._repo.failures_for_email(self._second_step_key(email), since)
         return failures >= self._max_email_failures
 
-    async def record_second_step(self, email: str, ip: str | None, *, succeeded: bool) -> None:
-        await self._repo.record_attempt(self._second_step_key(email), ip, self._clock(), succeeded)
+    async def record_second_step(
+        self,
+        email: str,
+        ip: str | None,
+        *,
+        succeeded: bool,
+        user_id: int | None = None,
+        user_agent: str | None = None,
+    ) -> None:
+        """The actor is the signed-in administrator, on failures too: the password was right."""
+        await self._repo.record_attempt(
+            self._second_step_key(email),
+            ip,
+            self._clock(),
+            succeeded,
+            action="auth.second_step",
+            user_id=user_id,
+            user_agent=user_agent,
+        )
+
+    async def refuse_second_step(
+        self, email: str, ip: str | None, *, user_id: int, user_agent: str | None = None
+    ) -> None:
+        await self._repo.record_refusal(
+            self._second_step_key(email),
+            ip,
+            self._clock(),
+            action="auth.second_step",
+            user_id=user_id,
+            user_agent=user_agent,
+        )
 
     async def user_for_token(self, token: str) -> User | None:
         user = await self._repo.get_session_user(hash_token(token), self._clock())
         return user if user is not None and user.is_active else None
 
-    async def logout(self, token: str) -> None:
-        await self._repo.delete_session(hash_token(token))
+    async def logout(
+        self, token: str, ip: str | None = None, user_agent: str | None = None
+    ) -> None:
+        await self._repo.delete_session(hash_token(token), ip=ip, user_agent=user_agent)

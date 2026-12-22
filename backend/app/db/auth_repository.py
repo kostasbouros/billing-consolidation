@@ -1,10 +1,11 @@
 import ipaddress
 from datetime import datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.auth.models import User
+from app.db import audit
 from app.db.engine import get_sessionmaker
 from app.db.models.core import (
     AppUser,
@@ -72,16 +73,83 @@ class SqlAuthRepository:
             row, verified_at = found
             return await self._to_user(db, row, mfa_verified=verified_at is not None)
 
-    async def delete_session(self, token_hash: str) -> None:
-        async with self._sm.begin() as db:
-            await db.execute(delete(UserSession).where(UserSession.token_hash == token_hash))
-
-    async def record_attempt(
-        self, email_hash: str, ip: str | None, at: datetime, succeeded: bool
+    async def delete_session(
+        self, token_hash: str, *, ip: str | None = None, user_agent: str | None = None
     ) -> None:
         async with self._sm.begin() as db:
-            db.add(
-                LoginAttempt(email_hash=email_hash, ip=_valid_ip(ip), at=at, succeeded=succeeded)
+            row = await db.scalar(select(UserSession).where(UserSession.token_hash == token_hash))
+            if row is None:
+                return
+            before = {
+                "id": row.id,
+                "user_id": row.user_id,
+                "expires_at": row.expires_at,
+                "mfa_verified_at": row.mfa_verified_at,
+            }
+            await db.delete(row)
+            await audit.record(
+                db,
+                actor_id=row.user_id,
+                action="auth.logout",
+                entity="session",
+                entity_id=row.id,
+                before=before,
+                ip=ip,
+                user_agent=user_agent,
+            )
+
+    async def record_attempt(
+        self,
+        email_hash: str,
+        ip: str | None,
+        at: datetime,
+        succeeded: bool,
+        *,
+        action: str = "auth.login",
+        user_id: int | None = None,
+        user_agent: str | None = None,
+    ) -> None:
+        async with self._sm.begin() as db:
+            attempt = LoginAttempt(
+                email_hash=email_hash, ip=_valid_ip(ip), at=at, succeeded=succeeded
+            )
+            db.add(attempt)
+            await db.flush()
+            await audit.record(
+                db,
+                actor_id=user_id,
+                action=action if succeeded else f"{action}_failed",
+                entity="login_attempt",
+                entity_id=attempt.id,
+                after={
+                    "id": attempt.id,
+                    "email_hash": email_hash,
+                    "at": at,
+                    "succeeded": succeeded,
+                },
+                ip=ip,
+                user_agent=user_agent,
+            )
+
+    async def record_refusal(
+        self,
+        email_hash: str,
+        ip: str | None,
+        at: datetime,
+        *,
+        action: str = "auth.login",
+        user_id: int | None = None,
+        user_agent: str | None = None,
+    ) -> None:
+        async with self._sm.begin() as db:
+            await audit.record(
+                db,
+                actor_id=user_id,
+                action=f"{action}_refused",
+                entity="login_attempt",
+                after={"email_hash": email_hash, "at": at, "succeeded": False},
+                ip=ip,
+                user_agent=user_agent,
             )
 
     async def failures_for_email(self, email_hash: str, since: datetime) -> int:

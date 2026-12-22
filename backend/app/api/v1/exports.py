@@ -12,12 +12,12 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import get_now, get_sm, get_upload_dir
+from app.api.deps import get_now, get_origin, get_sm, get_upload_dir
 from app.api.problems import Problem
 from app.api.v1.runs import readable_run
 from app.auth.deps import require
 from app.auth.models import User
-from app.db import batches, jobs
+from app.db import audit, batches, jobs
 from app.db.exports import EXPORT_JOB, HAS_RESULTS, WORKBOOK_VIEW, export_dir, new_payload
 from app.db.models import Job
 
@@ -65,6 +65,7 @@ async def start_export(
     body: ExportIn,
     sm: Sm,
     user: Annotated[User, Depends(require("exports:create"))],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
     now: Annotated[datetime, Depends(get_now)],
 ) -> ExportStarted:
     async with sm.begin() as db:
@@ -73,6 +74,16 @@ async def start_export(
             raise Problem(status.HTTP_409_CONFLICT, f"The run has no results; it is {run.status}")
         payload = new_payload(run_id, body.format, body.view or WORKBOOK_VIEW, body.region)
         job_id = await jobs.add_job(db, EXPORT_JOB, payload, now=now, created_by=user.id)
+        job = await db.get(Job, job_id)
+        await audit.record(
+            db,
+            actor_id=user.id,
+            action="export.create",
+            entity="job",
+            entity_id=job_id,
+            after=None if job is None else audit.snapshot(job),
+            origin=origin,
+        )
     return ExportStarted(export_id=job_id)
 
 

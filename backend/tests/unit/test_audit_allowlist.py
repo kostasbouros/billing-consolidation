@@ -9,7 +9,17 @@ import re
 import pytest
 
 from app.db.audit import ALLOWED, project
-from app.db.models import AppUser, PasswordResetToken, Period, RecoveryCode, UserSession
+from app.db.models import (
+    AppUser,
+    ImportBatch,
+    Job,
+    LoginAttempt,
+    PasswordResetToken,
+    Period,
+    ReconRun,
+    RecoveryCode,
+    UserSession,
+)
 from app.db.models.base import Base
 
 MODELS: dict[str, type[Base]] = {
@@ -18,6 +28,10 @@ MODELS: dict[str, type[Base]] = {
     "password_reset": PasswordResetToken,
     "recovery_code": RecoveryCode,
     "period": Period,
+    "login_attempt": LoginAttempt,
+    "import_batch": ImportBatch,
+    "run": ReconRun,
+    "job": Job,
 }
 
 COMMON = {"id", "created_at", "updated_at"}
@@ -29,6 +43,10 @@ DERIVED: dict[str, set[str]] = {
     "password_reset": set(),
     "recovery_code": set(),
     "period": set(),
+    "login_attempt": set(),
+    "import_batch": set(),
+    "run": set(),
+    "job": set(),
 }
 
 NEVER: dict[str, set[str]] = {
@@ -37,7 +55,24 @@ NEVER: dict[str, set[str]] = {
     "password_reset": {"token_hash"},
     "recovery_code": {"code_hash"},
     "period": set(),
+    "login_attempt": {"ip"},  # already on the audit row itself
+    "import_batch": {"sheet_names", "header_row"},  # parser detail, not a change anyone makes
+    # totals: a large KPI blob kept on the run; integrity_failures may name devices.
+    "run": {"totals", "integrity_failures"},
+    # Worker state; last_error and result may hold file paths or row data.
+    "job": {
+        "attempts",
+        "max_attempts",
+        "run_after",
+        "locked_by",
+        "locked_at",
+        "last_error",
+        "result",
+    },
 }
+
+# Allowed although the name looks secret: the SHA-256 of the e-mail, decided 2026-12-22.
+NOT_SECRET = {("login_attempt", "email_hash")}
 
 SECRET_WORDS = re.compile(r"hash|token|secret|password|code_hash|enc$|last_step", re.IGNORECASE)
 
@@ -64,7 +99,9 @@ def test_every_column_is_either_allowed_or_never(entity: str) -> None:
 
 @pytest.mark.parametrize("entity", sorted(MODELS))
 def test_no_secret_bearing_column_is_allowed(entity: str) -> None:
-    leaked = [c for c in ALLOWED[entity] if SECRET_WORDS.search(c)]
+    leaked = [
+        c for c in ALLOWED[entity] if SECRET_WORDS.search(c) and (entity, c) not in NOT_SECRET
+    ]
     assert leaked == []
 
 

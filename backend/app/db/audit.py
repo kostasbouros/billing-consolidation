@@ -27,6 +27,47 @@ ALLOWED: dict[str, frozenset[str]] = {
     "password_reset": frozenset(_COMMON | {"user_id", "expires_at", "used_at", "created_by"}),
     "recovery_code": frozenset(_COMMON | {"user_id", "used_at"}),
     "period": frozenset(_COMMON | {"period", "status", "locked_by", "locked_at"}),
+    # email_hash is the SHA-256 of the e-mail, never the address (decided 2026-12-22).
+    "login_attempt": frozenset(_COMMON | {"email_hash", "at", "succeeded"}),
+    "import_batch": frozenset(
+        _COMMON
+        | {
+            "source_type",
+            "period",
+            "original_filename",
+            "sha256",
+            "size_bytes",
+            "ax_entity",
+            "detected_period",
+            "snapshot_at",
+            "row_count",
+            "rejected_count",
+            "status",
+            "uploaded_by",
+            "confirmed_by",
+            "confirmed_at",
+            "superseded_by",
+        }
+    ),
+    "run": frozenset(
+        _COMMON
+        | {
+            "period",
+            "status",
+            "td_batch_ids",
+            "ax_batch_ids",
+            "unit_batch_id",
+            "rule_set_id",
+            "engine_version",
+            "started_by",
+            "started_at",
+            "finished_at",
+            "published_by",
+            "published_at",
+            "integrity_ok",
+        }
+    ),
+    "job": frozenset(_COMMON | {"kind", "payload", "status", "created_by"}),
 }
 
 
@@ -36,6 +77,11 @@ class Origin:
 
     ip: str | None = None
     user_agent: str | None = None
+
+
+def snapshot(row: Any) -> dict[str, Any]:
+    """Every column of an ORM row, by column name; record() keeps only the allowed ones."""
+    return {c.key: getattr(row, c.key) for c in row.__mapper__.column_attrs}
 
 
 def project(entity: str, values: Mapping[str, Any] | None) -> dict[str, Any] | None:
