@@ -22,6 +22,7 @@ from app.db.models import (
     ReconRun,
     RecoveryCode,
     ReviewCase,
+    RuleSet,
     Setting,
     UserSession,
 )
@@ -42,6 +43,7 @@ MODELS: dict[str, type[Base]] = {
     "dashboard_share": DashboardShare,
     "case": ReviewCase,
     "case_note": CaseNote,
+    "rule_set": RuleSet,
 }
 
 COMMON = {"id", "created_at", "updated_at"}
@@ -62,6 +64,7 @@ DERIVED: dict[str, set[str]] = {
     "dashboard_share": set(),
     "case": {"ids"},  # a bulk change lists the cases it touched
     "case_note": set(),
+    "rule_set": {"rules"},  # the number of rules in the version
 }
 
 NEVER: dict[str, set[str]] = {
@@ -90,6 +93,7 @@ NEVER: dict[str, set[str]] = {
     "dashboard_share": set(),
     "case": {"subject_key"},  # an IMEI for a device case
     "case_note": {"body"},  # free text may name people
+    "rule_set": set(),
 }
 
 # Allowed although the name looks secret: the SHA-256 of the e-mail, decided 2026-12-22.
