@@ -4,7 +4,13 @@ schema and filters limited to the catalogue's dimensions."""
 import pytest
 from pydantic import ValidationError
 
-from app.dashboards.catalogue import DIMENSIONS, WIDGETS, UnknownWidget, validate_widget
+from app.dashboards.catalogue import (
+    DEFAULT_LAYOUT,
+    DIMENSIONS,
+    WIDGETS,
+    UnknownWidget,
+    validate_widget,
+)
 
 
 def test_the_catalogue_has_the_seven_types() -> None:
@@ -87,3 +93,30 @@ def test_import_status_and_trend_take_no_filters() -> None:
 def test_an_unknown_type_or_version_is_unknown_widget(name: str, version: int) -> None:
     with pytest.raises(UnknownWidget):
         validate_widget(name, version, {})
+
+
+def test_the_default_layout_is_plan_7_2_and_validates() -> None:
+    widgets = DEFAULT_LAYOUT["widgets"]
+    for w in widgets:
+        validate_widget(w["type"], w["version"], w["config"])
+    assert [w["type"] for w in widgets] == [
+        *["kpi_card"] * 6,
+        "outcome_bar",
+        "trend_12m",
+        "top_customers_by_gap",
+        "unexplained_matrix",
+        "import_status",
+    ]
+    assert [w["config"]["kpi"] for w in widgets[:6]] == [
+        "td_devices",
+        "matched",
+        "unexplained",
+        "ended_line_still_invoiced",
+        "ax_only",
+        "active_not_billed",
+    ]
+    assert widgets[8]["config"]["n"] == 10
+    assert len({w["id"] for w in widgets}) == len(widgets)
+    for w in widgets:
+        assert {"x", "y", "w", "h"} <= set(w)
+        assert 0 <= w["x"] and w["x"] + w["w"] <= 12

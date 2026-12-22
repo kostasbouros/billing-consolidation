@@ -25,6 +25,7 @@ SEEDED = (
     "core.rule",
     "core.import_profile",
     "core.setting",
+    "core.dashboard",
 )
 
 
@@ -180,3 +181,24 @@ def test_a_role_with_no_permissions_still_exists(db_url: str) -> None:
         "viewer",
         "auditor",
     }
+
+
+def test_the_default_dashboard_is_seeded_once_with_the_plan_layout(db_url: str) -> None:
+    from app.dashboards.catalogue import DEFAULT_LAYOUT
+
+    async def work(db: AsyncSession) -> list[Any]:
+        rows = await db.execute(
+            text(
+                "SELECT owner_id, layout, is_default_copy FROM core.dashboard "
+                "WHERE is_system_default"
+            )
+        )
+        return list(rows)
+
+    _with_db(db_url, work)  # each call seeds, so this is the second seed
+    rows = _with_db(db_url, work)
+    assert len(rows) == 1
+    owner_id, layout, is_copy = rows[0]
+    assert owner_id is None
+    assert is_copy is False
+    assert layout == DEFAULT_LAYOUT

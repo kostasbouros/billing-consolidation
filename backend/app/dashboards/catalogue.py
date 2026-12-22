@@ -108,3 +108,40 @@ def validate_widget(type_: str, version: int, config: dict[str, Any]) -> BaseMod
     if widget is None or widget.version != version:
         raise UnknownWidget(f"{type_} v{version}")
     return widget.config.model_validate(config)
+
+
+def _widget(
+    id_: str, type_: str, config: dict[str, Any], x: int, y: int, w: int, h: int
+) -> dict[str, Any]:
+    return {
+        "id": id_,
+        "type": type_,
+        "version": 1,
+        "config": config,
+        "x": x,
+        "y": y,
+        "w": w,
+        "h": h,
+    }
+
+
+_KPIS = (
+    "td_devices",
+    "matched",
+    "unexplained",
+    "ended_line_still_invoiced",
+    "ax_only",
+    "active_not_billed",
+)
+
+# The system default dashboard (plan 7.2) on a 12-column grid.
+DEFAULT_LAYOUT: dict[str, Any] = {
+    "widgets": [
+        *(_widget(f"kpi-{k}", "kpi_card", {"kpi": k}, 2 * i, 0, 2, 2) for i, k in enumerate(_KPIS)),
+        _widget("outcome-bar", "outcome_bar", {}, 0, 2, 12, 3),
+        _widget("trend", "trend_12m", {}, 0, 5, 7, 5),
+        _widget("top-customers", "top_customers_by_gap", {"n": 10}, 7, 5, 5, 5),
+        _widget("unexplained", "unexplained_matrix", {}, 0, 10, 6, 4),
+        _widget("imports", "import_status", {}, 6, 10, 6, 4),
+    ]
+}
