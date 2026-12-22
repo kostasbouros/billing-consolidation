@@ -1,4 +1,6 @@
 import type { components } from "../api/schema";
+import { Roles } from "./Roles";
+import { Settings } from "./Settings";
 import { Users } from "./Users";
 
 type Me = components["schemas"]["Me"];
@@ -42,15 +44,19 @@ export function Administration({ me, path }: { me: Me; path: string }) {
           </a>
         ))}
       </nav>
-      <AdminPage slug={page.slug} />
+      <AdminPage slug={page.slug} me={me} />
     </>
   );
 }
 
-function AdminPage({ slug }: { slug: Slug }) {
+function AdminPage({ slug, me }: { slug: Slug; me: Me }) {
   switch (slug) {
     case "users":
       return <Users />;
+    case "roles":
+      return <Roles />;
+    case "settings":
+      return <Settings canEdit={me.permissions.includes("settings:edit")} />;
     default:
       return <p className="muted">This page arrives in the next change.</p>;
   }

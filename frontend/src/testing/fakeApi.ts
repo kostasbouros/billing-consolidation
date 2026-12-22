@@ -7,9 +7,11 @@ export type Call = { method: string; path: string; query: string; body?: unknown
 export function fakeApi(initial: Record<string, Reply> = {}) {
   const replies: Record<string, Reply> = { ...initial };
   const calls: Call[] = [];
+  const headers: Headers[] = [];
   vi.stubGlobal("fetch", async (input: Request) => {
     const url = new URL(input.url);
     const text = input.method === "GET" ? "" : await input.clone().text();
+    headers.push(input.headers);
     calls.push({
       method: input.method,
       path: url.pathname,
@@ -22,7 +24,7 @@ export function fakeApi(initial: Record<string, Reply> = {}) {
       headers: { "content-type": "application/json", ...reply.headers },
     });
   });
-  return { replies, calls };
+  return { replies, calls, headers };
 }
 
 export const ME_ADMIN = {
