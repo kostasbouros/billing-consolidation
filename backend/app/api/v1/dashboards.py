@@ -277,7 +277,9 @@ async def reset_dashboard(dashboard_id: int, sm: Sm, user: Reader, origin: Origi
         d = await repo.get_visible(db, user, dashboard_id)
         if d is None:
             raise NOT_FOUND
-        if not d.is_system_default:
+        # The list shows the user's copy in the default's place, so its id resets too.
+        own_copy = d.is_default_copy and d.owner_id == user.id
+        if not (d.is_system_default or own_copy):
             raise Problem(status.HTTP_409_CONFLICT, "Only the default dashboard can be reset")
         copy = await repo.personal_copy(db, user)
         if copy is None:

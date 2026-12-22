@@ -395,3 +395,14 @@ def test_copy_reset_and_shares_are_audited(portal: Portal) -> None:
         "dashboard.create",
         "dashboard.reset",
     ]
+
+
+def test_reset_works_from_the_id_a_fresh_list_gives(portal: Portal) -> None:
+    with portal.client("analyst") as c:
+        system_id = _default_id(c)
+        assert _save_default(c, LAYOUT).status_code == 200
+    with portal.client("analyst") as c:  # a later session knows only what the list says
+        listed_id = _default_id(c)
+        assert listed_id != system_id
+        assert c.post(f"{URL}/{listed_id}/reset").status_code == 204
+        assert _default_id(c) == system_id

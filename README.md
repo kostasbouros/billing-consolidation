@@ -121,7 +121,7 @@ curl -b jar -H "$CSRF" -H 'If-Match: "<etag>"' -H 'Content-Type: application/jso
      -d '{"name":"Fleet 2"}' $API/dashboards/5       # 412 if someone saved in between
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"role":"viewer"}' $API/dashboards/5/shares
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{}' $API/dashboards/5/copy
-curl -b jar -H "$CSRF" -X POST $API/dashboards/1/reset                           # back to the default
+curl -b jar -H "$CSRF" -X POST $API/dashboards/<default id from the list>/reset   # back to the default
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"widgets":[{"id":"k1","type":"kpi_card","version":1,"config":{"kpi":"unexplained"}}]}' \
      $API/runs/1/widget-data                        # {"results":[{"id":"k1","status":"ok","data":{"value":34,...}}]}
