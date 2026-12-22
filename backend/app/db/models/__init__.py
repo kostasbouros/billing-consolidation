@@ -27,7 +27,7 @@ from app.db.models.recon import (
     PeriodKpi,
     ReconRun,
 )
-from app.db.models.review import CaseEvent, CaseNote, ReviewCase
+from app.db.models.review import CaseEvent, CaseNote, ReviewCase, ReviewCasePeriod
 from app.db.models.staging import (
     AxAgreementLine,
     ImportBatch,
@@ -64,6 +64,7 @@ __all__ = [
     "Permission",
     "ReconRun",
     "ReviewCase",
+    "ReviewCasePeriod",
     "RecoveryCode",
     "Role",
     "Rule",

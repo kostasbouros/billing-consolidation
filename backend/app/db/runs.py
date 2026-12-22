@@ -6,6 +6,7 @@ from datetime import date, datetime
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.cases import link_published_run
 from app.db.models import ImportBatch, Period, PeriodKpi, ReconRun
 
 RUN_JOB = "recon_run"
@@ -137,4 +138,5 @@ async def publish(db: AsyncSession, run_id: int, user_id: int, now: datetime) ->
     await db.execute(delete(PeriodKpi).where(PeriodKpi.period == run.period))
     db.add(PeriodKpi(period=run.period, run_id=run.id, **{f: kpi.get(f) for f in KPI_FIELDS}))
     await db.flush()
+    await link_published_run(db, run, user_id)
     return run
