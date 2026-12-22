@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Links take the accent colour; in dark mode they had the browser's default blue, which failed contrast.
+- Each dashboard widget can be reached with Tab, so one that overflows can be scrolled from the keyboard.
 - A set-password link's expiry is shown in Athens time (it used the browser's own format and zone).
 - Dark mode buttons use dark text on the light accent, so they meet WCAG AA contrast.
 - **Breaking:** `SESSION_TTL_MINUTES` is gone; the session length is the `session_ttl_minutes` setting (default 480), changed with `PATCH /settings/session_ttl_minutes`. The lockout limits are settings too.
@@ -13,6 +15,9 @@
 
 ### Added
 
+- Phase 6 Trends screen: the KPIs month by month (match % as a line, 3DT only and AX only as bars, and a table naming each month's source: a run or the old history file) and a comparison of two months with a run: how devices moved between outcomes, and which customers gained or lost an unexplained gap.
+- Devices loads every page of the run in the background (the count shows progress) instead of on scroll; End and Home on a row jump to the last or first device.
+- Playwright acceptance test with axe (`npm run e2e`) and the 18,000-device scroll check (`npm run e2e:scroll`), run in CI against the Docker stack. Adds @playwright/test 1.66.1 and @axe-core/playwright 4.14.1 (test-only).
 - Phase 6 Reconciliation, Customers and Devices screens. Reconciliation has six tabs (Products, Services, Unexplained, Active-units check, Overdue billing, Probable swaps), each sortable, filterable and exportable for roles with `exports:create` (pick Greece, International or All, then download when ready). Customers lists the roll-up with the flag filter; a row's drawer lists its devices and links to Devices. Devices shows every device of the run in one scrolling list that draws only the rows in view and loads more as you scroll, filtered from the address; a row's drawer shows the 3DT and AX sides side by side and the device's months. j and k move the selected row, Enter opens it, Esc closes a drawer. Adds @tanstack/react-virtual 3.15.4.
 - Phase 6 Dashboard screen: a dashboard's widgets for the picked month (KPI cards with the change from the previous month, the outcome bar, the 12-month trend, top customers by gap, the unexplained matrix, the month's imports and a device list), each drawn in SVG with its numbers in text. Click a widget, segment or row to open Devices with the same filters. Edit by dragging or by buttons (move, resize, settings, remove), save with If-Match (a stale save keeps your changes until Reload), copy, share with a person or a role, delete, and reset your copy of the default. Adds react-grid-layout 3.1.0.
 - `GET /dashboards/grantees` (`dashboards:share`): the other active users' names and the roles, so any owner can pick whom to share with. No e-mails.

@@ -13,13 +13,15 @@ taken while slicing.
    `docs/superpowers/plans/2026-12-22-phase-6-slice-3-imports-screen.md`).
 4. Dashboard screen (PR #29; plan
    `docs/superpowers/plans/2026-12-22-phase-6-slice-4-dashboard-screen.md`).
-
-## In progress
-5. Reconciliation, Customers and Devices screens (branch `phase-6-analysis-screens`; plan
+5. Reconciliation, Customers and Devices screens (PR #30; plan
    `docs/superpowers/plans/2026-12-22-phase-6-slice-5-analysis-screens.md`).
 
+## In progress
+6. Trends screen, Playwright with axe, the scroll check, records (branch `phase-6-trends-and-e2e`;
+   plan `docs/superpowers/plans/2026-12-22-phase-6-slice-6-trends-and-e2e.md`).
+
 ## To do
-6. Trends screen, Playwright with axe, the scroll check, records.
+Nothing after slice 6.
 
 ## Slice 1 decisions (2026-12-22)
 - The KPI card has a `devices` KPI (every device of the run, both sides), so a widget count equals the
@@ -85,3 +87,23 @@ taken while slicing.
   Reconciliation tab. Business line choices are 41 and 49.
 - Drawers are side panels in the page: Esc or Close shuts them and focus goes back. j and k move the
   selected row (not while typing); with the device drawer open they move it to the next device.
+
+## Slice 6 decisions (2026-12-22)
+- Owner approved @playwright/test 1.66.1 (brings playwright 1.66.1 and a Chromium download) and
+  @axe-core/playwright 4.14.1 (brings axe-core 4.14.1), test-only, and a CI job that runs both
+  browser tests against the Docker stack.
+- Owner chose "load all, time the jump" for the scroll target: Devices loads every page in the
+  background, and the scroll check serves 18,000 devices from a stand-in API, prints the loading
+  time, then times End (last row within 1 s, fewer than 100 rows drawn). First local numbers: loaded
+  in 2.0-2.6 s, last row 21-33 ms after End.
+- The e2e users are made through the API by the seeded Administrator (credentials from the shell);
+  their passwords are random per run. The TOTP code comes from a small RFC 6238 helper (Web Crypto,
+  no @types/node), always from a step newer than the last used, since the server refuses a reused
+  step.
+- The acceptance card is "All devices" for customer 542655552: it has a hand-counted value (44) as
+  well as equalling the grid. The Analyst adds it to a copy of the default, because a personal copy
+  of the default can't be shared; Reset is tested on a separate edit of the default.
+- axe found two serious problems, both fixed: overflowing widgets the keyboard couldn't scroll, and
+  links in the browser's default blue on the dark surface.
+- The Trends comparison offers only months with a run; "new unexplained" is a customer whose gap
+  was 0 or less and is now above 0, "resolved" the reverse.
