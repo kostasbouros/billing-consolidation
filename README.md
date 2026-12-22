@@ -199,6 +199,21 @@ audit rows but never change or delete them; migrations run as the owner.
   replaced by the default month.
 - **Times:** shown as dd/MM/yyyy in Athens time, except the audit log, which stays in UTC.
 
+### A month on the Imports screen
+
+1. **Choose the month** at the top, or open a new one (roles that may open months; it suggests the
+   month after the newest).
+2. **Drop the files** (.xlsx or .csv) on the dropzone, or click it to choose them. For a CSV, pick
+   its AX business line (41 monitoring, 49 subscriptions) or leave "Not an AX file". Each file is
+   sent on its own; a refused one shows the server's reason and the others still go.
+3. **Follow each file** through its stages: waiting to be read, being checked, ready for review or
+   failed (with its issues).
+4. **Review** a file from the month's list: counts, rows per sheet, issues and the change from last
+   month. Confirm it; if the month already has a confirmed file of that source, the button replaces
+   it ("Confirm and replace import #7").
+5. **Start run** once the three sources show Ready, then **Publish** the finished run. A locked month
+   offers none of these and says why.
+
 ## Develop locally
 
 Needs [uv](https://docs.astral.sh/uv/) and Node 26. VS Code users can instead "Reopen in Container" (`.devcontainer/`).
