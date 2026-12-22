@@ -67,3 +67,15 @@ test("a refused export says why", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Export" }));
   expect(await screen.findByText(/The run has no results/)).toBeTruthy();
 });
+
+test("a status check the server refuses stops and says so", async () => {
+  vi.useFakeTimers();
+  const api = fakeApi({ "POST /api/v1/runs/12/exports": { status: 202, body: { export_id: 5 } },
+    "GET /api/v1/exports/5": { status: 404, body: { type: "about:blank", title: "Not found", status: 404 } } });
+  render(<ExportButton me={MANAGER} runId={12} format="xlsx" view={null} pollMs={1000} />);
+  fireEvent.click(screen.getByRole("button", { name: "Export" }));
+  await tick(0);
+  expect(screen.getByText(/The export failed: Not found/)).toBeTruthy();
+  await tick(5000);
+  expect(api.calls.filter((c) => c.path === "/api/v1/exports/5")).toHaveLength(1);
+});

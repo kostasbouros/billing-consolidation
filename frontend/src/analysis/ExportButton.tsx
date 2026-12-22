@@ -46,8 +46,9 @@ export function ExportButton({ me, runId, format, view, pollMs = 2000 }: {
 
   async function follow(id: number) {
     for (;;) {
-      const { data } = await api.GET("/api/v1/exports/{export_id}", { params: { path: { export_id: id } } });
+      const { data, error } = await api.GET("/api/v1/exports/{export_id}", { params: { path: { export_id: id } } });
       if (!alive.current) return;
+      if (!data) return setState({ at: "failed", key: "failed", error: problemTitle(error, t("analysis.error")) });
       if (data?.status === "succeeded") return setState({ at: "ready", id, file: data.file_name ?? "", rows: data.rows ?? 0 });
       if (data?.status === "failed") return setState({ at: "failed", key: "failed", error: data.error ?? "" });
       await new Promise((r) => setTimeout(r, pollMs));
