@@ -54,7 +54,9 @@ def _row(r: PasswordResetToken) -> dict[str, Any]:
     }
 
 
-async def issue(db: AsyncSession, user_id: int, issued_by: int, now: datetime) -> Issued | None:
+async def issue(
+    db: AsyncSession, user_id: int, issued_by: int | None, now: datetime
+) -> Issued | None:
     """A new token for the user, or None if there is no such user. Earlier unused links for
     the same user stop working."""
     if await db.get(AppUser, user_id) is None:
