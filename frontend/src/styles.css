@@ -1,4 +1,6 @@
-/* Plan 7.4: slate neutrals, cobalt accent, status colours always with a text label. */
+/* Plan 7.4: slate neutrals, cobalt accent, status colours always with a text label.
+   Light by default; dark when chosen (data-theme="dark" on <html>) or, with no choice, when the
+   operating system prefers it. The two dark blocks must stay identical (contrast.test.ts). */
 :root {
   --bg: #f8fafc;
   --surface: #ffffff;
@@ -6,6 +8,7 @@
   --text: #0f172a;
   --muted: #475569;
   --accent: #1d4ed8;
+  --on-accent: #ffffff;
   --ok: #15803d;
   --bad: #b91c1c;
   font-family: "Public Sans", system-ui, sans-serif;
@@ -13,14 +16,27 @@
   background: var(--bg);
 }
 
+[data-theme="dark"] {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --border: #334155;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #93c5fd;
+  --on-accent: #0f172a;
+  --ok: #4ade80;
+  --bad: #fca5a5;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0f172a;
     --surface: #1e293b;
     --border: #334155;
     --text: #f1f5f9;
     --muted: #94a3b8;
     --accent: #93c5fd;
+    --on-accent: #0f172a;
     --ok: #4ade80;
     --bad: #fca5a5;
   }
@@ -38,7 +54,7 @@ button {
   border: 0;
   border-radius: 6px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   cursor: pointer;
 }
 button:disabled { opacity: 0.6; cursor: default; }
@@ -66,9 +82,19 @@ button.link { background: none; color: var(--accent); padding: 0.25rem 0.5rem; }
 }
 .error { color: var(--bad); margin: 0; }
 
-.shell { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
-.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 1rem 0.75rem; }
-.brand { font-weight: 700; padding: 0.25rem 0.5rem 1rem; }
+.shell { display: grid; grid-template-columns: auto 1fr; min-height: 100vh; }
+.sidebar {
+  width: 252px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 1rem 0.75rem;
+}
+.sidebar.closed { width: 3.25rem; padding: 1rem 0.25rem; }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.sidebar.closed .sidebar-head { justify-content: center; }
+.brand { font-weight: 700; padding: 0.25rem 0.5rem; }
+.sidebar-head + nav { margin-top: 0.75rem; }
+.toggle { font-size: 1.125rem; line-height: 1; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
 .sidebar a {
   display: block;
@@ -76,19 +102,55 @@ button.link { background: none; color: var(--accent); padding: 0.25rem 0.5rem; }
   border-radius: 6px;
   color: var(--text);
   text-decoration: none;
+  overflow-wrap: anywhere; /* long Greek labels and dashboard names wrap, never overflow */
 }
 .sidebar a:hover { background: var(--bg); }
+.sidebar a[aria-current="page"] { background: var(--bg); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+.sidebar .sub { margin: 0.125rem 0 0.375rem 0.75rem; padding-left: 0.5rem; border-left: 1px solid var(--border); }
+.sidebar .sub::before {
+  content: attr(aria-label);
+  display: block;
+  padding: 0.375rem 0.5rem 0.125rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.sidebar .sub a { padding: 0.3rem 0.5rem; font-size: 0.875rem; }
 .sidebar hr { border: 0; border-top: 1px solid var(--border); margin: 0.75rem 0; }
 
 .topbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 1rem;
   padding: 0.75rem 1.5rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
+.spacer { flex: 1; }
+.period { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
+.period select, .usermenu select {
+  font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text);
+}
+.usermenu { position: relative; }
+.usermenu summary { cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 6px; }
+.usermenu summary:hover { background: var(--bg); }
+.usermenu-body {
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  display: grid;
+  gap: 0.75rem;
+  min-width: 16rem;
+  margin-top: 0.375rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.12);
+}
+.usermenu-body p { margin: 0; overflow-wrap: anywhere; }
+.usermenu-body label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
 .status { font-size: 0.875rem; color: var(--muted); }
 .status.ok { color: var(--ok); }
 .status.bad { color: var(--bad); }

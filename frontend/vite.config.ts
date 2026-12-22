@@ -15,5 +15,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    setupFiles: ["src/testing/setup.ts"],
+    // The contrast test reads the stylesheet; Vitest empties CSS it does not process.
+    css: { include: [/styles\.css/] },
   },
 });

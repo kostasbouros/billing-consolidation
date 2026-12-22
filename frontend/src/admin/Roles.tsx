@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 
@@ -7,6 +8,7 @@ type Permission = components["schemas"]["PermissionOut"];
 
 /** Read-only: roles and their permissions are fixed in code (phase-5 spec). */
 export function Roles() {
+  const { t } = useTranslation();
   const [data, setData] = useState<{ roles: Role[]; permissions: Permission[] } | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -20,17 +22,17 @@ export function Roles() {
     );
   }, []);
 
-  if (failed) return <p role="alert" className="error">The roles could not be loaded. Reload to try again.</p>;
-  if (!data) return <p className="muted">Loading roles…</p>;
+  if (failed) return <p role="alert" className="error">{t("admin.roles.failed")}</p>;
+  if (!data) return <p className="muted">{t("admin.roles.loading")}</p>;
 
   return (
     <>
-      <h2>Roles</h2>
-      <p className="muted">Roles and their permissions are fixed. Assign roles to people on the Users page.</p>
-      <table aria-label="Permissions by role" className="grid matrix">
+      <h2>{t("admin.pages.roles")}</h2>
+      <p className="muted">{t("admin.roles.fixed")}</p>
+      <table aria-label={t("admin.roles.matrix")} className="grid matrix">
         <thead>
           <tr>
-            <th scope="col">Permission</th>
+            <th scope="col">{t("admin.roles.permission")}</th>
             {data.roles.map((r) => <th key={r.code} scope="col">{r.name}</th>)}
           </tr>
         </thead>
@@ -41,9 +43,9 @@ export function Roles() {
               {data.roles.map((r) => (
                 <td key={r.code}>
                   {r.permissions.includes(p.code) ? (
-                    <><span aria-hidden="true">✓</span><span className="sr-only">Yes</span></>
+                    <><span aria-hidden="true">✓</span><span className="sr-only">{t("common.yes")}</span></>
                   ) : (
-                    <span className="sr-only">No</span>
+                    <span className="sr-only">{t("common.no")}</span>
                   )}
                 </td>
               ))}

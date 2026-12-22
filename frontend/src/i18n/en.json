@@ -1,0 +1,182 @@
+{
+  "common": {
+    "loading": "Loading…",
+    "unreachable": "Cannot reach the API, try again",
+    "unreachableReload": "Cannot reach the API. Check that it is running, then reload the page.",
+    "signOut": "Sign out",
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "apply": "Apply",
+    "yes": "Yes",
+    "no": "No",
+    "none": "None",
+    "details": "Details",
+    "actions": "Actions"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "portal": "Billing Consolidation Portal",
+    "email": "Email",
+    "password": "Password",
+    "wrongPassword": "Wrong email or password",
+    "signInFailed": "Sign-in failed, try again",
+    "tooManyLater": "Too many attempts. Try again later.",
+    "tooManyMinutes_one": "Too many attempts. Try again in {{count}} minute.",
+    "tooManyMinutes_other": "Too many attempts. Try again in {{count}} minutes.",
+    "second": {
+      "title": "Two-factor sign-in",
+      "hint": "Enter the 6-digit code your authenticator app shows now.",
+      "code": "Code from your authenticator, or a recovery code",
+      "wrong": "Wrong code, try again",
+      "continue": "Continue"
+    },
+    "enrol": {
+      "title": "Set up two-factor sign-in",
+      "why": "Administrators sign in with a code from an authenticator app as well as a password.",
+      "notConfigured": "Two-factor sign-in is not configured on this server. Ask whoever runs it to set TOTP_ENCRYPTION_KEY.",
+      "failed": "Setup failed, try again",
+      "wrongCode": "That code is wrong. Check the clock on your phone, then try the newest code.",
+      "open": "Open in my authenticator app",
+      "orType": ", or type this setup key into it:",
+      "code": "Code from your authenticator",
+      "confirm": "Confirm",
+      "showKey": "Show my setup key",
+      "codesTitle": "Save your recovery codes",
+      "codesWhy": "Each code signs you in once if you lose your phone. They are shown only now: print them or keep them in a password manager.",
+      "codesList": "Recovery codes",
+      "codesSaved": "I have saved these codes"
+    },
+    "setPassword": {
+      "title": "Choose a password",
+      "done": "Your password is set.",
+      "notSame": "The two passwords are not the same",
+      "badLink": "This link is wrong, already used or expired. Ask an administrator for a new one.",
+      "weak": "Choose a password of at least 12 characters that is not your e-mail address.",
+      "failed": "Setting the password failed, try again",
+      "incomplete": "This link is incomplete. Open the whole link you were sent, or ask for a new one.",
+      "rule": "At least 12 characters, and not your e-mail address.",
+      "new": "New password",
+      "again": "New password again",
+      "submit": "Set password"
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "noAccess": "No access",
+    "noAccessWhy": "Your role does not include this page. Ask an administrator if you need it.",
+    "pages": {
+      "users": "Users",
+      "roles": "Roles",
+      "settings": "Settings",
+      "audit": "Audit log"
+    },
+    "roles": {
+      "failed": "The roles could not be loaded. Reload to try again.",
+      "loading": "Loading roles…",
+      "fixed": "Roles and their permissions are fixed. Assign roles to people on the Users page.",
+      "matrix": "Permissions by role",
+      "permission": "Permission"
+    },
+    "settings": {
+      "failed": "The settings could not be loaded. Reload to try again.",
+      "loading": "Loading settings…",
+      "none": "There are no settings.",
+      "conflict": "Someone else changed this setting meanwhile. It now shows their value; change it again if you still need to.",
+      "notSaved": "The setting was not saved, try again",
+      "range": "From {{min}} to {{max}}"
+    },
+    "audit": {
+      "filter": "Filter the audit log",
+      "action": "Action",
+      "entity": "Record type",
+      "actor": "User id",
+      "from": "From (UTC)",
+      "to": "To (UTC, included)",
+      "failed": "The audit log could not be loaded. Try again.",
+      "loading": "Loading the audit log…",
+      "empty": "No entries match.",
+      "time": "Time (UTC)",
+      "who": "Who",
+      "record": "Record",
+      "noOne": "No one signed in",
+      "user": "User {{id}}",
+      "detailsOf": "Details of entry {{id}}",
+      "entry": "Entry {{id}}",
+      "before": "Before",
+      "after": "After",
+      "noBefore": "Nothing (the record did not exist)",
+      "noAfter": "Nothing (the record was removed)",
+      "from_address": "From {{ip}}",
+      "unknownAddress": "an unknown address",
+      "older": "Older entries"
+    },
+    "users": {
+      "failed": "The users could not be loaded. Reload to try again.",
+      "loading": "Loading users…",
+      "empty": "No users yet.",
+      "name": "Name",
+      "email": "E-mail",
+      "roles": "Roles",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "manage": "Manage {{name}}",
+      "notSaved": "The change was not saved, try again",
+      "saveName": "Save name",
+      "reactivate": "Reactivate",
+      "confirmDeactivate": "Yes, deactivate {{name}}",
+      "deactivate": "Deactivate",
+      "createLink": "Create a set-password link",
+      "link": "Set-password link",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "linkOnce": "Shown only now. It works once, until {{until}}. Send it to {{name}} yourself.",
+      "add": "Add a user",
+      "notAdded": "The user was not added, try again",
+      "addButton": "Add user"
+    }
+  },
+  "frame": {
+    "brand": "Billing Portal",
+    "main": "Main",
+    "nav": {
+      "dashboards": "Dashboards",
+      "reconciliation": "Reconciliation",
+      "customers": "Customers",
+      "devices": "Devices",
+      "trends": "Trends",
+      "imports": "Imports"
+    },
+    "api": {
+      "checking": "Checking API…",
+      "ready": "API ready",
+      "notReady": "API not ready"
+    },
+    "period": {
+      "label": "Period",
+      "notPublished": "{{period}} (not published)",
+      "none": "No published results yet",
+      "failed": "The periods could not be loaded"
+    },
+    "collapse": "Collapse the menu",
+    "expand": "Expand the menu",
+    "groups": {
+      "own": "Own",
+      "shared": "Shared with me",
+      "default": "Default"
+    },
+    "laterSlice": "Arrives in a later slice.",
+    "notFound": "Page not found",
+    "notFoundWhy": "This address does not open a page. Use the menu to go on.",
+    "user": {
+      "language": "Language",
+      "theme": "Theme",
+      "themes": {
+        "system": "As the system",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    }
+  }
+}

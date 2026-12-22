@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client";
-import { UNREACHABLE } from "./messages";
+import { useTranslation } from "react-i18next";
 
 export const SET_PASSWORD_PATH = "/set-password";
 
@@ -12,6 +12,7 @@ function tokenFromHash(): string | null {
 /** The page a one-time set-password link opens. The token is in the fragment, so it never
  * reaches a server log; the page reads it once and takes it out of the address bar. */
 export function SetPassword() {
+  const { t } = useTranslation();
   const [token] = useState(tokenFromHash);
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
@@ -26,7 +27,7 @@ export function SetPassword() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (password !== again) {
-      setError("The two passwords are not the same");
+      setError(t("auth.setPassword.notSame"));
       return;
     }
     setBusy(true);
@@ -37,12 +38,12 @@ export function SetPassword() {
       });
       if (response.status === 204) setDone(true);
       else if (response.status === 400)
-        setError("This link is wrong, already used or expired. Ask an administrator for a new one.");
+        setError(t("auth.setPassword.badLink"));
       else if (response.status === 422)
-        setError("Choose a password of at least 12 characters that is not your e-mail address.");
-      else setError("Setting the password failed, try again");
+        setError(t("auth.setPassword.weak"));
+      else setError(t("auth.setPassword.failed"));
     } catch {
-      setError(UNREACHABLE);
+      setError(t("common.unreachable"));
     } finally {
       setBusy(false);
     }
@@ -52,9 +53,9 @@ export function SetPassword() {
     return (
       <main className="signin">
         <section className="signin-card">
-          <h1>Choose a password</h1>
-          <p>Your password is set.</p>
-          <a href="/">Sign in</a>
+          <h1>{t("auth.setPassword.title")}</h1>
+          <p>{t("auth.setPassword.done")}</p>
+          <a href="/">{t("auth.signIn")}</a>
         </section>
       </main>
     );
@@ -63,29 +64,29 @@ export function SetPassword() {
   return (
     <main className="signin">
       <form onSubmit={submit} className="signin-card">
-        <h1>Choose a password</h1>
+        <h1>{t("auth.setPassword.title")}</h1>
         {token === null ? (
           <p role="alert" className="error">
-            This link is incomplete. Open the whole link you were sent, or ask for a new one.
+            {t("auth.setPassword.incomplete")}
           </p>
         ) : (
           <>
             <p className="muted" id="password-rule">
-              At least 12 characters, and not your e-mail address.
+              {t("auth.setPassword.rule")}
             </p>
             <label>
-              New password
+              {t("auth.setPassword.new")}
               <input type="password" autoComplete="new-password" required minLength={12}
                 maxLength={256} aria-describedby="password-rule" value={password}
                 onChange={(e) => setPassword(e.target.value)} />
             </label>
             <label>
-              New password again
+              {t("auth.setPassword.again")}
               <input type="password" autoComplete="new-password" required minLength={12}
                 maxLength={256} value={again} onChange={(e) => setAgain(e.target.value)} />
             </label>
             {error && <p role="alert" className="error">{error}</p>}
-            <button type="submit" disabled={busy}>Set password</button>
+            <button type="submit" disabled={busy}>{t("auth.setPassword.submit")}</button>
           </>
         )}
       </form>

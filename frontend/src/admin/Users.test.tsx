@@ -207,3 +207,15 @@ test("a set-password link is shown once, with a copy button", async () => {
   panel = screen.getByRole("region", { name: "Maria P" });
   expect(within(panel).queryByLabelText("Set-password link")).toBeNull();
 });
+
+test("the link's expiry is shown in Athens time", async () => {
+  const api = withUsers([MARIA]);
+  api.replies["POST /api/v1/users/7/reset-link"] = {
+    status: 200, body: { url: "https://portal.example.test/set-password#token=abc", expires_at: "2026-12-23T10:00:00Z" },
+  };
+  render(<App />);
+  const panel = await manage("Maria P");
+
+  fireEvent.click(within(panel).getByRole("button", { name: "Create a set-password link" }));
+  expect(await within(panel).findByText(/until 23\/12\/2026 12:00\./)).toBeTruthy();
+});

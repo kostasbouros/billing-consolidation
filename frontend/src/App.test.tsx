@@ -49,11 +49,10 @@ test("signing in posts the credentials and then shows the sidebar", async () => 
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "pw-1234567890" } });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-  const nav = await screen.findByRole("navigation");
-  for (const item of ["Dashboards", "Reconciliation", "Customers", "Devices", "Cases", "Trends",
-    "Imports", "Rules & mappings", "Administration"]) {
-    expect(nav.textContent).toContain(item);
-  }
+  // The menu lists only what the role opens (phase-6 spec); this user holds users:manage alone.
+  const nav = await screen.findByRole("navigation", { name: "Main" });
+  expect(nav.textContent).toContain("Administration");
+  for (const item of ["Reconciliation", "Cases", "Rules & mappings"]) expect(nav.textContent).not.toContain(item);
   expect(calls).toContainEqual({
     method: "POST",
     path: "/api/v1/auth/login",

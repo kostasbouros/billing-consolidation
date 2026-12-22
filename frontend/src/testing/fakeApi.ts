@@ -33,5 +33,5 @@ export const ME_ADMIN = {
   display_name: "Administrator",
   permissions: ["users:manage", "roles:read", "settings:read", "settings:edit", "audit:read"],
   csrf_token: "csrf",
-  mfa: "ok",
+  mfa: "ok" as const,
 };

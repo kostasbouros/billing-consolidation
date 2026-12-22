@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { formatDateTime } from "../i18n/format";
 import { problemTitle } from "./problem";
 
 type User = components["schemas"]["UserOut"];
 type Role = components["schemas"]["RoleOut"];
 
 export function Users() {
+  const { t } = useTranslation();
   const [users, setUsers] = useState<User[] | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [failed, setFailed] = useState(false);
@@ -32,17 +35,20 @@ export function Users() {
 
   return (
     <>
-      <h2>Users</h2>
+      <h2>{t("admin.pages.users")}</h2>
       {failed ? (
-        <p role="alert" className="error">The users could not be loaded. Reload to try again.</p>
+        <p role="alert" className="error">{t("admin.users.failed")}</p>
       ) : users === null ? (
-        <p className="muted">Loading users…</p>
+        <p className="muted">{t("admin.users.loading")}</p>
       ) : users.length === 0 ? (
-        <p className="muted">No users yet.</p>
+        <p className="muted">{t("admin.users.empty")}</p>
       ) : (
-        <table aria-label="Users" className="grid">
+        <table aria-label={t("admin.pages.users")} className="grid">
           <thead>
-            <tr><th>Name</th><th>E-mail</th><th>Roles</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr>
+            <tr>
+              <th>{t("admin.users.name")}</th><th>{t("admin.users.email")}</th><th>{t("admin.users.roles")}</th>
+              <th>{t("admin.users.status")}</th><th><span className="sr-only">{t("common.actions")}</span></th>
+            </tr>
           </thead>
           <tbody>
             {users.map((user) => (
@@ -67,17 +73,18 @@ function UserRow(props: {
   onChanged: (user: User) => void;
   onDeactivated: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const { user, roleName } = props;
   return (
     <>
       <tr>
         <td>{user.display_name}</td>
         <td>{user.email}</td>
-        <td>{user.roles.length ? user.roles.map(roleName).join(", ") : "None"}</td>
-        <td>{user.is_active ? "Active" : "Inactive"}</td>
+        <td>{user.roles.length ? user.roles.map(roleName).join(", ") : t("common.none")}</td>
+        <td>{t(user.is_active ? "admin.users.active" : "admin.users.inactive")}</td>
         <td>
           <button type="button" className="link" aria-expanded={props.open} onClick={props.onToggle}>
-            Manage {user.display_name}
+            {t("admin.users.manage", { name: user.display_name })}
           </button>
         </td>
       </tr>
@@ -99,6 +106,7 @@ function UserPanel({ user, roles, onChanged, onDeactivated }: {
   onChanged: (user: User) => void;
   onDeactivated: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [name, setName] = useState(user.display_name);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -114,9 +122,9 @@ function UserPanel({ user, roles, onChanged, onDeactivated }: {
     try {
       const { data, error: problem, response } = await call();
       if (response.ok) await done(data);
-      else setError(problemTitle(problem, "The change was not saved, try again"));
+      else setError(problemTitle(problem, t("admin.users.notSaved")));
     } catch {
-      setError("Cannot reach the API, try again");
+      setError(t("common.unreachable"));
     } finally {
       setBusy(false);
     }
@@ -141,14 +149,14 @@ function UserPanel({ user, roles, onChanged, onDeactivated }: {
     <section aria-label={user.display_name} className="panel">
       <form onSubmit={saveName} className="row">
         <label>
-          Name
+          {t("admin.users.name")}
           <input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
-        <button type="submit" disabled={busy}>Save name</button>
+        <button type="submit" disabled={busy}>{t("admin.users.saveName")}</button>
       </form>
 
       <fieldset>
-        <legend>Roles</legend>
+        <legend>{t("admin.users.roles")}</legend>
         {roles.map((role) => {
           const has = user.roles.includes(role.code);
           return (
@@ -166,39 +174,40 @@ function UserPanel({ user, roles, onChanged, onDeactivated }: {
           <button type="button" disabled={busy} onClick={() => void act(
             () => api.PATCH("/api/v1/users/{user_id}", { ...path, body: { is_active: true } }),
             (data) => onChanged(data as User))}>
-            Reactivate
+            {t("admin.users.reactivate")}
           </button>
         ) : confirming ? (
           <>
             <button type="button" className="danger" disabled={busy} onClick={() => void act(
               () => api.DELETE("/api/v1/users/{user_id}", path), () => onDeactivated())}>
-              Yes, deactivate {user.display_name}
+              {t("admin.users.confirmDeactivate", { name: user.display_name })}
             </button>
-            <button type="button" className="link" onClick={() => setConfirming(false)}>Cancel</button>
+            <button type="button" className="link" onClick={() => setConfirming(false)}>{t("common.cancel")}</button>
           </>
         ) : (
-          <button type="button" className="secondary" onClick={() => setConfirming(true)}>Deactivate</button>
+          <button type="button" className="secondary" onClick={() => setConfirming(true)}>{t("admin.users.deactivate")}</button>
         )}
         <button type="button" className="secondary" disabled={busy} onClick={() => void act(
           () => api.POST("/api/v1/users/{user_id}/reset-link", path),
           (data) => { setLink(data as { url: string; expires_at: string }); setCopied(false); })}>
-          Create a set-password link
+          {t("admin.users.createLink")}
         </button>
       </div>
 
       {link && (
         <div className="once">
           <label>
-            Set-password link
+            {t("admin.users.link")}
             <input readOnly value={link.url} onFocus={(e) => e.target.select()} />
           </label>
           <button type="button" onClick={() => {
             void navigator.clipboard.writeText(link.url).then(() => setCopied(true));
-          }}>Copy link</button>
-          {copied && <span role="status">Copied</span>}
+          }}>{t("admin.users.copy")}</button>
+          {copied && <span role="status">{t("admin.users.copied")}</span>}
           <p className="muted">
-            Shown only now. It works once, until {new Date(link.expires_at).toLocaleString()}.
-            Send it to {user.display_name} yourself.
+            {t("admin.users.linkOnce", {
+              until: formatDateTime(link.expires_at), name: user.display_name,
+            })}
           </p>
         </div>
       )}
@@ -208,6 +217,7 @@ function UserPanel({ user, roles, onChanged, onDeactivated }: {
 }
 
 function AddUser({ roles, onAdded }: { roles: Role[]; onAdded: () => Promise<void> }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [chosen, setChosen] = useState<string[]>([]);
@@ -227,29 +237,29 @@ function AddUser({ roles, onAdded }: { roles: Role[]; onAdded: () => Promise<voi
         setName("");
         setChosen([]);
         await onAdded();
-      } else setError(problemTitle(problem, "The user was not added, try again"));
+      } else setError(problemTitle(problem, t("admin.users.notAdded")));
     } catch {
-      setError("Cannot reach the API, try again");
+      setError(t("common.unreachable"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form aria-label="Add a user" onSubmit={submit} className="panel">
-      <h3>Add a user</h3>
+    <form aria-label={t("admin.users.add")} onSubmit={submit} className="panel">
+      <h3>{t("admin.users.add")}</h3>
       <div className="row">
         <label>
-          E-mail
+          {t("admin.users.email")}
           <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label>
-          Name
+          {t("admin.users.name")}
           <input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
       </div>
       <fieldset>
-        <legend>Roles</legend>
+        <legend>{t("admin.users.roles")}</legend>
         {roles.map((role) => (
           <label key={role.code} className="check">
             <input type="checkbox" checked={chosen.includes(role.code)} onChange={() =>
@@ -259,7 +269,7 @@ function AddUser({ roles, onAdded }: { roles: Role[]; onAdded: () => Promise<voi
         ))}
       </fieldset>
       {error && <p role="alert" className="error">{error}</p>}
-      <button type="submit" disabled={busy}>Add user</button>
+      <button type="submit" disabled={busy}>{t("admin.users.addButton")}</button>
     </form>
   );
 }
