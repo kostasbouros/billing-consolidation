@@ -1,0 +1,148 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { device } from "../devices/testing";
+import { ME_ADMIN } from "../testing/fakeApi";
+import { CustomersScreen } from "./CustomersScreen";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+const MANAGER = { ...ME_ADMIN, id: 4, permissions: ["runs:read", "exports:create"] };
+const VIEWER = { ...ME_ADMIN, id: 5, permissions: ["runs:read"] };
+const customer = (key: string, fromAx: boolean, outcomes: Record<string, number>, more: object = {}) => ({
+  customer_key: key, customer_from_ax: fromAx, td_devices: 0, ax_devices: 0, outcomes, gap: 0, flag: "ok", ...more,
+});
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+/** C1 is listed twice: once from AX (2 devices), once from the invoice side (1 device). */
+const ROWS = [
+  customer("C1", true, { matched_id: 1, ax_only: 1 }, { ax_devices: 2, flag: "ax_bills_more", gap: -1 }),
+  customer("C1", false, { unexplained: 1 }, { td_devices: 1, flag: "3dt_bills_more", gap: 1 }),
+  customer("C9", false, { matched_id: 3 }, { td_devices: 3, ax_devices: 3 }),
+];
+const C1_DEVICES = [
+  device("A1", { customer_from_ax: true, outcome: "matched_id" }),
+  device("A2", { customer_from_ax: true, outcome: "ax_only" }),
+  device("T1", { customer_from_ax: false, outcome: "unexplained" }),
+];
+
+function customersApi(opts: { customers?: (q: URLSearchParams) => Response } = {}) {
+  const asked: URL[] = [];
+  vi.stubGlobal("fetch", async (input: Request) => {
+    const url = new URL(input.url);
+    asked.push(url);
+    if (url.pathname === "/api/v1/runs/12/customers") return opts.customers?.(url.searchParams) ?? json({ items: ROWS, next_cursor: null });
+    if (url.pathname === "/api/v1/runs/12/devices") {
+      // Two pages for C1, so the drawer must follow the cursor.
+      const second = url.searchParams.get("cursor") === "d2";
+      const items = url.searchParams.get("customer") === "C1" ? (second ? C1_DEVICES.slice(2) : C1_DEVICES.slice(0, 2)) : [];
+      return json({ items, next_cursor: second || url.searchParams.get("customer") !== "C1" ? null : "d2" });
+    }
+    return json(null, 404);
+  });
+  return asked;
+}
+
+function openAt(hash: string, me = MANAGER) {
+  window.history.replaceState(null, "", `/#${hash}`);
+  render(<CustomersScreen me={me} />);
+}
+
+const rowsOf = (table: HTMLElement) => within(table).getAllByRole("row").slice(1);
+
+test("the roll-up lists each customer row", async () => {
+  customersApi();
+  openAt("/customers?period=2026-11&run=12");
+  await screen.findByText("C9");
+  const table = screen.getByRole("table", { name: "Customers" });
+  expect(rowsOf(table)).toHaveLength(3);
+  expect(within(table).getByText("AX bills more")).toBeTruthy();
+});
+
+test("the flag filter goes to the server", async () => {
+  const asked = customersApi();
+  openAt("/customers?period=2026-11&run=12");
+  await screen.findByText("C9");
+  fireEvent.change(screen.getByLabelText("Flag"), { target: { value: "ax_bills_more" } });
+  await waitFor(() => expect(asked.at(-1)!.searchParams.get("flag")).toBe("ax_bills_more"));
+});
+
+test.each([
+  [0, ["A1", "A2"]],
+  [1, ["T1"]],
+])("row %i's drawer lists only its own side's devices, as many as the row counts", async (index, keys) => {
+  customersApi();
+  openAt("/customers?period=2026-11&run=12");
+  await screen.findByText("C9");
+  const row = rowsOf(screen.getByRole("table", { name: "Customers" }))[index]!;
+  fireEvent.click(within(row).getAllByRole("cell")[0]!);
+  const drawer = screen.getByRole("dialog", { name: "Customer C1" });
+  const list = await within(drawer).findByRole("table", { name: "Devices of C1" });
+  const shown = rowsOf(list).map((r) => within(r).getAllByRole("cell")[0]!.textContent);
+  expect(shown).toEqual(keys);
+  const counted = Object.values(ROWS[index]!.outcomes).reduce((a, b) => a + b, 0);
+  expect(shown).toHaveLength(counted);
+  expect(within(drawer).getByText(`${counted} device${counted === 1 ? "" : "s"}`)).toBeTruthy();
+});
+
+test("the drawer links to Devices filtered to the customer", async () => {
+  customersApi();
+  openAt("/customers?period=2026-11&run=12");
+  await screen.findByText("C9");
+  fireEvent.click(screen.getByText("C9"));
+  const link = screen.getByRole("link", { name: "Open in Devices" });
+  expect(link.getAttribute("href")).toBe("#/devices?period=2026-11&run=12&customer=C9");
+});
+
+test("Esc closes the drawer", async () => {
+  customersApi();
+  openAt("/customers?period=2026-11&run=12");
+  await screen.findByText("C9");
+  fireEvent.click(screen.getByText("C9"));
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("loading, empty and error states", async () => {
+  customersApi({ customers: () => json({ items: [], next_cursor: null }) });
+  openAt("/customers?period=2026-11&run=12");
+  expect(screen.getByText("Loading…")).toBeTruthy();
+  expect(await screen.findByText("No rows")).toBeTruthy();
+  cleanup();
+  customersApi({ customers: () => json(null, 500) });
+  openAt("/customers?period=2026-11&run=12");
+  expect(await screen.findByText("Could not load this list")).toBeTruthy();
+});
+
+test("no run, and a run without results", async () => {
+  customersApi({ customers: () => json(null, 409) });
+  openAt("/customers?period=2026-11");
+  expect(screen.getByText("No published run for this month")).toBeTruthy();
+  cleanup();
+  openAt("/customers?period=2026-11&run=12");
+  expect(await screen.findByText("This month's run has no results")).toBeTruthy();
+});
+
+test("export is the customers csv, hidden without exports:create", async () => {
+  customersApi();
+  openAt("/customers?period=2026-11&run=12", VIEWER);
+  await screen.findByText("C9");
+  expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
+});
+
+test("picking another month closes the drawer of the month before", async () => {
+  customersApi();
+  openAt("/customers?period=2026-11&run=12");
+  await screen.findByText("C9");
+  fireEvent.click(screen.getByText("C9"));
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  act(() => {
+    window.history.replaceState(null, "", "/#/customers?period=2026-12&run=13");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

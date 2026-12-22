@@ -1,0 +1,81 @@
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import type { Column } from "../analysis/table";
+import { valueName } from "../dashboards/widgets/common";
+import type { Device } from "./pages";
+
+const ROW = 36;
+/** Ask for the next page when the last drawn row is this close to the loaded end. */
+const NEAR = 20;
+
+export function deviceColumns(t: (k: string) => string): Column<Device>[] {
+  return [
+    { key: "device", label: t("analysis.col.device"), value: (d) => d.device_key },
+    { key: "outcome", label: t("dashboards.dimension.outcome"), value: (d) => valueName(t, "outcome", d.outcome) },
+    { key: "customer", label: t("dashboards.dimension.customer"), value: (d) => d.customer_key },
+    { key: "company", label: t("dashboards.dimension.company"), value: (d) => d.td_company ?? null },
+    { key: "unit", label: t("analysis.col.unitName"), value: (d) => d.td_unit_name ?? null },
+    { key: "vehicle", label: t("analysis.col.vehicle"), value: (d) => d.ax_vehicle ?? null },
+    { key: "unit_status", label: t("dashboards.dimension.unit_status"), value: (d) => (d.unit_status ? valueName(t, "unit_status", d.unit_status) : null) },
+    { key: "region", label: t("dashboards.dimension.region"), value: (d) => (d.td_region ? valueName(t, "region", d.td_region) : null) },
+  ];
+}
+
+/** Every loaded device in one scrolling list; only the rows in view are drawn. */
+export function DeviceGrid({ rows, selected, focusSelected, onOpen, onNearEnd }: {
+  rows: Device[]; selected: number; focusSelected: boolean; onOpen: (i: number) => void; onNearEnd: () => void;
+}) {
+  const { t } = useTranslation();
+  const columns = deviceColumns(t);
+  const scroller = useRef<HTMLDivElement>(null);
+  const v = useVirtualizer({
+    count: rows.length, getScrollElement: () => scroller.current, estimateSize: () => ROW, overscan: 10,
+  });
+  const items = v.getVirtualItems();
+  const last = items.at(-1)?.index ?? -1;
+
+  useEffect(() => {
+    if (last >= rows.length - NEAR) onNearEnd();
+  }, [last, rows.length, onNearEnd]);
+
+  useEffect(() => {
+    if (selected >= 0) v.scrollToIndex(selected, { align: "auto" });
+  }, [selected, v]);
+
+  // The selected row takes the focus (not while a drawer is open), so Enter opens it and closing
+  // the drawer gives focus back to it. A row scrolled into view is drawn a frame later.
+  useEffect(() => {
+    if (selected < 0 || !focusSelected) return;
+    const focus = () => scroller.current?.querySelector<HTMLElement>(`[data-row="${selected}"]`)?.focus({ preventScroll: true });
+    focus();
+    const frame = requestAnimationFrame(focus);
+    return () => cancelAnimationFrame(frame);
+  }, [selected, focusSelected]);
+
+  const template = { gridTemplateColumns: `repeat(${columns.length}, minmax(8rem, 1fr))` };
+  return (
+    <div role="table" aria-label={t("analysis.devices.grid")} aria-rowcount={rows.length + 1} className="vgrid">
+      <div role="rowgroup">
+        <div role="row" className="vrow head" style={template}>
+          {columns.map((c) => <span key={c.key} role="columnheader">{c.label}</span>)}
+        </div>
+      </div>
+      <div ref={scroller} className="vscroll" data-testid="device-scroller">
+        <div role="rowgroup" style={{ height: v.getTotalSize(), position: "relative" }}>
+          {items.map((item) => {
+            const d = rows[item.index]!;
+            return (
+              <div key={d.device_key} role="row" aria-rowindex={item.index + 2} data-row={item.index} tabIndex={-1}
+                aria-selected={item.index === selected ? true : undefined}
+                className="vrow" onClick={() => onOpen(item.index)}
+                style={{ ...template, position: "absolute", top: 0, left: 0, right: 0, height: ROW, transform: `translateY(${item.start}px)` }}>
+                {columns.map((c) => <span key={c.key} role="cell">{c.value(d) ?? ""}</span>)}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

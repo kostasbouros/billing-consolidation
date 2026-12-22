@@ -444,5 +444,121 @@
       "roles": "Roles",
       "close": "Close"
     }
+  },
+  "analysis": {
+    "export": {
+      "region": "Region",
+      "regions": {
+        "greece": "Greece",
+        "international": "International",
+        "all": "All"
+      },
+      "button": "Export",
+      "preparing": "Preparing the export…",
+      "ready_one": "Download {{file}} ({{count}} row)",
+      "ready_other": "Download {{file}} ({{count}} rows)",
+      "failed": "The export failed: {{error}}",
+      "refused": "The export was refused: {{error}}"
+    },
+    "empty": "No rows",
+    "error": "Could not load this list",
+    "filter": "Filter",
+    "all": "All",
+    "tabs": {
+      "products": "Products",
+      "services": "Services",
+      "unexplained": "Unexplained",
+      "active-units": "Active-units check",
+      "overdue": "Overdue billing",
+      "swaps": "Probable swaps"
+    },
+    "col": {
+      "devices": "Devices",
+      "group": "Group",
+      "device": "Device",
+      "finding": "Finding",
+      "unitName": "Unit name",
+      "productType": "Product type",
+      "entity": "AX entity",
+      "agreement": "Agreement",
+      "line": "Line",
+      "kind": "Kind",
+      "due": "Due",
+      "vehicle": "AX vehicle",
+      "fromAx": "Customer from AX",
+      "tdDevices": "3DT devices",
+      "axDevices": "AX devices",
+      "gap": "Gap",
+      "flag": "Flag"
+    },
+    "finding": {
+      "g4s_internal": "G4S unit",
+      "routes": "Routes",
+      "template": "Template",
+      "standby": "Standby",
+      "once": "Once",
+      "vehicle_billed_other_serial": "Vehicle billed with another serial",
+      "vehicle_billed_no_serial": "Vehicle billed without a serial",
+      "ax_line_not_charged": "AX line not charged",
+      "not_invoiced_anywhere": "Not invoiced anywhere"
+    },
+    "kind": {
+      "overdue": "Overdue",
+      "no_last_invoice_date": "No last invoice date",
+      "unknown_frequency": "Unknown billing frequency"
+    },
+    "devices": {
+      "loaded_one": "{{n}} device loaded",
+      "loaded_other": "{{n}} devices loaded",
+      "more": "Loading more…",
+      "clear": "Clear filters",
+      "filters": "Device filters",
+      "grid": "Devices"
+    },
+    "drawer": {
+      "close": "Close"
+    },
+    "device": {
+      "title": "Device {{key}}",
+      "td": "3DT invoice",
+      "ax": "AX",
+      "unit": "Unit listing",
+      "history": "History",
+      "onInvoice": "On the invoice",
+      "invoiceNo": "Invoice number",
+      "services": "Services",
+      "onAx": "In AX",
+      "billingCode": "Billing customer code",
+      "billingName": "Billing customer",
+      "entities": "AX entities",
+      "products": "AX products",
+      "lastData": "Days since last data",
+      "model": "Model",
+      "created": "Created",
+      "sim": "SIM",
+      "review": "Review reason",
+      "swap": "Probable swap",
+      "month": "Month",
+      "noHistory": "No months yet"
+    },
+    "flag": {
+      "ok": "No difference",
+      "routes": "Routes",
+      "template": "Template",
+      "standby": "Standby",
+      "once": "Once",
+      "matched_vehicle": "Matched by vehicle",
+      "3dt_bills_more": "3DT bills more",
+      "ax_bills_more": "AX bills more",
+      "same_count_different_units": "Same count, different units"
+    },
+    "customer": {
+      "title": "Customer {{key}}",
+      "devices_one": "{{count}} device",
+      "devices_other": "{{count}} devices",
+      "list": "Devices of {{key}}",
+      "openInDevices": "Open in Devices"
+    },
+    "retry": "Retry"
   }
 }

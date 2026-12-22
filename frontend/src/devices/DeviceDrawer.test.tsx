@@ -1,0 +1,45 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { fakeApi } from "../testing/fakeApi";
+import { DeviceDrawer } from "./DeviceDrawer";
+import { device } from "./testing";
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+const D = device("DEV1", {
+  outcome: "matched_id", on_ax: true, td_company: "Acme Transport", td_invoice_no: "INV-9", td_services: ["Fleet basic"],
+  ax_billing_customer_name: "Acme SA", ax_vehicle: "ABC1234", ax_entities: ["41"], unit_status: "Active", last_data_days: 2,
+});
+const HISTORY = [
+  { period: "2026-09", run_id: 3, outcome: "unexplained", customer_key: "C1", unit_status: "Active" },
+  { period: "2026-11", run_id: 12, outcome: "matched_id", customer_key: "C1", unit_status: "Active" },
+  { period: "2026-10", run_id: 8, outcome: "ax_only", customer_key: "C1", unit_status: null },
+];
+
+test("the 3DT side and the AX side sit in their own columns", async () => {
+  fakeApi({ "GET /api/v1/devices/DEV1/history": { status: 200, body: HISTORY } });
+  render(<DeviceDrawer device={D} onClose={() => {}} />);
+  const td = screen.getByRole("region", { name: "3DT invoice" });
+  const ax = screen.getByRole("region", { name: "AX" });
+  expect(within(td).getByText("Acme Transport")).toBeTruthy();
+  expect(within(td).getByText("INV-9")).toBeTruthy();
+  expect(within(ax).getByText("Acme SA")).toBeTruthy();
+  expect(within(ax).getByText("ABC1234")).toBeTruthy();
+  expect(within(ax).queryByText("Acme Transport")).toBeNull();
+  await screen.findByText("2026-11");
+});
+
+test("the history lists months newest first", async () => {
+  const api = fakeApi({ "GET /api/v1/devices/DEV1/history": { status: 200, body: HISTORY } });
+  render(<DeviceDrawer device={D} onClose={() => {}} />);
+  const table = await screen.findByRole("table", { name: "History" });
+  const months = within(table).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0]!.textContent);
+  expect(months).toEqual(["2026-11", "2026-10", "2026-09"]);
+  expect(api.calls[0]!.path).toBe("/api/v1/devices/DEV1/history");
+});
+
+test("a history that fails to load says so", async () => {
+  fakeApi({ "GET /api/v1/devices/DEV1/history": { status: 500 } });
+  render(<DeviceDrawer device={D} onClose={() => {}} />);
+  expect(await screen.findByText("Could not load this list")).toBeTruthy();
+});
