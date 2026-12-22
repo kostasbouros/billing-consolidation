@@ -17,24 +17,12 @@ from app.auth.deps import require
 from app.auth.models import User
 from app.db import results
 from app.db.models import ActiveUnitFinding, BillingOverdueLine, CustomerResult, DeviceResult
+from app.dimensions import OutcomeName, Region, UnitStatus
 
 router = APIRouter(prefix="/runs", tags=["results"])
 
 Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
 Reader = Annotated[User, Depends(require("runs:read"))]
-OutcomeName = Literal[
-    "matched_id",
-    "matched_vehicle",
-    "routes",
-    "template",
-    "standby",
-    "once",
-    "ended_line_still_invoiced",
-    "unexplained",
-    "ax_only",
-]
-Region = Literal["greece", "international"]
-UnitStatus = Literal["Active", "Inactive", "not_in_listing"]
 CustomerFlag = Literal[
     "ok",
     "routes",

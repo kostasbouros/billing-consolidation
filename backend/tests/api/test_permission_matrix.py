@@ -87,6 +87,8 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/settings"): MANAGERS,
     ("GET", "/api/v1/settings/{key}"): MANAGERS,
     ("PATCH", "/api/v1/settings/{key}"): ADMIN,
+    # Dashboards (phase-6 spec): everyone reads; the Auditor cannot own, copy or share.
+    ("GET", "/api/v1/dashboard-widgets"): EVERYONE,
 }
 
 # Placeholders that pass validation but name nothing that exists.
