@@ -93,11 +93,15 @@ jobs:
       - name: The seeded administrator can start two-factor setup
         run: |
           api=http://localhost:5173/api/v1
-          curl -fs -c jar -H 'Content-Type: application/json' \
-            -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" $api/auth/login
+          login=$(curl -s -o /dev/null -w '%{http_code}' -c jar -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" $api/auth/login)
+          echo "sign-in: $login"
+          test "$login" = 204
           csrf=$(awk '$6 == "portal_csrf" {print $7}' jar)
-          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "X-CSRF-Token: $csrf" \
-            -X POST $api/auth/totp/enroll)" = 200
+          enrol=$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "X-CSRF-Token: $csrf" \
+            -X POST $api/auth/totp/enroll)
+          echo "enrolment: $enrol"
+          test "$enrol" = 200
       - name: Logs on failure
         if: failure()
         run: docker compose logs
