@@ -6,7 +6,9 @@ caller's own transaction, so it commits or rolls back with the change it describ
 Passwords, tokens, TOTP secrets, recovery codes and reset links are never on a list.
 """
 
+import ipaddress
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,16 +16,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import AuditLog
 
 _COMMON = {"id", "created_at", "updated_at"}
+_AGENT_MAX = 500
 
 ALLOWED: dict[str, frozenset[str]] = {
     "user": frozenset(
-        _COMMON | {"email", "display_name", "is_active", "last_login_at", "totp_confirmed_at"}
+        _COMMON
+        | {"email", "display_name", "is_active", "last_login_at", "totp_confirmed_at", "roles"}
     ),
     "session": frozenset(_COMMON | {"user_id", "expires_at", "mfa_verified_at"}),
     "password_reset": frozenset(_COMMON | {"user_id", "expires_at", "used_at", "created_by"}),
     "recovery_code": frozenset(_COMMON | {"user_id", "used_at"}),
     "period": frozenset(_COMMON | {"period", "status", "locked_by", "locked_at"}),
 }
+
+
+@dataclass(frozen=True, slots=True)
+class Origin:
+    """Where a request came from, as stored on its audit rows."""
+
+    ip: str | None = None
+    user_agent: str | None = None
 
 
 def project(entity: str, values: Mapping[str, Any] | None) -> dict[str, Any] | None:
@@ -45,7 +57,10 @@ async def record(
     after: Mapping[str, Any] | None = None,
     ip: str | None = None,
     user_agent: str | None = None,
+    origin: Origin | None = None,
 ) -> None:
+    if origin is not None:
+        ip, user_agent = origin.ip, origin.user_agent
     db.add(
         AuditLog(
             actor_id=actor_id,
@@ -54,10 +69,20 @@ async def record(
             entity_id=None if entity_id is None else str(entity_id),
             before=_jsonable(project(entity, before)),
             after=_jsonable(project(entity, after)),
-            ip=ip,
-            user_agent=user_agent,
+            ip=_valid_ip(ip),
+            user_agent=None if user_agent is None else user_agent[:_AGENT_MAX],
         )
     )
+
+
+def _valid_ip(ip: str | None) -> str | None:
+    """A test client or a proxy may report a host name; only a real address is stored."""
+    if ip is None:
+        return None
+    try:
+        return str(ipaddress.ip_address(ip))
+    except ValueError:
+        return None
 
 
 def _jsonable(values: dict[str, Any] | None) -> dict[str, Any] | None:

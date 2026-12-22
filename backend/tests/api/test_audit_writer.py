@@ -69,3 +69,21 @@ def test_an_unknown_entity_is_refused_and_writes_nothing(db_url: str) -> None:
             await record(db, actor_id=None, action="x", entity="customer", after={"name": "n"})
 
     assert rows(db_url, work) == []
+
+
+def test_an_address_that_is_not_an_ip_is_stored_as_none_and_a_long_agent_is_cut(
+    db_url: str,
+) -> None:
+    async def work(db: Any) -> None:
+        await record(
+            db,
+            actor_id=None,
+            action="user.create",
+            entity="user",
+            ip="testclient",
+            user_agent="x" * 2000,
+        )
+
+    (row,) = rows(db_url, work)
+    assert row.ip is None
+    assert row.user_agent == "x" * 500

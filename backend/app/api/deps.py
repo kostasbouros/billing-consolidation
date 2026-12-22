@@ -4,11 +4,13 @@ directory and clock."""
 from datetime import UTC, datetime
 from pathlib import Path
 
+from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.problems import Problem
 from app.auth.secret_box import SecretBox, SecretBoxError
 from app.config import get_settings
+from app.db.audit import Origin
 
 
 def get_sm() -> async_sessionmaker[AsyncSession]:
@@ -29,6 +31,14 @@ def get_secret_box() -> SecretBox:
         return SecretBox(key.get_secret_value() if key else "")
     except SecretBoxError:
         raise Problem(503, "Two-factor sign-in is not configured on this server") from None
+
+
+def get_origin(request: Request) -> Origin:
+    """The client address and user agent for audit rows."""
+    return Origin(
+        ip=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
 
 
 def get_now() -> datetime:

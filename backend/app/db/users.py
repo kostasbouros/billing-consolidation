@@ -105,43 +105,50 @@ async def _serialise_administrator_changes(db: AsyncSession) -> None:
     await db.execute(select(Role.id).where(Role.code == ADMINISTRATOR).with_for_update())
 
 
+Change = tuple[UserView, UserView]
+"""(before, after): what the audit row records."""
+
+
 async def update_user(
     db: AsyncSession, user_id: int, display_name: str | None, is_active: bool | None
-) -> UserView | None:
+) -> Change | None:
     await _serialise_administrator_changes(db)
     row = await db.get(AppUser, user_id, with_for_update=True)
     if row is None:
         return None
+    before = (await _views(db, [row]))[0]
     if display_name is not None:
         row.display_name = display_name
     if is_active is not None:
         row.is_active = is_active
     await db.flush()
     await _ensure_an_administrator_remains(db)
-    return (await _views(db, [row]))[0]
+    return before, (await _views(db, [row]))[0]
 
 
-async def add_role(db: AsyncSession, user_id: int, code: str) -> UserView | None:
+async def add_role(db: AsyncSession, user_id: int, code: str) -> Change | None:
     row = await db.get(AppUser, user_id)
     if row is None:
         return None
     role_id = await _role_id(db, code)
+    before = (await _views(db, [row]))[0]
     held = await db.scalar(
         select(func.count()).where(user_role.c.user_id == user_id, user_role.c.role_id == role_id)
     )
     if not held:
         await db.execute(user_role.insert().values(user_id=user_id, role_id=role_id))
-    return (await _views(db, [row]))[0]
+    return before, (await _views(db, [row]))[0]
 
 
-async def remove_role(db: AsyncSession, user_id: int, code: str) -> UserView | None:
+async def remove_role(db: AsyncSession, user_id: int, code: str) -> Change | None:
     await _serialise_administrator_changes(db)
     row = await db.get(AppUser, user_id)
     if row is None:
         return None
     role_id = await _role_id(db, code)
+    before = (await _views(db, [row]))[0]
     await db.execute(
         user_role.delete().where(user_role.c.user_id == user_id, user_role.c.role_id == role_id)
     )
     await _ensure_an_administrator_remains(db)
-    return (await _views(db, [row]))[0]
+    return before, (await _views(db, [row]))[0]

@@ -22,6 +22,15 @@ MODELS: dict[str, type[Base]] = {
 
 COMMON = {"id", "created_at", "updated_at"}
 
+# Allowed fields that are not columns of the table: worked out by the caller.
+DERIVED: dict[str, set[str]] = {
+    "user": {"roles"},
+    "session": set(),
+    "password_reset": set(),
+    "recovery_code": set(),
+    "period": set(),
+}
+
 NEVER: dict[str, set[str]] = {
     "user": {"password_hash", "totp_secret_enc", "totp_last_step", "sso_subject"},
     "session": {"token_hash"},
@@ -45,10 +54,11 @@ def test_every_audited_entity_has_an_allow_list() -> None:
 def test_every_column_is_either_allowed_or_never(entity: str) -> None:
     allowed = set(ALLOWED[entity])
     assert allowed.isdisjoint(NEVER[entity])
-    assert allowed | NEVER[entity] == columns(entity), (
+    expected = columns(entity) | DERIVED[entity]
+    assert allowed | NEVER[entity] == expected, (
         f"decide for {entity}: "
-        f"{sorted(columns(entity) - allowed - NEVER[entity])} / "
-        f"{sorted((allowed | NEVER[entity]) - columns(entity))}"
+        f"{sorted(expected - allowed - NEVER[entity])} / "
+        f"{sorted((allowed | NEVER[entity]) - expected)}"
     )
 
 
@@ -60,7 +70,8 @@ def test_no_secret_bearing_column_is_allowed(entity: str) -> None:
 
 def test_user_allow_list_is_exactly_the_hand_written_one() -> None:
     assert set(ALLOWED["user"]) == (
-        COMMON | {"email", "display_name", "is_active", "last_login_at", "totp_confirmed_at"}
+        COMMON
+        | {"email", "display_name", "is_active", "last_login_at", "totp_confirmed_at", "roles"}
     )
 
 

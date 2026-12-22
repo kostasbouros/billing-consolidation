@@ -5,7 +5,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import get_now, get_secret_box, get_sm
+from app.api.deps import get_now, get_origin, get_secret_box, get_sm
 from app.api.problems import Problem
 from app.auth import totp
 from app.auth.csrf import CSRF_COOKIE, csrf_token_for
@@ -14,7 +14,7 @@ from app.auth.models import User
 from app.auth.secret_box import SecretBox
 from app.auth.service import AuthService, TooManyAttempts, hash_token
 from app.config import get_settings
-from app.db import password_reset
+from app.db import audit, password_reset
 from app.db import totp as totp_db
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -118,13 +118,24 @@ class PasswordReset(BaseModel):
 async def reset_password(
     body: PasswordReset,
     sm: Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
     now: Annotated[datetime, Depends(get_now)],
 ) -> Response:
     """Set a password with an administrator's one-time link. Needs no session; ends every
     session of that user."""
     try:
         async with sm.begin() as db:
-            await password_reset.redeem(db, body.token, body.new_password, now)
+            done = await password_reset.redeem(db, body.token, body.new_password, now)
+            await audit.record(
+                db,
+                actor_id=done.user_id,
+                action="user.password_reset",
+                entity="password_reset",
+                entity_id=done.after["id"],
+                before=done.before,
+                after=done.after,
+                origin=origin,
+            )
     except password_reset.InvalidResetLink:
         raise Problem(status.HTTP_400_BAD_REQUEST, "This link is invalid or has expired") from None
     except password_reset.PasswordIsEmail:
