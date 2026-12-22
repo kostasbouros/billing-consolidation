@@ -509,6 +509,32 @@
       "clear": "Clear filters",
       "filters": "Device filters",
       "grid": "Devices"
+    },
+    "drawer": {
+      "close": "Close"
+    },
+    "device": {
+      "title": "Device {{key}}",
+      "td": "3DT invoice",
+      "ax": "AX",
+      "unit": "Unit listing",
+      "history": "History",
+      "onInvoice": "On the invoice",
+      "invoiceNo": "Invoice number",
+      "services": "Services",
+      "onAx": "In AX",
+      "billingCode": "Billing customer code",
+      "billingName": "Billing customer",
+      "entities": "AX entities",
+      "products": "AX products",
+      "lastData": "Days since last data",
+      "model": "Model",
+      "created": "Created",
+      "sim": "SIM",
+      "review": "Review reason",
+      "swap": "Probable swap",
+      "month": "Month",
+      "noHistory": "No months yet"
     }
   }
 }

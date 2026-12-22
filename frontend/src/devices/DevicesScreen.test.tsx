@@ -25,6 +25,7 @@ function devicesApi(first: number) {
   const asked: URLSearchParams[] = [];
   vi.stubGlobal("fetch", async (input: Request) => {
     const url = new URL(input.url);
+    if (url.pathname.endsWith("/history")) return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
     asked.push(url.searchParams);
     const cursor = url.searchParams.get("cursor");
     const items = cursor ? [device("LAST")] : Array.from({ length: first }, (_, i) => device(`D${i}`));
@@ -122,4 +123,24 @@ test("a filter with no devices says so", async () => {
     { status: 200, headers: { "content-type": "application/json" } }));
   openAt("/devices?period=2026-11&run=12&outcome=ax_only");
   expect(await screen.findByText("No rows")).toBeTruthy();
+});
+
+test("j then Enter opens the drawer of the second device, Esc closes it", async () => {
+  devicesApi(3);
+  openAt("/devices?period=2026-11&run=12");
+  await screen.findByText("D0");
+  fireEvent.keyDown(document.body, { key: "j" });
+  fireEvent.keyDown(document.body, { key: "j" });
+  fireEvent.keyDown(document.body, { key: "Enter" });
+  expect(screen.getByRole("dialog", { name: "Device D1" })).toBeTruthy();
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("a click on a row opens its drawer", async () => {
+  devicesApi(3);
+  openAt("/devices?period=2026-11&run=12");
+  await screen.findByText("D2");
+  fireEvent.click(screen.getByText("D2"));
+  expect(screen.getByRole("dialog", { name: "Device D2" })).toBeTruthy();
 });

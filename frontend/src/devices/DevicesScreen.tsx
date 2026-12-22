@@ -3,9 +3,10 @@ import { useTranslation } from "react-i18next";
 import { useRowKeys } from "../analysis/keys";
 import { useStatusText } from "../analysis/ListView";
 import { useRoute } from "../route";
+import { DeviceDrawer } from "./DeviceDrawer";
 import { DeviceGrid } from "./DeviceGrid";
 import { FilterBar } from "./FilterBar";
-import { useDevicePages, type Device } from "./pages";
+import { useDevicePages } from "./pages";
 
 /** Every device of the month's run, filtered from the address. */
 export function DevicesScreen() {
@@ -13,10 +14,12 @@ export function DevicesScreen() {
   const [route] = useRoute();
   const { rows, done, status, more } = useDevicePages(route.run, route.filters);
   const [selected, setSelected] = useState(-1);
-  const [, setOpened] = useState<Device | null>(null);
+  const [open, setOpen] = useState(false);
   const filterKey = JSON.stringify(route.filters);
-  useEffect(() => setSelected(-1), [filterKey, route.run]);
-  useRowKeys(rows.length, selected, setSelected, (i) => setOpened(rows[i] ?? null));
+  useEffect(() => { setSelected(-1); setOpen(false); }, [filterKey, route.run]);
+  // While the drawer is open, j and k move it to the next or previous device.
+  useRowKeys(rows.length, selected, setSelected, () => setOpen(true));
+  const shown = open ? rows[selected] : undefined;
   const message = useStatusText(status);
 
   return (
@@ -33,7 +36,8 @@ export function DevicesScreen() {
                   {t("analysis.devices.loaded", { count: rows.length, n: rows.length.toLocaleString(i18n.language) })}
                   {!done && ` · ${t("analysis.devices.more")}`}
                 </p>
-                <DeviceGrid rows={rows} selected={selected} onOpen={(i) => { setSelected(i); setOpened(rows[i] ?? null); }} onNearEnd={more} />
+                <DeviceGrid rows={rows} selected={selected} onOpen={(i) => { setSelected(i); setOpen(true); }} onNearEnd={more} />
+                {shown && <DeviceDrawer device={shown} onClose={() => setOpen(false)} />}
               </>
             )}
         </>

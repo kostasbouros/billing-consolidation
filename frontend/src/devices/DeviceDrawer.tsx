@@ -1,0 +1,109 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { Drawer } from "../analysis/Drawer";
+import { valueName } from "../dashboards/widgets/common";
+import type { Device } from "./pages";
+
+type History = components["schemas"]["HistoryOut"];
+
+/** One device: what the 3DT invoice says, what AX says, the unit listing, then its months. */
+export function DeviceDrawer({ device: d, onClose }: { device: Device; onClose: () => void }) {
+  const { t } = useTranslation();
+  const yes = (b: boolean) => t(b ? "common.yes" : "common.no");
+  const list = (xs: string[]) => xs.join(", ");
+  return (
+    <Drawer title={t("analysis.device.title", { key: d.device_key })} onClose={onClose}>
+      <p>
+        {valueName(t, "outcome", d.outcome)} · {t("dashboards.dimension.customer")}: {d.customer_key}
+        {d.probable_swap && ` · ${t("analysis.device.swap")}`}
+      </p>
+      {d.review_reason && <p>{t("analysis.device.review")}: {d.review_reason}</p>}
+      <div className="sides">
+        <Side title={t("analysis.device.td")} rows={[
+          [t("analysis.device.onInvoice"), yes(d.on_invoice)],
+          [t("dashboards.dimension.region"), d.td_region ? valueName(t, "region", d.td_region) : null],
+          [t("dashboards.dimension.company"), d.td_company],
+          [t("analysis.col.unitName"), d.td_unit_name],
+          [t("analysis.device.services"), list(d.td_services)],
+          [t("analysis.device.invoiceNo"), d.td_invoice_no],
+        ]} />
+        <Side title={t("analysis.device.ax")} rows={[
+          [t("analysis.device.onAx"), yes(d.on_ax)],
+          [t("analysis.device.billingCode"), d.ax_billing_customer_code],
+          [t("analysis.device.billingName"), d.ax_billing_customer_name],
+          [t("analysis.col.vehicle"), d.ax_vehicle],
+          [t("analysis.device.entities"), list(d.ax_entities)],
+          [t("analysis.device.products"), list(d.ax_products)],
+        ]} />
+      </div>
+      <Side title={t("analysis.device.unit")} rows={[
+        [t("dashboards.dimension.unit_status"), d.unit_status ? valueName(t, "unit_status", d.unit_status) : null],
+        [t("analysis.device.lastData"), d.last_data_days ?? null],
+        [t("dashboards.dimension.product"), d.product_info],
+        [t("analysis.device.model"), d.unit_model],
+        [t("analysis.device.sim"), d.sim],
+        [t("analysis.device.created"), d.created_date],
+      ]} />
+      <DeviceHistory deviceKey={d.device_key} />
+    </Drawer>
+  );
+}
+
+function Side({ title, rows }: { title: string; rows: [string, ReactNode][] }) {
+  return (
+    <section aria-label={title} className="side">
+      <h3>{title}</h3>
+      <dl>
+        {rows.map(([k, v]) => (
+          <div key={k}><dt>{k}</dt><dd>{v === null || v === undefined || v === "" ? "—" : v}</dd></div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function DeviceHistory({ deviceKey }: { deviceKey: string }) {
+  const { t } = useTranslation();
+  const [rows, setRows] = useState<History[] | "error" | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    setRows(null);
+    api.GET("/api/v1/devices/{key}/history", { params: { path: { key: deviceKey } } }).then(
+      ({ data }) => { if (live) setRows(Array.isArray(data) ? [...data].sort((a, b) => b.period.localeCompare(a.period)) : "error"); },
+      () => { if (live) setRows("error"); },
+    );
+    return () => { live = false; };
+  }, [deviceKey]);
+
+  return (
+    <section aria-label={t("analysis.device.history")}>
+      <h3>{t("analysis.device.history")}</h3>
+      {rows === null ? <p className="muted">{t("common.loading")}</p>
+        : rows === "error" ? <p className="error">{t("analysis.error")}</p>
+        : rows.length === 0 ? <p className="muted">{t("analysis.device.noHistory")}</p>
+        : (
+          <table className="grid" aria-label={t("analysis.device.history")}>
+            <thead><tr>
+              <th scope="col">{t("analysis.device.month")}</th>
+              <th scope="col">{t("dashboards.dimension.outcome")}</th>
+              <th scope="col">{t("dashboards.dimension.customer")}</th>
+              <th scope="col">{t("dashboards.dimension.unit_status")}</th>
+            </tr></thead>
+            <tbody>
+              {rows.map((h) => (
+                <tr key={h.run_id}>
+                  <td>{h.period}</td>
+                  <td>{valueName(t, "outcome", h.outcome)}</td>
+                  <td>{h.customer_key}</td>
+                  <td>{h.unit_status ? valueName(t, "unit_status", h.unit_status) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+    </section>
+  );
+}
