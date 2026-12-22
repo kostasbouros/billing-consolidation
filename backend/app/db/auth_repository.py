@@ -52,12 +52,63 @@ class SqlAuthRepository:
                 return None
             return await self._to_user(db, row), row.password_hash
 
-    async def create_session(self, user_id: int, token_hash: str, expires_at: datetime) -> None:
+    async def create_session(
+        self, user_id: int, token_hash: str, expires_at: datetime, signed_in_at: datetime
+    ) -> None:
         async with self._sm.begin() as db:
-            db.add(UserSession(user_id=user_id, token_hash=token_hash, expires_at=expires_at))
+            # created_at is the sign-in time, on the same clock as expires_at.
+            db.add(
+                UserSession(
+                    user_id=user_id,
+                    token_hash=token_hash,
+                    expires_at=expires_at,
+                    created_at=signed_in_at,
+                )
+            )
             user = await db.get(AppUser, user_id)
             if user is not None:
                 user.last_login_at = func.now()
+
+    async def session_times(self, token_hash: str) -> tuple[datetime, datetime] | None:
+        async with self._sm() as db:
+            found = (
+                await db.execute(
+                    select(UserSession.created_at, UserSession.expires_at).where(
+                        UserSession.token_hash == token_hash
+                    )
+                )
+            ).first()
+            return None if found is None else (found[0], found[1])
+
+    async def extend_session(
+        self,
+        token_hash: str,
+        expires_at: datetime,
+        *,
+        ip: str | None = None,
+        user_agent: str | None = None,
+    ) -> None:
+        async with self._sm.begin() as db:
+            row = await db.scalar(
+                select(UserSession).where(UserSession.token_hash == token_hash).with_for_update()
+            )
+            if row is None:
+                return
+            before = audit.snapshot(row)
+            row.expires_at = expires_at
+            await db.flush()
+            await db.refresh(row)  # updated_at is set by the database
+            await audit.record(
+                db,
+                actor_id=row.user_id,
+                action="auth.refresh",
+                entity="session",
+                entity_id=row.id,
+                before=before,
+                after=audit.snapshot(row),
+                ip=ip,
+                user_agent=user_agent,
+            )
 
     async def get_session_user(self, token_hash: str, now: datetime) -> User | None:
         async with self._sm() as db:

@@ -6,13 +6,15 @@ deleted; a user who leaves is deactivated. The last active administrator always 
 
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.passwords import hash_password, verify_password
 from app.auth.permissions import ADMINISTRATOR
-from app.db.models import AppUser, Role
+from app.db.models import AppUser, Role, UserSession
 from app.db.models.core import user_role
+from app.db.password_reset import PasswordIsEmail
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +36,10 @@ class UnknownRole(Exception):
 
 class LastAdministrator(Exception):
     """The change would leave no active administrator."""
+
+
+class WrongPassword(Exception):
+    pass
 
 
 async def _roles_of(db: AsyncSession, user_ids: list[int]) -> dict[int, list[str]]:
@@ -123,7 +129,25 @@ async def update_user(
         row.is_active = is_active
     await db.flush()
     await _ensure_an_administrator_remains(db)
+    if not row.is_active:  # a deactivated user is signed out everywhere
+        await db.execute(delete(UserSession).where(UserSession.user_id == user_id))
     return before, (await _views(db, [row]))[0]
+
+
+async def change_password(
+    db: AsyncSession, user_id: int, current: str, new: str, *, keep: str
+) -> None:
+    """Set a new password; every session of the user except `keep` (a token hash) ends.
+    Raising leaves everything unchanged."""
+    row = await db.get(AppUser, user_id, with_for_update=True)
+    if row is None or row.password_hash is None or not verify_password(row.password_hash, current):
+        raise WrongPassword
+    if new.casefold() == row.email.casefold():
+        raise PasswordIsEmail
+    row.password_hash = hash_password(new)
+    await db.execute(
+        delete(UserSession).where(UserSession.user_id == user_id, UserSession.token_hash != keep)
+    )
 
 
 async def add_role(db: AsyncSession, user_id: int, code: str) -> Change | None:

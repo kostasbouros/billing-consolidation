@@ -28,6 +28,7 @@ class FakeAuthRepository:
     def __init__(self) -> None:
         self._users: dict[str, _Row] = {}
         self.sessions: dict[str, tuple[int, datetime]] = {}
+        self.signed_in: dict[str, datetime] = {}
         self.attempts: list[tuple[str, str | None, datetime, bool]] = []
         self.refusals: list[tuple[str, str]] = []
 
@@ -53,8 +54,25 @@ class FakeAuthRepository:
         row = self._users.get(email.lower())
         return (row.user, row.password_hash) if row else None
 
-    async def create_session(self, user_id: int, token_hash: str, expires_at: datetime) -> None:
+    async def create_session(
+        self, user_id: int, token_hash: str, expires_at: datetime, signed_in_at: datetime
+    ) -> None:
         self.sessions[token_hash] = (user_id, expires_at)
+        self.signed_in[token_hash] = signed_in_at
+
+    async def session_times(self, token_hash: str) -> tuple[datetime, datetime] | None:
+        found = self.sessions.get(token_hash)
+        return None if found is None else (self.signed_in[token_hash], found[1])
+
+    async def extend_session(
+        self,
+        token_hash: str,
+        expires_at: datetime,
+        *,
+        ip: str | None = None,
+        user_agent: str | None = None,
+    ) -> None:
+        self.sessions[token_hash] = (self.sessions[token_hash][0], expires_at)
 
     async def get_session_user(self, token_hash: str, now: datetime) -> User | None:
         found = self.sessions.get(token_hash)

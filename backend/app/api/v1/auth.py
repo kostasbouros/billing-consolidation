@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
@@ -14,7 +14,7 @@ from app.auth.models import User
 from app.auth.secret_box import SecretBox
 from app.auth.service import AuthService, TooManyAttempts, hash_token
 from app.config import get_settings
-from app.db import audit, password_reset
+from app.db import audit, password_reset, users
 from app.db import totp as totp_db
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -51,12 +51,16 @@ async def login(
         ) from too_many
     if token is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
+    return _with_session_cookies(token, get_settings().session_ttl_minutes * 60)
+
+
+def _with_session_cookies(token: str, max_age: int) -> Response:
     settings = get_settings()
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     response.set_cookie(
         SESSION_COOKIE,
         token,
-        max_age=settings.session_ttl_minutes * 60,
+        max_age=max_age,
         httponly=True,
         secure=settings.cookie_secure,
         samesite="lax",
@@ -66,12 +70,72 @@ async def login(
     response.set_cookie(
         CSRF_COOKIE,
         csrf_token_for(token),
-        max_age=settings.session_ttl_minutes * 60,
+        max_age=max_age,
         secure=settings.cookie_secure,
         samesite="lax",
         path="/",
     )
     return response
+
+
+@router.post("/refresh", status_code=status.HTTP_204_NO_CONTENT, responses={401: {}})
+async def refresh(
+    request: Request,
+    _: Annotated[User, Depends(require(allow_unverified=True))],
+    service: Annotated[AuthService, Depends(get_auth_service)],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
+) -> Response:
+    """Extend this session by the session TTL, never past 24 hours from sign-in."""
+    token = request.cookies[SESSION_COOKIE]
+    expires_at = await service.refresh(token, origin.ip, origin.user_agent)
+    if expires_at is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in")
+    max_age = max(0, int((expires_at - datetime.now(UTC)).total_seconds()))
+    return _with_session_cookies(token, max_age)
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=12, max_length=256)
+
+
+@router.post(
+    "/password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={400: {"description": "The current password is wrong"}, 401: {}, 422: {}},
+)
+async def change_password(
+    body: PasswordChange,
+    request: Request,
+    user: Annotated[User, Depends(require())],
+    sm: Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
+) -> Response:
+    """Change one's own password. This session stays; every other session of the user ends."""
+    try:
+        async with sm.begin() as db:
+            await users.change_password(
+                db,
+                user.id,
+                body.current_password,
+                body.new_password,
+                keep=hash_token(request.cookies[SESSION_COOKIE]),
+            )
+            await audit.record(
+                db,
+                actor_id=user.id,
+                action="auth.password_change",
+                entity="user",
+                entity_id=user.id,
+                origin=origin,
+            )
+    except users.WrongPassword:
+        raise Problem(status.HTTP_400_BAD_REQUEST, "The current password is wrong") from None
+    except password_reset.PasswordIsEmail:
+        raise Problem(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "The password cannot be your e-mail address"
+        ) from None
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
