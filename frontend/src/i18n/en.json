@@ -459,6 +459,48 @@
       "ready_other": "Download {{file}} ({{count}} rows)",
       "failed": "The export failed: {{error}}",
       "refused": "The export was refused: {{error}}"
+    },
+    "empty": "No rows",
+    "error": "Could not load this list",
+    "filter": "Filter",
+    "all": "All",
+    "tabs": {
+      "products": "Products",
+      "services": "Services",
+      "unexplained": "Unexplained",
+      "active-units": "Active-units check",
+      "overdue": "Overdue billing",
+      "swaps": "Probable swaps"
+    },
+    "col": {
+      "devices": "Devices",
+      "group": "Group",
+      "device": "Device",
+      "finding": "Finding",
+      "unitName": "Unit name",
+      "productType": "Product type",
+      "entity": "AX entity",
+      "agreement": "Agreement",
+      "line": "Line",
+      "kind": "Kind",
+      "due": "Due",
+      "vehicle": "AX vehicle"
+    },
+    "finding": {
+      "g4s_internal": "G4S unit",
+      "routes": "Routes",
+      "template": "Template",
+      "standby": "Standby",
+      "once": "Once",
+      "vehicle_billed_other_serial": "Vehicle billed with another serial",
+      "vehicle_billed_no_serial": "Vehicle billed without a serial",
+      "ax_line_not_charged": "AX line not charged",
+      "not_invoiced_anywhere": "Not invoiced anywhere"
+    },
+    "kind": {
+      "overdue": "Overdue",
+      "no_last_invoice_date": "No last invoice date",
+      "unknown_frequency": "Unknown billing frequency"
     }
   }
 }

@@ -1,0 +1,29 @@
+import { useTranslation } from "react-i18next";
+import type { components } from "../api/schema";
+import { ListView } from "../analysis/ListView";
+import { buildRoute, useRoute } from "../route";
+import { TAB_IDS, tabSpec, type TabId } from "./tabs";
+
+type Me = components["schemas"]["Me"];
+
+/** The month's reconciliation lists, one tab each; the tab is in the address. */
+export function ReconciliationScreen({ me }: { me: Me }) {
+  const { t } = useTranslation();
+  const [route] = useRoute();
+  const asked = route.rest.replace(/^\//, "");
+  const tab: TabId = (TAB_IDS as readonly string[]).includes(asked) ? (asked as TabId) : "products";
+
+  return (
+    <section className="analysis">
+      <h1>{t("frame.nav.reconciliation")}</h1>
+      <nav className="tabs" aria-label={t("frame.nav.reconciliation")}>
+        {TAB_IDS.map((id) => (
+          <a key={id} href={`#${buildRoute({ screen: "reconciliation", rest: `/${id}`, period: route.period, run: route.run })}`}
+            aria-current={id === tab ? "page" : undefined}>{t(`analysis.tabs.${id}`)}</a>
+        ))}
+      </nav>
+      {route.run === undefined ? <p className="muted">{t("dashboards.screen.noRun")}</p>
+        : <ListView key={`${route.run}|${tab}`} me={me} runId={route.run} spec={tabSpec(tab, t, route.run)} />}
+    </section>
+  );
+}

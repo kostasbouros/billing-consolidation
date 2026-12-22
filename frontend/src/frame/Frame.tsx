@@ -6,6 +6,7 @@ import type { components } from "../api/schema";
 import { useRoute, type Screen } from "../route";
 import { DashboardScreen } from "../dashboards/DashboardScreen";
 import { ImportsScreen } from "../imports/ImportsScreen";
+import { ReconciliationScreen } from "../reconciliation/ReconciliationScreen";
 import { PeriodPicker } from "./PeriodPicker";
 import { Placeholder } from "./Placeholder";
 import { Sidebar } from "./Sidebar";
@@ -46,6 +47,7 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
           {route.screen === "admin" ? <Administration me={me} path={route.rest} />
             : route.screen === "imports" ? <ImportsScreen me={me} />
             : route.screen === "dashboards" ? <DashboardScreen me={me} />
+            : route.screen === "reconciliation" ? <ReconciliationScreen me={me} />
             : <Placeholder screen={route.screen} />}
         </main>
       </div>

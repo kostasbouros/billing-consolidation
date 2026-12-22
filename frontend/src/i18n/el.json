@@ -459,6 +459,48 @@
       "ready_other": "Λήψη {{file}} ({{count}} γραμμές)",
       "failed": "Η εξαγωγή απέτυχε: {{error}}",
       "refused": "Η εξαγωγή απορρίφθηκε: {{error}}"
+    },
+    "empty": "Καμία γραμμή",
+    "error": "Η λίστα δεν φορτώθηκε",
+    "filter": "Φίλτρο",
+    "all": "Όλα",
+    "tabs": {
+      "products": "Προϊόντα",
+      "services": "Υπηρεσίες",
+      "unexplained": "Ανεξήγητες",
+      "active-units": "Έλεγχος ενεργών μονάδων",
+      "overdue": "Καθυστερημένη τιμολόγηση",
+      "swaps": "Πιθανές αντικαταστάσεις"
+    },
+    "col": {
+      "devices": "Συσκευές",
+      "group": "Ομάδα",
+      "device": "Συσκευή",
+      "finding": "Εύρημα",
+      "unitName": "Όνομα μονάδας",
+      "productType": "Τύπος προϊόντος",
+      "entity": "Οντότητα AX",
+      "agreement": "Συμφωνία",
+      "line": "Γραμμή",
+      "kind": "Είδος",
+      "due": "Λήξη",
+      "vehicle": "Όχημα AX"
+    },
+    "finding": {
+      "g4s_internal": "Μονάδα G4S",
+      "routes": "Δρομολόγια",
+      "template": "Πρότυπο",
+      "standby": "Σε αναμονή",
+      "once": "Εφάπαξ",
+      "vehicle_billed_other_serial": "Όχημα χρεώνεται με άλλο serial",
+      "vehicle_billed_no_serial": "Όχημα χρεώνεται χωρίς serial",
+      "ax_line_not_charged": "Γραμμή AX χωρίς χρέωση",
+      "not_invoiced_anywhere": "Δεν τιμολογείται πουθενά"
+    },
+    "kind": {
+      "overdue": "Σε καθυστέρηση",
+      "no_last_invoice_date": "Χωρίς ημερομηνία τελευταίας τιμολόγησης",
+      "unknown_frequency": "Άγνωστη συχνότητα τιμολόγησης"
     }
   }
 }
