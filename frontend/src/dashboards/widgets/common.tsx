@@ -45,3 +45,8 @@ export function valueName(t: (key: string) => string, dimension: string, value: 
   }
   return value;
 }
+
+/** What a widget is called on screen: a KPI card by its KPI, the rest by their type. */
+export function widgetName(t: (key: string) => string, widget: Widget): string {
+  return widget.type === "kpi_card" ? t(`dashboards.kpi.${String(widget.config?.kpi)}`) : t(`dashboards.widget.${widget.type}`);
+}

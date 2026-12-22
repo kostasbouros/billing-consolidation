@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
+import { ME_ADMIN } from "../testing/fakeApi";
+import { ANALYST, dashboards } from "./testing";
 import { DashboardScreen } from "./DashboardScreen";
 
 afterEach(() => {
@@ -8,28 +9,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
 });
-
-export const ANALYST = { ...ME_ADMIN, id: 3, permissions: ["dashboards:read", "dashboards:create", "dashboards:share", "runs:read"] };
-const KPI = { id: "k1", type: "kpi_card", version: 1, config: { kpi: "unexplained" }, x: 0, y: 0, w: 2, h: 2 };
-export const board = (id: number, extra: Record<string, unknown> = {}) => ({
-  id, name: id === 1 ? "Default" : `Board ${id}`, kind: id === 1 ? "default" : "own", owner_id: id === 1 ? null : 3,
-  editable: true, layout: { widgets: [KPI] }, schema_version: 1, ...extra,
-});
-
-export function dashboards(hash: string) {
-  window.history.replaceState(null, "", `/#${hash}`);
-  return fakeApi({
-    "GET /api/v1/dashboards": { status: 200, body: [
-      { id: 7, name: "Board 7", kind: "own", owner_id: 3, editable: true },
-      { id: 1, name: "Default", kind: "default", owner_id: null, editable: true },
-    ] },
-    "GET /api/v1/dashboards/1": { status: 200, body: board(1), headers: { ETag: '"d1"' } },
-    "GET /api/v1/dashboards/7": { status: 200, body: board(7), headers: { ETag: '"b7"' } },
-    "GET /api/v1/dashboard-widgets": { status: 200, body: [] },
-    "POST /api/v1/runs/12/widget-data": { status: 200, body: { results: [{ id: "k1", status: "ok", data: { value: 34, previous: null } }] } },
-    "POST /api/v1/runs/13/widget-data": { status: 200, body: { results: [{ id: "k1", status: "ok", data: { value: 40, previous: 34 } }] } },
-  });
-}
 
 test("the dashboards screen opens the user's default with its widgets for the month's run", async () => {
   dashboards("/dashboards?period=2026-11&run=12");

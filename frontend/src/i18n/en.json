@@ -394,6 +394,27 @@
       "noRun": "No published run for this month",
       "noResults": "This month's run has no results",
       "unreachable": "Cannot reach the API, try again"
+    },
+    "edit": {
+      "edit": "Edit",
+      "toAdd": "Widget to add",
+      "add": "Add",
+      "stale": "Someone else saved this dashboard since you opened it. Your changes are still here; reload to see theirs.",
+      "reload": "Reload",
+      "toolsOf": "Arrange {{name}}",
+      "moveLeft": "Move {{name}} left",
+      "moveRight": "Move {{name}} right",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down",
+      "narrower": "Make {{name}} narrower",
+      "wider": "Make {{name}} wider",
+      "shorter": "Make {{name}} shorter",
+      "taller": "Make {{name}} taller",
+      "settingsOf": "Settings of {{name}}",
+      "remove": "Remove {{name}}",
+      "kpi": "KPI",
+      "count": "How many",
+      "any": "Any"
     }
   }
 }

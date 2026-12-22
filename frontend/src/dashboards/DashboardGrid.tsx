@@ -1,3 +1,4 @@
+import type React from "react";
 import type { ReactNode } from "react";
 import ReactGridLayout, { useContainerWidth, type Layout } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
@@ -32,7 +33,15 @@ export function DashboardGrid({ widgets, editing, onChange, render }: {
     <div ref={containerRef} className="dashboard-grid">
       <ReactGridLayout width={width} layout={layout} gridConfig={{ cols: COLS, rowHeight: 40 }}
         dragConfig={{ enabled: editing, cancel: "a, button, input, select, textarea" }}
-        resizeConfig={{ enabled: editing }} onLayoutChange={placed}>
+        resizeConfig={{
+          enabled: editing,
+          // The library's own handle is a slider named in English ("Resize southeast"). Each widget
+          // has wider/narrower/taller/shorter buttons instead, so this one is for the mouse only.
+          handleComponent: (axis, ref) => (
+            <span ref={ref as React.Ref<HTMLSpanElement>} className={`react-resizable-handle react-resizable-handle-${axis}`} aria-hidden="true" />
+          ),
+        }}
+        onLayoutChange={placed}>
         {list.map((w) => (
           <section key={w.id} className="widget">{render(w)}</section>
         ))}

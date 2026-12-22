@@ -3,8 +3,12 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { useRoute } from "../route";
-import { loadDashboard, useWidgetData, type Loaded } from "./api";
+import { loadDashboard, saveDashboard, useWidgetData, type Loaded, type Widget, type WidgetType } from "./api";
 import { DashboardGrid } from "./DashboardGrid";
+import { EditTools, type Step } from "./EditTools";
+import { add, move, remove, resize } from "./layout";
+import { WidgetSettings } from "./WidgetSettings";
+import { widgetName } from "./widgets/common";
 import { WidgetView } from "./widgets/WidgetView";
 
 type Me = components["schemas"]["Me"];
@@ -17,13 +21,21 @@ function idIn(rest: string): number | null | "bad" {
   return m ? Number(m[1]) : "bad";
 }
 
+type Problem = { stale: true } | { stale: false; message: string };
+
 export function DashboardScreen({ me }: { me: Me }) {
   const { t } = useTranslation();
-  const [route] = useRoute();
+  const [route, go] = useRoute();
   const may = (p: string) => me.permissions.includes(p);
   const named = idIn(route.rest);
   const [defaultId, setDefaultId] = useState<number | "none" | "unreachable" | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [draft, setDraft] = useState<Widget[] | null>(null); // null: not editing
+  const [catalogue, setCatalogue] = useState<WidgetType[]>([]);
+  const [adding, setAdding] = useState("");
+  const [settingsOf, setSettingsOf] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [saving, setSaving] = useState(false);
   const id = named === null ? (typeof defaultId === "number" ? defaultId : null) : named;
 
   useEffect(() => {
@@ -43,13 +55,26 @@ export function DashboardScreen({ me }: { me: Me }) {
     if (typeof id !== "number") return;
     let live = true;
     setLoaded(null);
+    setDraft(null);
+    setProblem(null);
     void loadDashboard(id).then((answer) => live && setLoaded(answer));
     return () => {
       live = false;
     };
   }, [id]);
 
-  const widgets = loaded?.ok ? loaded.dashboard.layout.widgets : [];
+  const editable = loaded?.ok === true && loaded.dashboard.editable;
+  useEffect(() => {
+    if (!editable || catalogue.length) return;
+    let live = true;
+    api.GET("/api/v1/dashboard-widgets").then(({ data }) => live && data && setCatalogue(data), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [editable, catalogue.length]);
+
+  const saved = loaded?.ok ? loaded.dashboard.layout.widgets : [];
+  const widgets = draft ?? saved;
   const data = useWidgetData(route.run, widgets);
 
   if (!may("dashboards:read")) {
@@ -62,13 +87,104 @@ export function DashboardScreen({ me }: { me: Me }) {
     return <section><p className="error">{loaded && !loaded.ok && loaded.message ? loaded.message : t("common.unreachable")}</p></section>;
   }
   if (!loaded) return <p className="muted">{t("common.loading")}</p>;
+  const dashboard = loaded.dashboard;
+
+  function startEditing() {
+    setDraft(saved);
+    setProblem(null);
+  }
+
+  function step(widgetId: string, s: Step) {
+    setDraft((d) => {
+      if (!d) return d;
+      const moved = s.dx || s.dy ? move(d, widgetId, s.dx ?? 0, s.dy ?? 0) : d;
+      return s.dw || s.dh ? resize(moved, widgetId, s.dw ?? 0, s.dh ?? 0) : moved;
+    });
+  }
+
+  async function save() {
+    if (!draft || !loaded?.ok) return;
+    setSaving(true);
+    setProblem(null);
+    const answer = await saveDashboard(dashboard.id, loaded.etag, { layout: { widgets: draft } });
+    setSaving(false);
+    if (!answer.ok) {
+      setProblem(answer.status === 412 ? { stale: true } : { stale: false, message: answer.message || t("common.unreachable") });
+      return;
+    }
+    setDraft(null);
+    setSettingsOf(null);
+    if (answer.dashboard.id !== dashboard.id) go({ rest: `/${answer.dashboard.id}` }); // the user's own copy of the default
+    else setLoaded(answer);
+  }
+
+  async function reload() {
+    setLoaded(await loadDashboard(dashboard.id));
+    setDraft(null);
+    setSettingsOf(null);
+    setProblem(null);
+  }
+
+  function cancel() {
+    setDraft(null);
+    setSettingsOf(null);
+    setProblem(null);
+  }
+
+  const typeOf = (w: Widget) => catalogue.find((c) => c.name === w.type && c.version === w.version);
 
   return (
     <section className="dashboard">
-      <h1>{loaded.dashboard.name}</h1>
+      <div className="dashboard-head">
+        <h1>{dashboard.name}</h1>
+        {draft === null ? (
+          dashboard.editable && <button type="button" onClick={startEditing}>{t("dashboards.edit.edit")}</button>
+        ) : (
+          <div className="row edit-bar">
+            <label>{t("dashboards.edit.toAdd")}
+              <select value={adding || catalogue[0]?.name || ""} onChange={(e) => setAdding(e.target.value)}>
+                {catalogue.map((c) => <option key={c.name} value={c.name}>{t(`dashboards.widget.${c.name}`)}</option>)}
+              </select>
+            </label>
+            <button type="button" disabled={!catalogue.length} onClick={() => {
+              const type = catalogue.find((c) => c.name === (adding || catalogue[0]?.name));
+              if (type) setDraft((d) => add(d ?? [], type.name, type.version));
+            }}>{t("dashboards.edit.add")}</button>
+            <button type="button" onClick={() => void save()} disabled={saving}>{t("common.save")}</button>
+            <button type="button" onClick={cancel}>{t("common.cancel")}</button>
+          </div>
+        )}
+      </div>
+      {problem && (
+        <div role="alert" className="error">
+          {problem.stale ? (
+            <>{t("dashboards.edit.stale")} <button type="button" onClick={() => void reload()}>{t("dashboards.edit.reload")}</button></>
+          ) : problem.message}
+        </div>
+      )}
       {data.error && <p className={data.error === "unreachable" ? "error" : "muted"}>{t(`dashboards.screen.${data.error}`)}</p>}
-      <DashboardGrid widgets={widgets} editing={false}
-        render={(w) => <WidgetView widget={w} result={data.results?.[w.id]} period={route.period} run={route.run} />} />
+      <DashboardGrid widgets={widgets} editing={draft !== null} onChange={setDraft}
+        render={(w) => {
+          const name = widgetName(t, w);
+          const type = typeOf(w);
+          return (
+            <>
+              {draft !== null && (
+                <EditTools name={name} onStep={(s) => step(w.id, s)} onRemove={() => setDraft((d) => d && remove(d, w.id))}
+                  onSettings={type ? () => setSettingsOf(w.id) : undefined} />
+              )}
+              {draft !== null && settingsOf === w.id && type ? (
+                <WidgetSettings widget={w} type={type} name={name} onCancel={() => setSettingsOf(null)}
+                  onApply={(config) => {
+                    setDraft((d) => d && d.map((x) => (x.id === w.id ? { ...x, config } : x)));
+                    setSettingsOf(null);
+                  }} />
+              ) : (
+                <WidgetView widget={w} result={data.results?.[w.id]} period={route.period} run={route.run} />
+              )}
+            </>
+          );
+        }} />
     </section>
   );
 }
