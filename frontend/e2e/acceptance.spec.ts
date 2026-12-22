@@ -214,7 +214,9 @@ test("Phase 7: work a case, edit the rules with a preview, the mapping queue, wi
     await expect(drawer.getByRole("region", { name: "Months" })).toContainText(`${PERIOD}: Unexplained`);
     await drawer.getByLabel("New note").fill("Asked the reseller");
     await drawer.getByRole("button", { name: "Add note" }).click();
-    await expect(drawer.getByRole("region", { name: "Notes" })).toContainText("Asked the reseller");
+    // The saved note, in the list; the box still holds the text until the save comes back.
+    await expect(drawer.getByRole("region", { name: "Notes" }).getByRole("listitem")).toContainText("Asked the reseller");
+    await expect(drawer.getByLabel("New note")).toHaveValue("");
     await drawer.getByLabel("State").selectOption("resolved");
     await drawer.getByLabel("Reason").selectOption("billed_in_ax");
     await drawer.getByRole("button", { name: "Save" }).click();
