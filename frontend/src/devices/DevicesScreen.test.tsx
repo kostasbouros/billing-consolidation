@@ -158,6 +158,19 @@ test("j moves the selected row", async () => {
   expect(selected.map((r) => r.textContent)).toEqual([expect.stringContaining("D1")]);
 });
 
+test("End on a row selects the last loaded device and Home the first", async () => {
+  devicesApi(3);
+  openAt("/devices?period=2026-11&run=12");
+  await screen.findByText("LAST");
+  const selectedText = () => screen.getAllByRole("row").filter((r) => r.getAttribute("aria-selected") === "true").map((r) => r.textContent);
+  const first = screen.getAllByRole("row").find((r) => r.getAttribute("data-row") === "0")!;
+  fireEvent.keyDown(first, { key: "End" });
+  expect(selectedText()).toEqual([expect.stringContaining("LAST")]);
+  const last = screen.getAllByRole("row").find((r) => r.getAttribute("aria-selected") === "true")!;
+  fireEvent.keyDown(last, { key: "Home" });
+  expect(selectedText()).toEqual([expect.stringContaining("D0")]);
+});
+
 test("no run for the month says so", () => {
   devicesApi(0);
   openAt("/devices?period=2026-11");

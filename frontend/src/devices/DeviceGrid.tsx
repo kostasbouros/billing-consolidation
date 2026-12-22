@@ -1,6 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { isRow } from "../analysis/keys";
 import type { Column } from "../analysis/table";
 import { valueName } from "../dashboards/widgets/common";
 import type { Device } from "./pages";
@@ -23,8 +24,10 @@ export function deviceColumns(t: (k: string) => string): Column<Device>[] {
 }
 
 /** Every loaded device in one scrolling list; only the rows in view are drawn. */
-export function DeviceGrid({ rows, selected, focusSelected, onOpen, onNearEnd }: {
-  rows: Device[]; selected: number; focusSelected: boolean; onOpen: (i: number) => void; onNearEnd: () => void;
+export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, onNearEnd }: {
+  rows: Device[]; selected: number; focusSelected: boolean; onOpen: (i: number) => void;
+  /** End and Home on a row select the last or the first loaded device (the grid scrolls to it). */
+  onSelect: (i: number) => void; onNearEnd: () => void;
 }) {
   const { t } = useTranslation();
   const columns = deviceColumns(t);
@@ -61,7 +64,11 @@ export function DeviceGrid({ rows, selected, focusSelected, onOpen, onNearEnd }:
           {columns.map((c) => <span key={c.key} role="columnheader">{c.label}</span>)}
         </div>
       </div>
-      <div ref={scroller} className="vscroll" data-testid="device-scroller">
+      <div ref={scroller} className="vscroll" data-testid="device-scroller" onKeyDown={(e) => {
+        if (!isRow(e.target) || !rows.length || (e.key !== "End" && e.key !== "Home")) return;
+        e.preventDefault();
+        onSelect(e.key === "End" ? rows.length - 1 : 0);
+      }}>
         <div role="rowgroup" style={{ height: v.getTotalSize(), position: "relative" }}>
           {items.map((item) => {
             const d = rows[item.index]!;
