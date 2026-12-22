@@ -20,16 +20,19 @@ Decided 2026-12-22 (owner: "go with your suggestions"):
 - Imports, runs and exports are audited too, not only the actions the spec lists.
 
 Slices:
-1. Allow-listed writer `app/db/audit.py` (done).
+All four done on the branch.
+1. Allow-listed writer `app/db/audit.py`.
 2. Wire the writes:
-   a. users API and reset links (done);
+   a. users API and reset links;
    b. sign-in: login success and failure, logout, lockout, TOTP enrol, confirm, second step;
-   c. pipeline: import confirm and supersede, period lock and unlock, run, publish, export.
+   c. pipeline: period open, lock and unlock; import upload, confirm and supersede; run start
+      and publish; export start.
 3. `GET /audit-log` (`audit:read`): filters actor, action, entity, date range; cursor pages up
    to 200.
 4. INSERT-only role: `portal_app` gets INSERT and SELECT on `audit.audit_log`, no UPDATE or
-   DELETE; migrations keep running as the owner role. docker compose, CI and the tests' database
-   URL change with it.
+   DELETE; migrations keep running as the owner role. Built as a NOLOGIN group role the login
+   user switches to on connect (`DATABASE_ROLE`); a separate login user per role is left to the
+   hosting decision (Phase 8).
 
 ## After the audit log
 7. Session refresh: `POST /auth/refresh`, 24-hour cap; a password change or deactivation ends
