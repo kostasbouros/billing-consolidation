@@ -183,11 +183,21 @@ async def run_devices(
     unit_status: UnitStatus | None = None,
     region: Region | None = None,
     probable_swap: bool | None = None,
+    service: Annotated[str | None, Query(description="3DT service name, as written")] = None,
+    business_line: Annotated[str | None, Query(description="AX sheet, e.g. 41 or 49")] = None,
     cursor: pages.Cursor = None,
     limit: pages.Limit = 200,
 ) -> pages.Page[DeviceOut]:
     f = results.DeviceFilter(
-        outcome, company, customer, product, unit_status, region, probable_swap
+        outcome,
+        company,
+        customer,
+        product,
+        unit_status,
+        region,
+        probable_swap,
+        service,
+        business_line,
     )
     async with sm() as db:
         await readable_run(db, run_id, user)

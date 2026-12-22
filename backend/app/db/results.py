@@ -21,6 +21,8 @@ class DeviceFilter:
     unit_status: str | None = None  # NOT_IN_LISTING: no unit listing row
     region: str | None = None
     probable_swap: bool | None = None
+    service: str | None = None  # one of the device's 3DT services
+    business_line: str | None = None  # one of the device's AX sheets (41, 49)
 
     def clauses(self) -> list[ColumnElement[bool]]:
         d = DeviceResult
@@ -41,6 +43,10 @@ class DeviceFilter:
             out.append(d.td_region == self.region)
         if self.probable_swap is not None:
             out.append(d.probable_swap.is_(self.probable_swap))
+        if self.service is not None:
+            out.append(d.td_services.any_() == self.service)
+        if self.business_line is not None:
+            out.append(d.ax_entities.any_() == self.business_line)
         return out
 
 
