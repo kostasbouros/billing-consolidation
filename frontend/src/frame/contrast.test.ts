@@ -51,3 +51,9 @@ test.each([
 test("the operating system's dark mode uses the same colours as the dark theme", () => {
   expect(variables(':root:not([data-theme="light"])')).toEqual(variables('[data-theme="dark"]'));
 });
+
+test("sidebar links wrap long labels instead of overflowing the 252 px menu", () => {
+  const start = css.indexOf(".sidebar a {");
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(css.slice(start, css.indexOf("}", start))).toMatch(/overflow-wrap:\s*anywhere/);
+});
