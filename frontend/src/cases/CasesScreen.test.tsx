@@ -111,3 +111,21 @@ test("the drawer shows the months, adds a note and resolves with a reason", asyn
   await waitFor(() => expect(api.calls.some((c) => c.method === "PATCH")).toBe(true));
   expect(api.calls.find((c) => c.method === "PATCH")?.body).toEqual({ state: "resolved", resolution_code: "billed_in_ax" });
 });
+
+test("adding a note keeps a state and reason picked but not yet saved", async () => {
+  fakeApi({
+    "GET /api/v1/cases": { status: 200, body: LIST },
+    "GET /api/v1/dashboards/grantees": { status: 200, body: GRANTEES },
+    "GET /api/v1/cases/1": { status: 200, body: DETAIL },
+    "POST /api/v1/cases/1/notes": { status: 201, body: {} },
+  });
+  openAt("/cases/1");
+  const drawer = await screen.findByRole("dialog", { name: "Device D2" });
+  fireEvent.change(within(drawer).getByLabelText("State"), { target: { value: "resolved" } });
+  fireEvent.change(within(drawer).getByLabelText("Reason"), { target: { value: "billed_in_ax" } });
+  fireEvent.change(within(drawer).getByLabelText("New note"), { target: { value: "Checked" } });
+  fireEvent.click(within(drawer).getByRole("button", { name: "Add note" }));
+  await waitFor(() => expect((within(drawer).getByLabelText("New note") as HTMLTextAreaElement).value).toBe(""));
+  expect((within(drawer).getByLabelText("State") as HTMLSelectElement).value).toBe("resolved");
+  expect((within(drawer).getByLabelText("Reason") as HTMLSelectElement).value).toBe("billed_in_ax");
+});
