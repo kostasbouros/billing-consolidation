@@ -4,6 +4,8 @@
 
 ### Changed
 
+- A set-password link's expiry is shown in Athens time (it used the browser's own format and zone).
+- Dark mode buttons use dark text on the light accent, so they meet WCAG AA contrast.
 - **Breaking:** `SESSION_TTL_MINUTES` is gone; the session length is the `session_ttl_minutes` setting (default 480), changed with `PATCH /settings/session_ttl_minutes`. The lockout limits are settings too.
 - **Breaking:** migration 0009 adds the database role `portal_app`, which may only add and read audit rows. The app connects as the role in `DATABASE_ROLE` (`portal_app` in Docker); migrations still run as the owner. Run `alembic upgrade head` before starting the new version.
 - An Administrator must set up an authenticator app at the next sign-in, and every deployment needs `TOTP_ENCRYPTION_KEY` (README, "Sign-in and administration").
@@ -11,6 +13,7 @@
 
 ### Added
 
+- Phase 6 web frame: Greek and English (Greek by default, chosen in the account menu), light, dark or system theme, a menu that shows only the screens a role opens with the user's dashboards (own, shared, default), a collapsible sidebar, and a month picker that uses each month's published run. The screen, month, run and filters are in the address; wrong parts are dropped. Dates are dd/MM/yyyy in Athens time (the audit log stays in UTC). The other analysis screens are placeholders until their slices.
 - Phase 6 dashboard API: the widget catalogue (`GET /dashboard-widgets`: seven types, versioned config schemas, the eight filter dimensions), dashboards (`/dashboards`: list, create, read, save with If-Match, delete, copy, reset to the default, share read-only with users or roles), the seeded default layout of plan 7.2, and `POST /runs/{id}/widget-data`, whose counts equal the device grid's with the same filters. New permissions `dashboards:read`, `dashboards:create`, `dashboards:share` and `dashboards:edit_default`; migration 0010 marks a user's own copy of the default. Dashboard and share changes are audited.
 - `GET /runs/{id}/devices` filters by `service` and `business_line` (the AX sheet, 41 or 49).
 

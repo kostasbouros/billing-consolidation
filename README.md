@@ -184,6 +184,21 @@ In Docker: `docker compose run --rm migrate python -m app.auth.reset_admin --ema
 The app connects to Postgres as the role in `DATABASE_ROLE` (`portal_app` in Docker), which may add
 audit rows but never change or delete them; migrations run as the owner.
 
+## The web app
+
+- **Language:** Greek by default; switch to English in the account menu (top right). The choice is
+  kept in this browser (`portal.lang`).
+- **Theme:** "As the system", Light or Dark, in the same menu, kept in `portal.theme`.
+- **Menu:** shows only the screens your role opens, plus your dashboards grouped as own, shared with
+  you and default. Collapse it with the « button; that is remembered too (`portal.sidebar`).
+- **Period:** the month picker at the top of the analysis screens shows each month's published run.
+  Roles that start runs also see finished runs that are not published yet, marked "not published".
+- **Addresses:** the screen, month, run and filters are in the address, so a link opens the same
+  view, for example `http://localhost:5173/#/devices?period=2026-11&run=12&outcome=unexplained`.
+  Parts that are wrong or unknown (a month like `2026-13`, a run you can't see) are dropped or
+  replaced by the default month.
+- **Times:** shown as dd/MM/yyyy in Athens time, except the audit log, which stays in UTC.
+
 ## Develop locally
 
 Needs [uv](https://docs.astral.sh/uv/) and Node 26. VS Code users can instead "Reopen in Container" (`.devcontainer/`).
@@ -212,6 +227,7 @@ npm run dev                                    # shell on :5173, /api proxied to
 | Database tests (Postgres running) | `uv run pytest -q tests/api` (backend) |
 | Lint and types | `uv run ruff check app tests alembic` and `uv run mypy` (backend) |
 | Front end | `npm run lint`, `npm run typecheck`, `npm test` (frontend) |
+| Front end on Windows | run `npm test` from a path that starts with a capital `C:` (Git Bash: `cd "C:/..."`); from `c:/` Vitest fails with "failed to find the runner" |
 | Regenerate the API client after a schema change | `uv run python -m app.export_openapi > ../frontend/openapi.json` (backend), then `npm run gen:api` (frontend) |
 
 CI (`.github/workflows/ci.yml`) runs all of these, plus `pip-audit`, `npm audit` and a `docker compose up` smoke test.
