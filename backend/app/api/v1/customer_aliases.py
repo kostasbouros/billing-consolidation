@@ -57,11 +57,11 @@ class MappingIn(BaseModel):
     )
 
 
-class BulkIn(BaseModel):
+class MappingBulkIn(BaseModel):
     items: list[MappingIn] = Field(min_length=1, max_length=BULK_MAX)
 
 
-class BulkOut(BaseModel):
+class MappingBulkOut(BaseModel):
     confirmed: int
     cleared: int
 
@@ -107,7 +107,7 @@ async def list_unmapped(
 
 
 @router.post("/bulk", responses={422: {}})
-async def bulk_change(body: BulkIn, sm: Sm, user: Editor, origin: Origin) -> BulkOut:
+async def bulk_change(body: MappingBulkIn, sm: Sm, user: Editor, origin: Origin) -> MappingBulkOut:
     async with sm.begin() as db:
         try:
             confirmed, cleared = await repo.apply(
@@ -123,4 +123,4 @@ async def bulk_change(body: BulkIn, sm: Sm, user: Editor, origin: Origin) -> Bul
             after={"confirmed": confirmed, "cleared": cleared},
             origin=origin,
         )
-    return BulkOut(confirmed=confirmed, cleared=cleared)
+    return MappingBulkOut(confirmed=confirmed, cleared=cleared)

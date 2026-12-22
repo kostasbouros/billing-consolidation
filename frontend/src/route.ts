@@ -2,7 +2,9 @@ import { useCallback } from "react";
 import { useHash } from "./useHash";
 
 /** The screens the address can name, in sidebar order. */
-export const SCREENS = ["dashboards", "reconciliation", "customers", "devices", "trends", "imports", "admin"] as const;
+export const SCREENS = [
+  "dashboards", "reconciliation", "customers", "devices", "cases", "trends", "imports", "rules", "admin",
+] as const;
 export type Screen = (typeof SCREENS)[number];
 
 /** The dashboard catalogue's filter dimensions (slice 1), in the order an address lists them. */

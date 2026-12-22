@@ -13,21 +13,25 @@ afterEach(() => {
 // Each role's permissions, copied by hand from backend/app/auth/permissions.py (ROLES).
 const READ = ["periods:read", "imports:read", "profiles:read", "jobs:read", "runs:read"];
 const OWN_DASHBOARDS = ["dashboards:read", "dashboards:create", "dashboards:share"];
+const REVIEW_READ = ["cases:read", "rules:read", "mappings:read"];
+const REVIEW_WORK = [...REVIEW_READ, "cases:work", "mappings:edit"];
 const ROLES: Record<string, string[]> = {
   administrator: ["users:manage", "periods:read", "periods:create", "imports:read", "imports:create",
     "imports:confirm", "imports:download", "profiles:read", "jobs:read", "runs:read", "runs:create",
     "runs:publish", "periods:lock", "periods:unlock", "exports:create", "roles:read", "settings:read",
     "settings:edit", "audit:read", "dashboards:read", "dashboards:create", "dashboards:share",
-    "dashboards:edit_default"],
+    "dashboards:edit_default", ...REVIEW_WORK, "rules:edit"],
   billing_manager: [...READ, "periods:create", "imports:create", "imports:confirm", "imports:download",
     "runs:create", "runs:publish", "periods:lock", "exports:create", "roles:read", "settings:read",
-    ...OWN_DASHBOARDS],
-  analyst: [...READ, "imports:create", "runs:create", "exports:create", ...OWN_DASHBOARDS],
+    ...OWN_DASHBOARDS, ...REVIEW_WORK, "rules:edit"],
+  analyst: [...READ, "imports:create", "runs:create", "exports:create", ...OWN_DASHBOARDS, ...REVIEW_WORK],
   viewer: ["periods:read", "runs:read", ...OWN_DASHBOARDS],
-  auditor: [...READ, "roles:read", "audit:read", "dashboards:read"],
+  auditor: [...READ, "roles:read", "audit:read", "dashboards:read", ...REVIEW_READ],
 };
 
-const ALL = ["Dashboards", "Reconciliation", "Customers", "Devices", "Trends", "Imports", "Administration"];
+// Plan 7.1 order.
+const ALL = ["Dashboards", "Reconciliation", "Customers", "Devices", "Cases", "Trends", "Imports",
+  "Rules & mappings", "Administration"];
 const EXPECTED: Record<string, string[]> = {
   administrator: ALL,
   billing_manager: ALL,
@@ -39,7 +43,7 @@ const EXPECTED: Record<string, string[]> = {
 function entries(): string[] {
   const nav = screen.getByRole("navigation", { name: "Main" });
   return within(nav).getAllByRole("link").map((a) => a.textContent ?? "")
-    .filter((name) => ALL.includes(name) || ["Cases", "Rules & mappings"].includes(name));
+    .filter((name) => ALL.includes(name));
 }
 
 test.each(Object.keys(ROLES))("the %s sees exactly the screens their role opens", (role) => {

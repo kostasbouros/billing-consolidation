@@ -203,6 +203,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cases */
+        get: operations["list_cases_api_v1_cases_get"];
+        put?: never;
+        /** Open Case */
+        post: operations["open_case_api_v1_cases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk Change */
+        post: operations["bulk_change_api_v1_cases_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Case */
+        get: operations["get_case_api_v1_cases__case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Case */
+        patch: operations["change_case_api_v1_cases__case_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Note */
+        post: operations["add_note_api_v1_cases__case_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-aliases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Confirmed */
+        get: operations["list_confirmed_api_v1_customer_aliases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-aliases/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk Change */
+        post: operations["bulk_change_api_v1_customer_aliases_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-aliases/unmapped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Unmapped */
+        get: operations["list_unmapped_api_v1_customer_aliases_unmapped_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard-widgets": {
         parameters: {
             query?: never;
@@ -678,6 +799,58 @@ export interface paths {
         };
         /** List Roles */
         get: operations["list_roles_api_v1_roles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rules */
+        get: operations["get_rules_api_v1_rules_get"];
+        put?: never;
+        /** Save Rules */
+        post: operations["save_rules_api_v1_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Rules */
+        post: operations["preview_rules_api_v1_rules_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Versions */
+        get: operations["list_versions_api_v1_rules_versions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1236,12 +1409,150 @@ export interface components {
              */
             period: string;
         };
+        /** CaseBulkIn */
+        CaseBulkIn: {
+            /** Assignee Id */
+            assignee_id?: number | null;
+            /** Ids */
+            ids: number[];
+            /** Resolution Code */
+            resolution_code?: ("billed_in_ax" | "not_billable" | "terminated" | "duplicate" | "other") | null;
+            /** State */
+            state?: ("open" | "investigating" | "resolved" | "approved_exception") | null;
+        };
+        /** CaseBulkOut */
+        CaseBulkOut: {
+            /** Updated */
+            updated: number;
+        };
+        /** CaseDetail */
+        CaseDetail: {
+            /** Assignee Id */
+            assignee_id: number | null;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /** Due Date */
+            due_date: string | null;
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+            /** History */
+            history: components["schemas"]["CasePeriodOut"][];
+            /** Id */
+            id: number;
+            /** Notes */
+            notes: components["schemas"]["NoteOut"][];
+            /**
+             * Opened In Period
+             * Format: date
+             */
+            opened_in_period: string;
+            /** Periods */
+            periods: string[];
+            /** Resolution Code */
+            resolution_code: string | null;
+            /** State */
+            state: string;
+            /** Subject Key */
+            subject_key: string;
+            /** Subject Type */
+            subject_type: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CaseIn */
+        CaseIn: {
+            /**
+             * Period
+             * @example 2026-11
+             */
+            period: string;
+            /** Subject Key */
+            subject_key: string;
+            /**
+             * Subject Type
+             * @enum {string}
+             */
+            subject_type: "device" | "customer";
+        };
+        /** CaseOut */
+        CaseOut: {
+            /** Assignee Id */
+            assignee_id: number | null;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /** Due Date */
+            due_date: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Opened In Period
+             * Format: date
+             */
+            opened_in_period: string;
+            /** Periods */
+            periods: string[];
+            /** Resolution Code */
+            resolution_code: string | null;
+            /** State */
+            state: string;
+            /** Subject Key */
+            subject_key: string;
+            /** Subject Type */
+            subject_type: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CasePatch
+         * @description Only the fields sent change; send null to clear the assignee or the due date.
+         */
+        CasePatch: {
+            /** Assignee Id */
+            assignee_id?: number | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Resolution Code */
+            resolution_code?: ("billed_in_ax" | "not_billable" | "terminated" | "duplicate" | "other") | null;
+            /** State */
+            state?: ("open" | "investigating" | "resolved" | "approved_exception") | null;
+        };
+        /** CasePeriodOut */
+        CasePeriodOut: {
+            /** Outcome */
+            outcome: string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Run Id */
+            run_id: number;
+        };
         /** CompareOut */
         CompareOut: {
             /** Customers */
             customers: components["schemas"]["CustomerMove"][];
             /** Devices */
             devices: components["schemas"]["DeviceMove"][];
+        };
+        /** ConfirmedOut */
+        ConfirmedOut: {
+            /** Ax Billing Code */
+            ax_billing_code: string | null;
+            /** Company */
+            company: string;
+            /** Confirmed By */
+            confirmed_by: number | null;
+            /** Confirmed By Name */
+            confirmed_by_name: string | null;
+            /** Customer Name */
+            customer_name: string;
         };
         /** CopyIn */
         CopyIn: {
@@ -1391,6 +1702,22 @@ export interface components {
             unit_model: string | null;
             /** Unit Status */
             unit_status: string | null;
+        };
+        /** EventOut */
+        EventOut: {
+            /** Actor Id */
+            actor_id: number | null;
+            /** Actor Name */
+            actor_name: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** From State */
+            from_state: string | null;
+            /** To State */
+            to_state: string;
         };
         /** ExportIn */
         ExportIn: {
@@ -1575,6 +1902,28 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MappingBulkIn */
+        MappingBulkIn: {
+            /** Items */
+            items: components["schemas"]["MappingIn"][];
+        };
+        /** MappingBulkOut */
+        MappingBulkOut: {
+            /** Cleared */
+            cleared: number;
+            /** Confirmed */
+            confirmed: number;
+        };
+        /** MappingIn */
+        MappingIn: {
+            /**
+             * Ax Billing Code
+             * @description null clears the mapping
+             */
+            ax_billing_code: string | null;
+            /** Company */
+            company: string;
+        };
         /** Me */
         Me: {
             /** Csrf Token */
@@ -1597,6 +1946,36 @@ export interface components {
         MovedDevice: {
             /** Device Key */
             device_key: string;
+        };
+        /** MovedDeviceOut */
+        MovedDeviceOut: {
+            /** Device Key */
+            device_key: string;
+            /** From Outcome */
+            from_outcome: string;
+            /** To Outcome */
+            to_outcome: string;
+        };
+        /** NoteIn */
+        NoteIn: {
+            /** Body */
+            body: string;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /** Author Id */
+            author_id: number | null;
+            /** Author Name */
+            author_name: string | null;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
         };
         /** OverdueOut */
         OverdueOut: {
@@ -1624,6 +2003,20 @@ export interface components {
         Page_BatchOut_: {
             /** Items */
             items: components["schemas"]["BatchOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[CaseOut] */
+        Page_CaseOut_: {
+            /** Items */
+            items: components["schemas"]["CaseOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[ConfirmedOut] */
+        Page_ConfirmedOut_: {
+            /** Items */
+            items: components["schemas"]["ConfirmedOut"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -1666,6 +2059,13 @@ export interface components {
         Page_OverdueOut_: {
             /** Items */
             items: components["schemas"]["OverdueOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Page[QueuedOut] */
+        Page_QueuedOut_: {
+            /** Items */
+            items: components["schemas"]["QueuedOut"][];
             /** Next Cursor */
             next_cursor: string | null;
         };
@@ -1765,6 +2165,15 @@ export interface components {
             /** Source Type */
             source_type: string;
         };
+        /** QueuedOut */
+        QueuedOut: {
+            /** Company */
+            company: string;
+            /** Devices */
+            devices: number;
+            /** Suggestions */
+            suggestions: components["schemas"]["SuggestionOut"][];
+        };
         /** RecoveryCodes */
         RecoveryCodes: {
             /** Recovery Codes */
@@ -1793,6 +2202,82 @@ export interface components {
             name: string;
             /** Permissions */
             permissions: string[];
+        };
+        /** RuleIo */
+        RuleIo: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "disregard" | "routes" | "template" | "standby" | "once";
+            /** Note */
+            note?: string | null;
+            /** Pattern */
+            pattern: string;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+        };
+        /** RuleMoveOut */
+        RuleMoveOut: {
+            /** Devices */
+            devices: number;
+            /** From Outcome */
+            from_outcome: string;
+            /** To Outcome */
+            to_outcome: string;
+        };
+        /** RuleSetOut */
+        RuleSetOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: number | null;
+            /** Note */
+            note: string | null;
+            /** Rules */
+            rules: components["schemas"]["RuleIo"][];
+            /** Version */
+            version: number;
+        };
+        /** RulesPreviewIn */
+        RulesPreviewIn: {
+            /**
+             * Period
+             * @example 2026-11
+             */
+            period: string;
+            /** Rules */
+            rules: components["schemas"]["RuleIo"][];
+        };
+        /** RulesPreviewOut */
+        RulesPreviewOut: {
+            /**
+             * Devices
+             * @description At most 2000
+             */
+            devices: components["schemas"]["MovedDeviceOut"][];
+            /** Kpis After */
+            kpis_after: {
+                [key: string]: number | null;
+            };
+            /** Kpis Before */
+            kpis_before: {
+                [key: string]: number | null;
+            };
+            /** Moves */
+            moves: components["schemas"]["RuleMoveOut"][];
+            /** Run Id */
+            run_id: number;
+        };
+        /** RulesSavedOut */
+        RulesSavedOut: {
+            /** Version */
+            version: number;
         };
         /** RunIn */
         RunIn: {
@@ -1853,6 +2338,15 @@ export interface components {
             /** Run Id */
             run_id: number;
         };
+        /** SaveIn */
+        SaveIn: {
+            /** Base Version */
+            base_version: number;
+            /** Note */
+            note: string;
+            /** Rules */
+            rules: components["schemas"]["RuleIo"][];
+        };
         /** SecondStep */
         SecondStep: {
             /** Code */
@@ -1911,6 +2405,17 @@ export interface components {
             grantee_user_id: number | null;
             /** Id */
             id: number;
+        };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /** Ax Billing Code */
+            ax_billing_code: string;
+            /** Name */
+            name: string | null;
+            /** Shared Vehicles */
+            shared_vehicles: number;
+            /** Similarity */
+            similarity: number;
         };
         /** SupersedeIn */
         SupersedeIn: {
@@ -2042,6 +2547,20 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VersionOut */
+        VersionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: number | null;
+            /** Note */
+            note: string | null;
+            /** Version */
+            version: number;
         };
         /** Widget */
         Widget: {
@@ -2578,6 +3097,367 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_cases_api_v1_cases_get: {
+        parameters: {
+            query?: {
+                state?: ("open" | "investigating" | "resolved" | "approved_exception") | null;
+                assignee_id?: number | null;
+                period?: string | null;
+                subject_type?: ("device" | "customer") | null;
+                subject_key?: string | null;
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CaseOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_case_api_v1_cases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bulk_change_api_v1_cases_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseBulkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseBulkOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_case_api_v1_cases__case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_case_api_v1_cases__case_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CasePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_note_api_v1_cases__case_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_confirmed_api_v1_customer_aliases_get: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ConfirmedOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_change_api_v1_customer_aliases_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingBulkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingBulkOut"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_unmapped_api_v1_customer_aliases_unmapped_get: {
+        parameters: {
+            query?: {
+                /** @description next_cursor of the previous page */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_QueuedOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -3924,6 +4804,157 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rules_api_v1_rules_get: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSetOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_rules_api_v1_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesSavedOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_rules_api_v1_rules_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulesPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesPreviewOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_versions_api_v1_rules_versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionOut"][];
                 };
             };
             /** @description Validation Error */

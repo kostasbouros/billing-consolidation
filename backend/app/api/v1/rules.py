@@ -79,11 +79,11 @@ class SaveIn(RulesIn):
     note: str = Field(min_length=1, max_length=1000)
 
 
-class PreviewIn(RulesIn):
+class RulesPreviewIn(RulesIn):
     period: str = Field(pattern=PERIOD_PATTERN, examples=["2026-11"])
 
 
-class MoveOut(BaseModel):
+class RuleMoveOut(BaseModel):
     from_outcome: str
     to_outcome: str
     devices: int
@@ -95,15 +95,15 @@ class MovedDeviceOut(BaseModel):
     to_outcome: str
 
 
-class PreviewOut(BaseModel):
+class RulesPreviewOut(BaseModel):
     run_id: int
-    moves: list[MoveOut]
+    moves: list[RuleMoveOut]
     devices: list[MovedDeviceOut] = Field(description=f"At most {PREVIEW_DEVICES_MAX}")
     kpis_before: dict[str, float | int | None]
     kpis_after: dict[str, float | int | None]
 
 
-class SavedOut(BaseModel):
+class RulesSavedOut(BaseModel):
     version: int
 
 
@@ -158,7 +158,7 @@ async def list_versions(sm: Sm, _: Reader) -> list[VersionOut]:
 
 
 @router.post("/preview", responses={409: {}, 422: {}})
-async def preview_rules(body: PreviewIn, sm: Sm, _: Editor) -> PreviewOut:
+async def preview_rules(body: RulesPreviewIn, sm: Sm, _: Editor) -> RulesPreviewOut:
     rules = _engine_rules(body.rules)
     async with sm() as db:
         run = await repo.published_run(db, first_day(body.period))
@@ -167,9 +167,9 @@ async def preview_rules(body: PreviewIn, sm: Sm, _: Editor) -> PreviewOut:
                 status.HTTP_409_CONFLICT, f"{body.period} has no published run to preview against"
             )
         result = await repo.preview(db, run, rules)
-    return PreviewOut(
+    return RulesPreviewOut(
         run_id=result.run_id,
-        moves=[MoveOut(from_outcome=a, to_outcome=b, devices=n) for a, b, n in result.moves()],
+        moves=[RuleMoveOut(from_outcome=a, to_outcome=b, devices=n) for a, b, n in result.moves()],
         devices=[
             MovedDeviceOut(
                 device_key=m.device_key, from_outcome=m.from_outcome, to_outcome=m.to_outcome
@@ -182,7 +182,7 @@ async def preview_rules(body: PreviewIn, sm: Sm, _: Editor) -> PreviewOut:
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, responses={409: {}, 422: {}})
-async def save_rules(body: SaveIn, sm: Sm, user: Editor, origin: Origin) -> SavedOut:
+async def save_rules(body: SaveIn, sm: Sm, user: Editor, origin: Origin) -> RulesSavedOut:
     _engine_rules(body.rules)
     new = [
         repo.NewRule(r.category, r.pattern, _day(r.valid_from), _day(r.valid_to), r.note)
@@ -202,4 +202,4 @@ async def save_rules(body: SaveIn, sm: Sm, user: Editor, origin: Origin) -> Save
             after=audit.snapshot(rule_set) | {"rules": len(new)},
             origin=origin,
         )
-    return SavedOut(version=rule_set.version)
+    return RulesSavedOut(version=rule_set.version)

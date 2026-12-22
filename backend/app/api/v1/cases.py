@@ -112,20 +112,20 @@ class NoteIn(BaseModel):
     body: str = Field(min_length=1, max_length=10_000)
 
 
-class BulkIn(BaseModel):
+class CaseBulkIn(BaseModel):
     ids: list[int] = Field(min_length=1, max_length=BULK_MAX)
     state: State | None = None
     resolution_code: Code | None = None
     assignee_id: int | None = None
 
     @model_validator(mode="after")
-    def _something_to_do(self) -> "BulkIn":
+    def _something_to_do(self) -> "CaseBulkIn":
         if self.state is None and "assignee_id" not in self.model_fields_set:
             raise ValueError("send a state, an assignee_id, or both")
         return self
 
 
-class BulkOut(BaseModel):
+class CaseBulkOut(BaseModel):
     updated: int
 
 
@@ -295,7 +295,7 @@ async def add_note(case_id: int, body: NoteIn, sm: Sm, user: Worker, origin: Ori
 
 
 @router.post("/bulk", responses={404: {}, 409: {}, 422: {}})
-async def bulk_change(body: BulkIn, sm: Sm, user: Worker, origin: Origin) -> BulkOut:
+async def bulk_change(body: CaseBulkIn, sm: Sm, user: Worker, origin: Origin) -> CaseBulkOut:
     ids = sorted(set(body.ids))
     async with sm.begin() as db:
         found = [c for i in ids if (c := await repo.get_case(db, i, for_update=True))]
@@ -319,4 +319,4 @@ async def bulk_change(body: BulkIn, sm: Sm, user: Worker, origin: Origin) -> Bul
         await audit.record(
             db, actor_id=user.id, action="case.bulk", entity="case", after=change, origin=origin
         )
-    return BulkOut(updated=len(ids))
+    return CaseBulkOut(updated=len(ids))

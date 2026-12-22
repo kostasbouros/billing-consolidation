@@ -47,6 +47,7 @@ export function DeviceDrawer({ device: d, onClose }: { device: Device; onClose: 
         [t("analysis.device.created"), d.created_date],
       ]} />
       <DeviceHistory deviceKey={d.device_key} />
+      <DeviceCase deviceKey={d.device_key} />
     </Drawer>
   );
 }
@@ -105,5 +106,31 @@ function DeviceHistory({ deviceKey }: { deviceKey: string }) {
           </table>
         )}
     </section>
+  );
+}
+
+/** The device's live review case, if it has one and the user may read cases (Phase 7). */
+function DeviceCase({ deviceKey }: { deviceKey: string }) {
+  const { t } = useTranslation();
+  const [live, setLive] = useState<components["schemas"]["CaseOut"] | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    setLive(null);
+    api.GET("/api/v1/cases", { params: { query: { subject_type: "device", subject_key: deviceKey } } }).then(
+      ({ data }) => {
+        const found = data?.items.find((c) => c.state === "open" || c.state === "investigating");
+        if (current) setLive(found ?? null);
+      },
+      () => undefined, // no case link is shown; the rest of the drawer still works
+    );
+    return () => { current = false; };
+  }, [deviceKey]);
+
+  if (!live) return null;
+  return (
+    <p>
+      <a href={`#/cases/${live.id}`}>{t("cases.deviceCase")}: {t(`cases.states.${live.state}`)}</a>
+    </p>
   );
 }

@@ -1,0 +1,160 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { PAGE, paged } from "../analysis/fetch";
+import { useStatusText } from "../analysis/ListView";
+import { useLoadAll } from "../analysis/table";
+import { useRoute } from "../route";
+import { CaseDrawer } from "./CaseDrawer";
+
+type Me = components["schemas"]["Me"];
+export type Case = components["schemas"]["CaseOut"];
+export type User = components["schemas"]["Grantee"];
+
+export const STATES = ["open", "investigating", "resolved", "approved_exception"] as const;
+export const CODES = ["billed_in_ax", "not_billable", "terminated", "duplicate", "other"] as const;
+type State = (typeof STATES)[number];
+type Code = (typeof CODES)[number];
+
+/** People a case can be assigned to: names only (the dashboards' grantee list). */
+export function useUsers(enabled: boolean): User[] {
+  const [users, setUsers] = useState<User[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    api.GET("/api/v1/dashboards/grantees").then(({ data }) => data && setUsers(data.users), () => undefined);
+  }, [enabled]);
+  return users;
+}
+
+const month = (day: string) => day.slice(0, 7);
+
+/** The review queue (plan 7.3): one state at a time, grouped by assignee, with bulk assign and
+ * bulk resolve for those who work cases. "#/cases/12" opens case 12. */
+export function CasesScreen({ me }: { me: Me }) {
+  const { t } = useTranslation();
+  const [route, go] = useRoute();
+  const works = me.permissions.includes("cases:work");
+  const users = useUsers(works);
+  const [state, setState] = useState<State | "">("open");
+  const [reload, setReload] = useState(0);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [assignTo, setAssignTo] = useState("");
+  const [code, setCode] = useState<Code | "">("");
+  const [error, setError] = useState<string | null>(null);
+  const opened = /^\/(\d+)$/.exec(route.rest)?.[1];
+
+  const key = `cases|${state}|${reload}`;
+  const { rows, status } = useLoadAll(key, (cursor) => paged(api.GET("/api/v1/cases", {
+    params: { query: { state: state || undefined, cursor, limit: PAGE } },
+  })));
+  const message = useStatusText(status === "noRun" ? "loading" : status);
+  useEffect(() => setPicked(new Set()), [key]);
+
+  async function bulk(body: components["schemas"]["CaseBulkIn"]) {
+    setError(null);
+    const { response } = await api.POST("/api/v1/cases/bulk", { body });
+    if (!response.ok) {
+      setError(t(response.status === 409 ? "cases.bulk.conflict" : "cases.bulk.failed"));
+      return;
+    }
+    setReload((n) => n + 1);
+  }
+
+  const ids = [...picked];
+  const groups = new Map<string, Case[]>();
+  for (const c of rows ?? []) {
+    const name = c.assignee_name ?? t("cases.unassigned");
+    groups.set(name, [...(groups.get(name) ?? []), c]);
+  }
+  const toggle = (id: number) => setPicked((s) => {
+    const next = new Set(s);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+
+  return (
+    <section className="analysis">
+      <h1>{t("frame.nav.cases")}</h1>
+      <div className="toolbar">
+        <label>
+          {t("cases.state")}{" "}
+          <select value={state} onChange={(e) => setState(e.target.value as State | "")}>
+            <option value="">{t("analysis.all")}</option>
+            {STATES.map((s) => <option key={s} value={s}>{t(`cases.states.${s}`)}</option>)}
+          </select>
+        </label>
+      </div>
+      {works && ids.length > 0 && (
+        <div className="toolbar" role="group" aria-label={t("cases.bulk.label", { count: ids.length })}>
+          <span>{t("cases.bulk.label", { count: ids.length })}</span>
+          <label>
+            {t("cases.assignee")}{" "}
+            <select value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
+              <option value="">{t("cases.unassigned")}</option>
+              {users.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}
+            </select>
+          </label>
+          <button type="button" onClick={() => void bulk({ ids, assignee_id: assignTo ? Number(assignTo) : null })}>
+            {t("cases.bulk.assign")}
+          </button>
+          <label>
+            {t("cases.code")}{" "}
+            <select value={code} onChange={(e) => setCode(e.target.value as Code | "")}>
+              <option value="">—</option>
+              {CODES.map((c) => <option key={c} value={c}>{t(`cases.codes.${c}`)}</option>)}
+            </select>
+          </label>
+          <button type="button" disabled={!code}
+            onClick={() => void bulk({ ids, state: "resolved", resolution_code: code || null })}>
+            {t("cases.bulk.resolve")}
+          </button>
+        </div>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      {message ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
+        : !rows?.length ? <p className="muted">{t("cases.none")}</p>
+        : (
+          <table className="grid">
+            <caption className="sr-only">{t("frame.nav.cases")}</caption>
+            <thead>
+              <tr>
+                {works && <th scope="col"><span className="sr-only">{t("cases.pick")}</span></th>}
+                <th scope="col">{t("cases.subject")}</th>
+                <th scope="col">{t("cases.opened")}</th>
+                <th scope="col">{t("cases.months")}</th>
+                <th scope="col">{t("cases.state")}</th>
+                <th scope="col">{t("cases.due")}</th>
+              </tr>
+            </thead>
+            {[...groups].map(([name, cases]) => (
+              <tbody key={name}>
+                <tr><th scope="rowgroup" colSpan={works ? 6 : 5}>{name} ({cases.length})</th></tr>
+                {cases.map((c) => (
+                  <tr key={c.id}>
+                    {works && (
+                      <td>
+                        <input type="checkbox" checked={picked.has(c.id)} onChange={() => toggle(c.id)}
+                          aria-label={t("cases.pickOne", { key: c.subject_key })} />
+                      </td>
+                    )}
+                    <td>
+                      <a href={`#/cases/${c.id}`}>{t(`cases.types.${c.subject_type}`)} {c.subject_key}</a>
+                    </td>
+                    <td>{month(c.opened_in_period)}</td>
+                    <td>{c.periods.map(month).join(", ")}</td>
+                    <td>{t(`cases.states.${c.state}`)}</td>
+                    <td>{c.due_date ?? ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        )}
+      {opened && (
+        <CaseDrawer caseId={Number(opened)} me={me} users={users}
+          onChanged={() => setReload((n) => n + 1)} onClose={() => go({ rest: "" })} />
+      )}
+    </section>
+  );
+}

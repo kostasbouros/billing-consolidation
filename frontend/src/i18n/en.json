@@ -145,8 +145,10 @@
       "reconciliation": "Reconciliation",
       "customers": "Customers",
       "devices": "Devices",
+      "cases": "Cases",
       "trends": "Trends",
-      "imports": "Imports"
+      "imports": "Imports",
+      "rules": "Rules & mappings"
     },
     "api": {
       "checking": "Checking API…",
@@ -587,6 +589,51 @@
         "ax": "from AX",
         "td": "from 3DT"
       }
+    }
+  },
+  "cases": {
+    "state": "State",
+    "assignee": "Assignee",
+    "unassigned": "Unassigned",
+    "code": "Reason",
+    "subject": "Subject",
+    "opened": "Opened",
+    "months": "Months",
+    "due": "Due",
+    "pick": "Select",
+    "pickOne": "Select {{key}}",
+    "none": "No cases in this state.",
+    "notes": "Notes",
+    "noNotes": "No notes yet.",
+    "newNote": "New note",
+    "addNote": "Add note",
+    "events": "History",
+    "saveFailed": "The change was not saved. Try again.",
+    "openCase": "Open case",
+    "deviceCase": "Review case",
+    "states": {
+      "open": "Open",
+      "investigating": "Investigating",
+      "resolved": "Resolved",
+      "approved_exception": "Approved exception"
+    },
+    "codes": {
+      "billed_in_ax": "Billed in AX",
+      "not_billable": "Not billable",
+      "terminated": "Terminated",
+      "duplicate": "Duplicate",
+      "other": "Other"
+    },
+    "types": {
+      "device": "Device",
+      "customer": "Customer"
+    },
+    "bulk": {
+      "label": "{{count}} selected",
+      "assign": "Assign",
+      "resolve": "Resolve",
+      "conflict": "One of the cases cannot make that change. Nothing was changed.",
+      "failed": "The change was not saved. Try again."
     }
   }
 }
