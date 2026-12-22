@@ -15,7 +15,24 @@ _DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
 
 class AuthRepository(Protocol):
     async def get_credentials(self, email: str) -> tuple[User, str] | None: ...
-    async def create_session(self, user_id: int, token_hash: str, expires_at: datetime) -> None: ...
+    async def create_session(
+        self, user_id: int, token_hash: str, expires_at: datetime, signed_in_at: datetime
+    ) -> None: ...
+    async def session_times(self, token_hash: str) -> tuple[datetime, datetime] | None:
+        """(signed_in_at, expires_at) of the session, or None."""
+        ...
+
+    async def extend_session(
+        self,
+        token_hash: str,
+        expires_at: datetime,
+        *,
+        ip: str | None = None,
+        user_agent: str | None = None,
+    ) -> None:
+        """Set the new expiry and audit it, in one transaction."""
+        ...
+
     async def get_session_user(self, token_hash: str, now: datetime) -> User | None: ...
     async def delete_session(
         self, token_hash: str, *, ip: str | None = None, user_agent: str | None = None
@@ -55,6 +72,10 @@ class AuthRepository(Protocol):
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+# A refresh never extends a session past this long after sign-in (phase-5 spec).
+MAX_SESSION = timedelta(hours=24)
 
 
 class TooManyAttempts(Exception):
@@ -128,7 +149,8 @@ class AuthService:
         if not verify_password(password_hash, password) or not user.is_active:
             return None
         token = secrets.token_urlsafe(32)
-        await self._repo.create_session(user.id, hash_token(token), self._clock() + self._ttl)
+        now = self._clock()
+        await self._repo.create_session(user.id, hash_token(token), now + self._ttl, now)
         return token, user.id
 
     @staticmethod
@@ -182,6 +204,21 @@ class AuthService:
     async def user_for_token(self, token: str) -> User | None:
         user = await self._repo.get_session_user(hash_token(token), self._clock())
         return user if user is not None and user.is_active else None
+
+    async def refresh(
+        self, token: str, ip: str | None = None, user_agent: str | None = None
+    ) -> datetime | None:
+        """Extend a live session to now + TTL, capped at 24 hours from sign-in. Returns the new
+        expiry, or None when the session is unknown or has ended."""
+        now = self._clock()
+        token_hash = hash_token(token)
+        times = await self._repo.session_times(token_hash)
+        if times is None or times[1] <= now:
+            return None
+        signed_in_at, _ = times
+        expires_at = min(now + self._ttl, signed_in_at + MAX_SESSION)
+        await self._repo.extend_session(token_hash, expires_at, ip=ip, user_agent=user_agent)
+        return expires_at
 
     async def logout(
         self, token: str, ip: str | None = None, user_agent: str | None = None
