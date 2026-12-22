@@ -15,7 +15,7 @@ export function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
 
   return (
     <details className="usermenu">
-      <summary aria-label={t("frame.user.menu")}>{me.display_name}</summary>
+      <summary>{me.display_name}</summary>
       <div className="usermenu-body">
         <p className="muted">{me.email}</p>
         <label>

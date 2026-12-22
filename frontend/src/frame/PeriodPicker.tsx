@@ -26,11 +26,17 @@ export function PeriodPicker({ me }: { me: Me }) {
   }, [canSeeUnpublished]);
 
   const chosen = list?.find((c) => c.runId === route.run && c.period === route.period);
+  // A stale run (replaced by a re-run) or a month alone opens that month; anything else the default.
+  const fallback = list && (list.find((c) => c.period === route.period) ?? defaultChoice(list));
+  const stale = route.period !== undefined || route.run !== undefined;
   useEffect(() => {
-    if (!list || chosen) return;
-    const fallback = defaultChoice(list);
-    if (fallback) go({ period: fallback.period, run: fallback.runId }, { replace: true });
-  }, [list, chosen, go]);
+    if (failed || (list && !fallback)) {
+      // Nothing this user may see: take out a month and run left by a link or a previous user.
+      if (stale) go({ period: undefined, run: undefined }, { replace: true });
+      return;
+    }
+    if (list && fallback && !chosen) go({ period: fallback.period, run: fallback.runId }, { replace: true });
+  }, [list, failed, chosen, fallback, stale, go]);
 
   if (failed) return <p role="alert" className="error period">{t("frame.period.failed")}</p>;
   if (!list) return null;
@@ -40,7 +46,7 @@ export function PeriodPicker({ me }: { me: Me }) {
   return (
     <label className="period">
       {t("frame.period.label")}
-      <select value={(chosen ?? defaultChoice(list))?.period} onChange={(e) => {
+      <select value={(chosen ?? fallback)?.period} onChange={(e) => {
         const next = list.find((c) => c.period === e.target.value);
         if (next) go({ period: next.period, run: next.runId });
       }}>

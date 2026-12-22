@@ -16,7 +16,14 @@ const BY_PERIOD: readonly string[] = ["dashboards", "reconciliation", "customers
 
 /** Everything around a screen once signed in: the menu, the period, the account. */
 export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
-  const [route] = useRoute();
+  const [route, go] = useRoute();
+  const readsRuns = me.permissions.includes("runs:read");
+  const stale = route.period !== undefined || route.run !== undefined;
+
+  useEffect(() => {
+    // Without runs:read there is no month to show: drop one left by a link or a previous user.
+    if (!readsRuns && stale) go({ period: undefined, run: undefined }, { replace: true });
+  }, [readsRuns, stale, go]);
 
   async function signOut() {
     await api.POST("/api/v1/auth/logout");
@@ -28,7 +35,7 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
       <Sidebar me={me} />
       <div className="main">
         <header className="topbar">
-          {BY_PERIOD.includes(route.screen) && me.permissions.includes("runs:read") && <PeriodPicker me={me} />}
+          {BY_PERIOD.includes(route.screen) && readsRuns && <PeriodPicker me={me} />}
           <span className="spacer" />
           <ApiStatus />
           <UserMenu me={me} onSignOut={() => void signOut()} />

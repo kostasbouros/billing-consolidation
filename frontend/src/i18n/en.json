@@ -170,7 +170,6 @@
     "notFound": "Page not found",
     "notFoundWhy": "This address does not open a page. Use the menu to go on.",
     "user": {
-      "menu": "Account",
       "language": "Language",
       "theme": "Theme",
       "themes": {

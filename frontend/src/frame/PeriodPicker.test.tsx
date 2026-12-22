@@ -94,3 +94,33 @@ test("a refused or failed request shows a short error", async () => {
   render(<PeriodPicker me={ANALYST} />);
   expect((await screen.findByRole("alert")).textContent).toBe("The periods could not be loaded");
 });
+
+test("a link to a replaced run opens the same month's current run, not the newest month", async () => {
+  window.history.replaceState(null, "", "/#/devices?period=2026-10&run=6");
+  withRuns(RUNS);
+  render(<PeriodPicker me={ANALYST} />);
+  await waitFor(() => expect(window.location.hash).toBe("#/devices?period=2026-10&run=8"));
+});
+
+test("a link with only a month opens that month's run", async () => {
+  window.history.replaceState(null, "", "/#/devices?period=2026-10");
+  withRuns(RUNS);
+  render(<PeriodPicker me={ANALYST} />);
+  await waitFor(() => expect(window.location.hash).toBe("#/devices?period=2026-10&run=8"));
+});
+
+test("with no runs to show, a month and run left in the address are taken out", async () => {
+  window.history.replaceState(null, "", "/#/devices?period=2026-12&run=12&region=Greece");
+  withRuns([]);
+  render(<PeriodPicker me={VIEWER} />);
+  await screen.findByText("No published results yet");
+  await waitFor(() => expect(window.location.hash).toBe("#/devices?region=Greece"));
+});
+
+test("when the runs cannot be loaded, a month and run left in the address are taken out", async () => {
+  window.history.replaceState(null, "", "/#/devices?period=2026-12&run=12");
+  fakeApi({ "GET /api/v1/runs": { status: 403 } });
+  render(<PeriodPicker me={VIEWER} />);
+  await screen.findByRole("alert");
+  await waitFor(() => expect(window.location.hash).toBe("#/devices"));
+});

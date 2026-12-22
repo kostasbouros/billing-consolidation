@@ -8,8 +8,11 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
 });
 
-test("it shows who is signed in", () => {
+test("it shows who is signed in, and the menu is named by the visible name", () => {
   render(<UserMenu me={ME_ADMIN} onSignOut={() => undefined} />);
+  const summary = document.querySelector("summary")!;
+  expect(summary.getAttribute("aria-label")).toBeNull();
+  expect(summary.textContent).toContain("Administrator");
   expect(screen.getByText("Administrator")).toBeTruthy();
   expect(screen.getByText("admin@example.test")).toBeTruthy();
 });

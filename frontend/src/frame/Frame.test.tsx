@@ -36,7 +36,6 @@ test("reloading a deep link opens that screen with its month and keeps its filte
   expect(await screen.findByRole("heading", { level: 1, name: "Devices" })).toBeTruthy();
   const period = (await screen.findByLabelText("Period")) as HTMLSelectElement;
   expect(period.value).toBe("2026-11");
-  await new Promise((r) => setTimeout(r, 0));
   expect(window.location.hash).toBe("#/devices?period=2026-11&run=12&outcome=unexplained");
 });
 
@@ -55,4 +54,17 @@ test("the screens without a period, and the administration, have no period picke
   await screen.findByRole("heading", { level: 1, name: "Imports" });
   await waitFor(() => expect(screen.queryByText("Ana")).toBeTruthy());
   expect(screen.queryByLabelText("Period")).toBeNull();
+});
+
+test("a user who may not read runs does not keep a month and run from the address", async () => {
+  window.history.replaceState(null, "", "/#/admin/users?period=2026-11&run=12");
+  fakeApi({
+    "GET /api/v1/auth/me": { status: 200, body: { ...ME_ADMIN, permissions: ["users:manage"] } },
+    "GET /api/v1/health/ready": { status: 200, body: { status: "ready" } },
+    "GET /api/v1/users": { status: 200, body: [] },
+    "GET /api/v1/roles": { status: 200, body: [] },
+  });
+  render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "Administration" });
+  await waitFor(() => expect(window.location.hash).toBe("#/admin/users"));
 });
