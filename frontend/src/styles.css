@@ -123,3 +123,8 @@ button.danger { background: var(--bad); }
 .matrix th[scope="row"] code { display: block; font-size: 0.75rem; }
 .matrix td { text-align: center; }
 .settings { display: grid; gap: 0.75rem; }
+
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.sides h3 { font-size: 0.875rem; margin: 0 0 0.25rem; }
+.sides pre { margin: 0; padding: 0.625rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; font-size: 0.8125rem; white-space: pre-wrap; }
+.filters { max-width: none; margin-bottom: 1rem; }
