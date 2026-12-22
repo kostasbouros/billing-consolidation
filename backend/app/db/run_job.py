@@ -21,6 +21,7 @@ from app.db.batches import setting
 from app.db.engine_inputs import ax_from_batches, invoice_from_batch, units_from_batch
 from app.db.imports import copy_rows
 from app.db.jobs import Handler, PermanentJobError
+from app.db.mappings import customer_map
 from app.db.models import (
     ActiveUnitFinding,
     AxAgreementLine,
@@ -63,7 +64,14 @@ async def reconcile_run(
     if rules is None:
         _, rules = await load_rule_set(db, rule_set_id=run.rule_set_id)
     period = Period(run.period.year, run.period.month)
-    result = reconcile(invoices=invoices, ax=ax, units=units, rules=rules, period=period)
+    result = reconcile(
+        invoices=invoices,
+        ax=ax,
+        units=units,
+        rules=rules,
+        period=period,
+        customer_map=await customer_map(db),
+    )
     silent_days = int(await setting(db, "silent_unit_days") or 90)
     return result, units, kpis(result, ax.lines, silent_days)
 

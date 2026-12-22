@@ -6,6 +6,7 @@ from app.api.v1 import (
     auth,
     cases,
     compare,
+    customer_aliases,
     dashboard_widgets,
     dashboards,
     exports,
@@ -54,4 +55,5 @@ def create_app() -> FastAPI:
     app.include_router(widgets.router, prefix="/api/v1")
     app.include_router(cases.router, prefix="/api/v1")
     app.include_router(rules.router, prefix="/api/v1")
+    app.include_router(customer_aliases.router, prefix="/api/v1")
     return app

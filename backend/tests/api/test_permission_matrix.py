@@ -118,6 +118,10 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/rules/versions"): REVIEW_READ,
     ("POST", "/api/v1/rules/preview"): MANAGERS,
     ("POST", "/api/v1/rules"): MANAGERS,
+    # Mappings: plan 6.5, the Analyst edits them too.
+    ("GET", "/api/v1/customer-aliases"): REVIEW_READ,
+    ("GET", "/api/v1/customer-aliases/unmapped"): REVIEW_READ,
+    ("POST", "/api/v1/customer-aliases/bulk"): CASE_WORKERS,
 }
 
 # Placeholders that pass validation but name nothing that exists.

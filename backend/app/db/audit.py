@@ -94,6 +94,10 @@ ALLOWED: dict[str, frozenset[str]] = {
     "case_note": frozenset(_COMMON | {"case_id", "author_id"}),  # never the note text
     # rules: how many the version holds; patterns may name customers, so they stay out.
     "rule_set": frozenset(_COMMON | {"version", "note", "created_by", "rules"}),
+    # Company names stay out; a bulk change records how many it confirmed and cleared.
+    "customer_alias": frozenset(
+        _COMMON | {"source", "customer_id", "match_type", "confirmed_by", "confirmed", "cleared"}
+    ),
 }
 
 

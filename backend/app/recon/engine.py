@@ -264,7 +264,7 @@ _BRACKETED = re.compile(r"\(.*?\)")
 _PLATE = re.compile(r"([A-Z]{2,3})[\s\-]*(\d{3,4})")
 
 
-def _names(unit_name: str | None) -> set[str]:
+def unit_name_keys(unit_name: str | None) -> set[str]:
     """Vehicle keys of a 3DT unit name: as written and with bracketed text removed."""
     if unit_name is None:
         return set()
@@ -327,7 +327,7 @@ def reconcile(
     td_only = [key for key in td if outcome[key] is Outcome.UNEXPLAINED]
 
     # Step 5: second review by vehicle. Every set is built before any device moves.
-    names = {key: _names(device.unit_name) for key, device in td.items()}
+    names = {key: unit_name_keys(device.unit_name) for key, device in td.items()}
     ax_vehicle = {key: vehicle_key(d.first.vehicle_plate or "") for key, d in ax_side.items()}
     ax_only_names = {ax_vehicle[key] for key in ax_only} - {None}
     ax_any_names = set(ax_vehicle.values()) - {None}
@@ -413,7 +413,7 @@ def reconcile(
             continue
         company = row.company or ""
         category = rules.classify(company, period)
-        unit_names = _names(row.unit_name)
+        unit_names = unit_name_keys(row.unit_name)
         if rules.is_disregarded(company):
             found = ActiveFinding.G4S_INTERNAL
         elif category is not None:

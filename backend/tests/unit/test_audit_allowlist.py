@@ -12,6 +12,7 @@ from app.db.audit import ALLOWED, project
 from app.db.models import (
     AppUser,
     CaseNote,
+    CustomerAlias,
     Dashboard,
     DashboardShare,
     ImportBatch,
@@ -44,6 +45,7 @@ MODELS: dict[str, type[Base]] = {
     "case": ReviewCase,
     "case_note": CaseNote,
     "rule_set": RuleSet,
+    "customer_alias": CustomerAlias,
 }
 
 COMMON = {"id", "created_at", "updated_at"}
@@ -65,6 +67,7 @@ DERIVED: dict[str, set[str]] = {
     "case": {"ids"},  # a bulk change lists the cases it touched
     "case_note": set(),
     "rule_set": {"rules"},  # the number of rules in the version
+    "customer_alias": {"confirmed", "cleared"},  # counts of a bulk change
 }
 
 NEVER: dict[str, set[str]] = {
@@ -94,6 +97,7 @@ NEVER: dict[str, set[str]] = {
     "case": {"subject_key"},  # an IMEI for a device case
     "case_note": {"body"},  # free text may name people
     "rule_set": set(),
+    "customer_alias": {"raw_name", "normalised_key"},  # company names
 }
 
 # Allowed although the name looks secret: the SHA-256 of the e-mail, decided 2026-12-22.
