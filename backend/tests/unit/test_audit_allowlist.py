@@ -110,8 +110,16 @@ def columns(entity: str) -> set[str]:
     return {c.name for c in MODELS[entity].__table__.columns}
 
 
+# Audited events that describe no single table row: their allow-lists are written here by hand.
+TABLELESS = {"retention": {"batches", "runs", "cases", "files", "before"}}
+
+
 def test_every_audited_entity_has_an_allow_list() -> None:
-    assert set(ALLOWED) == set(MODELS)
+    assert set(ALLOWED) == set(MODELS) | set(TABLELESS)
+
+
+def test_tableless_entities_carry_only_their_hand_written_fields() -> None:
+    assert {e: set(ALLOWED[e]) for e in TABLELESS} == TABLELESS
 
 
 @pytest.mark.parametrize("entity", sorted(MODELS))

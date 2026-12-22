@@ -98,6 +98,8 @@ ALLOWED: dict[str, frozenset[str]] = {
     "customer_alias": frozenset(
         _COMMON | {"source", "customer_id", "match_type", "confirmed_by", "confirmed", "cleared"}
     ),
+    # Counts only: what the retention job deleted, and the first month it kept.
+    "retention": frozenset({"batches", "runs", "cases", "files", "before"}),
 }
 
 

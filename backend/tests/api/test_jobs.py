@@ -154,3 +154,19 @@ def test_a_job_left_running_by_a_dead_worker_is_queued_again(db_url: str) -> Non
     assert (early, count) == (0, 1)
     assert (stale.status, stale.locked_by, stale.locked_at) == ("queued", None, None)
     assert (fresh.status, fresh.locked_by) == ("running", "alive")
+
+
+def test_a_periodic_job_is_added_once_per_interval(db_url: str) -> None:
+    every = timedelta(hours=24)
+
+    async def work(sm: async_sessionmaker[AsyncSession]) -> list[int | None]:
+        return [
+            await jobs.enqueue_if_due(sm, "tick", {}, every=every, now=T0),
+            await jobs.enqueue_if_due(sm, "tick", {}, every=every, now=T0 + every / 2),
+            await jobs.enqueue_if_due(sm, "other", {}, every=every, now=T0),
+            await jobs.enqueue_if_due(sm, "tick", {}, every=every, now=T0 + every),
+        ]
+
+    first, too_soon, other_kind, next_day = _run(db_url, work)
+    assert first is not None and other_kind is not None and next_day is not None
+    assert too_soon is None

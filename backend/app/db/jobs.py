@@ -16,7 +16,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.models import Job
@@ -77,6 +77,26 @@ async def add_job(
     db.add(job)
     await db.flush()
     return job.id
+
+
+async def enqueue_if_due(
+    sm: async_sessionmaker[AsyncSession],
+    kind: str,
+    payload: dict[str, Any],
+    *,
+    every: timedelta,
+    now: datetime,
+) -> int | None:
+    """Add a periodic job unless one of its kind was added within `every`; None if not due.
+    The advisory lock keeps two workers from both adding it."""
+    async with sm.begin() as db:
+        await db.execute(select(func.pg_advisory_xact_lock(func.hashtext(kind))))
+        recent = await db.scalar(
+            select(Job.id).where(Job.kind == kind, Job.run_after > now - every).limit(1)
+        )
+        if recent is not None:
+            return None
+        return await add_job(db, kind, payload, now=now, max_attempts=3)
 
 
 async def claim(db: AsyncSession, worker_id: str, *, now: datetime) -> Job | None:

@@ -71,4 +71,12 @@ def test_a_job_in_progress_finishes_before_the_worker_stops() -> None:
 def test_the_worker_knows_the_import_run_and_export_jobs() -> None:
     from app.worker import handlers
 
-    assert set(handlers()) == {"import_batch", "recon_run", "export"}
+    assert set(handlers()) == {"import_batch", "recon_run", "export", "retention"}
+
+
+def test_the_worker_adds_the_retention_job_once_a_day() -> None:
+    from datetime import timedelta
+
+    from app.worker import periodic
+
+    assert periodic() == [("retention", timedelta(days=1))]
