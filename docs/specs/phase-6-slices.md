@@ -105,5 +105,7 @@ Nothing after slice 6.
   of the default can't be shared; Reset is tested on a separate edit of the default.
 - axe found two serious problems, both fixed: overflowing widgets the keyboard couldn't scroll, and
   links in the browser's default blue on the dark surface.
-- The Trends comparison offers only months with a run; "new unexplained" is a customer whose gap
-  was 0 or less and is now above 0, "resolved" the reverse.
+- The Trends comparison offers only months with a run. Its customer lists count unexplained
+  devices, from each run's customer rows: "new unexplained" had none and now has some, "resolved"
+  the reverse. The gap (unexplained minus AX only) was not used, since a customer can still have
+  unexplained devices when its gap falls to 0. Device moves come from the compare endpoint.

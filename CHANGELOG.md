@@ -15,7 +15,7 @@
 
 ### Added
 
-- Phase 6 Trends screen: the KPIs month by month (match % as a line, 3DT only and AX only as bars, and a table naming each month's source: a run or the old history file) and a comparison of two months with a run: how devices moved between outcomes, and which customers gained or lost an unexplained gap.
+- Phase 6 Trends screen: the KPIs month by month (match % as a line, 3DT only and AX only as bars, and a table naming each month's source: a run or the old history file) and a comparison of two months with a run: how devices moved between outcomes, and which customers now have unexplained devices and which no longer do.
 - Devices loads every page of the run in the background (the count shows progress) instead of on scroll; End and Home on a row jump to the last or first device.
 - Playwright acceptance test with axe (`npm run e2e`) and the 18,000-device scroll check (`npm run e2e:scroll`), run in CI against the Docker stack. Adds @playwright/test 1.66.1 and @axe-core/playwright 4.14.1 (test-only).
 - Phase 6 Reconciliation, Customers and Devices screens. Reconciliation has six tabs (Products, Services, Unexplained, Active-units check, Overdue billing, Probable swaps), each sortable, filterable and exportable for roles with `exports:create` (pick Greece, International or All, then download when ready). Customers lists the roll-up with the flag filter; a row's drawer lists its devices and links to Devices. Devices shows every device of the run in one scrolling list that draws only the rows in view and loads more as you scroll, filtered from the address; a row's drawer shows the 3DT and AX sides side by side and the device's months. j and k move the selected row, Enter opens it, Esc closes a drawer. Adds @tanstack/react-virtual 3.15.4.

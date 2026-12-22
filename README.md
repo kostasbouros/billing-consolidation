@@ -248,7 +248,7 @@ audit rows but never change or delete them; migrations run as the owner.
   device.
 - **Trends:** the KPIs month by month (a chart and a table that names each month's source), and a
   comparison of two months with a run: devices that moved between outcomes, and customers that
-  gained or lost an unexplained gap.
+  now have unexplained devices or no longer do.
 
 ### Browser tests (Playwright)
 
