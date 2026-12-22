@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { useRoute, type Screen } from "../route";
 import { DashboardScreen } from "../dashboards/DashboardScreen";
+import { DevicesScreen } from "../devices/DevicesScreen";
 import { ImportsScreen } from "../imports/ImportsScreen";
 import { ReconciliationScreen } from "../reconciliation/ReconciliationScreen";
 import { PeriodPicker } from "./PeriodPicker";
@@ -48,6 +49,7 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
             : route.screen === "imports" ? <ImportsScreen me={me} />
             : route.screen === "dashboards" ? <DashboardScreen me={me} />
             : route.screen === "reconciliation" ? <ReconciliationScreen me={me} />
+            : route.screen === "devices" ? <DevicesScreen />
             : <Placeholder screen={route.screen} />}
         </main>
       </div>

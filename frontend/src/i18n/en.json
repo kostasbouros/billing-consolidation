@@ -501,6 +501,14 @@
       "overdue": "Overdue",
       "no_last_invoice_date": "No last invoice date",
       "unknown_frequency": "Unknown billing frequency"
+    },
+    "devices": {
+      "loaded_one": "{{n}} device loaded",
+      "loaded_other": "{{n}} devices loaded",
+      "more": "Loading more…",
+      "clear": "Clear filters",
+      "filters": "Device filters",
+      "grid": "Devices"
     }
   }
 }
