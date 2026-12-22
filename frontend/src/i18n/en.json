@@ -178,5 +178,123 @@
         "dark": "Dark"
       }
     }
+  },
+  "imports": {
+    "title": "Imports",
+    "month": {
+      "label": "Month",
+      "status": {
+        "open": "open",
+        "in_review": "in review",
+        "locked": "locked"
+      },
+      "withStatus": "{{period}} ({{status}})",
+      "none": "No month is open yet",
+      "open": "Open a month",
+      "openButton": "Open",
+      "failed": "The months could not be loaded"
+    },
+    "drop": {
+      "hint": "Drop the month's files here, or choose them (.xlsx or .csv)",
+      "file": "File",
+      "size": "Size",
+      "state": "State",
+      "line": "Business line of {{name}}",
+      "notAx": "Not an AX file",
+      "ax41": "41 monitoring",
+      "ax49": "49 subscriptions",
+      "listed": "Ready to send",
+      "sending": "Sending",
+      "sent": "Sent",
+      "wrongType": "Only .xlsx and .csv files can be imported (save an .xls as .xlsx)",
+      "remove": "Remove {{name}}",
+      "send_one": "Send {{count}} file",
+      "send_other": "Send {{count}} files",
+      "locked": "This month is locked; files can't be added",
+      "refused": "The server refused this file"
+    },
+    "batch": {
+      "stage": {
+        "uploaded": "Waiting to be read",
+        "validating": "Being checked",
+        "needs_review": "Ready for review",
+        "ready": "Confirmed",
+        "failed": "Failed",
+        "superseded": "Replaced"
+      },
+      "source": {
+        "invoice_3dt": "3DT invoice",
+        "ax": "AX agreements",
+        "unit_listing": "Unit listing"
+      },
+      "gone": "This import no longer exists",
+      "signedOut": "Your session has ended. Sign in again.",
+      "stages": "Stage of import {{id}}"
+    },
+    "preview": {
+      "counts": "Counts of {{name}}",
+      "rowsRead": "Rows read",
+      "rowsRejected": "Rows rejected",
+      "uniqueDevices": "Unique devices",
+      "blankKey": "Rows with no device key",
+      "sheets": "Rows per sheet",
+      "sheet": "Sheet",
+      "rows": "Rows",
+      "issues": "Issues",
+      "severity": {
+        "info": "Note",
+        "warning": "Warning",
+        "error": "Error"
+      },
+      "code": "Code",
+      "count": "Count",
+      "against": "Against {{period}}: {{added}} new devices, {{removed}} removed, {{companies}} new companies",
+      "noEarlier": "No earlier month to compare",
+      "notRead": "Not read yet",
+      "failed": "The preview could not be loaded",
+      "confirm": "Confirm",
+      "confirmReplace": "Confirm and replace import #{{id}}"
+    },
+    "history": {
+      "severity": "Severity",
+      "title": "The month's files",
+      "empty": "No files for this month yet",
+      "failed": "The month's files could not be loaded",
+      "source": "Source",
+      "stage": "Stage",
+      "rows": "Rows",
+      "rejected": "Rejected",
+      "uploaded": "Uploaded",
+      "issues": "Issues",
+      "issuesOf": "Issues of {{name}}",
+      "where": "Where",
+      "message": "Message",
+      "more": "More issues",
+      "none": "No issues",
+      "issuesFailed": "The issues could not be loaded",
+      "download": "Download",
+      "downloadOf": "Download {{name}}",
+      "review": "Review",
+      "reviewOf": "Review {{name}}",
+      "row": "row {{row}}",
+      "unknownSource": "Not known yet"
+    },
+    "strip": {
+      "sources": "Sources of the month",
+      "ready": "Ready",
+      "missing": "Missing",
+      "source": "{{source}}: {{state}}",
+      "start": "Start run",
+      "publish": "Publish",
+      "queued": "Run #{{id}} is waiting to start",
+      "running": "Run #{{id}} is running",
+      "succeeded": "Run #{{id}} finished",
+      "published": "Run #{{id}} is published",
+      "failed": "Run #{{id}} failed",
+      "noRun": "No run of this month yet",
+      "missingSources": "A confirmed file is missing for: {{sources}}",
+      "locked": "This month is locked: files, runs and publishing are refused",
+      "runsFailed": "The month's runs could not be loaded"
+    }
   }
 }

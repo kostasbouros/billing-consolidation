@@ -94,3 +94,31 @@ test("the sign-in steps in Greek have no English screen text", async () => {
   expectNoEnglish();
   window.history.replaceState(null, "", "/");
 });
+
+test("the imports screen in Greek has no English screen text", async () => {
+  window.history.replaceState(null, "", "/#/imports?period=2026-11");
+  fakeApi({
+    "GET /api/v1/health/ready": { status: 200, body: { status: "ready" } },
+    "GET /api/v1/auth/me": { status: 200, body: { ...ME_ADMIN, permissions: ["imports:read", "imports:create",
+      "periods:read", "periods:create", "runs:read", "runs:create", "dashboards:read"] } },
+    "GET /api/v1/dashboards": { status: 200, body: [] },
+    "GET /api/v1/periods": { status: 200, body: [{ period: "2026-11", status: "open" }] },
+    "GET /api/v1/runs": { status: 200, body: { items: [], next_cursor: null } },
+    "GET /api/v1/imports": { status: 200, body: { items: [{
+      id: 31, period: "2026-11", status: "needs_review", source_type: "ax", original_filename: "ax.xlsx", size_bytes: 1,
+      sha256: "s", ax_entity: null, sheet_names: null, header_row: null, detected_period: null, snapshot_at: null,
+      row_count: 10, rejected_count: 0, uploaded_by: 1, uploaded_at: "2026-12-01T08:00:00Z", confirmed_by: null,
+      confirmed_at: null, superseded_by: null }], next_cursor: null } },
+  });
+  initI18n("el");
+  render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "Εισαγωγές" });
+  // Wait for every part: the strip's run line and the history's row.
+  await screen.findByText("Δεν υπάρχει ακόμη εκτέλεση αυτού του μήνα");
+  await screen.findByText("ax.xlsx");
+  expect(screen.getByRole("button", { name: "Εκκίνηση εκτέλεσης" })).toBeTruthy();
+  for (const word of ["Imports", "Month", "Drop", "Start run", "Ready", "Missing", "Review", "Issues", "Source", "Stage", "No run"]) {
+    expect(shownText(), `"${word}" is still in English`).not.toContain(word);
+  }
+  window.history.replaceState(null, "", "/");
+});
