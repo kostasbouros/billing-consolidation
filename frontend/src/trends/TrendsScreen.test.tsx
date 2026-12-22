@@ -21,23 +21,36 @@ const POINTS = [
   point("2026-10", 8, { match_pct: 61.5, td_only: 35, ax_only: 25, matched: 100 }),
   point("2026-11", 12, { match_pct: 64.25, td_only: 30, ax_only: 20, matched: 110 }),
 ];
-// Hand-written: C2 (0 → 3) and C5 (none → 1) are newly unexplained, C3 (2 → 0) is resolved,
-// C4 (1 → 2) was unexplained already and is neither.
+// Device moves come from the compare endpoint; the customer lists from each run's customer rows.
 const COMPARE = {
   devices: [{ from_outcome: "unexplained", to_outcome: "matched_id", devices: 4 }],
-  customers: [
-    { customer_key: "C2", customer_from_ax: false, from_gap: 0, to_gap: 3, change: 3 },
-    { customer_key: "C5", customer_from_ax: false, from_gap: null, to_gap: 1, change: 1 },
-    { customer_key: "C3", customer_from_ax: true, from_gap: 2, to_gap: 0, change: -2 },
-    { customer_key: "C4", customer_from_ax: false, from_gap: 1, to_gap: 2, change: 1 },
-  ],
+  customers: [],
 };
+const customer = (key: string, fromAx: boolean, outcomes: Record<string, number>) => ({
+  customer_key: key, customer_from_ax: fromAx, td_devices: 0, ax_devices: 0, outcomes,
+  gap: (outcomes.unexplained ?? 0) - (outcomes.ax_only ?? 0), flag: "ok",
+});
+// Hand-written, by unexplained devices (not by gap, which is unexplained minus AX only):
+// new unexplained: C2 (0 → 3), C5 (not in October → 1), C7 (0 → 1, though its gap is -1);
+// resolved: C3 (2 → 0); neither: C4 (1 → 2), C6 (3 → 3, though its gap falls from 2 to 0).
+const OCTOBER = [
+  customer("C2", false, { matched_id: 5 }), customer("C3", true, { unexplained: 2 }),
+  customer("C4", false, { unexplained: 1 }), customer("C6", false, { unexplained: 3, ax_only: 1 }),
+  customer("C7", false, { matched_id: 2 }),
+];
+const NOVEMBER = [
+  customer("C2", false, { unexplained: 3 }), customer("C3", true, { matched_id: 2 }),
+  customer("C4", false, { unexplained: 2 }), customer("C5", false, { unexplained: 1 }),
+  customer("C6", false, { unexplained: 3, ax_only: 3 }), customer("C7", false, { unexplained: 1, ax_only: 2 }),
+];
 
 function open(replies = {}) {
   window.history.replaceState(null, "", "/#/trends?period=2026-11&run=12");
   const api = fakeApi({
     "GET /api/v1/trends": { status: 200, body: POINTS },
     "GET /api/v1/runs/12/compare/8": { status: 200, body: COMPARE },
+    "GET /api/v1/runs/8/customers": { status: 200, body: { items: OCTOBER, next_cursor: null } },
+    "GET /api/v1/runs/12/customers": { status: 200, body: { items: NOVEMBER, next_cursor: null } },
     ...replies,
   });
   render(<TrendsScreen />);
@@ -58,7 +71,7 @@ test("one place per month in the chart and the table, with a gap where match % i
 test("the comparison lists newly unexplained and resolved customers of the fixture pair", async () => {
   const api = open();
   const fresh = await screen.findByRole("list", { name: "New unexplained" });
-  expect(within(fresh).getAllByRole("listitem").map((li) => li.textContent)).toEqual([expect.stringContaining("C2"), expect.stringContaining("C5")]);
+  expect(within(fresh).getAllByRole("listitem").map((li) => li.textContent)).toEqual([expect.stringContaining("C2"), expect.stringContaining("C5"), expect.stringContaining("C7")]);
   const resolved = screen.getByRole("list", { name: "Resolved" });
   expect(within(resolved).getAllByRole("listitem").map((li) => li.textContent)).toEqual([expect.stringContaining("C3")]);
   expect(screen.getByText("4")).toBeTruthy();
@@ -79,7 +92,7 @@ test("choosing other months asks for that comparison", async () => {
   await screen.findByRole("list", { name: "Resolved" });
   fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11" } });
   fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-10" } });
-  await waitFor(() => expect(api.calls.at(-1)!.path).toBe("/api/v1/runs/8/compare/12"));
+  await waitFor(() => expect(api.calls.some((c) => c.path === "/api/v1/runs/8/compare/12")).toBe(true));
 });
 
 test("a trend that fails to load says so", async () => {
@@ -90,4 +103,10 @@ test("a trend that fails to load says so", async () => {
 test("no months yet says so", async () => {
   open({ "GET /api/v1/trends": { status: 200, body: [] } });
   expect(await screen.findByText("No months yet")).toBeTruthy();
+});
+
+test("a month's customer rows that fail to load say so, instead of listing half the change", async () => {
+  open({ "GET /api/v1/runs/8/customers": { status: 500, body: { title: "Server error" } } });
+  expect(await screen.findByText("Could not load this list")).toBeTruthy();
+  expect(screen.queryByRole("list", { name: "New unexplained" })).toBeNull();
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { PAGE, paged } from "../analysis/fetch";
 import { TrendChart } from "../dashboards/charts/TrendChart";
 import { valueName } from "../dashboards/widgets/common";
 import type { Language } from "../i18n";
@@ -10,9 +11,39 @@ import { useRoute } from "../route";
 
 type Point = components["schemas"]["TrendPoint"];
 type Compare = components["schemas"]["CompareOut"];
-type Move = components["schemas"]["CustomerMove"];
+type Customer = components["schemas"]["CustomerOut"];
 
-const unexplained = (gap: number | null) => gap !== null && gap > 0;
+/** A customer's unexplained devices in one run, by customer and side (a key can be on both sides). */
+type Unexplained = Map<string, { key: string; fromAx: boolean; n: number }>;
+
+/** Every customer row of a run, page by page, as unexplained-device counts; null if a page fails. */
+async function unexplainedOf(runId: number): Promise<Unexplained | null> {
+  const out: Unexplained = new Map();
+  let cursor: string | undefined;
+  for (;;) {
+    const page = await paged<Customer>(api.GET("/api/v1/runs/{run_id}/customers", {
+      params: { path: { run_id: runId }, query: { cursor, limit: PAGE } },
+    }));
+    if ("failed" in page) return null;
+    for (const c of page.items) {
+      out.set(`${c.customer_key}|${c.customer_from_ax}`, { key: c.customer_key, fromAx: c.customer_from_ax, n: c.outcomes.unexplained ?? 0 });
+    }
+    if (!page.next_cursor) return out;
+    cursor = page.next_cursor;
+  }
+}
+
+type Change = { key: string; fromAx: boolean; from: number; to: number };
+
+/** Customers with unexplained devices in one run and none in the other (by count, not by gap,
+ * which is unexplained minus AX only), sorted by customer. */
+function changes(from: Unexplained, to: Unexplained): { fresh: Change[]; resolved: Change[] } {
+  const all = new Map<string, Change>();
+  for (const [id, c] of from) all.set(id, { key: c.key, fromAx: c.fromAx, from: c.n, to: 0 });
+  for (const [id, c] of to) all.set(id, { key: c.key, fromAx: c.fromAx, from: all.get(id)?.from ?? 0, to: c.n });
+  const sorted = [...all.values()].sort((a, b) => a.key.localeCompare(b.key) || Number(a.fromAx) - Number(b.fromAx));
+  return { fresh: sorted.filter((c) => c.from === 0 && c.to > 0), resolved: sorted.filter((c) => c.from > 0 && c.to === 0) };
+}
 
 /** Every month's KPIs over time, and what changed between two months that have a run. */
 export function TrendsScreen() {
@@ -91,7 +122,7 @@ function Comparison({ points }: { points: Point[] }) {
   const fromAt = toAt > 0 ? toAt - 1 : Math.min(1, withRun.length - 1);
   const [to, setTo] = useState(withRun[toAt]?.period ?? "");
   const [from, setFrom] = useState(withRun[fromAt]?.period ?? "");
-  const [result, setResult] = useState<Compare | "error" | null>(null);
+  const [result, setResult] = useState<{ moves: Compare; fresh: Change[]; resolved: Change[] } | "error" | null>(null);
   const run = (period: string) => withRun.find((p) => p.period === period)?.run_id;
   const toRun = run(to);
   const fromRun = run(from);
@@ -100,8 +131,15 @@ function Comparison({ points }: { points: Point[] }) {
     if (toRun === undefined || fromRun === undefined || toRun === fromRun) return;
     let live = true;
     setResult(null);
-    api.GET("/api/v1/runs/{run_id}/compare/{other_id}", { params: { path: { run_id: toRun, other_id: fromRun } } }).then(
-      ({ data }) => { if (live) setResult(data ?? "error"); },
+    Promise.all([
+      api.GET("/api/v1/runs/{run_id}/compare/{other_id}", { params: { path: { run_id: toRun, other_id: fromRun } } }),
+      unexplainedOf(fromRun),
+      unexplainedOf(toRun),
+    ]).then(
+      ([{ data }, before, after]) => {
+        if (!live) return;
+        setResult(data && before && after ? { moves: data, ...changes(before, after) } : "error");
+      },
       () => { if (live) setResult("error"); },
     );
     return () => { live = false; };
@@ -117,12 +155,12 @@ function Comparison({ points }: { points: Point[] }) {
     </label>
   );
   const outcome = (o: string) => (o === "absent" ? t("analysis.trends.absent") : valueName(t, "outcome", o));
-  const customer = (m: Move) => `${m.customer_key} (${t(`analysis.trends.side.${m.customer_from_ax ? "ax" : "td"}`)}): ${m.from_gap ?? "–"} → ${m.to_gap ?? "–"}`;
-  const list = (id: string, label: string, moves: Move[]) => (
+  const customer = (c: Change) => `${c.key} (${t(`analysis.trends.side.${c.fromAx ? "ax" : "td"}`)}): ${formatNumber(c.from)} → ${formatNumber(c.to)}`;
+  const list = (id: string, label: string, rows: Change[]) => (
     <section>
       <h3 id={id}>{label}</h3>
-      {moves.length === 0 ? <p className="muted">{t("analysis.trends.none")}</p>
-        : <ul aria-labelledby={id}>{moves.map((m) => <li key={`${m.customer_key}|${m.customer_from_ax}`}>{customer(m)}</li>)}</ul>}
+      {rows.length === 0 ? <p className="muted">{t("analysis.trends.none")}</p>
+        : <ul aria-labelledby={id}>{rows.map((c) => <li key={`${c.key}|${c.fromAx}`}>{customer(c)}</li>)}</ul>}
     </section>
   );
 
@@ -138,8 +176,8 @@ function Comparison({ points }: { points: Point[] }) {
         : (
           <>
             <div className="sides">
-              {list("cmp-fresh", t("analysis.trends.fresh"), result.customers.filter((m) => !unexplained(m.from_gap) && unexplained(m.to_gap)))}
-              {list("cmp-resolved", t("analysis.trends.resolved"), result.customers.filter((m) => unexplained(m.from_gap) && !unexplained(m.to_gap)))}
+              {list("cmp-fresh", t("analysis.trends.fresh"), result.fresh)}
+              {list("cmp-resolved", t("analysis.trends.resolved"), result.resolved)}
             </div>
             <table className="grid" aria-label={t("analysis.trends.moves")}>
               <thead><tr>
@@ -147,7 +185,7 @@ function Comparison({ points }: { points: Point[] }) {
                 <th scope="col" className="num">{t("analysis.col.devices")}</th>
               </tr></thead>
               <tbody>
-                {result.devices.map((d) => (
+                {result.moves.devices.map((d) => (
                   <tr key={`${d.from_outcome}|${d.to_outcome}`}>
                     <td>{outcome(d.from_outcome)}</td><td>{outcome(d.to_outcome)}</td><td className="num">{formatNumber(d.devices)}</td>
                   </tr>
