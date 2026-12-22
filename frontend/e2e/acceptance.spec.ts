@@ -194,3 +194,53 @@ test("Phase 6: imports, a run, dashboards, sharing and reset, with axe on every 
     await page.context().close();
   });
 });
+
+// The Phase 7 scenario (docs/specs/phase-7.json) on the month Phase 6 published. Two months are
+// covered by backend/tests/api/test_cases_api.py: the fixtures hold one month only.
+// Hand-counted in backend/tests/fixtures/EXPECTED.md (Phase 2): 34 unexplained devices, so
+// publishing November opened 34 cases, none assigned yet.
+const UNEXPLAINED = 34;
+
+test("Phase 7: work a case, edit the rules with a preview, the mapping queue, with axe", async ({ browser }) => {
+  test.setTimeout(300_000);
+
+  await test.step("an Analyst opens a case, sees its month, adds a note and resolves it", async () => {
+    const page = await as(browser, users.analyst);
+    await menu(page).getByRole("link", { name: "Cases" }).click();
+    await expect(page.getByRole("table").getByText(`Unassigned (${UNEXPLAINED})`, { exact: true })).toBeVisible();
+    await expectAccessible(page, "Cases");
+    await page.getByRole("table").getByRole("link").first().click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByRole("region", { name: "Months" })).toContainText(`${PERIOD}: Unexplained`);
+    await drawer.getByLabel("New note").fill("Asked the reseller");
+    await drawer.getByRole("button", { name: "Add note" }).click();
+    await expect(drawer.getByRole("region", { name: "Notes" })).toContainText("Asked the reseller");
+    await drawer.getByLabel("State").selectOption("resolved");
+    await drawer.getByLabel("Reason").selectOption("billed_in_ax");
+    await drawer.getByRole("button", { name: "Save" }).click();
+    await expect(drawer.getByText("Resolved · Billed in AX")).toBeVisible();
+    await expectAccessible(page, "Cases with the drawer open");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("table").getByText(`Unassigned (${UNEXPLAINED - 1})`, { exact: true })).toBeVisible();
+    await page.context().close();
+  });
+
+  await test.step("a Billing manager adds a rule, previews it on the month and saves version 2", async () => {
+    const page = await as(browser, users.billing);
+    await menu(page).getByRole("link", { name: "Rules & mappings" }).click();
+    await page.getByRole("button", { name: "Add rule" }).click();
+    await page.getByLabel(/^Pattern of rule \d+$/).last().fill("^NO SUCH COMPANY$");
+    await page.getByLabel("Preview on").fill(PERIOD);
+    await page.getByRole("button", { name: "Preview", exact: true }).click();
+    await expect(page.getByText("No device would change outcome.")).toBeVisible({ timeout: 60_000 });
+    await expectAccessible(page, "Rules with a preview");
+    await page.getByLabel("What changed").fill("A rule that matches nothing yet");
+    await page.getByRole("button", { name: "Save as new version" }).click();
+    await expect(page.getByText("Saved as version 2. The next run uses it.")).toBeVisible();
+    await page.getByRole("link", { name: "Mappings", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Companies without an AX customer" })).toBeVisible();
+    await expect(page.getByText(/^Loading/)).toHaveCount(0);
+    await expectAccessible(page, "Mappings");
+    await page.context().close();
+  });
+});
