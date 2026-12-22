@@ -484,7 +484,12 @@
       "line": "Line",
       "kind": "Kind",
       "due": "Due",
-      "vehicle": "AX vehicle"
+      "vehicle": "AX vehicle",
+      "fromAx": "Customer from AX",
+      "tdDevices": "3DT devices",
+      "axDevices": "AX devices",
+      "gap": "Gap",
+      "flag": "Flag"
     },
     "finding": {
       "g4s_internal": "G4S unit",
@@ -535,6 +540,24 @@
       "swap": "Probable swap",
       "month": "Month",
       "noHistory": "No months yet"
+    },
+    "flag": {
+      "ok": "No difference",
+      "routes": "Routes",
+      "template": "Template",
+      "standby": "Standby",
+      "once": "Once",
+      "matched_vehicle": "Matched by vehicle",
+      "3dt_bills_more": "3DT bills more",
+      "ax_bills_more": "AX bills more",
+      "same_count_different_units": "Same count, different units"
+    },
+    "customer": {
+      "title": "Customer {{key}}",
+      "devices_one": "{{count}} device",
+      "devices_other": "{{count}} devices",
+      "list": "Devices of {{key}}",
+      "openInDevices": "Open in Devices"
     }
   }
 }

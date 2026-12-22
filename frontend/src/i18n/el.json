@@ -484,7 +484,12 @@
       "line": "Γραμμή",
       "kind": "Είδος",
       "due": "Λήξη",
-      "vehicle": "Όχημα AX"
+      "vehicle": "Όχημα AX",
+      "fromAx": "Πελάτης από AX",
+      "tdDevices": "Συσκευές 3DT",
+      "axDevices": "Συσκευές AX",
+      "gap": "Διαφορά",
+      "flag": "Σήμανση"
     },
     "finding": {
       "g4s_internal": "Μονάδα G4S",
@@ -535,6 +540,24 @@
       "swap": "Πιθανή αντικατάσταση",
       "month": "Μήνας",
       "noHistory": "Δεν υπάρχουν ακόμη μήνες"
+    },
+    "flag": {
+      "ok": "Χωρίς διαφορά",
+      "routes": "Δρομολόγια",
+      "template": "Πρότυπο",
+      "standby": "Σε αναμονή",
+      "once": "Εφάπαξ",
+      "matched_vehicle": "Αντιστοίχιση με όχημα",
+      "3dt_bills_more": "Το 3DT χρεώνει περισσότερα",
+      "ax_bills_more": "Το AX χρεώνει περισσότερα",
+      "same_count_different_units": "Ίδιος αριθμός, άλλες μονάδες"
+    },
+    "customer": {
+      "title": "Πελάτης {{key}}",
+      "devices_one": "{{count}} συσκευή",
+      "devices_other": "{{count}} συσκευές",
+      "list": "Συσκευές του {{key}}",
+      "openInDevices": "Άνοιγμα στις Συσκευές"
     }
   }
 }
