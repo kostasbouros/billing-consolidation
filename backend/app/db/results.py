@@ -72,6 +72,15 @@ async def devices(
     return await _page(db, DeviceResult, run_id, f.clauses(), after_id, limit)
 
 
+async def count_devices(
+    db: AsyncSession, run_id: int, f: DeviceFilter, *extra: ColumnElement[bool]
+) -> int:
+    """How many rows devices() returns for f, all pages together; extra narrows further."""
+    d = DeviceResult
+    n = await db.scalar(select(func.count()).where(d.run_id == run_id, *f.clauses(), *extra))
+    return int(n or 0)
+
+
 async def customers(
     db: AsyncSession, run_id: int, flag: str | None, *, after_id: int | None, limit: int
 ) -> list[CustomerResult]:
@@ -133,13 +142,16 @@ async def by_service(db: AsyncSession, run_id: int) -> list[Group]:
     return _groups(rows.all())
 
 
-async def unexplained_matrix(db: AsyncSession, run_id: int) -> list[tuple[str | None, str, int]]:
-    """Unexplained devices by (company in AX or not, unit status)."""
+async def unexplained_matrix(
+    db: AsyncSession, run_id: int, f: DeviceFilter | None = None
+) -> list[tuple[str | None, str, int]]:
+    """Unexplained devices by (company in AX or not, unit status); f narrows them as the grid."""
     d = DeviceResult
     status = func.coalesce(d.unit_status, NOT_IN_LISTING)
+    where = [] if f is None else f.clauses()
     rows = await db.execute(
         select(d.unexplained_group, status, func.count())
-        .where(d.run_id == run_id, d.outcome == "unexplained")
+        .where(d.run_id == run_id, d.outcome == "unexplained", *where)
         .group_by(d.unexplained_group, status)
         .order_by(d.unexplained_group, status)
     )

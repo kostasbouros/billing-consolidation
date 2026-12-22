@@ -18,6 +18,7 @@ from app.api.v1 import (
     settings,
     trends,
     users,
+    widgets,
 )
 from app.auth.csrf import csrf_protect
 
@@ -48,4 +49,5 @@ def create_app() -> FastAPI:
     app.include_router(settings.router, prefix="/api/v1")
     app.include_router(dashboard_widgets.router, prefix="/api/v1")
     app.include_router(dashboards.router, prefix="/api/v1")
+    app.include_router(widgets.router, prefix="/api/v1")
     return app

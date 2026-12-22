@@ -101,6 +101,8 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/dashboards/{dashboard_id}/shares"): OWNERS,
     ("POST", "/api/v1/dashboards/{dashboard_id}/shares"): OWNERS,
     ("DELETE", "/api/v1/dashboards/{dashboard_id}/shares/{share_id}"): OWNERS,
+    # Widget data reads the run with the viewer's own rights (runs:read).
+    ("POST", "/api/v1/runs/{run_id}/widget-data"): EVERYONE,
 }
 
 # Placeholders that pass validation but name nothing that exists.
