@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 
@@ -30,6 +31,7 @@ function query(f: Filters, cursor: string | null) {
 const shown = (at: string) => new Date(at).toISOString().slice(0, 19).replace("T", " ");
 
 export function AuditLog() {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(NO_FILTERS);
   const [filters, setFilters] = useState(NO_FILTERS);
   const [entries, setEntries] = useState<Entry[] | null>(null);
@@ -74,27 +76,30 @@ export function AuditLog() {
 
   return (
     <>
-      <h2>Audit log</h2>
-      <form aria-label="Filter the audit log" onSubmit={apply} className="panel filters">
+      <h2>{t("admin.pages.audit")}</h2>
+      <form aria-label={t("admin.audit.filter")} onSubmit={apply} className="panel filters">
         <div className="row">
-          <label>Action<input placeholder="user.update" maxLength={100} {...field("action")} /></label>
-          <label>Record type<input placeholder="user" maxLength={100} {...field("entity")} /></label>
-          <label>User id<input type="number" min={1} {...field("actor")} /></label>
-          <label>From (UTC)<input type="date" {...field("from")} /></label>
-          <label>To (UTC, included)<input type="date" {...field("to")} /></label>
-          <button type="submit" disabled={busy}>Apply</button>
+          <label>{t("admin.audit.action")}<input placeholder="user.update" maxLength={100} {...field("action")} /></label>
+          <label>{t("admin.audit.entity")}<input placeholder="user" maxLength={100} {...field("entity")} /></label>
+          <label>{t("admin.audit.actor")}<input type="number" min={1} {...field("actor")} /></label>
+          <label>{t("admin.audit.from")}<input type="date" {...field("from")} /></label>
+          <label>{t("admin.audit.to")}<input type="date" {...field("to")} /></label>
+          <button type="submit" disabled={busy}>{t("common.apply")}</button>
         </div>
       </form>
 
-      {failed && <p role="alert" className="error">The audit log could not be loaded. Try again.</p>}
+      {failed && <p role="alert" className="error">{t("admin.audit.failed")}</p>}
       {entries === null ? (
-        !failed && <p className="muted">Loading the audit log…</p>
+        !failed && <p className="muted">{t("admin.audit.loading")}</p>
       ) : entries.length === 0 ? (
-        <p className="muted">No entries match.</p>
+        <p className="muted">{t("admin.audit.empty")}</p>
       ) : (
-        <table aria-label="Audit log" className="grid">
+        <table aria-label={t("admin.pages.audit")} className="grid">
           <thead>
-            <tr><th>Time (UTC)</th><th>Who</th><th>Action</th><th>Record</th><th><span className="sr-only">Details</span></th></tr>
+            <tr>
+              <th>{t("admin.audit.time")}</th><th>{t("admin.audit.who")}</th><th>{t("admin.audit.action")}</th>
+              <th>{t("admin.audit.record")}</th><th><span className="sr-only">{t("common.details")}</span></th>
+            </tr>
           </thead>
           <tbody>
             {entries.map((e) => (
@@ -106,7 +111,7 @@ export function AuditLog() {
       )}
       {next && entries && (
         <button type="button" className="secondary" disabled={busy} onClick={() => void load(filters, next)}>
-          Older entries
+          {t("admin.audit.older")}
         </button>
       )}
     </>
@@ -114,30 +119,31 @@ export function AuditLog() {
 }
 
 function AuditRow({ entry, open, onToggle }: { entry: Entry; open: boolean; onToggle: () => void }) {
+  const { t } = useTranslation();
   return (
     <>
       <tr>
         <td>{shown(entry.at)}</td>
-        <td>{entry.actor_id === null ? "No one signed in" : `User ${entry.actor_id}`}</td>
+        <td>{entry.actor_id === null ? t("admin.audit.noOne") : t("admin.audit.user", { id: entry.actor_id })}</td>
         <td><code>{entry.action}</code></td>
         <td>{entry.entity_id === null ? entry.entity : `${entry.entity} ${entry.entity_id}`}</td>
         <td>
-          <button type="button" className="link" aria-expanded={open} aria-label={`Details of entry ${entry.id}`}
+          <button type="button" className="link" aria-expanded={open} aria-label={t("admin.audit.detailsOf", { id: entry.id })}
             onClick={onToggle}>
-            Details
+            {t("common.details")}
           </button>
         </td>
       </tr>
       {open && (
         <tr>
           <td colSpan={5}>
-            <section aria-label={`Entry ${entry.id}`} className="panel">
+            <section aria-label={t("admin.audit.entry", { id: entry.id })} className="panel">
               <div className="sides">
-                <Side label="Before" value={entry.before} empty="Nothing (the record did not exist)" />
-                <Side label="After" value={entry.after} empty="Nothing (the record was removed)" />
+                <Side label={t("admin.audit.before")} value={entry.before} empty={t("admin.audit.noBefore")} />
+                <Side label={t("admin.audit.after")} value={entry.after} empty={t("admin.audit.noAfter")} />
               </div>
               <p className="muted">
-                From {entry.ip ?? "an unknown address"}
+                {t("admin.audit.from_address", { ip: entry.ip ?? t("admin.audit.unknownAddress") })}
                 {entry.user_agent ? `, ${entry.user_agent}` : ""}
               </p>
             </section>

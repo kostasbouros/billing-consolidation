@@ -1,16 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { UNREACHABLE } from "./messages";
+import { useTranslation } from "react-i18next";
 
 type Enrolment = components["schemas"]["TotpEnrolment"];
-
-const NOT_CONFIGURED =
-  "Two-factor sign-in is not configured on this server. Ask whoever runs it to set TOTP_ENCRYPTION_KEY.";
 
 /** First sign-in of an administrator: add the portal to an authenticator app, prove it with a
  * code, then keep the recovery codes, which are shown only here. */
 export function Enrol({ onDone, onSignOut }: { onDone: () => Promise<void>; onSignOut: () => void }) {
+  const { t } = useTranslation();
   const [enrolment, setEnrolment] = useState<Enrolment | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
   const [code, setCode] = useState("");
@@ -24,9 +22,9 @@ export function Enrol({ onDone, onSignOut }: { onDone: () => Promise<void>; onSi
       const { data, response } = await api.POST("/api/v1/auth/totp/enroll");
       if (data) setEnrolment(data);
       else if (response.status === 409) await onDone();
-      else setError(response.status === 503 ? NOT_CONFIGURED : "Setup failed, try again");
+      else setError(t(response.status === 503 ? "auth.enrol.notConfigured" : "auth.enrol.failed"));
     } catch {
-      setError(UNREACHABLE);
+      setError(t("common.unreachable"));
     } finally {
       setBusy(false);
     }
@@ -42,11 +40,11 @@ export function Enrol({ onDone, onSignOut }: { onDone: () => Promise<void>; onSi
       });
       if (data) setCodes(data.recovery_codes);
       else if (response.status === 400 || response.status === 422)
-        setError("That code is wrong. Check the clock on your phone, then try the newest code.");
-      else if (response.status === 503) setError(NOT_CONFIGURED);
-      else setError("Setup failed, try again");
+        setError(t("auth.enrol.wrongCode"));
+      else if (response.status === 503) setError(t("auth.enrol.notConfigured"));
+      else setError(t("auth.enrol.failed"));
     } catch {
-      setError(UNREACHABLE);
+      setError(t("common.unreachable"));
     } finally {
       setBusy(false);
     }
@@ -56,15 +54,12 @@ export function Enrol({ onDone, onSignOut }: { onDone: () => Promise<void>; onSi
     return (
       <main className="signin">
         <section className="signin-card">
-          <h1>Save your recovery codes</h1>
-          <p>
-            Each code signs you in once if you lose your phone. They are shown only now: print them
-            or keep them in a password manager.
-          </p>
-          <ul aria-label="Recovery codes" className="codes">
+          <h1>{t("auth.enrol.codesTitle")}</h1>
+          <p>{t("auth.enrol.codesWhy")}</p>
+          <ul aria-label={t("auth.enrol.codesList")} className="codes">
             {codes.map((c) => <li key={c}><code>{c}</code></li>)}
           </ul>
-          <button type="button" onClick={() => void onDone()}>I have saved these codes</button>
+          <button type="button" onClick={() => void onDone()}>{t("auth.enrol.codesSaved")}</button>
         </section>
       </main>
     );
@@ -73,34 +68,32 @@ export function Enrol({ onDone, onSignOut }: { onDone: () => Promise<void>; onSi
   return (
     <main className="signin">
       <form onSubmit={confirm} className="signin-card">
-        <h1>Set up two-factor sign-in</h1>
-        <p className="muted">
-          Administrators sign in with a code from an authenticator app as well as a password.
-        </p>
+        <h1>{t("auth.enrol.title")}</h1>
+        <p className="muted">{t("auth.enrol.why")}</p>
         {enrolment ? (
           <>
             <p>
-              <a href={enrolment.otpauth_uri}>Open in my authenticator app</a>, or type this setup
-              key into it:
+              <a href={enrolment.otpauth_uri}>{t("auth.enrol.open")}</a>
+              {t("auth.enrol.orType")}
             </p>
             <p><code className="secret">{enrolment.secret}</code></p>
             <label>
-              Code from your authenticator
+              {t("auth.enrol.code")}
               <input autoComplete="one-time-code" inputMode="numeric" required minLength={6}
                 maxLength={10} value={code} onChange={(e) => setCode(e.target.value)} />
             </label>
             {error && <p role="alert" className="error">{error}</p>}
-            <button type="submit" disabled={busy}>Confirm</button>
+            <button type="submit" disabled={busy}>{t("auth.enrol.confirm")}</button>
           </>
         ) : (
           <>
             {error && <p role="alert" className="error">{error}</p>}
             <button type="button" disabled={busy} onClick={() => void start()}>
-              Show my setup key
+              {t("auth.enrol.showKey")}
             </button>
           </>
         )}
-        <button type="button" className="link" onClick={onSignOut}>Sign out</button>
+        <button type="button" className="link" onClick={onSignOut}>{t("common.signOut")}</button>
       </form>
     </main>
   );

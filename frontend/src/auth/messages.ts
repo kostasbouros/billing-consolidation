@@ -1,11 +1,9 @@
 // Wording shared by the sign-in screens.
+import type { TFunction } from "i18next";
 
 /** "Try again in N minutes." from a 429's Retry-After (seconds), rounded up. */
-export function tooManyAttempts(response: Response): string {
+export function tooManyAttempts(response: Response, t: TFunction): string {
   const seconds = Number(response.headers.get("Retry-After"));
-  if (!Number.isFinite(seconds) || seconds <= 0) return "Too many attempts. Try again later.";
-  const minutes = Math.ceil(seconds / 60);
-  return `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+  if (!Number.isFinite(seconds) || seconds <= 0) return t("auth.tooManyLater");
+  return t("auth.tooManyMinutes", { count: Math.ceil(seconds / 60) });
 }
-
-export const UNREACHABLE = "Cannot reach the API, try again";

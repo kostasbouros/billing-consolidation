@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "./api/client";
 import type { components } from "./api/schema";
 import { Administration, canAdminister } from "./admin/Administration";
@@ -11,8 +12,8 @@ import { useHash } from "./useHash";
 type Me = components["schemas"]["Me"];
 
 // Plan 7.1. Screens arrive in later phases; Phase 0 only lays out the shell.
-const NAV_MAIN = ["Dashboards", "Reconciliation", "Customers", "Devices", "Cases", "Trends"];
-const NAV_ADMIN = ["Imports", "Rules & mappings"];
+const NAV_MAIN = ["dashboards", "reconciliation", "customers", "devices", "cases", "trends"];
+const NAV_ADMIN = ["imports", "rules"];
 
 export function App() {
   // A set-password link is used before there is any session, so it skips the sign-in check.
@@ -20,6 +21,7 @@ export function App() {
 }
 
 function Portal() {
+  const { t } = useTranslation();
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [unreachable, setUnreachable] = useState(false);
 
@@ -40,11 +42,11 @@ function Portal() {
   if (unreachable) {
     return (
       <p role="alert" className="loading error">
-        Cannot reach the API. Check that it is running, then reload the page.
+        {t("common.unreachableReload")}
       </p>
     );
   }
-  if (me === undefined) return <p className="loading">Loading…</p>;
+  if (me === undefined) return <p className="loading">{t("common.loading")}</p>;
   if (me === null) return <SignIn onSignedIn={loadMe} />;
   const signOut = () => {
     void api.POST("/api/v1/auth/logout").finally(() => setMe(null));
@@ -55,6 +57,7 @@ function Portal() {
 }
 
 function SignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -70,10 +73,10 @@ function SignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
         await onSignedIn();
         return;
       }
-      if (response.status === 429) setError(tooManyAttempts(response));
-      else setError(response.status === 401 ? "Wrong email or password" : "Sign-in failed, try again");
+      if (response.status === 429) setError(tooManyAttempts(response, t));
+      else setError(t(response.status === 401 ? "auth.wrongPassword" : "auth.signInFailed"));
     } catch {
-      setError("Cannot reach the API, try again");
+      setError(t("common.unreachable"));
     } finally {
       setBusy(false);
     }
@@ -82,26 +85,27 @@ function SignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   return (
     <main className="signin">
       <form onSubmit={submit} className="signin-card">
-        <h1>Sign in</h1>
-        <p className="muted">Billing Consolidation Portal</p>
+        <h1>{t("auth.signIn")}</h1>
+        <p className="muted">{t("auth.portal")}</p>
         <label>
-          Email
+          {t("auth.email")}
           <input type="email" autoComplete="username" required value={email}
             onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label>
-          Password
+          {t("auth.password")}
           <input type="password" autoComplete="current-password" required value={password}
             onChange={(e) => setPassword(e.target.value)} />
         </label>
         {error && <p role="alert" className="error">{error}</p>}
-        <button type="submit" disabled={busy}>Sign in</button>
+        <button type="submit" disabled={busy}>{t("auth.signIn")}</button>
       </form>
     </main>
   );
 }
 
 function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
+  const { t } = useTranslation();
   const hash = useHash();
   const admin = /^\/admin(\/|$)/.test(hash);
   async function signOut() {
@@ -112,13 +116,13 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">Billing Portal</div>
-        <nav aria-label="Main">
-          <ul>{NAV_MAIN.map((item) => <li key={item}><a href="#">{item}</a></li>)}</ul>
+        <div className="brand">{t("frame.brand")}</div>
+        <nav aria-label={t("frame.main")}>
+          <ul>{NAV_MAIN.map((item) => <li key={item}><a href="#">{t(`frame.nav.${item}`)}</a></li>)}</ul>
           <hr />
           <ul>
-            {NAV_ADMIN.map((item) => <li key={item}><a href="#">{item}</a></li>)}
-            {canAdminister(me) && <li><a href="#/admin">Administration</a></li>}
+            {NAV_ADMIN.map((item) => <li key={item}><a href="#">{t(`frame.nav.${item}`)}</a></li>)}
+            {canAdminister(me) && <li><a href="#/admin">{t("admin.title")}</a></li>}
           </ul>
         </nav>
       </aside>
@@ -126,15 +130,15 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
         <header className="topbar">
           <ApiStatus />
           <span className="user">{me.email}</span>
-          <button type="button" className="link" onClick={signOut}>Sign out</button>
+          <button type="button" className="link" onClick={signOut}>{t("common.signOut")}</button>
         </header>
         <section className="content">
           {admin ? (
             <Administration me={me} path={hash.slice("/admin".length)} />
           ) : (
             <>
-              <h1>Dashboards</h1>
-              <p className="muted">Nothing here yet. Screens arrive from Phase 6.</p>
+              <h1>{t("frame.nav.dashboards")}</h1>
+              <p className="muted">{t("frame.nothingYet")}</p>
             </>
           )}
         </section>
@@ -144,6 +148,7 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
 }
 
 function ApiStatus() {
+  const { t } = useTranslation();
   const [ready, setReady] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -153,8 +158,8 @@ function ApiStatus() {
     );
   }, []);
 
-  if (ready === null) return <span className="status">Checking API…</span>;
+  if (ready === null) return <span className="status">{t("frame.api.checking")}</span>;
   return (
-    <span className={`status ${ready ? "ok" : "bad"}`}>{ready ? "API ready" : "API not ready"}</span>
+    <span className={`status ${ready ? "ok" : "bad"}`}>{t(ready ? "frame.api.ready" : "frame.api.notReady")}</span>
   );
 }

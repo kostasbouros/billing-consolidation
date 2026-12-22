@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { problemTitle } from "./problem";
@@ -6,6 +7,7 @@ import { problemTitle } from "./problem";
 type Setting = components["schemas"]["SettingOut"];
 
 export function Settings({ canEdit }: { canEdit: boolean }) {
+  const { t } = useTranslation();
   const [settings, setSettings] = useState<Setting[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -16,14 +18,14 @@ export function Settings({ canEdit }: { canEdit: boolean }) {
     );
   }, []);
 
-  if (failed) return <p role="alert" className="error">The settings could not be loaded. Reload to try again.</p>;
-  if (!settings) return <p className="muted">Loading settings…</p>;
+  if (failed) return <p role="alert" className="error">{t("admin.settings.failed")}</p>;
+  if (!settings) return <p className="muted">{t("admin.settings.loading")}</p>;
 
   return (
     <>
-      <h2>Settings</h2>
+      <h2>{t("admin.pages.settings")}</h2>
       {settings.length === 0 ? (
-        <p className="muted">There are no settings.</p>
+        <p className="muted">{t("admin.settings.none")}</p>
       ) : (
         <div className="settings">
           {settings.map((s) => <SettingForm key={s.key} initial={s} canEdit={canEdit} />)}
@@ -34,6 +36,7 @@ export function Settings({ canEdit }: { canEdit: boolean }) {
 }
 
 function SettingForm({ initial, canEdit }: { initial: Setting; canEdit: boolean }) {
+  const { t } = useTranslation();
   const [setting, setSetting] = useState(initial);
   const [text, setText] = useState(String(initial.value));
   const [error, setError] = useState<string | null>(null);
@@ -61,10 +64,10 @@ function SettingForm({ initial, canEdit }: { initial: Setting; canEdit: boolean 
           setSetting(fresh.data);
           setText(String(fresh.data.value));
         }
-        setError("Someone else changed this setting meanwhile. It now shows their value; change it again if you still need to.");
-      } else setError(problemTitle(problem, "The setting was not saved, try again"));
+        setError(t("admin.settings.conflict"));
+      } else setError(problemTitle(problem, t("admin.settings.notSaved")));
     } catch {
-      setError("Cannot reach the API, try again");
+      setError(t("common.unreachable"));
     } finally {
       setBusy(false);
     }
@@ -78,10 +81,10 @@ function SettingForm({ initial, canEdit }: { initial: Setting; canEdit: boolean 
           max={setting.maximum} step={setting.decimals ? 10 ** -setting.decimals : 1}
           aria-describedby={`${id}-range`} value={text}
           onChange={(e) => { setText(e.target.value); setSaved(false); }} />
-        {canEdit && <button type="submit" disabled={busy}>Save</button>}
-        {saved && <span role="status">Saved</span>}
+        {canEdit && <button type="submit" disabled={busy}>{t("common.save")}</button>}
+        {saved && <span role="status">{t("common.saved")}</span>}
       </div>
-      <p id={`${id}-range`} className="muted">From {setting.minimum} to {setting.maximum}</p>
+      <p id={`${id}-range`} className="muted">{t("admin.settings.range", { min: setting.minimum, max: setting.maximum })}</p>
       {error && <p role="alert" className="error">{error}</p>}
     </form>
   );
