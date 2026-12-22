@@ -1,0 +1,66 @@
+"""Audit trail writer (phase-5 spec).
+
+An allow-list per entity decides which fields may reach before/after: a field that is not named
+here is dropped, so a new column is never audited by accident. record() adds the row to the
+caller's own transaction, so it commits or rolls back with the change it describes.
+Passwords, tokens, TOTP secrets, recovery codes and reset links are never on a list.
+"""
+
+from collections.abc import Mapping
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import AuditLog
+
+_COMMON = {"id", "created_at", "updated_at"}
+
+ALLOWED: dict[str, frozenset[str]] = {
+    "user": frozenset(
+        _COMMON | {"email", "display_name", "is_active", "last_login_at", "totp_confirmed_at"}
+    ),
+    "session": frozenset(_COMMON | {"user_id", "expires_at", "mfa_verified_at"}),
+    "password_reset": frozenset(_COMMON | {"user_id", "expires_at", "used_at", "created_by"}),
+    "recovery_code": frozenset(_COMMON | {"user_id", "used_at"}),
+    "period": frozenset(_COMMON | {"period", "status", "locked_by", "locked_at"}),
+}
+
+
+def project(entity: str, values: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """The allowed fields of values for entity; an unknown entity is a KeyError."""
+    allowed = ALLOWED[entity]
+    if values is None:
+        return None
+    return {k: v for k, v in values.items() if k in allowed}
+
+
+async def record(
+    db: AsyncSession,
+    *,
+    actor_id: int | None,
+    action: str,
+    entity: str,
+    entity_id: int | str | None = None,
+    before: Mapping[str, Any] | None = None,
+    after: Mapping[str, Any] | None = None,
+    ip: str | None = None,
+    user_agent: str | None = None,
+) -> None:
+    db.add(
+        AuditLog(
+            actor_id=actor_id,
+            action=action,
+            entity=entity,
+            entity_id=None if entity_id is None else str(entity_id),
+            before=_jsonable(project(entity, before)),
+            after=_jsonable(project(entity, after)),
+            ip=ip,
+            user_agent=user_agent,
+        )
+    )
+
+
+def _jsonable(values: dict[str, Any] | None) -> dict[str, Any] | None:
+    if values is None:
+        return None
+    return {k: v.isoformat() if hasattr(v, "isoformat") else v for k, v in values.items()}
