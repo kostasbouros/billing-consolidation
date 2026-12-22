@@ -4,9 +4,19 @@
 
 ### Changed
 
+- **Breaking:** `SESSION_TTL_MINUTES` is gone; the session length is the `session_ttl_minutes` setting (default 480), changed with `PATCH /settings/session_ttl_minutes`. The lockout limits are settings too.
+- **Breaking:** migration 0009 adds the database role `portal_app`, which may only add and read audit rows. The app connects as the role in `DATABASE_ROLE` (`portal_app` in Docker); migrations still run as the owner. Run `alembic upgrade head` before starting the new version.
+- An Administrator must set up an authenticator app at the next sign-in, and every deployment needs `TOTP_ENCRYPTION_KEY` (README, "Sign-in and administration").
 - Vehicle keys write every Greek letter as Latin and drop accents (`ΓΔΛ 12` → `GDL12`, `Ό` → `O`), so plates typed in Greek or Latin match.
 
 ### Added
+
+- Phase 5 sign-in: lockout after 5 wrong passwords for an account or 20 from an address in 15 minutes; a CSRF token on every write (`X-CSRF-Token`); TOTP for Administrators with 8 one-time recovery codes; `POST /auth/refresh` (24-hour cap) and `POST /auth/password`. A password change or deactivation ends the user's other sessions.
+- Phase 5 administration API: users (`/users`: create, edit, deactivate, roles, one-time set-password links, no e-mail), `GET /roles` and `GET /permissions`, settings (`/settings`, with ETag and If-Match), and the audit log (`GET /audit-log`, filters and cursor pages).
+- Audit log: every user, sign-in, setting, period, import, run and export change writes one row in the same transaction, with only allow-listed fields (never a password, hash, token or secret). A failed sign-in stores only the SHA-256 of the e-mail.
+- `python -m app.auth.reset_admin`: recover an Administrator who lost their authenticator (`--totp`) or password (`--password`), audited.
+- Web: two-factor sign-in, authenticator setup, set-password page, and the Administration section (Users, Roles, Settings, Audit log), shown only to roles that hold its permissions.
+- CI: CodeQL code scanning for Python and TypeScript; a test that walks every route for every role against a hand-written permission table.
 
 - Phase 4 runs and results API: `POST /runs` starts a reconciliation of a month's ready imports; the worker runs the engine on staging and stores devices, customers, active-unit findings and overdue lines in one transaction. Publish one run per month (writes its `period_kpi` row; match % is matched by ID or vehicle over 3DT devices), lock and unlock a month (unlock is Administrator only; a locked month refuses uploads, confirm, supersede, runs and publishing). Result endpoints with filters and cursor pages, run-to-run compare, device history, trends. New permissions: `runs:read`, `runs:create`, `runs:publish`, `periods:lock`, `periods:unlock`, `exports:create`.
 - `python -m app.db.load_history`: one-off load of `dash_history.csv` into the trend series (`period_kpi`, no run), refusing a file with other columns than `monthly_recon.py` writes.
@@ -27,3 +37,9 @@
 - First Alembic migration: users, roles, permissions and sessions in the `core` schema; `python -m app.db.seed` creates the first administrator.
 - Web shell: sign-in form, sidebar, API status.
 - CI: lint, types, tests, `pip-audit`, `npm audit` and a compose smoke test.
+
+### Security
+
+- Administrators need a second factor (ADR 0005, updated 2026-12-21).
+- Postgres refuses UPDATE and DELETE on `audit.audit_log` for the app's role.
+

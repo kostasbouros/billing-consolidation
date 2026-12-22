@@ -11,6 +11,20 @@ only the order and the decisions taken while slicing.
 4. Users API (PR #12).
 5. One-time set-password links (PR #13).
 6. TOTP for administrators: dependency, primitives, enrolment, second sign-in step (PR #14).
+7. Audit log: writer, writes, `GET /audit-log`, INSERT-only role (PR #15).
+8. Session refresh and the roles read API (PR #16; cookie check fixed in PR #17).
+9. Settings API and the permission matrix test (PR #18).
+10. `reset_admin` recovery command (PR #19).
+11. Screens: two-factor sign-in, authenticator setup, set-password page (PR #20).
+12. Screens: Administration section and Users (PR #21), Roles and Settings (PR #23), Audit log
+    (PR #24).
+13. Compose passes `TOTP_ENCRYPTION_KEY` and `PUBLIC_BASE_URL`; the smoke test starts TOTP setup
+    as the seeded administrator (PR #22).
+14. Records: ADR 0005 update, README, CHANGELOG, CLAUDE.md, the manual checklist.
+
+Still open: `.env.example` names (`TOTP_ENCRYPTION_KEY`, `PUBLIC_BASE_URL`, `DATABASE_ROLE`;
+waiting on the owner's uncommitted edit to that file), CodeQL alert #1, and the owner's manual check
+(`phase-5-manual-check.md`).
 
 ## Audit log (branch `phase-5-audit`)
 Decided 2026-12-22 (owner: "go with your suggestions"):
