@@ -29,7 +29,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const ME = { id: 1, email: "admin@example.test", display_name: "Administrator", permissions: [] };
+// users:manage, so the sidebar shows Administration (phase-5 spec: only with a matching permission).
+const ME = { id: 1, email: "admin@example.test", display_name: "Administrator", permissions: ["users:manage"] };
 
 test("without a session it shows the sign-in form, not the app", async () => {
   render(<App />);
