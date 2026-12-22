@@ -229,6 +229,33 @@
       },
       "gone": "This import no longer exists",
       "stages": "Stage of import {{id}}"
+    },
+    "preview": {
+      "counts": "Counts of {{name}}",
+      "rowsRead": "Rows read",
+      "rowsRejected": "Rows rejected",
+      "uniqueDevices": "Unique devices",
+      "blankKey": "Rows with no device key",
+      "sheets": "Rows per sheet",
+      "sheet": "Sheet",
+      "rows": "Rows",
+      "issues": "Issues",
+      "severity": {
+        "info": "Note",
+        "warning": "Warning",
+        "error": "Error"
+      },
+      "code": "Code",
+      "count": "Count",
+      "against": "Against {{period}}: {{added}} new devices, {{removed}} removed, {{companies}} new companies",
+      "noEarlier": "No earlier month to compare",
+      "notRead": "Not read yet",
+      "failed": "The preview could not be loaded",
+      "confirm": "Confirm",
+      "confirmReplace": "Confirm and replace import #{{id}}"
+    },
+    "history": {
+      "severity": "Severity"
     }
   }
 }
