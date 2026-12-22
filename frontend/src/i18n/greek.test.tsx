@@ -24,10 +24,11 @@ const ENGLISH = ["Sign in", "Sign out", "Password", "Users", "Roles", "Settings"
   "Cancel", "Loading", "Administration", "Dashboards", "Details", "Manage", "Add a user", "Older",
   "Deactivate", "Before", "After"];
 
-/** Every visible word plus the accessible names and placeholders, which textContent misses. */
+/** Every visible word plus the accessible names, placeholders and option-group labels, which
+ * textContent misses. */
 function shownText(): string {
-  const attributes = [...document.body.querySelectorAll("[aria-label],[placeholder]")].flatMap((el) => [
-    el.getAttribute("aria-label") ?? "", el.getAttribute("placeholder") ?? "",
+  const attributes = [...document.body.querySelectorAll("[aria-label],[placeholder],optgroup[label]")].flatMap((el) => [
+    el.getAttribute("aria-label") ?? "", el.getAttribute("placeholder") ?? "", el.tagName === "OPTGROUP" ? el.getAttribute("label") ?? "" : "",
   ]);
   return [document.body.textContent ?? "", ...attributes].join("\n");
 }
@@ -120,5 +121,67 @@ test("the imports screen in Greek has no English screen text", async () => {
   for (const word of ["Imports", "Month", "Drop", "Start run", "Ready", "Missing", "Review", "Issues", "Source", "Stage", "No run"]) {
     expect(shownText(), `"${word}" is still in English`).not.toContain(word);
   }
+  window.history.replaceState(null, "", "/");
+});
+
+test("the dashboard screen in Greek has no English screen text, viewing, sharing or editing", async () => {
+  window.history.replaceState(null, "", "/#/dashboards/7?period=2026-11&run=12");
+  const at = (id: string, type: string, config: Record<string, unknown>, y: number) => ({ id, type, version: 1, config, x: 0, y, w: 6, h: 3 });
+  const widgets = [
+    at("k", "kpi_card", { kpi: "matched", filters: { region: "greece" } }, 0), at("b", "outcome_bar", {}, 3),
+    at("t", "trend_12m", {}, 6), at("c", "top_customers_by_gap", { n: 10 }, 9), at("m", "unexplained_matrix", {}, 12),
+    at("i", "import_status", {}, 15), at("d", "device_list", { limit: 20 }, 18), at("r", "old_thing", {}, 21),
+  ];
+  const opt = (e?: string[]) => ({ anyOf: [e ? { enum: e, type: "string" } : { type: "string" }, { type: "null" }] });
+  fakeApi({
+    "GET /api/v1/health/ready": { status: 200, body: { status: "ready" } },
+    "GET /api/v1/auth/me": { status: 200, body: { ...ME_ADMIN, id: 3, permissions: ["runs:read", "dashboards:read",
+      "dashboards:create", "dashboards:share"] } },
+    "GET /api/v1/dashboards": { status: 200, body: [{ id: 7, name: "Ο πίνακάς μου", kind: "own", owner_id: 3, editable: true }] },
+    "GET /api/v1/runs": { status: 200, body: { items: [{ id: 12, period: "2026-11", status: "published",
+      published_at: "2026-12-05T08:00:00Z", ax_batch_ids: [], td_batch_ids: [], unit_batch_id: null, created_at: "2026-12-01T08:00:00Z",
+      started_at: null, finished_at: null, started_by: null, published_by: null, engine_version: "1", rule_set_id: null,
+      integrity_ok: true, integrity_failures: null, totals: null }], next_cursor: null } },
+    "GET /api/v1/dashboards/7": { status: 200, headers: { ETag: '"b7"' }, body: { id: 7, name: "Ο πίνακάς μου", kind: "own",
+      owner_id: 3, editable: true, schema_version: 1, layout: { widgets } } },
+    "GET /api/v1/dashboard-widgets": { status: 200, body: [{ name: "kpi_card", version: 1, dimensions: ["customer", "region"],
+      config_schema: { type: "object", $defs: { Filters: { properties: { customer: opt(), region: opt(["greece", "international"]) } } },
+        properties: { kpi: { enum: ["devices", "matched"], type: "string" }, filters: { $ref: "#/$defs/Filters" } } } }] },
+    "GET /api/v1/dashboards/7/shares": { status: 200, body: [{ id: 1, grantee_user_id: null, grantee_role: "viewer", granted_at: "2026-12-20T10:00:00Z" }] },
+    "GET /api/v1/dashboards/grantees": { status: 200, body: { users: [{ id: 2, display_name: "Μαρία Π" }], roles: [{ code: "viewer", name: "Θεατής" }] } },
+    "POST /api/v1/runs/12/widget-data": { status: 200, body: { results: [
+      { id: "k", status: "ok", data: { value: 105, previous: 100, percent: 62.13, previous_percent: 60.5 } },
+      { id: "b", status: "ok", data: { segments: { matched_id: 97, matched_vehicle: 8, unexplained: 34 } } },
+      { id: "t", status: "ok", data: { points: [{ period: "2026-10", matched: 90, td_only: 12 }, { period: "2026-11", matched: 105, td_only: 34 }] } },
+      { id: "c", status: "ok", data: { customers: [{ customer_key: "542655552", name: "Πελάτης Α", td_devices: 44, ax_devices: 40, gap: 4 }] } },
+      { id: "m", status: "ok", data: { rows: [{ unexplained_group: "company_in_ax", unit_status: "not_in_listing", devices: 5 }] } },
+      { id: "i", status: "ok", data: { sources: [{ source_type: "ax", ready: 1, needs_review: 0, warnings: 2 }], finished_at: null, published_at: null } },
+      { id: "d", status: "ok", data: { devices: [{ device_key: "ABC123", outcome: "unexplained", customer_key: "542655552", ax_billing_customer_name: null }] } },
+      { id: "r", status: "retired", data: null },
+    ] } },
+  });
+  initI18n("el");
+  render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "Ο πίνακάς μου" });
+  await screen.findByText("Πελάτης Α");
+  const words = ["Edit", "Copy", "Share", "Delete", "Matched", "Unexplained", "Device", "Customer", "Region", "Greece",
+    "Month", "Share", "Gap", "Total", "previous", "points", "Ready", "warning", "published", "Widget", "Group"];
+  const check = () => {
+    for (const word of [...ENGLISH, ...words]) expect(shownText(), `"${word}" is still in English`).not.toContain(word);
+  };
+  check();
+  fireEvent.click(screen.getByRole("button", { name: "Κοινοποίηση" }));
+  await screen.findByText("Όλοι με τον ρόλο Θεατής");
+  for (const word of ["People", "Shared with", "Stop sharing", "Close", "Everyone"]) {
+    expect(shownText(), `"${word}" is still in English`).not.toContain(word);
+  }
+  check();
+  fireEvent.click(screen.getByRole("button", { name: "Κλείσιμο" }));
+  fireEvent.click(screen.getByRole("button", { name: "Επεξεργασία" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ρυθμίσεις: Αντιστοιχισμένες" }));
+  for (const word of ["Move", "wider", "narrower", "taller", "shorter", "Remove", "Arrange", "Any", "Apply", "KPI", "Add", "Resize"]) {
+    expect(shownText(), `"${word}" is still in English`).not.toContain(word);
+  }
+  check();
   window.history.replaceState(null, "", "/");
 });

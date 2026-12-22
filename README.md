@@ -114,6 +114,7 @@ Every write needs the CSRF header (see "Sign-in and administration"); saves need
 CSRF="X-CSRF-Token: $(awk '$6 == "portal_csrf" {print $7}' jar)"
 curl -b jar $API/dashboard-widgets                   # the seven widget types, their config schemas and filters
 curl -b jar $API/dashboards                          # own, shared and default, with kind and editable
+curl -b jar $API/dashboards/grantees                 # people (id and name) and roles to share with
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"name":"Fleet","layout":{"widgets":[
      {"id":"k1","type":"kpi_card","version":1,"config":{"kpi":"devices","filters":{"customer":"542655552"}},
       "x":0,"y":0,"w":2,"h":2}]}}' $API/dashboards  # 201 with an ETag
@@ -213,6 +214,22 @@ audit rows but never change or delete them; migrations run as the owner.
    it ("Confirm and replace import #7").
 5. **Start run** once the three sources show Ready, then **Publish** the finished run. A locked month
    offers none of these and says why.
+
+### A dashboard
+
+1. **Open it** from the menu: "Dashboards" opens your default (your own copy of it once you save
+   one); your own and shared dashboards are listed under it. The widgets show the month picked at the
+   top. A month with no published run says so.
+2. **Click through:** a KPI card, a bar segment, a customer row or a matrix row opens Devices with
+   the same filters, so it shows the same count. "3DT invoiced devices", "Matched" and a vehicle match
+   are not links: the device grid can't show the invoice side alone.
+3. **Edit** (your own dashboards, or the default, which saves as your own copy): add a widget, drag
+   or resize it, or use its buttons (arrows to move, ⇠ ⇢ ⇡ ⇣ to resize, ⚙ for its KPI and filters,
+   ✕ to remove), then Save. If someone else saved first, your changes stay on screen until you
+   choose Reload.
+4. **Copy** any dashboard you can see, **Share** your own with a person or a role (they can view,
+   not change it), **Delete** your own, or **Reset to the default** to drop your copy of it. Delete
+   and Reset ask first.
 
 ## Develop locally
 
