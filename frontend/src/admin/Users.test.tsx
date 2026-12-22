@@ -79,7 +79,7 @@ test("adding a user sends the e-mail, name and chosen roles", async () => {
 
   fireEvent.change(within(form).getByLabelText("E-mail"), { target: { value: "maria@example.test" } });
   fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Maria P" } });
-  fireEvent.click(within(form).getByLabelText("Analyst"));
+  fireEvent.click(await within(form).findByLabelText("Analyst"));
   api.replies["GET /api/v1/users"] = { status: 200, body: [MARIA] };
   fireEvent.submit(within(form).getByRole("button", { name: "Add user" }));
 
@@ -125,7 +125,7 @@ test("ticking and unticking a role adds and removes it", async () => {
   render(<App />);
   const panel = await manage("Maria P");
 
-  fireEvent.click(within(panel).getByLabelText("Viewer"));
+  fireEvent.click(await within(panel).findByLabelText("Viewer"));
   await within(panel).findByRole("checkbox", { name: "Viewer", checked: true });
   fireEvent.click(within(panel).getByLabelText("Analyst"));
   await within(panel).findByRole("checkbox", { name: "Analyst", checked: false });
@@ -144,7 +144,7 @@ test("a refused role change shows the server's reason and leaves the box as it w
   render(<App />);
   const panel = await manage("Maria P");
 
-  fireEvent.click(within(panel).getByLabelText("Analyst"));
+  fireEvent.click(await within(panel).findByLabelText("Analyst"));
 
   expect((await within(panel).findByRole("alert")).textContent).toBe(
     "At least one active administrator must remain",
