@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api/client";
 import type { components } from "./api/schema";
+import { Enrol } from "./auth/Enrol";
+import { tooManyAttempts } from "./auth/messages";
+import { SecondStep } from "./auth/SecondStep";
+import { SET_PASSWORD_PATH, SetPassword } from "./auth/SetPassword";
 
 type Me = components["schemas"]["Me"];
 
@@ -9,6 +13,11 @@ const NAV_MAIN = ["Dashboards", "Reconciliation", "Customers", "Devices", "Cases
 const NAV_ADMIN = ["Imports", "Rules & mappings", "Administration"];
 
 export function App() {
+  // A set-password link is used before there is any session, so it skips the sign-in check.
+  return window.location.pathname === SET_PASSWORD_PATH ? <SetPassword /> : <Portal />;
+}
+
+function Portal() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [unreachable, setUnreachable] = useState(false);
 
@@ -35,6 +44,11 @@ export function App() {
   }
   if (me === undefined) return <p className="loading">Loading…</p>;
   if (me === null) return <SignIn onSignedIn={loadMe} />;
+  const signOut = () => {
+    void api.POST("/api/v1/auth/logout").finally(() => setMe(null));
+  };
+  if (me.mfa === "code_required") return <SecondStep onDone={loadMe} onSignOut={signOut} />;
+  if (me.mfa === "enrolment_required") return <Enrol onDone={loadMe} onSignOut={signOut} />;
   return <Shell me={me} onSignedOut={() => setMe(null)} />;
 }
 
@@ -54,7 +68,8 @@ function SignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
         await onSignedIn();
         return;
       }
-      setError(response.status === 401 ? "Wrong email or password" : "Sign-in failed, try again");
+      if (response.status === 429) setError(tooManyAttempts(response));
+      else setError(response.status === 401 ? "Wrong email or password" : "Sign-in failed, try again");
     } catch {
       setError("Cannot reach the API, try again");
     } finally {

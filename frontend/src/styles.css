@@ -93,3 +93,6 @@ button.link { background: none; color: var(--accent); padding: 0.25rem 0.5rem; }
 .status.ok { color: var(--ok); }
 .status.bad { color: var(--bad); }
 .content { padding: 1.5rem; }
+
+.codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.25rem 1rem; padding: 0; list-style: none; }
+.secret { font-size: 1rem; letter-spacing: 0.05em; word-break: break-all; }
