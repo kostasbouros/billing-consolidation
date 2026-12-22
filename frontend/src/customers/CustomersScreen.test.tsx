@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { device } from "../devices/testing";
 import { ME_ADMIN } from "../testing/fakeApi";
@@ -132,4 +132,17 @@ test("export is the customers csv, hidden without exports:create", async () => {
   openAt("/customers?period=2026-11&run=12", VIEWER);
   await screen.findByText("C9");
   expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
+});
+
+test("picking another month closes the drawer of the month before", async () => {
+  customersApi();
+  openAt("/customers?period=2026-11&run=12");
+  await screen.findByText("C9");
+  fireEvent.click(screen.getByText("C9"));
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  act(() => {
+    window.history.replaceState(null, "", "/#/customers?period=2026-12&run=13");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
 });

@@ -47,15 +47,17 @@ function customersSpec(t: TFunction, runId: number, onOpen: (c: Customer) => voi
 export function CustomersScreen({ me }: { me: Me }) {
   const { t } = useTranslation();
   const [route] = useRoute();
-  const [open, setOpen] = useState<Customer | null>(null);
+  // The open row belongs to the run it was opened in; another month closes it.
+  const [opened, setOpened] = useState<{ run: number; row: Customer } | null>(null);
+  const open = opened && opened.run === route.run ? opened.row : null;
 
   return (
     <section className="analysis">
       <h1>{t("frame.nav.customers")}</h1>
       {route.run === undefined ? <p className="muted">{t("dashboards.screen.noRun")}</p> : (
         <>
-          <ListView key={route.run} me={me} runId={route.run} spec={customersSpec(t, route.run, setOpen)} />
-          {open && <CustomerDrawer customer={open} runId={route.run} period={route.period} onClose={() => setOpen(null)} />}
+          <ListView key={route.run} me={me} runId={route.run} spec={customersSpec(t, route.run, (row) => setOpened({ run: route.run!, row }))} />
+          {open && <CustomerDrawer customer={open} runId={route.run} period={route.period} onClose={() => setOpened(null)} />}
         </>
       )}
     </section>
