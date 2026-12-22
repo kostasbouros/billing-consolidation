@@ -1,0 +1,67 @@
+import { act, renderHook } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { buildRoute, parseRoute, useRoute } from "./route";
+
+test("a full address survives a round trip", () => {
+  const hash = "/devices?period=2026-11&run=12&customer=542655552&outcome=unexplained";
+  expect(buildRoute(parseRoute(hash))).toBe(hash);
+});
+
+test("the parts of an address are read", () => {
+  expect(parseRoute("/devices?period=2026-11&run=12&customer=542655552&outcome=unexplained")).toEqual({
+    screen: "devices", rest: "", period: "2026-11", run: 12,
+    filters: { customer: "542655552", outcome: "unexplained" },
+  });
+});
+
+test("an empty address is the dashboards", () => {
+  expect(parseRoute("")).toEqual({ screen: "dashboards", rest: "", filters: {} });
+  expect(parseRoute("/")).toEqual({ screen: "dashboards", rest: "", filters: {} });
+});
+
+test("an unknown screen is reported as unknown", () => {
+  expect(parseRoute("/nowhere").screen).toBe("unknown");
+  expect(buildRoute({ screen: "unknown", period: "2026-11" })).toBe("/dashboards?period=2026-11");
+});
+
+test("the administration keeps the rest of its path", () => {
+  expect(parseRoute("/admin/users")).toEqual({ screen: "admin", rest: "/users", filters: {} });
+});
+
+test("a month that does not exist is dropped", () => {
+  expect(parseRoute("/devices?period=2026-13").period).toBeUndefined();
+  expect(parseRoute("/devices?period=2026-1").period).toBeUndefined();
+  expect(parseRoute("/devices?period=2026-00").period).toBeUndefined();
+});
+
+test("a run that is not a positive whole number is dropped", () => {
+  for (const run of ["-1", "abc", "0", "1.5", ""]) {
+    expect(parseRoute(`/devices?run=${run}`).run, run).toBeUndefined();
+  }
+});
+
+test("a filter that is not a catalogue dimension is dropped", () => {
+  expect(parseRoute("/devices?plate=X&region=Greece").filters).toEqual({ region: "Greece" });
+});
+
+test("built addresses use a fixed order and leave out empty values", () => {
+  expect(buildRoute({ screen: "customers", filters: { outcome: "matched_id", customer: "", region: "Greece" } }))
+    .toBe("/customers?region=Greece&outcome=matched_id");
+  expect(buildRoute({ screen: "trends" })).toBe("/trends");
+  expect(buildRoute({ screen: "admin", rest: "/audit" })).toBe("/admin/audit");
+});
+
+test("values with spaces or ampersands are encoded and read back", () => {
+  const hash = buildRoute({ screen: "devices", filters: { company: "A & B Ltd" } });
+  expect(parseRoute(hash).filters).toEqual({ company: "A & B Ltd" });
+});
+
+test("moving to another screen keeps the period and filters but not the sub-page", () => {
+  window.location.hash = "/admin/users?period=2026-11&region=Greece";
+  const { result } = renderHook(() => useRoute());
+  act(() => result.current[1]({ screen: "devices" }));
+  expect(window.location.hash).toBe("#/devices?period=2026-11&region=Greece");
+  act(() => result.current[1]({ filters: { outcome: "unexplained" } }));
+  expect(window.location.hash).toBe("#/devices?period=2026-11&outcome=unexplained");
+  window.location.hash = "";
+});
