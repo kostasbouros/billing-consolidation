@@ -11,13 +11,14 @@ taken while slicing.
    `docs/superpowers/plans/2026-12-22-phase-6-slice-2-app-frame.md`).
 3. Imports screen (PR #28; plan
    `docs/superpowers/plans/2026-12-22-phase-6-slice-3-imports-screen.md`).
-
-## In progress
-4. Dashboard screen (branch `phase-6-dashboard-screen`; plan
+4. Dashboard screen (PR #29; plan
    `docs/superpowers/plans/2026-12-22-phase-6-slice-4-dashboard-screen.md`).
 
+## In progress
+5. Reconciliation, Customers and Devices screens (branch `phase-6-analysis-screens`; plan
+   `docs/superpowers/plans/2026-12-22-phase-6-slice-5-analysis-screens.md`).
+
 ## To do
-5. Reconciliation, Customers and Devices screens.
 6. Trends screen, Playwright with axe, the scroll check, records.
 
 ## Slice 1 decisions (2026-12-22)
@@ -70,3 +71,17 @@ taken while slicing.
 - The sidebar re-reads its dashboard list on a window event after copy, delete, reset and a save that
   made a copy.
 - Amber (`--warn`) joins the status colours; every colour has a text label beside it.
+
+## Slice 5 decisions (2026-12-22)
+- Owner approved @tanstack/react-virtual 3.15.4 (brings @tanstack/virtual-core 3.22.2) for the
+  device grid.
+- Owner chose to sort on screen: the paged lists (Active-units check, Overdue billing, Probable swaps,
+  Customers) load every page first, then sort and filter in the browser. No server sort parameter.
+- The export takes no filters, so Products, Services and Probable swaps export the run's workbook;
+  Unexplained, Active-units check, Overdue billing and Customers export their own CSV.
+- A customer key can be listed twice (from AX and from the invoice side); its drawer keeps only the
+  devices of its own side, so its count equals the row's.
+- The Devices filter bar has the eight dashboard dimensions; probable swaps have their own
+  Reconciliation tab. Business line choices are 41 and 49.
+- Drawers are side panels in the page: Esc or Close shuts them and focus goes back. j and k move the
+  selected row (not while typing); with the device drawer open they move it to the next device.

@@ -231,6 +231,21 @@ audit rows but never change or delete them; migrations run as the owner.
    not change it), **Delete** your own, or **Reset to the default** to drop your copy of it. Delete
    and Reset ask first.
 
+### Reconciliation, Customers and Devices
+
+- **Reconciliation:** six tabs for the month's run, each with its own address
+  (`#/reconciliation/overdue?period=2026-11&run=12`). Click a header to sort, type in Filter to keep
+  matching rows; Active-units check and Overdue billing also filter by finding or kind on the
+  server. **Export** (roles that may export) asks for the region, prepares the file and then offers
+  the download.
+- **Customers:** one row per customer and side, with the flag filter. Click a row for its figures and
+  devices; "Open in Devices" shows them in the device grid.
+- **Devices:** every device of the run in one list; more load as you scroll. The filters at the top
+  are kept in the address, so a dashboard's click-through lands here already filtered. Click a row
+  for its drawer: the 3DT invoice side, the AX side, the unit listing and the device's months.
+- **Keys:** `j` and `k` move the selected row, `Enter` opens it, `Esc` closes the drawer. They do
+  nothing while you type in a box.
+
 ## Develop locally
 
 Needs [uv](https://docs.astral.sh/uv/) and Node 26. VS Code users can instead "Reopen in Container" (`.devcontainer/`).

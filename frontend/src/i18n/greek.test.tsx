@@ -185,3 +185,67 @@ test("the dashboard screen in Greek has no English screen text, viewing, sharing
   check();
   window.history.replaceState(null, "", "/");
 });
+
+test("the reconciliation, customers and devices screens in Greek have no English screen text", async () => {
+  const run = { id: 12, period: "2026-11", status: "published", published_at: "2026-12-05T08:00:00Z", ax_batch_ids: [], td_batch_ids: [],
+    unit_batch_id: null, created_at: "2026-12-01T08:00:00Z", started_at: null, finished_at: null, started_by: null, published_by: null,
+    engine_version: "1", rule_set_id: null, integrity_ok: true, integrity_failures: null, totals: null };
+  const dev = { device_key: "DEV1", outcome: "unexplained", on_invoice: true, on_ax: true, customer_key: "C1", customer_from_ax: false,
+    td_services: ["S1"], ax_entities: ["41"], ax_products: ["P1"], probable_swap: true, td_region: "greece", td_company: "Εταιρεία Α",
+    td_unit_name: null, td_invoice_no: null, ax_billing_customer_code: null, ax_billing_customer_name: null, ax_vehicle: null,
+    review_reason: null, unexplained_group: null, unit_status: "Active", last_data_days: 3, product_info: null, unit_model: null,
+    sim: null, created_date: null };
+  const page = (items: unknown[]) => ({ status: 200, body: { items, next_cursor: null } });
+  fakeApi({
+    "GET /api/v1/health/ready": { status: 200, body: { status: "ready" } },
+    "GET /api/v1/auth/me": { status: 200, body: { ...ME_ADMIN, id: 4, permissions: ["runs:read", "exports:create", "dashboards:read"] } },
+    "GET /api/v1/dashboards": { status: 200, body: [] },
+    "GET /api/v1/runs": { status: 200, body: { items: [run], next_cursor: null } },
+    "GET /api/v1/runs/12/products": { status: 200, body: [{ product_info: "Π1", devices: 3, outcomes: { matched_id: 3 } }] },
+    "GET /api/v1/runs/12/services": { status: 200, body: [{ service: "Υ1", devices: 3, outcomes: { matched_id: 3 } }] },
+    "GET /api/v1/runs/12/unexplained": { status: 200, body: [{ unexplained_group: "company_in_ax", unit_status: "not_in_listing", devices: 2 }] },
+    "GET /api/v1/runs/12/active-findings": page([{ device_key: "DEV1", finding: "not_invoiced_anywhere", company: null, unit_name: null, product_type: null }]),
+    "GET /api/v1/runs/12/overdue": page([{ ax_line_id: 1, ax_entity: "41", agreement: "SA-1", line_no: "1", kind: "unknown_frequency", due: null }]),
+    "GET /api/v1/runs/12/devices": page([dev]),
+    "GET /api/v1/runs/12/customers": page([{ customer_key: "C1", customer_from_ax: false, td_devices: 1, ax_devices: 0,
+      outcomes: { unexplained: 1 }, gap: 1, flag: "3dt_bills_more" }]),
+    "GET /api/v1/devices/DEV1/history": { status: 200, body: [{ period: "2026-11", run_id: 12, outcome: "unexplained", customer_key: "C1", unit_status: "Active" }] },
+  });
+  const sized = ["clientHeight", "clientWidth"].map((k) => [k, Object.getOwnPropertyDescriptor(HTMLElement.prototype, k)] as const);
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 800 });
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 1200 });
+  const words = ["Products", "Services", "Unexplained", "Active-units", "Overdue", "Probable", "Filter", "Export", "Region",
+    "Devices", "Device", "Customer", "Flag", "Gap", "History", "Close", "No rows", "Clear filters", "bills more", "Open in",
+    "Finding", "Kind", "Not invoiced", "Unknown", "Agreement", "Unit status", "Outcome", "Company", "loaded", "Month",
+    "On the invoice", "In AX", "Billing", "Group", "Greece", "Active", "Yes", "No "];
+  const check = (where: string) => {
+    const text = shownText();
+    for (const word of [...ENGLISH, ...words]) expect(text, `"${word}" is still in English on ${where}`).not.toContain(word);
+  };
+  initI18n("el");
+  try {
+    for (const tab of ["products", "services", "unexplained", "active-units", "overdue", "swaps"]) {
+      window.history.replaceState(null, "", `/#/reconciliation/${tab}?period=2026-11&run=12`);
+      render(<App />);
+      await screen.findByRole("heading", { level: 1, name: "Συμφωνία" });
+      await waitFor(() => expect(screen.queryByText(/Φόρτωση/)).toBeNull());
+      await screen.findByRole("button", { name: "Εξαγωγή" });
+      check(tab);
+      cleanup();
+    }
+    window.history.replaceState(null, "", "/#/customers?period=2026-11&run=12");
+    render(<App />);
+    fireEvent.click(await screen.findByText("C1"));
+    await screen.findByRole("table", { name: "Συσκευές του C1" });
+    check("customers");
+    cleanup();
+    window.history.replaceState(null, "", "/#/devices?period=2026-11&run=12");
+    render(<App />);
+    fireEvent.click(await screen.findByText("DEV1"));
+    await screen.findByRole("table", { name: "Ιστορικό" });
+    check("devices");
+  } finally {
+    for (const [k, d] of sized) if (d) Object.defineProperty(HTMLElement.prototype, k, d);
+    window.history.replaceState(null, "", "/");
+  }
+});

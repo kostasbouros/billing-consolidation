@@ -32,7 +32,7 @@ export function SortableTable<T>({ columns, rows, rowKey, caption, keyboard, onO
 
   return (
     <table className="grid">
-      <caption className="visually-hidden">{caption}</caption>
+      <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>
           {columns.map((c) => (
