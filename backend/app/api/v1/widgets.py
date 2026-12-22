@@ -8,11 +8,12 @@ the catalogue no longer has answers 'retired'; a config that does not validate a
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.deps import get_sm
+from app.api.problems import Problem
 from app.api.v1.results import DeviceOut
 from app.api.v1.runs import readable_run
 from app.api.v1.trends import TrendPoint
@@ -49,11 +50,13 @@ class WidgetDataOut(BaseModel):
     results: list[WidgetResult]
 
 
-@router.post("/{run_id}/widget-data", responses={404: {}, 422: {}})
+@router.post("/{run_id}/widget-data", responses={404: {}, 409: {}, 422: {}})
 async def widget_data(run_id: int, body: WidgetDataIn, sm: Sm, user: Reader) -> WidgetDataOut:
     out = []
     async with sm() as db:
         run = await readable_run(db, run_id, user)
+        if run.totals is None:  # as GET /runs/{id}/kpis: no results is not a row of zeros
+            raise Problem(status.HTTP_409_CONFLICT, f"The run has no results; it is {run.status}")
         for w in body.widgets:
             try:
                 config = validate_widget(w.type, w.version, w.config)
@@ -64,8 +67,8 @@ async def widget_data(run_id: int, body: WidgetDataIn, sm: Sm, user: Reader) -> 
                 out.append(WidgetResult(id=w.id, status="invalid", data=None))
                 continue
             data = await _data(db, run, w.type, config.model_dump())
-            status: Literal["ok", "invalid"] = "invalid" if data is None else "ok"
-            out.append(WidgetResult(id=w.id, status=status, data=data))
+            answer: Literal["ok", "invalid"] = "invalid" if data is None else "ok"
+            out.append(WidgetResult(id=w.id, status=answer, data=data))
     return WidgetDataOut(results=out)
 
 
@@ -103,11 +106,11 @@ async def _data(
             "rows": [{"unexplained_group": g, "unit_status": s, "devices": n} for g, s, n in rows]
         }
     if type_ == "import_status":
-        status = await widgets.import_status(db, run)
+        strip = await widgets.import_status(db, run)
         return {
-            "sources": [_as_dict(s) for s in status.sources],
-            "finished_at": status.finished_at and status.finished_at.isoformat(),
-            "published_at": status.published_at and status.published_at.isoformat(),
+            "sources": [_as_dict(s) for s in strip.sources],
+            "finished_at": strip.finished_at and strip.finished_at.isoformat(),
+            "published_at": strip.published_at and strip.published_at.isoformat(),
         }
     if type_ == "device_list":
         found = await results.devices(db, run.id, f, after_id=None, limit=config["limit"])

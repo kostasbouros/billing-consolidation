@@ -246,3 +246,12 @@ def test_previous_is_the_latest_published_run_of_an_earlier_month(
         "previous_percent": 70.0,
     }
     assert active["data"] == {"value": 19, "previous": 0}
+
+
+def test_a_run_without_results_is_409_not_zeros(portal: Portal, run_id: int) -> None:
+    with portal.client("analyst") as c:
+        queued = c.post("/api/v1/runs", json={"period": "2026-11"})  # its job is not run
+        assert queued.status_code == 202, queued.text
+        run_id = int(queued.json()["run_id"])
+        response = c.post(f"/api/v1/runs/{run_id}/widget-data", json={"widgets": [_kpi("devices")]})
+    assert response.status_code == 409, response.text
