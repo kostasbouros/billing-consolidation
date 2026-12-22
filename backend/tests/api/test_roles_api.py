@@ -34,7 +34,13 @@ def test_the_roles_returned_equal_the_seeded_grants(portal: Portal, role: str) -
     assert viewer == {
         "code": "viewer",
         "name": "Viewer",
-        "permissions": ["periods:read", "runs:read"],
+        "permissions": [
+            "dashboards:create",
+            "dashboards:read",
+            "dashboards:share",
+            "periods:read",
+            "runs:read",
+        ],
     }
 
 

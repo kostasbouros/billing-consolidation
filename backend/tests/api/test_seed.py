@@ -73,7 +73,7 @@ async def _grants(db: AsyncSession) -> dict[str, set[str]]:
     return grants
 
 
-def test_roles_get_the_phase_5_permissions_of_plan_6_5(db_url: str) -> None:
+def test_roles_get_the_phase_6_permissions_of_plan_6_5(db_url: str) -> None:
     grants = _with_db(db_url, _grants)
     assert grants["billing_manager"] == {
         "periods:read",
@@ -91,6 +91,9 @@ def test_roles_get_the_phase_5_permissions_of_plan_6_5(db_url: str) -> None:
         "exports:create",
         "roles:read",
         "settings:read",
+        "dashboards:read",
+        "dashboards:create",
+        "dashboards:share",
     }
     assert grants["analyst"] == {
         "periods:read",
@@ -101,8 +104,17 @@ def test_roles_get_the_phase_5_permissions_of_plan_6_5(db_url: str) -> None:
         "runs:read",
         "runs:create",
         "exports:create",
+        "dashboards:read",
+        "dashboards:create",
+        "dashboards:share",
     }
-    assert grants["viewer"] == {"periods:read", "runs:read"}
+    assert grants["viewer"] == {
+        "periods:read",
+        "runs:read",
+        "dashboards:read",
+        "dashboards:create",
+        "dashboards:share",
+    }
     assert grants["auditor"] == {
         "periods:read",
         "imports:read",
@@ -111,12 +123,14 @@ def test_roles_get_the_phase_5_permissions_of_plan_6_5(db_url: str) -> None:
         "runs:read",
         "roles:read",
         "audit:read",
+        "dashboards:read",
     }
     assert grants["administrator"] == grants["billing_manager"] | {
         "users:manage",
         "periods:unlock",
         "settings:edit",
         "audit:read",
+        "dashboards:edit_default",
     }
 
 

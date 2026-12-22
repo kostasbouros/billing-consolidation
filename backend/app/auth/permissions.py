@@ -21,10 +21,15 @@ PERMISSIONS: dict[str, str] = {
     "settings:read": "See thresholds and settings",
     "settings:edit": "Change thresholds and settings",
     "audit:read": "Read the audit log",
+    "dashboards:read": "See dashboards shared with you and the default dashboard",
+    "dashboards:create": "Create, save and copy your own dashboards",
+    "dashboards:share": "Share your own dashboards with users or roles",
+    "dashboards:edit_default": "Change the system default dashboard",
 }
 
 ADMINISTRATOR = "administrator"
 _READ = frozenset({"periods:read", "imports:read", "profiles:read", "jobs:read", "runs:read"})
+_OWN_DASHBOARDS = frozenset({"dashboards:read", "dashboards:create", "dashboards:share"})
 ROLES: dict[str, tuple[str, frozenset[str]]] = {
     ADMINISTRATOR: ("Administrator", frozenset(PERMISSIONS)),
     "billing_manager": (
@@ -41,9 +46,13 @@ ROLES: dict[str, tuple[str, frozenset[str]]] = {
             "exports:create",
             "roles:read",
             "settings:read",
-        },
+        }
+        | _OWN_DASHBOARDS,
     ),
-    "analyst": ("Analyst", _READ | {"imports:create", "runs:create", "exports:create"}),
-    "viewer": ("Viewer", frozenset({"periods:read", "runs:read"})),
-    "auditor": ("Auditor", _READ | {"roles:read", "audit:read"}),
+    "analyst": (
+        "Analyst",
+        _READ | {"imports:create", "runs:create", "exports:create"} | _OWN_DASHBOARDS,
+    ),
+    "viewer": ("Viewer", frozenset({"periods:read", "runs:read"}) | _OWN_DASHBOARDS),
+    "auditor": ("Auditor", _READ | {"roles:read", "audit:read", "dashboards:read"}),
 }
