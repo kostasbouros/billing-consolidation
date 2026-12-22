@@ -444,5 +444,21 @@
       "roles": "Ρόλοι",
       "close": "Κλείσιμο"
     }
+  },
+  "analysis": {
+    "export": {
+      "region": "Περιοχή",
+      "regions": {
+        "greece": "Ελλάδα",
+        "international": "Εξωτερικό",
+        "all": "Όλες"
+      },
+      "button": "Εξαγωγή",
+      "preparing": "Ετοιμάζεται η εξαγωγή…",
+      "ready_one": "Λήψη {{file}} ({{count}} γραμμή)",
+      "ready_other": "Λήψη {{file}} ({{count}} γραμμές)",
+      "failed": "Η εξαγωγή απέτυχε: {{error}}",
+      "refused": "Η εξαγωγή απορρίφθηκε: {{error}}"
+    }
   }
 }

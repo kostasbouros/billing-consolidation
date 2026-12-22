@@ -444,5 +444,21 @@
       "roles": "Roles",
       "close": "Close"
     }
+  },
+  "analysis": {
+    "export": {
+      "region": "Region",
+      "regions": {
+        "greece": "Greece",
+        "international": "International",
+        "all": "All"
+      },
+      "button": "Export",
+      "preparing": "Preparing the export…",
+      "ready_one": "Download {{file}} ({{count}} row)",
+      "ready_other": "Download {{file}} ({{count}} rows)",
+      "failed": "The export failed: {{error}}",
+      "refused": "The export was refused: {{error}}"
+    }
   }
 }
