@@ -96,6 +96,11 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/dashboards/{dashboard_id}"): EVERYONE,
     ("PATCH", "/api/v1/dashboards/{dashboard_id}"): EVERYONE,
     ("DELETE", "/api/v1/dashboards/{dashboard_id}"): EVERYONE,
+    ("POST", "/api/v1/dashboards/{dashboard_id}/copy"): OWNERS,
+    ("POST", "/api/v1/dashboards/{dashboard_id}/reset"): EVERYONE,
+    ("GET", "/api/v1/dashboards/{dashboard_id}/shares"): OWNERS,
+    ("POST", "/api/v1/dashboards/{dashboard_id}/shares"): OWNERS,
+    ("DELETE", "/api/v1/dashboards/{dashboard_id}/shares/{share_id}"): OWNERS,
 }
 
 # Placeholders that pass validation but name nothing that exists.

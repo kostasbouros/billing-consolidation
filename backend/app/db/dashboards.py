@@ -12,7 +12,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User
-from app.db.models import Dashboard, DashboardShare, Role
+from app.db.models import AppUser, Dashboard, DashboardShare, Role
 
 Kind = Literal["own", "shared", "default"]
 
@@ -87,3 +87,44 @@ def etag(d: Dashboard) -> str:
     """Changes on every write (updated_at is set by the database)."""
     seen = f"{d.id}:{d.updated_at.isoformat()}"
     return '"' + hashlib.sha256(seen.encode()).hexdigest()[:20] + '"'
+
+
+async def role_id(db: AsyncSession, code: str) -> int | None:
+    found: int | None = await db.scalar(select(Role.id).where(Role.code == code))
+    return found
+
+
+async def user_exists(db: AsyncSession, user_id: int | None) -> bool:
+    return user_id is not None and await db.get(AppUser, user_id) is not None
+
+
+async def share_exists(
+    db: AsyncSession, dashboard_id: int, user_id: int | None, role: int | None
+) -> bool:
+    found = await db.scalar(
+        select(DashboardShare.id).where(
+            DashboardShare.dashboard_id == dashboard_id,
+            DashboardShare.grantee_user_id.is_(None)
+            if user_id is None
+            else DashboardShare.grantee_user_id == user_id,
+            DashboardShare.grantee_role_id.is_(None)
+            if role is None
+            else DashboardShare.grantee_role_id == role,
+        )
+    )
+    return found is not None
+
+
+async def shares(db: AsyncSession, dashboard_id: int) -> list[dict[str, Any]]:
+    rows = await db.execute(
+        select(
+            DashboardShare.id,
+            DashboardShare.grantee_user_id,
+            Role.code.label("grantee_role"),
+            DashboardShare.granted_at,
+        )
+        .outerjoin(Role, Role.id == DashboardShare.grantee_role_id)
+        .where(DashboardShare.dashboard_id == dashboard_id)
+        .order_by(DashboardShare.id)
+    )
+    return [dict(r._mapping) for r in rows]

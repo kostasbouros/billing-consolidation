@@ -239,3 +239,159 @@ def test_create_update_delete_are_audited(portal: Portal) -> None:
     assert {r["entity_id"] for r in rows} == {str(made["id"])}
     assert rows[1]["before"]["name"] == "Mine"
     assert rows[1]["after"]["name"] == "B"
+
+
+def _share(c: TestClient, dashboard_id: int, **grantee: Any) -> Any:
+    return c.post(f"{URL}/{dashboard_id}/shares", json=grantee)
+
+
+def test_a_viewer_copies_a_dashboard_shared_with_them(portal: Portal) -> None:
+    with portal.client("analyst") as c:
+        mine = _create(c, "Fleet")
+        assert _share(c, mine["id"], user_id=portal.user_ids["viewer"]).status_code == 201
+    with portal.client("viewer") as c:
+        url = f"{URL}/{mine['id']}"
+        (listed,) = [d for d in c.get(URL).json() if d["id"] == mine["id"]]
+        assert listed["kind"] == "shared"
+        assert listed["editable"] is False
+        etag = c.get(url).headers["ETag"]
+        assert c.patch(url, json={"name": "x"}, headers={"If-Match": etag}).status_code == 403
+        assert c.delete(url).status_code == 403
+        copied = c.post(f"{url}/copy", json={})
+        assert copied.status_code == 201, copied.text
+        copy = copied.json()
+    assert copy["name"] == "Fleet (copy)"
+    assert copy["kind"] == "own"
+    assert copy["owner_id"] == portal.user_ids["viewer"]
+    assert copy["layout"] == LAYOUT
+
+
+def test_an_auditor_sees_a_shared_dashboard_but_cannot_copy(portal: Portal) -> None:
+    with portal.client("analyst") as c:
+        mine = _create(c)
+        assert _share(c, mine["id"], role="auditor").status_code == 201
+    with portal.client("auditor") as c:
+        assert c.get(f"{URL}/{mine['id']}").status_code == 200
+        assert c.post(f"{URL}/{mine['id']}/copy", json={}).status_code == 403
+
+
+def test_copying_a_dashboard_you_cannot_see_is_404(portal: Portal) -> None:
+    with portal.client("analyst") as c:
+        mine = _create(c)
+    with portal.client("viewer") as c:
+        assert c.post(f"{URL}/{mine['id']}/copy", json={}).status_code == 404
+
+
+def test_a_role_share_follows_role_membership(portal: Portal) -> None:
+    with portal.client("analyst") as c:
+        mine = _create(c)
+        assert _share(c, mine["id"], role="viewer").status_code == 201
+    later = _user(portal, "later@example.test", "auditor")
+    url = f"{URL}/{mine['id']}"
+    with _as(portal, "later@example.test") as c:
+        assert c.get(url).status_code == 404
+    with portal.client("administrator") as c:
+        assert c.post(f"/api/v1/users/{later}/roles", json={"role": "viewer"}).status_code < 300
+    with _as(portal, "later@example.test") as c:
+        assert c.get(url).status_code == 200
+    with portal.client("administrator") as c:
+        assert c.delete(f"/api/v1/users/{later}/roles/viewer").status_code < 300
+    with _as(portal, "later@example.test") as c:
+        assert c.get(url).status_code == 404
+
+
+def test_reset_drops_the_personal_copy(portal: Portal) -> None:
+    with portal.client("analyst") as c:
+        system_id = _default_id(c)
+        assert _save_default(c, LAYOUT).status_code == 200
+        assert _default_id(c) != system_id
+        assert c.post(f"{URL}/{system_id}/reset").status_code == 204
+        assert _default_id(c) == system_id
+        assert c.get(f"{URL}/{system_id}").json()["layout"] == DEFAULT_LAYOUT
+        assert c.post(f"{URL}/{system_id}/reset").status_code == 204  # nothing to drop
+
+
+def test_reset_is_only_for_the_default(portal: Portal) -> None:
+    with portal.client("analyst") as c:
+        mine = _create(c)
+        assert c.post(f"{URL}/{mine['id']}/reset").status_code == 409
+        assert c.get(f"{URL}/{mine['id']}").status_code == 200
+
+
+def test_only_the_owner_manages_shares(portal: Portal) -> None:
+    other = _user(portal, "other@example.test", "analyst")
+    with portal.client("analyst") as c:
+        private = _create(c, "Private")
+        shared = _create(c, "Shared")
+        made = _share(c, shared["id"], user_id=other)
+        assert made.status_code == 201, made.text
+        share = made.json()
+        listed = c.get(f"{URL}/{shared['id']}/shares").json()
+    assert listed == [share]
+    assert share["grantee_user_id"] == other
+    assert share["grantee_role"] is None
+    with _as(portal, "other@example.test") as c:
+        assert c.get(f"{URL}/{private['id']}/shares").status_code == 404
+        assert c.get(f"{URL}/{shared['id']}/shares").status_code == 403
+        assert _share(c, shared["id"], role="viewer").status_code == 403
+        gone = c.delete(f"{URL}/{shared['id']}/shares/{share['id']}")
+        assert gone.status_code == 403
+    with portal.client("analyst") as c:
+        assert c.delete(f"{URL}/{shared['id']}/shares/{share['id']}").status_code == 204
+    with _as(portal, "other@example.test") as c:
+        assert c.get(f"{URL}/{shared['id']}").status_code == 404
+
+
+def test_a_share_names_exactly_one_known_grantee_once(portal: Portal) -> None:
+    with portal.client("analyst") as c:
+        d = _create(c)["id"]
+        viewer = portal.user_ids["viewer"]
+        assert _share(c, d).status_code == 422
+        assert _share(c, d, user_id=viewer, role="viewer").status_code == 422
+        assert _share(c, d, user_id=999999).status_code == 422
+        assert _share(c, d, role="no_such_role").status_code == 422
+        assert _share(c, d, user_id=viewer).status_code == 201
+        assert _share(c, d, user_id=viewer).status_code == 409
+
+
+def test_the_default_and_personal_copies_cannot_be_shared(portal: Portal) -> None:
+    with portal.client("administrator") as c:
+        assert _share(c, _default_id(c), role="viewer").status_code == 409
+    with portal.client("analyst") as c:
+        copy = _save_default(c, LAYOUT).json()
+        assert _share(c, copy["id"], role="viewer").status_code == 409
+
+
+def test_a_deactivated_owners_shared_dashboard_stays_visible_and_read_only(portal: Portal) -> None:
+    owner = _user(portal, "leaver@example.test", "analyst")
+    with _as(portal, "leaver@example.test") as c:
+        d = _create(c)
+        assert _share(c, d["id"], role="viewer").status_code == 201
+    with portal.client("administrator") as c:
+        assert c.delete(f"/api/v1/users/{owner}").status_code < 300
+    with portal.client("viewer") as c:
+        url = f"{URL}/{d['id']}"
+        got = c.get(url)
+        assert got.status_code == 200
+        etag = got.headers["ETag"]
+        assert c.patch(url, json={"name": "x"}, headers={"If-Match": etag}).status_code == 403
+
+
+def test_copy_reset_and_shares_are_audited(portal: Portal) -> None:
+    with portal.client("analyst") as c:
+        d = _create(c)["id"]
+        share = _share(c, d, role="viewer").json()
+        c.delete(f"{URL}/{d}/shares/{share['id']}")
+        c.post(f"{URL}/{d}/copy", json={"name": "Twin"})
+        system_id = _default_id(c)
+        _save_default(c, LAYOUT)
+        c.post(f"{URL}/{system_id}/reset")
+    actions = [r["action"] for r in portal.audit() if r["entity"].startswith("dashboard")]
+    assert actions == [
+        "dashboard.create",
+        "dashboard_share.create",
+        "dashboard_share.delete",
+        "dashboard.copy",
+        "dashboard.create",
+        "dashboard.reset",
+    ]
