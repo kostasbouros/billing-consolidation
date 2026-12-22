@@ -4,7 +4,10 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { useRoute } from "../route";
 import { loadDashboard, saveDashboard, useWidgetData, type Loaded, type Widget, type WidgetType } from "./api";
+import { DashboardActions } from "./DashboardActions";
 import { DashboardGrid } from "./DashboardGrid";
+import { dashboardsChanged } from "./events";
+import { ShareDialog } from "./ShareDialog";
 import { EditTools, type Step } from "./EditTools";
 import { add, move, remove, resize } from "./layout";
 import { WidgetSettings } from "./WidgetSettings";
@@ -36,6 +39,8 @@ export function DashboardScreen({ me }: { me: Me }) {
   const [settingsOf, setSettingsOf] = useState<string | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [listed, setListed] = useState(0); // bumped to read the list (and so the default) again
   const id = named === null ? (typeof defaultId === "number" ? defaultId : null) : named;
 
   useEffect(() => {
@@ -48,8 +53,8 @@ export function DashboardScreen({ me }: { me: Me }) {
     return () => {
       live = false;
     };
-    // The permission list does not change while signed in, so only the address is watched.
-  }, [named]);
+    // The permission list does not change while signed in, so only the address and `listed` are watched.
+  }, [named, listed]);
 
   useEffect(() => {
     if (typeof id !== "number") return;
@@ -57,6 +62,7 @@ export function DashboardScreen({ me }: { me: Me }) {
     setLoaded(null);
     setDraft(null);
     setProblem(null);
+    setSharing(false);
     void loadDashboard(id).then((answer) => live && setLoaded(answer));
     return () => {
       live = false;
@@ -114,8 +120,10 @@ export function DashboardScreen({ me }: { me: Me }) {
     }
     setDraft(null);
     setSettingsOf(null);
-    if (answer.dashboard.id !== dashboard.id) go({ rest: `/${answer.dashboard.id}` }); // the user's own copy of the default
-    else setLoaded(answer);
+    if (answer.dashboard.id !== dashboard.id) {
+      go({ rest: `/${answer.dashboard.id}` }); // the user's own copy of the default
+      dashboardsChanged();
+    } else setLoaded(answer);
   }
 
   async function reload() {
@@ -138,7 +146,13 @@ export function DashboardScreen({ me }: { me: Me }) {
       <div className="dashboard-head">
         <h1>{dashboard.name}</h1>
         {draft === null ? (
-          dashboard.editable && <button type="button" onClick={startEditing}>{t("dashboards.edit.edit")}</button>
+          <>
+            {dashboard.editable && <button type="button" onClick={startEditing}>{t("dashboards.edit.edit")}</button>}
+            <DashboardActions dashboard={dashboard} meId={me.id} permissions={me.permissions}
+              onShare={() => setSharing(true)}
+              onCopied={(copy) => { go({ rest: `/${copy}` }); dashboardsChanged(); }}
+              onGone={() => { go({ rest: "" }); setListed((n) => n + 1); dashboardsChanged(); }} />
+          </>
         ) : (
           <div className="row edit-bar">
             <label>{t("dashboards.edit.toAdd")}
@@ -155,6 +169,7 @@ export function DashboardScreen({ me }: { me: Me }) {
           </div>
         )}
       </div>
+      {sharing && draft === null && <ShareDialog id={dashboard.id} name={dashboard.name} onClose={() => setSharing(false)} />}
       {problem && (
         <div role="alert" className="error">
           {problem.stale ? (

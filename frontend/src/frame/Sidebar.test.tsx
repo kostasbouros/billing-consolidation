@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
+import { dashboardsChanged } from "../dashboards/events";
 import { Sidebar } from "./Sidebar";
 
 afterEach(() => {
@@ -96,4 +97,13 @@ test("the sidebar collapses and remembers it", () => {
 
   render(<Sidebar me={{ ...ME_ADMIN, permissions: ROLES.viewer! }} />);
   expect(screen.getByRole("button", { name: "Expand the menu" }).getAttribute("aria-expanded")).toBe("false");
+});
+
+test("the dashboard list is read again when a dashboard is copied, deleted or reset", async () => {
+  const api = fakeApi({ "GET /api/v1/dashboards": { status: 200, body: [] } });
+  render(<Sidebar me={{ ...ME_ADMIN, permissions: ROLES.analyst! }} />);
+  await waitFor(() => expect(api.calls).toHaveLength(1));
+  api.replies["GET /api/v1/dashboards"] = { status: 200, body: [{ id: 9, name: "My copy", kind: "own", owner_id: 1, editable: true }] };
+  act(() => dashboardsChanged());
+  expect(await screen.findByRole("link", { name: "My copy" })).toBeTruthy();
 });

@@ -415,6 +415,33 @@
       "kpi": "KPI",
       "count": "How many",
       "any": "Any"
+    },
+    "actions": {
+      "copy": "Copy",
+      "copyName": "Copy of {{name}}",
+      "copyNameLabel": "Name of the copy",
+      "makeCopy": "Make the copy",
+      "share": "Share",
+      "delete": "Delete",
+      "deleteAsk": "Delete {{name}}?",
+      "noUndo": "This can't be undone.",
+      "reset": "Reset to the default",
+      "resetAsk": "Reset to the default?",
+      "resetWhat": "Your changes to the default dashboard are dropped.",
+      "resetShort": "Reset"
+    },
+    "share": {
+      "title": "Share {{name}}",
+      "readOnly": "People you share with can see it but not change it.",
+      "nobody": "Not shared with anyone yet",
+      "with": "Shared with",
+      "role": "Everyone with the role {{role}}",
+      "stop": "Stop sharing with {{who}}",
+      "stopShort": "Stop sharing",
+      "pick": "Share with",
+      "people": "People",
+      "roles": "Roles",
+      "close": "Close"
     }
   }
 }
