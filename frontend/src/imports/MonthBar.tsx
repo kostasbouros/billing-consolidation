@@ -24,7 +24,12 @@ function athensMonth(): string {
 
 /** The month files are added to. Unlike the period picker it lists every opened month, run or
  * not; the default is the newest month that is not locked. */
-export function MonthBar({ me, onMonth }: { me: Me; onMonth: (month: Month | null) => void }) {
+export function MonthBar({ me, onMonth, refresh = 0 }: {
+  me: Me;
+  onMonth: (month: Month | null) => void;
+  /** Changed by the screen when the month may have changed on the server (locked meanwhile). */
+  refresh?: number;
+}) {
   const { t, i18n } = useTranslation();
   const [route, go] = useRoute();
   const [months, setMonths] = useState<Month[] | null>(null);
@@ -45,7 +50,7 @@ export function MonthBar({ me, onMonth }: { me: Me; onMonth: (month: Month | nul
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, refresh]);
 
   const chosen = months?.find((m) => m.period === route.period);
   const fallback = months && (months.find((m) => m.status !== "locked") ?? months[0]);

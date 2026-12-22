@@ -277,6 +277,23 @@
       "reviewOf": "Review {{name}}",
       "row": "row {{row}}",
       "unknownSource": "Not known yet"
+    },
+    "strip": {
+      "sources": "Sources of the month",
+      "ready": "Ready",
+      "missing": "Missing",
+      "source": "{{source}}: {{state}}",
+      "start": "Start run",
+      "publish": "Publish",
+      "queued": "Run #{{id}} is waiting to start",
+      "running": "Run #{{id}} is running",
+      "succeeded": "Run #{{id}} finished",
+      "published": "Run #{{id}} is published",
+      "failed": "Run #{{id}} failed",
+      "noRun": "No run of this month yet",
+      "missingSources": "A confirmed file is missing for: {{sources}}",
+      "locked": "This month is locked: files, runs and publishing are refused",
+      "runsFailed": "The month's runs could not be loaded"
     }
   }
 }
