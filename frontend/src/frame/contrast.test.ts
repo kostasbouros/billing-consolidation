@@ -28,7 +28,7 @@ function ratio(a: string, b: string): number {
 const PAIRS = [
   ["--text", "--bg"], ["--text", "--surface"], ["--muted", "--surface"], ["--muted", "--bg"],
   ["--accent", "--surface"], ["--on-accent", "--accent"], ["--ok", "--surface"], ["--bad", "--surface"],
-  ["--on-accent", "--bad"],
+  ["--on-accent", "--bad"], ["--warn", "--surface"],
 ] as const;
 
 test("the formula gives the known values for black and white", () => {

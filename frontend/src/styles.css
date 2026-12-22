@@ -11,6 +11,7 @@
   --on-accent: #ffffff;
   --ok: #15803d;
   --bad: #b91c1c;
+  --warn: #b45309;
   font-family: "Public Sans", system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -26,6 +27,7 @@
   --on-accent: #0f172a;
   --ok: #4ade80;
   --bad: #fca5a5;
+  --warn: #fcd34d;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -39,6 +41,7 @@
     --on-accent: #0f172a;
     --ok: #4ade80;
     --bad: #fca5a5;
+    --warn: #fcd34d;
   }
 }
 

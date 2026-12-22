@@ -296,5 +296,14 @@
       "locked": "This month is locked: files, runs and publishing are refused",
       "runsFailed": "The month's runs could not be loaded"
     }
+  },
+  "dashboards": {
+    "chart": {
+      "noDevices": "No devices",
+      "group": "Group",
+      "devices": "Devices",
+      "share": "Share",
+      "month": "Month"
+    }
   }
 }
