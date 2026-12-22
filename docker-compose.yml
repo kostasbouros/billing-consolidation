@@ -13,6 +13,11 @@ x-backend: &backend
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
     COOKIE_SECURE: ${COOKIE_SECURE:-true}
     UPLOAD_DIR: /srv/uploads
+    # Encrypts the Administrators' TOTP secrets. Without it an Administrator cannot set up
+    # two-factor sign-in, so cannot get in. Make one with the command in the README.
+    TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
+    # Where set-password links point.
+    PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:5173}
   # Uploaded originals: the API writes them, the worker's import jobs read them.
   volumes:
     - uploads:/srv/uploads

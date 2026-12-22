@@ -79,15 +79,29 @@ jobs:
       - uses: actions/checkout@v4
       - name: docker compose up
         run: |
-          export ADMIN_EMAIL=ci-admin@example.test
-          export ADMIN_PASSWORD="$(openssl rand -base64 24)"
-          docker compose up -d --build --wait
+          echo "ADMIN_EMAIL=ci-admin@example.test" >> "$GITHUB_ENV"
+          echo "ADMIN_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          # A Fernet key: 32 random bytes, URL-safe base64.
+          echo "TOTP_ENCRYPTION_KEY=$(openssl rand -base64 32 | tr '+/' '-_')" >> "$GITHUB_ENV"
+      - run: docker compose up -d --build --wait
       - name: Phase 0 acceptance
         run: |
           for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:5173/ && break; sleep 2; done
           curl -fs http://127.0.0.1:5173/ | grep -q "<title>Billing Consolidation Portal</title>"
           curl -fs http://127.0.0.1:5173/api/v1/health/ready | grep -q '"database":"ok"'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5173/api/v1/auth/me)" = 401
+      - name: The seeded administrator can start two-factor setup
+        run: |
+          api=http://localhost:5173/api/v1
+          login=$(curl -s -o /dev/null -w '%{http_code}' -c jar -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" $api/auth/login)
+          echo "sign-in: $login"
+          test "$login" = 204
+          csrf=$(awk '$6 == "portal_csrf" {print $7}' jar)
+          enrol=$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "X-CSRF-Token: $csrf" \
+            -X POST $api/auth/totp/enroll)
+          echo "enrolment: $enrol"
+          test "$enrol" = 200
       - name: Logs on failure
         if: failure()
         run: docker compose logs
