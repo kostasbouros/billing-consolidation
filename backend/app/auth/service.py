@@ -1,4 +1,5 @@
 import hashlib
+import re
 import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -89,6 +90,15 @@ class TooManyAttempts(Exception):
 def hash_email(email: str) -> str:
     """Attempts are kept under this hash, so the table holds no e-mail addresses."""
     return hashlib.sha256(email.strip().lower().encode()).hexdigest()
+
+
+_TOKEN_FORM = re.compile(r"[A-Za-z0-9_-]{43}")
+
+
+def is_session_token(value: str) -> bool:
+    """True only for a value of the form login makes (secrets.token_urlsafe(32)), so a cookie
+    is never echoed back unless it is such a token."""
+    return _TOKEN_FORM.fullmatch(value) is not None
 
 
 def hash_token(token: str) -> str:
