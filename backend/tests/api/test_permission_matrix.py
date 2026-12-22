@@ -93,6 +93,7 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/dashboards"): EVERYONE,
     ("POST", "/api/v1/dashboards"): OWNERS,
     # Ownership and sharing are checked in code: a dashboard the user can't see answers 404.
+    ("GET", "/api/v1/dashboards/grantees"): OWNERS,
     ("GET", "/api/v1/dashboards/{dashboard_id}"): EVERYONE,
     ("PATCH", "/api/v1/dashboards/{dashboard_id}"): EVERYONE,
     ("DELETE", "/api/v1/dashboards/{dashboard_id}"): EVERYONE,

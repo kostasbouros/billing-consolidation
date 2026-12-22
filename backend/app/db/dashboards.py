@@ -89,6 +89,20 @@ def etag(d: Dashboard) -> str:
     return '"' + hashlib.sha256(seen.encode()).hexdigest()[:20] + '"'
 
 
+async def grantees(
+    db: AsyncSession, user: User
+) -> tuple[list[tuple[int, str]], list[tuple[str, str]]]:
+    """Who a dashboard can be shared with: the other active users (id and name, no e-mail) by
+    name, and every role by name."""
+    people = await db.execute(
+        select(AppUser.id, AppUser.display_name)
+        .where(AppUser.is_active.is_(True), AppUser.id != user.id)
+        .order_by(AppUser.display_name, AppUser.id)
+    )
+    roles = await db.execute(select(Role.code, Role.name).order_by(Role.name))
+    return [(i, n) for i, n in people], [(c, n) for c, n in roles]
+
+
 async def role_id(db: AsyncSession, code: str) -> int | None:
     found: int | None = await db.scalar(select(Role.id).where(Role.code == code))
     return found

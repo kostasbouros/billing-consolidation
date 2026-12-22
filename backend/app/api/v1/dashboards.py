@@ -27,6 +27,7 @@ router = APIRouter(prefix="/dashboards", tags=["dashboards"])
 Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
 Reader = Annotated[User, Depends(require("dashboards:read"))]
 Creator = Annotated[User, Depends(require("dashboards:create"))]
+Sharer = Annotated[User, Depends(require("dashboards:share"))]
 Origin = Annotated[audit.Origin, Depends(get_origin)]
 IfMatch = Annotated[str | None, Header()]
 NOT_FOUND = Problem(status.HTTP_404_NOT_FOUND, "No such dashboard")
@@ -119,6 +120,33 @@ def _answer(response: Response, user: User, d: Dashboard) -> DashboardOut:
 async def list_dashboards(sm: Sm, user: Reader) -> list[DashboardSummary]:
     async with sm() as db:
         return [_summary(user, d) for d, _ in await repo.visible(db, user)]
+
+
+class Grantee(BaseModel):
+    id: int
+    display_name: str
+
+
+class GranteeRole(BaseModel):
+    code: str
+    name: str
+
+
+class GranteesOut(BaseModel):
+    users: list[Grantee]
+    roles: list[GranteeRole]
+
+
+# Declared before /{dashboard_id}, so "grantees" is not read as an id.
+@router.get("/grantees")
+async def list_grantees(sm: Sm, user: Sharer) -> GranteesOut:
+    """Who the caller can share a dashboard with: names only, so any owner can pick a person."""
+    async with sm() as db:
+        people, roles = await repo.grantees(db, user)
+    return GranteesOut(
+        users=[Grantee(id=i, display_name=n) for i, n in people],
+        roles=[GranteeRole(code=c, name=n) for c, n in roles],
+    )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, responses={422: {}})
@@ -295,9 +323,6 @@ async def reset_dashboard(dashboard_id: int, sm: Sm, user: Reader, origin: Origi
             before=before,
             origin=origin,
         )
-
-
-Sharer = Annotated[User, Depends(require("dashboards:share"))]
 
 
 class ShareIn(BaseModel):

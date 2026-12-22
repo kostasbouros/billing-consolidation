@@ -406,3 +406,31 @@ def test_reset_works_from_the_id_a_fresh_list_gives(portal: Portal) -> None:
         assert listed_id != system_id
         assert c.post(f"{URL}/{listed_id}/reset").status_code == 204
         assert _default_id(c) == system_id
+
+
+def test_grantees_list_active_users_without_emails_and_roles(portal: Portal) -> None:
+    gone = _user(portal, "gone@example.test", "viewer")
+    portal.query("UPDATE core.app_user SET is_active = false WHERE id = :u RETURNING id", u=gone)
+    with portal.client("analyst") as c:
+        response = c.get(f"{URL}/grantees")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [u["display_name"] for u in body["users"]] == [
+        "administrator",
+        "auditor",
+        "billing_manager",
+        "viewer",
+    ]
+    assert all(set(u) == {"id", "display_name"} for u in body["users"])
+    assert body["roles"] == [
+        {"code": "administrator", "name": "Administrator"},
+        {"code": "analyst", "name": "Analyst"},
+        {"code": "auditor", "name": "Auditor"},
+        {"code": "billing_manager", "name": "Billing manager"},
+        {"code": "viewer", "name": "Viewer"},
+    ]
+
+
+def test_grantees_need_dashboards_share(portal: Portal) -> None:
+    with portal.client("auditor") as c:
+        assert c.get(f"{URL}/grantees").status_code == 403
