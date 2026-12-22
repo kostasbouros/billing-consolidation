@@ -36,11 +36,20 @@ async def get_auth_service(
     )
 
 
+def session_token(token: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None) -> str:
+    """No cookie, no session: refused before anything reads the database."""
+    if not token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in")
+    return token
+
+
 async def session_user(
+    # Declared first: FastAPI resolves dependencies in order, so a missing cookie is refused
+    # before get_auth_service reads the settings table.
+    token: Annotated[str, Depends(session_token)],
     service: Annotated[AuthService, Depends(get_auth_service)],
-    token: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
 ) -> User:
-    user = await service.user_for_token(token) if token else None
+    user = await service.user_for_token(token)
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in")
     return user
