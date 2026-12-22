@@ -44,24 +44,70 @@ test("a thousand loaded devices draw fewer than a hundred rows", async () => {
   devicesApi(1000);
   openAt("/devices?period=2026-11&run=12");
   expect(await screen.findByText("D0")).toBeTruthy();
+  // Both pages load in the background: 1,000 on the first, one ("LAST") on the second.
+  expect(await screen.findByText(/1,001 devices loaded|1001 devices loaded/)).toBeTruthy();
   const drawn = screen.getAllByRole("row").length;
   expect(drawn).toBeGreaterThan(1);
   expect(drawn).toBeLessThan(100);
-  expect(screen.getByText(/1,000 devices loaded|1000 devices loaded/)).toBeTruthy();
 });
 
-test("scrolling near the end loads the next page", async () => {
-  const asked = devicesApi(1000);
-  openAt("/devices?period=2026-11&run=12");
-  await screen.findByText("D0");
-  expect(asked).toHaveLength(1);
-  const scroller = screen.getByTestId("device-scroller");
-  await act(async () => {
-    scroller.scrollTop = 999 * 36;
-    fireEvent.scroll(scroller);
+/** A fetch answering `pages` pages of 100 devices in turn (P1-0 … P1-99, then P2-0 …), optionally
+ * failing or holding one cursor. 100 rows keep the end of the list far from the rows drawn, so a
+ * page that comes is asked for by the background loading, not by scrolling. */
+function pagedApi(pages: number, opts: { fail?: () => boolean; hold?: Promise<void>; holdCursor?: string } = {}) {
+  const asked: URLSearchParams[] = [];
+  vi.stubGlobal("fetch", async (input: Request) => {
+    const url = new URL(input.url);
+    if (url.pathname.endsWith("/history")) return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+    asked.push(url.searchParams);
+    const n = Number(url.searchParams.get("cursor")?.slice(1) ?? "1");
+    if (opts.holdCursor && url.searchParams.get("cursor") === opts.holdCursor && !url.searchParams.get("outcome")) await opts.hold;
+    if (n === 2 && opts.fail?.()) return new Response(null, { status: 500 });
+    const tag = url.searchParams.get("outcome") ?? "P";
+    const items = Array.from({ length: 100 }, (_, i) => device(`${tag}${n}-${i}`));
+    return new Response(JSON.stringify({ items, next_cursor: n < pages ? `p${n + 1}` : null }),
+      { status: 200, headers: { "content-type": "application/json" } });
   });
-  await waitFor(() => expect(asked).toHaveLength(2));
-  expect(asked[1]!.get("cursor")).toBe("p2");
+  return asked;
+}
+
+test("every page is asked for without scrolling, until the last", async () => {
+  const asked = pagedApi(3);
+  openAt("/devices?period=2026-11&run=12");
+  expect(await screen.findByText("300 devices loaded")).toBeTruthy();
+  expect(asked.map((q) => q.get("cursor"))).toEqual([null, "p2", "p3"]);
+  expect(screen.queryByText(/Loading more/)).toBeNull();
+});
+
+test("a failed page stops the loading until Retry, which carries on to the end", async () => {
+  let fail = true;
+  const asked = pagedApi(3, { fail: () => fail });
+  openAt("/devices?period=2026-11&run=12");
+  expect(await screen.findByText("Could not load this list")).toBeTruthy();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(asked.map((q) => q.get("cursor"))).toEqual([null, "p2"]);
+  fail = false;
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("300 devices loaded")).toBeTruthy();
+});
+
+test("new filters while a page is pending ask for no more pages of the old filters", async () => {
+  let release!: () => void;
+  const hold = new Promise<void>((r) => (release = r));
+  const asked = pagedApi(3, { hold, holdCursor: "p2" });
+  openAt("/devices?period=2026-11&run=12");
+  await screen.findByText("P1-0");
+  await waitFor(() => expect(asked.map((q) => q.get("cursor"))).toEqual([null, "p2"]));
+  act(() => {
+    window.history.replaceState(null, "", "/#/devices?period=2026-11&run=12&outcome=ax_only");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(await screen.findByText("ax_only1-0")).toBeTruthy();
+  expect(await screen.findByText("300 devices loaded")).toBeTruthy();
+  release();
+  await new Promise((r) => setTimeout(r, 20));
+  const old = asked.filter((q) => !q.get("outcome")).map((q) => q.get("cursor"));
+  expect(old).toEqual([null, "p2"]);
 });
 
 test("the address's filters reach the request and fill the filter bar", async () => {

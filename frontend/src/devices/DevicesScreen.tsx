@@ -20,6 +20,11 @@ export function DevicesScreen() {
   // While the drawer is open, j and k move it to the next or previous device.
   useRowKeys(rows.length, selected, setSelected, () => setOpen(true));
   const shown = open ? rows[selected] : undefined;
+  // Keep asking for the next page until every device is in (the owner's choice: the whole run in one
+  // list). A failed page stops this until Retry; new filters start a new load.
+  useEffect(() => {
+    if (status === "ready" && !done) more();
+  }, [status, done, rows.length, more]);
   const message = useStatusText(status);
 
   return (
