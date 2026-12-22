@@ -77,6 +77,21 @@ ALLOWED: dict[str, frozenset[str]] = {
     "dashboard_share": frozenset(
         _COMMON | {"dashboard_id", "grantee_user_id", "grantee_role_id", "granted_by", "granted_at"}
     ),
+    # subject_key is an IMEI for a device case; ids, state and resolution_code describe a bulk
+    # change (phase-7 spec).
+    "case": frozenset(
+        _COMMON
+        | {
+            "subject_type",
+            "opened_in_period",
+            "state",
+            "assignee_id",
+            "due_date",
+            "resolution_code",
+            "ids",
+        }
+    ),
+    "case_note": frozenset(_COMMON | {"case_id", "author_id"}),  # never the note text
 }
 
 

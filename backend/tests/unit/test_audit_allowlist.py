@@ -11,6 +11,7 @@ import pytest
 from app.db.audit import ALLOWED, project
 from app.db.models import (
     AppUser,
+    CaseNote,
     Dashboard,
     DashboardShare,
     ImportBatch,
@@ -20,6 +21,7 @@ from app.db.models import (
     Period,
     ReconRun,
     RecoveryCode,
+    ReviewCase,
     Setting,
     UserSession,
 )
@@ -38,6 +40,8 @@ MODELS: dict[str, type[Base]] = {
     "setting": Setting,
     "dashboard": Dashboard,
     "dashboard_share": DashboardShare,
+    "case": ReviewCase,
+    "case_note": CaseNote,
 }
 
 COMMON = {"id", "created_at", "updated_at"}
@@ -56,6 +60,8 @@ DERIVED: dict[str, set[str]] = {
     "setting": set(),
     "dashboard": set(),
     "dashboard_share": set(),
+    "case": {"ids"},  # a bulk change lists the cases it touched
+    "case_note": set(),
 }
 
 NEVER: dict[str, set[str]] = {
@@ -82,6 +88,8 @@ NEVER: dict[str, set[str]] = {
     # A layout holds widget configs and filter values (customer keys): business data, not secrets.
     "dashboard": set(),
     "dashboard_share": set(),
+    "case": {"subject_key"},  # an IMEI for a device case
+    "case_note": {"body"},  # free text may name people
 }
 
 # Allowed although the name looks secret: the SHA-256 of the e-mail, decided 2026-12-22.
