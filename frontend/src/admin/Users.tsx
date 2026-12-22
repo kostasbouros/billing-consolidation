@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { formatDateTime } from "../i18n/format";
 import { problemTitle } from "./problem";
 
 type User = components["schemas"]["UserOut"];
@@ -205,7 +206,7 @@ function UserPanel({ user, roles, onChanged, onDeactivated }: {
           {copied && <span role="status">{t("admin.users.copied")}</span>}
           <p className="muted">
             {t("admin.users.linkOnce", {
-              until: new Date(link.expires_at).toLocaleString(), name: user.display_name,
+              until: formatDateTime(link.expires_at), name: user.display_name,
             })}
           </p>
         </div>
