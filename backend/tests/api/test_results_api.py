@@ -52,6 +52,18 @@ def test_device_filters_return_the_hand_counted_numbers(portal: Portal) -> None:
             assert c.get(f"/api/v1/runs/{run_id}/devices?{bad}").status_code == 422, bad
 
 
+def test_device_filters_by_service_and_business_line(portal: Portal) -> None:
+    run_id = _ran(portal)
+    with portal.client("analyst") as c:
+        assert _n(c, run_id, "service=Google") == 124  # EXPECTED.md, Phase 4 table
+        assert _n(c, run_id, "service=Google&outcome=matched_id") == 70
+        assert _n(c, run_id, "service=Nothing") == 0
+        b41, b49 = _n(c, run_id, "business_line=41"), _n(c, run_id, "business_line=49")
+        assert b41 > 0
+        assert b49 > 0
+        assert _n(c, run_id, "business_line=50") == 0
+
+
 def test_device_pages_join_up_with_no_gaps_or_repeats(portal: Portal) -> None:
     run_id = _ran(portal)
     with portal.client("analyst") as c:

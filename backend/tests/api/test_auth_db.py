@@ -87,6 +87,10 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
         # The administrator holds the whole catalogue (phase-3 to phase-5 specs), sorted.
         assert client.get("/api/v1/auth/me").json()["permissions"] == [
             "audit:read",
+            "dashboards:create",
+            "dashboards:edit_default",
+            "dashboards:read",
+            "dashboards:share",
             "exports:create",
             "imports:confirm",
             "imports:create",

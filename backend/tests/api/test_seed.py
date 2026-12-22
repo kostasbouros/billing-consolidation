@@ -25,6 +25,7 @@ SEEDED = (
     "core.rule",
     "core.import_profile",
     "core.setting",
+    "core.dashboard",
 )
 
 
@@ -73,7 +74,7 @@ async def _grants(db: AsyncSession) -> dict[str, set[str]]:
     return grants
 
 
-def test_roles_get_the_phase_5_permissions_of_plan_6_5(db_url: str) -> None:
+def test_roles_get_the_phase_6_permissions_of_plan_6_5(db_url: str) -> None:
     grants = _with_db(db_url, _grants)
     assert grants["billing_manager"] == {
         "periods:read",
@@ -91,6 +92,9 @@ def test_roles_get_the_phase_5_permissions_of_plan_6_5(db_url: str) -> None:
         "exports:create",
         "roles:read",
         "settings:read",
+        "dashboards:read",
+        "dashboards:create",
+        "dashboards:share",
     }
     assert grants["analyst"] == {
         "periods:read",
@@ -101,8 +105,17 @@ def test_roles_get_the_phase_5_permissions_of_plan_6_5(db_url: str) -> None:
         "runs:read",
         "runs:create",
         "exports:create",
+        "dashboards:read",
+        "dashboards:create",
+        "dashboards:share",
     }
-    assert grants["viewer"] == {"periods:read", "runs:read"}
+    assert grants["viewer"] == {
+        "periods:read",
+        "runs:read",
+        "dashboards:read",
+        "dashboards:create",
+        "dashboards:share",
+    }
     assert grants["auditor"] == {
         "periods:read",
         "imports:read",
@@ -111,12 +124,14 @@ def test_roles_get_the_phase_5_permissions_of_plan_6_5(db_url: str) -> None:
         "runs:read",
         "roles:read",
         "audit:read",
+        "dashboards:read",
     }
     assert grants["administrator"] == grants["billing_manager"] | {
         "users:manage",
         "periods:unlock",
         "settings:edit",
         "audit:read",
+        "dashboards:edit_default",
     }
 
 
@@ -166,3 +181,24 @@ def test_a_role_with_no_permissions_still_exists(db_url: str) -> None:
         "viewer",
         "auditor",
     }
+
+
+def test_the_default_dashboard_is_seeded_once_with_the_plan_layout(db_url: str) -> None:
+    from app.dashboards.catalogue import DEFAULT_LAYOUT
+
+    async def work(db: AsyncSession) -> list[Any]:
+        rows = await db.execute(
+            text(
+                "SELECT owner_id, layout, is_default_copy FROM core.dashboard "
+                "WHERE is_system_default"
+            )
+        )
+        return list(rows)
+
+    _with_db(db_url, work)  # each call seeds, so this is the second seed
+    rows = _with_db(db_url, work)
+    assert len(rows) == 1
+    owner_id, layout, is_copy = rows[0]
+    assert owner_id is None
+    assert is_copy is False
+    assert layout == DEFAULT_LAYOUT

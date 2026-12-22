@@ -1,0 +1,137 @@
+{
+  "title": "Phase 6: dashboards and analysis UI",
+  "type": "service",
+  "status": "Approved by the owner 2026-12-22. Owner chose the same day: the plan's libraries (react-grid-layout, i18next with react-i18next, TanStack Virtual, Playwright with axe-core), no chart library (charts drawn as SVG), and six slices with one PR each.",
+  "goal": "Let the monthly review happen in the portal: per-user dashboards built from a fixed widget catalogue (plan 6.6, 7.2, ADR 0006), the Imports, Reconciliation, Customers, Devices and Trends screens (plan 7.3), and a Greek and English UI (plan 7.4). A widget's number always equals the filtered grid behind it.",
+  "success": "`uv run pytest -q tests/unit`, `uv run pytest -q tests/api`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run e2e` are green. Playwright: a Billing manager uploads the three fixture files, confirms them, runs and publishes, and sees the KPI row. An Analyst adds a KPI widget filtered to one customer, saves and reloads: it is unchanged and its count equals the device grid's with the same filter. The Analyst shares it with a Viewer, who sees it read-only and can copy it. Reset brings back the default. axe finds no serious or critical violations on any screen. The device grid meets the scroll target below.",
+  "users": "Every signed-in user (dashboards shared with them and the default); Administrator, Billing manager, Analyst and Viewer (own, copy and share dashboards); Administrator (edits the system default); Auditor (sees dashboards shared with them and the default, cannot create, copy or share); Billing manager and Analyst (Imports screen, start runs); Billing manager (confirm, publish).",
+  "slices": [
+    "1. Dashboard API and permissions (backend only): dashboards:* permissions and seed, the dashboard and share endpoints, widget catalogue, widget-data, the default dashboard seed, audit rows, permission matrix rows.",
+    "2. Translation layer and app frame: i18next el/en with every existing string moved to it, sidebar (plan 7.1), period picker, date and number formats, dark mode, keyboard shortcuts.",
+    "3. Imports screen: dropzone, detected type per file, progress, preview, confirm and supersede, import history with issues, start a run, publish.",
+    "4. Dashboard screen: view, edit mode with react-grid-layout, the seven widget types, save, copy, share, reset, retired-widget placeholder, drill-down to Devices.",
+    "5. Reconciliation, Customers and Devices screens with the virtualised grid and drawers.",
+    "6. Trends screen, the Playwright acceptance test with axe, the scroll check, records (ADR 0006 update, CHANGELOG, README)."
+  ],
+  "must_have": [
+    {
+      "item": "Dependencies, each checked before install (exists, age, downloads, repo) and pinned in package-lock.json, added at the start of the slice that needs it: i18next and react-i18next (i18next project, MIT; slice 2), react-grid-layout (react-grid-layout project, MIT; slice 4), @tanstack/react-virtual (TanStack, MIT; slice 5), @playwright/test (Microsoft, Apache-2.0, dev only) and @axe-core/playwright (Deque, MPL-2.0, dev only; slice 6). No chart library: the stacked bar, trend line and bars are SVG components.",
+      "accept": "npm audit (CI dependency scan) passes; the lockfile diff in each slice holds only the approved packages and their dependencies; a decision line in CLAUDE.md names each one with its maintainer."
+    },
+    {
+      "item": "Permissions and seed: add dashboards:read (every role), dashboards:create, dashboards:share (Administrator, Billing manager, Analyst, Viewer) and dashboards:edit_default (Administrator). Auditor gets dashboards:read only. Copying needs dashboards:create.",
+      "accept": "Seed test: each role holds exactly the hand-written list; the seed run twice changes nothing; the permission matrix table gets a hand-written row for every new route."
+    },
+    {
+      "item": "Widget catalogue, GET /dashboard-widgets (dashboards:read): the seven types of plan 7.2 (kpi_card, outcome_bar, trend_12m, top_customers_by_gap, unexplained_matrix, import_status, device_list), each with a version, a JSON schema for its config and its allowed filter dimensions: customer, company, product, service, region, business line, unit status and outcome. Configs are validated against the schema on save and on widget-data.",
+      "accept": "API tests: the catalogue lists the seven types; a config with an unknown filter dimension, an unknown KPI or an extra field gets 422 on save."
+    },
+    {
+      "item": "Dashboards API (plan 6.6): GET /dashboards (own, shared with the user or one of their roles, and the system default, each marked with which it is); POST /dashboards; GET, PATCH and DELETE /dashboards/{id}, with PATCH needing If-Match and the ETag from GET; POST /dashboards/{id}/copy; POST /dashboards/{id}/reset; GET and POST /dashboards/{id}/shares and DELETE /dashboards/{id}/shares/{share_id} (owner only, read-only shares with one user or one role). Only the owner can change or delete a dashboard; only dashboards:edit_default can change the system default. A dashboard the user can't see returns 404. A new migration marks a user's personal copy of the default (at most one per user); saving the default as a non-Administrator creates or updates that copy, and reset deletes it. Each create, update, delete, share and unshare is audited with an allow-list of fields.",
+      "accept": "API tests for each rule: a stale If-Match gets 412; a non-owner PATCH gets 404 if they can't see it and 403 if it is shared with them; a Viewer can copy a dashboard shared with them; an Auditor's copy gets 403; reset as a user with no copy is a no-op 204; sharing with a role reaches a user who later gets that role; the audit rows are present and hold no other user's data."
+    },
+    {
+      "item": "System default dashboard: seeded (idempotently) with the 7.2 layout: six KPI cards (3DT invoiced devices, matched count and % with change vs the previous published run, unexplained, ended line still invoiced, AX only, active units not billed by anyone), the outcome bar, the 12-month trend, top 10 customers by gap, the unexplained matrix and the import status strip.",
+      "accept": "Seed test: the default exists once after two seed runs and validates against the catalogue."
+    },
+    {
+      "item": "Widget data, POST /runs/{id}/widget-data (runs:read): body is a list of widget configs; returns one result per widget in one call, computed with the viewer's permissions through readable_run (a Viewer or Auditor gets 404 for an unpublished run). Counts reuse the queries behind /runs/{id}/devices and /runs/{id}/customers. A retired or unknown widget type returns a per-widget 'retired' result, not an error. The device filter gains service and business line so every catalogue dimension can be used on the grid too.",
+      "accept": "API tests on the fixture run: for every catalogue dimension, a kpi_card count filtered on one value equals the length of /runs/{id}/devices with the same filter, and a hand-worked value from EXPECTED.md for at least customer, outcome and region; a retired type returns 'retired' and the others still return data; a Viewer gets 404 for an unpublished run even through a dashboard shared by a Billing manager."
+    },
+    {
+      "item": "Greek and English (plan 7.4): i18next with el and en resource files; every UI string, the existing sign-in and Administration screens included, comes from them; a language switch in the user menu, remembered in the browser. Greek source headers are shown as written. Dates dd/MM/yyyy and times in Europe/Athens, numbers in el-GR format, through Intl (no date library).",
+      "accept": "Vitest: a test fails if any key exists in one language and not the other; a screen rendered in el shows Greek labels; a date and a number format as hand-written examples."
+    },
+    {
+      "item": "App frame (plan 7.1): collapsible 252 px sidebar with Dashboards (own, shared with me, default), Reconciliation, Customers, Devices, Trends, a divider, Imports and Administration, each shown only with its permission (Cases and Rules & mappings are Phase 7 and are not shown); top bar with the period picker (defaults to the latest published period; a user with runs:create also sees unpublished runs) and the user menu; dark mode through CSS variables; keyboard: Esc closes drawers, j and k move through grid rows. The URL hash keeps the screen, period and filters, so a reload or a shared link shows the same view.",
+      "accept": "Vitest per role: the sidebar shows exactly the hand-written entries; a reload keeps screen, period and filters; dark mode switches every colour through variables (axe contrast passes in both)."
+    },
+    {
+      "item": "Imports screen (plan 7.3): multi-file dropzone, the detected source type per file (AX business line asked for a CSV), progress per file, the preview (counts, unique IMEIs and blank rows shown apart, issues), confirm and supersede, and the import history with its issues. The period's status strip shows which sources are ready and offers Start run (runs:create) and Publish (runs:publish) on a finished run. A locked month shows why actions are refused.",
+      "accept": "Vitest with the fake API: loading, empty, error and success for upload, preview and confirm; a refused re-upload shows the server's message; a user without imports:create sees no dropzone."
+    },
+    {
+      "item": "Dashboard screen (plan 7.2): view mode; edit mode to add, remove, drag and resize widgets and set each widget's filters from the catalogue; save (If-Match; a 412 says someone else saved and offers reload); copy; share with users or roles (owner); reset to default; read-only for a shared dashboard; widgets follow the period picker; a retired type shows 'widget no longer available'; clicking a widget or a bar segment opens Devices with the same filters, showing the same count.",
+      "accept": "Vitest with the fake API for each action and its error; drill-down test: the Devices screen gets exactly the widget's filters; a shared dashboard has no edit controls."
+    },
+    {
+      "item": "Charts as SVG components: horizontal stacked bar (outcome bar), line plus bars (12-month trend), with every segment labelled in text and a table fallback for screen readers; status colours from plan 7.4, always with a text label.",
+      "accept": "Vitest: segment widths are proportional to hand-worked values; each segment has an accessible name with its count; axe passes."
+    },
+    {
+      "item": "Reconciliation screen: tabs for Products, Services, Unexplained, Active-units check, Overdue billing and Probable swaps from the existing endpoints; each table sortable, filterable and exportable through the existing export endpoint (exports:create).",
+      "accept": "Vitest per tab: loading, empty, error, data; export hidden without exports:create."
+    },
+    {
+      "item": "Customers screen: the customer roll-up grid with the flag filter; a side drawer with the customer's row and its device list (the device grid filtered to that customer).",
+      "accept": "Vitest: the drawer's device count equals the customer's device count in the row on the fixture data."
+    },
+    {
+      "item": "Devices screen: the full device grid, virtualised with TanStack Virtual, loading pages from the server as the user scrolls, with server-side filters for every catalogue dimension; the device drawer shows the 3DT and AX sides of the device next to each other and its history across periods (/devices/{key}/history).",
+      "accept": "Vitest: filters reach the request; the drawer shows both sides and the history; j and k move the selected row."
+    },
+    {
+      "item": "Scroll target (plan change 19, proposed here): the device grid shows all 18,000 rows of a run without a paging control; the page holds fewer than 100 row elements at any time; jumping to the last row shows it within 1 second on the owner's machine.",
+      "accept": "Playwright test against a synthetic run of 18,000 devices (generated keys, no real data) checks the row-element count and the time to the last row. Owner confirms the numbers."
+    },
+    {
+      "item": "Trends screen: everything in period_kpi over time (match % line, 3DT-only and AX-only bars) and a period-to-period comparison from the existing compare endpoints (new unexplained companies, resolved ones).",
+      "accept": "Vitest on the fake API: the chart shows one point per period; the comparison lists the hand-written companies of a fixture pair."
+    },
+    {
+      "item": "Playwright acceptance test (`npm run e2e`) against the docker compose stack with the anonymised fixtures: the success scenario above, step by step, with axe run on every screen it visits. CI runs it in its own job.",
+      "accept": "The test passes locally and in CI; making the widget count differ from the grid count (by breaking the query on purpose) makes it fail."
+    },
+    {
+      "item": "Records: OpenAPI client regenerated; ADR 0006 updated with the permission names and the personal-copy rule; CHANGELOG; README examples for `npm run e2e` and the language switch; a CLAUDE.md decision line per slice.",
+      "accept": "CI staleness check passes; owner reads the docs."
+    }
+  ],
+  "nice_to_have": [
+    "Global search in the top bar by IMEI, plate, SIM or customer (needs a search endpoint)",
+    "A 6-month sparkline in the customer drawer (needs a per-customer history endpoint)",
+    "Saved filters on the Devices screen",
+    "`/` focuses search, once search exists"
+  ],
+  "out_of_scope": [
+    "Cases, case state on the top-customers widget, notes and bulk actions (Phase 7)",
+    "Customer aliases and the mapping queue, Rules & mappings screen (Phase 7)",
+    "Euro KPIs, widgets and fields, finance:view (Phase 9, ADR 0001)",
+    "User-defined measures, formulas or SQL in widgets (ADR 0006)",
+    "Editing roles or permissions",
+    "A router library (the URL hash stays)"
+  ],
+  "constraints": [
+    "Only the five approved libraries and their dependencies; each checked and pinned at the start of its slice",
+    "The front end calls the API only through the generated client; regenerate after every schema change",
+    "Every new endpoint declares its permission with Depends(require(...)) and gets a hand-written permission matrix row; no raw SQL in routers",
+    "Widget data uses the viewer's permissions and the same queries as the grids; never the owner's permissions",
+    "Migrations are new files, added to alembic/applied_migrations.json with their SHA-256",
+    "Golden and expected values are written by hand from EXPECTED.md, never copied from the code under test",
+    "No euro fields; no IMEIs, SIMs, plates or customer names logged at INFO or above; Playwright uses anonymised fixtures and generated data only",
+    "Work test-first, one test at a time; each slice is one PR of roughly 100 to 1,000 lines"
+  ],
+  "reject_if": [
+    "A widget's count differs from the device or customer grid with the same filters",
+    "A shared dashboard shows data the viewer couldn't see on the grid (an unpublished run for a Viewer, for example)",
+    "A dashboard the user can't see answers anything but 404",
+    "A retired widget type breaks the page",
+    "A UI string exists in only one language",
+    "axe reports a serious or critical violation"
+  ],
+  "open_risks": [
+    "The Playwright job needs the whole stack (Postgres, API, worker, web) in CI, which adds a few minutes of CI time per run",
+    "react-grid-layout's keyboard support for moving and resizing is limited; edit mode needs keyboard-reachable move and resize buttons to stay accessible",
+    "The 1-second scroll target is a proposal; the owner confirms it on their machine",
+    "Greek strings are drafted by Claude; wording the users will read needs the owner's review",
+    "Stored layouts need a data migration whenever a widget's config schema changes (ADR 0006); version 1 of every type is fixed in this phase"
+  ],
+  "assumptions": [
+    {"text": "Every role can read dashboards; the Auditor only reads (dashboards:read without create or share)", "from": "plan 6.5", "risk": "low"},
+    {"text": "A user's first save of the default creates their personal copy, and the default stays visible to others unchanged", "from": "plan 7.2 and ADR 0006", "risk": "low"},
+    {"text": "The Playwright upload, confirm and publish steps run as a Billing manager, because an Analyst cannot confirm or publish", "from": "plan 6.5 and the Phase 3 and 4 seed", "risk": "low"},
+    {"text": "Business line filters on the AX entity (41 monitoring, 49 subscriptions) of the device's lines; service filters on the 3DT services", "from": "plan v2.1 change 4 and DeviceOut fields", "risk": "medium"},
+    {"text": "Top customers by gap shows no case state until Phase 7", "from": "cases are Phase 7", "risk": "low"},
+    {"text": "The scroll check uses a synthetic 18,000-device run built by a test helper, not real data", "from": "CLAUDE.md data rules", "risk": "low"}
+  ]
+}

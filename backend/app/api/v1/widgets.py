@@ -1,0 +1,122 @@
+"""POST /runs/{id}/widget-data (plan 6.6, phase-6 spec): data for many widgets in one call.
+
+Computed with the viewer's permissions: the run is read through readable_run, so a Viewer or
+Auditor gets 404 for an unpublished run whoever shared the dashboard. A widget type or version
+the catalogue no longer has answers 'retired'; a config that does not validate answers
+'invalid'; neither stops the other widgets.
+"""
+
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, status
+from pydantic import BaseModel, Field, ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.api.deps import get_sm
+from app.api.problems import Problem
+from app.api.v1.results import DeviceOut
+from app.api.v1.runs import readable_run
+from app.api.v1.trends import TrendPoint
+from app.auth.deps import require
+from app.auth.models import User
+from app.dashboards.catalogue import Filters, UnknownWidget, validate_widget
+from app.db import results, trends, widgets
+from app.db.models import ReconRun
+
+router = APIRouter(prefix="/runs", tags=["dashboards"])
+
+Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
+Reader = Annotated[User, Depends(require("runs:read"))]
+
+
+class WidgetIn(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    type: str
+    version: int
+    config: dict[str, Any] = {}
+
+
+class WidgetDataIn(BaseModel):
+    widgets: list[WidgetIn] = Field(max_length=50)
+
+
+class WidgetResult(BaseModel):
+    id: str
+    status: Literal["ok", "retired", "invalid"]
+    data: dict[str, Any] | None
+
+
+class WidgetDataOut(BaseModel):
+    results: list[WidgetResult]
+
+
+@router.post("/{run_id}/widget-data", responses={404: {}, 409: {}, 422: {}})
+async def widget_data(run_id: int, body: WidgetDataIn, sm: Sm, user: Reader) -> WidgetDataOut:
+    out = []
+    async with sm() as db:
+        run = await readable_run(db, run_id, user)
+        if run.totals is None:  # as GET /runs/{id}/kpis: no results is not a row of zeros
+            raise Problem(status.HTTP_409_CONFLICT, f"The run has no results; it is {run.status}")
+        for w in body.widgets:
+            try:
+                config = validate_widget(w.type, w.version, w.config)
+            except UnknownWidget:
+                out.append(WidgetResult(id=w.id, status="retired", data=None))
+                continue
+            except ValidationError:
+                out.append(WidgetResult(id=w.id, status="invalid", data=None))
+                continue
+            data = await _data(db, run, w.type, config.model_dump())
+            answer: Literal["ok", "invalid"] = "invalid" if data is None else "ok"
+            out.append(WidgetResult(id=w.id, status=answer, data=data))
+    return WidgetDataOut(results=out)
+
+
+def _filter(config: dict[str, Any]) -> results.DeviceFilter:
+    return results.DeviceFilter(**Filters(**config.get("filters", {})).model_dump())
+
+
+async def _data(
+    db: AsyncSession, run: ReconRun, type_: str, config: dict[str, Any]
+) -> dict[str, Any] | None:
+    f = _filter(config)
+    if type_ == "kpi_card":
+        name = config["kpi"]
+        if name == "active_not_billed" and f.clauses():
+            return None  # an active-units finding has no device dimensions to filter on
+        now = await widgets.kpi(db, run.id, name, f)
+        before = await widgets.previous_published(db, run)
+        then = None if before is None else await widgets.kpi(db, before.id, name, f)
+        data: dict[str, Any] = {"value": now.value, "previous": then and then.value}
+        if name == "matched":
+            data["percent"] = now.percent
+            data["previous_percent"] = then and then.percent
+        return data
+    if type_ == "outcome_bar":
+        return {"segments": await widgets.outcome_segments(db, run.id, f)}
+    if type_ == "trend_12m":
+        points = (await trends.series(db, None, run.period))[-12:]
+        return {"points": [TrendPoint.of(p).model_dump(mode="json") for p in points]}
+    if type_ == "top_customers_by_gap":
+        gaps = await widgets.customer_gaps(db, run.id, f, config["n"])
+        return {"customers": [_as_dict(g) for g in gaps]}
+    if type_ == "unexplained_matrix":
+        rows = await results.unexplained_matrix(db, run.id, f)
+        return {
+            "rows": [{"unexplained_group": g, "unit_status": s, "devices": n} for g, s, n in rows]
+        }
+    if type_ == "import_status":
+        strip = await widgets.import_status(db, run)
+        return {
+            "sources": [_as_dict(s) for s in strip.sources],
+            "finished_at": strip.finished_at and strip.finished_at.isoformat(),
+            "published_at": strip.published_at and strip.published_at.isoformat(),
+        }
+    if type_ == "device_list":
+        found = await results.devices(db, run.id, f, after_id=None, limit=config["limit"])
+        return {"devices": [DeviceOut.of(d).model_dump(mode="json") for d in found]}
+    return None
+
+
+def _as_dict(row: Any) -> dict[str, Any]:
+    return {k: getattr(row, k) for k in row.__slots__}

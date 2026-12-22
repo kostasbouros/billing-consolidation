@@ -11,6 +11,8 @@ import pytest
 from app.db.audit import ALLOWED, project
 from app.db.models import (
     AppUser,
+    Dashboard,
+    DashboardShare,
     ImportBatch,
     Job,
     LoginAttempt,
@@ -34,6 +36,8 @@ MODELS: dict[str, type[Base]] = {
     "run": ReconRun,
     "job": Job,
     "setting": Setting,
+    "dashboard": Dashboard,
+    "dashboard_share": DashboardShare,
 }
 
 COMMON = {"id", "created_at", "updated_at"}
@@ -50,6 +54,8 @@ DERIVED: dict[str, set[str]] = {
     "run": set(),
     "job": set(),
     "setting": set(),
+    "dashboard": set(),
+    "dashboard_share": set(),
 }
 
 NEVER: dict[str, set[str]] = {
@@ -73,6 +79,9 @@ NEVER: dict[str, set[str]] = {
         "result",
     },
     "setting": set(),
+    # A layout holds widget configs and filter values (customer keys): business data, not secrets.
+    "dashboard": set(),
+    "dashboard_share": set(),
 }
 
 # Allowed although the name looks secret: the SHA-256 of the e-mail, decided 2026-12-22.

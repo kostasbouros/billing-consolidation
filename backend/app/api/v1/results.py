@@ -17,24 +17,12 @@ from app.auth.deps import require
 from app.auth.models import User
 from app.db import results
 from app.db.models import ActiveUnitFinding, BillingOverdueLine, CustomerResult, DeviceResult
+from app.dimensions import OutcomeName, Region, UnitStatus
 
 router = APIRouter(prefix="/runs", tags=["results"])
 
 Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
 Reader = Annotated[User, Depends(require("runs:read"))]
-OutcomeName = Literal[
-    "matched_id",
-    "matched_vehicle",
-    "routes",
-    "template",
-    "standby",
-    "once",
-    "ended_line_still_invoiced",
-    "unexplained",
-    "ax_only",
-]
-Region = Literal["greece", "international"]
-UnitStatus = Literal["Active", "Inactive", "not_in_listing"]
 CustomerFlag = Literal[
     "ok",
     "routes",
@@ -183,11 +171,21 @@ async def run_devices(
     unit_status: UnitStatus | None = None,
     region: Region | None = None,
     probable_swap: bool | None = None,
+    service: Annotated[str | None, Query(description="3DT service name, as written")] = None,
+    business_line: Annotated[str | None, Query(description="AX sheet, e.g. 41 or 49")] = None,
     cursor: pages.Cursor = None,
     limit: pages.Limit = 200,
 ) -> pages.Page[DeviceOut]:
     f = results.DeviceFilter(
-        outcome, company, customer, product, unit_status, region, probable_swap
+        outcome,
+        company,
+        customer,
+        product,
+        unit_status,
+        region,
+        probable_swap,
+        service,
+        business_line,
     )
     async with sm() as db:
         await readable_run(db, run_id, user)

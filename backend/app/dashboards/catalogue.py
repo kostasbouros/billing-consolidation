@@ -1,0 +1,147 @@
+"""The widget catalogue (plan 6.6, 7.2; ADR 0006).
+
+A fixed set of widget types, each with a version and a config model. Filters are limited to the
+eight dimensions of ADR 0006 and take the same values as the device grid's query parameters.
+There are no user-defined measures. A stored widget whose type or version is not here is
+'retired': the page shows a placeholder instead of breaking.
+"""
+
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.dimensions import OutcomeName, Region, UnitStatus
+
+DIMENSIONS = (
+    "customer",
+    "company",
+    "product",
+    "service",
+    "region",
+    "business_line",
+    "unit_status",
+    "outcome",
+)
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Filters(_Strict):
+    customer: str | None = None
+    company: str | None = None
+    product: str | None = None
+    service: str | None = None
+    region: Region | None = None
+    business_line: str | None = None
+    unit_status: UnitStatus | None = None
+    outcome: OutcomeName | None = None
+
+
+Kpi = Literal[
+    "devices",
+    "td_devices",
+    "matched",
+    "unexplained",
+    "ended_line_still_invoiced",
+    "ax_only",
+    "active_not_billed",
+]
+
+
+class KpiCard(_Strict):
+    kpi: Kpi
+    filters: Filters = Filters()
+
+
+class Filtered(_Strict):
+    filters: Filters = Filters()
+
+
+class NoConfig(_Strict):
+    pass
+
+
+class TopCustomers(_Strict):
+    n: int = Field(10, ge=1, le=50)
+    filters: Filters = Filters()
+
+
+class DeviceList(_Strict):
+    limit: int = Field(20, ge=1, le=200)
+    filters: Filters = Filters()
+
+
+@dataclass(frozen=True, slots=True)
+class WidgetType:
+    name: str
+    version: int
+    config: type[BaseModel]
+    dimensions: tuple[str, ...]
+
+
+def _types() -> dict[str, WidgetType]:
+    filtered: dict[str, type[BaseModel]] = {
+        "kpi_card": KpiCard,
+        "outcome_bar": Filtered,
+        "top_customers_by_gap": TopCustomers,
+        "unexplained_matrix": Filtered,
+        "device_list": DeviceList,
+    }
+    out = {n: WidgetType(n, 1, model, DIMENSIONS) for n, model in filtered.items()}
+    out |= {n: WidgetType(n, 1, NoConfig, ()) for n in ("trend_12m", "import_status")}
+    return out
+
+
+WIDGETS: dict[str, WidgetType] = _types()
+
+
+class UnknownWidget(Exception):  # noqa: N818 - reads as the condition, like KeyError
+    """A widget type or version the catalogue does not have (retired or never existed)."""
+
+
+def validate_widget(type_: str, version: int, config: dict[str, Any]) -> BaseModel:
+    """The config as its model; UnknownWidget or pydantic.ValidationError if it is not valid."""
+    widget = WIDGETS.get(type_)
+    if widget is None or widget.version != version:
+        raise UnknownWidget(f"{type_} v{version}")
+    return widget.config.model_validate(config)
+
+
+def _widget(
+    id_: str, type_: str, config: dict[str, Any], x: int, y: int, w: int, h: int
+) -> dict[str, Any]:
+    return {
+        "id": id_,
+        "type": type_,
+        "version": 1,
+        "config": config,
+        "x": x,
+        "y": y,
+        "w": w,
+        "h": h,
+    }
+
+
+_KPIS = (
+    "td_devices",
+    "matched",
+    "unexplained",
+    "ended_line_still_invoiced",
+    "ax_only",
+    "active_not_billed",
+)
+
+# The system default dashboard (plan 7.2) on a 12-column grid.
+DEFAULT_LAYOUT: dict[str, Any] = {
+    "widgets": [
+        *(_widget(f"kpi-{k}", "kpi_card", {"kpi": k}, 2 * i, 0, 2, 2) for i, k in enumerate(_KPIS)),
+        _widget("outcome-bar", "outcome_bar", {}, 0, 2, 12, 3),
+        _widget("trend", "trend_12m", {}, 0, 5, 7, 5),
+        _widget("top-customers", "top_customers_by_gap", {"n": 10}, 7, 5, 5, 5),
+        _widget("unexplained", "unexplained_matrix", {}, 0, 10, 6, 4),
+        _widget("imports", "import_status", {}, 6, 10, 6, 4),
+    ]
+}

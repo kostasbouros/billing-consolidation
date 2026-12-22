@@ -21,6 +21,8 @@ class DeviceFilter:
     unit_status: str | None = None  # NOT_IN_LISTING: no unit listing row
     region: str | None = None
     probable_swap: bool | None = None
+    service: str | None = None  # one of the device's 3DT services
+    business_line: str | None = None  # one of the device's AX sheets (41, 49)
 
     def clauses(self) -> list[ColumnElement[bool]]:
         d = DeviceResult
@@ -41,6 +43,10 @@ class DeviceFilter:
             out.append(d.td_region == self.region)
         if self.probable_swap is not None:
             out.append(d.probable_swap.is_(self.probable_swap))
+        if self.service is not None:
+            out.append(d.td_services.any_() == self.service)
+        if self.business_line is not None:
+            out.append(d.ax_entities.any_() == self.business_line)
         return out
 
 
@@ -64,6 +70,15 @@ async def devices(
     db: AsyncSession, run_id: int, f: DeviceFilter, *, after_id: int | None, limit: int
 ) -> list[DeviceResult]:
     return await _page(db, DeviceResult, run_id, f.clauses(), after_id, limit)
+
+
+async def count_devices(
+    db: AsyncSession, run_id: int, f: DeviceFilter, *extra: ColumnElement[bool]
+) -> int:
+    """How many rows devices() returns for f, all pages together; extra narrows further."""
+    d = DeviceResult
+    n = await db.scalar(select(func.count()).where(d.run_id == run_id, *f.clauses(), *extra))
+    return int(n or 0)
 
 
 async def customers(
@@ -127,13 +142,16 @@ async def by_service(db: AsyncSession, run_id: int) -> list[Group]:
     return _groups(rows.all())
 
 
-async def unexplained_matrix(db: AsyncSession, run_id: int) -> list[tuple[str | None, str, int]]:
-    """Unexplained devices by (company in AX or not, unit status)."""
+async def unexplained_matrix(
+    db: AsyncSession, run_id: int, f: DeviceFilter | None = None
+) -> list[tuple[str | None, str, int]]:
+    """Unexplained devices by (company in AX or not, unit status); f narrows them as the grid."""
     d = DeviceResult
     status = func.coalesce(d.unit_status, NOT_IN_LISTING)
+    where = [] if f is None else f.clauses()
     rows = await db.execute(
         select(d.unexplained_group, status, func.count())
-        .where(d.run_id == run_id, d.outcome == "unexplained")
+        .where(d.run_id == run_id, d.outcome == "unexplained", *where)
         .group_by(d.unexplained_group, status)
         .order_by(d.unexplained_group, status)
     )

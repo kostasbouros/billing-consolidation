@@ -36,6 +36,12 @@ class Dashboard(IdTimestamps, Base):
             unique=True,
             postgresql_where=text("is_system_default"),
         ),
+        Index(
+            "uq_dashboard_one_default_copy_per_owner",
+            "owner_id",
+            unique=True,
+            postgresql_where=text("is_default_copy"),
+        ),
         {"schema": SCHEMA},
     )
 
@@ -46,6 +52,8 @@ class Dashboard(IdTimestamps, Base):
     layout: Mapped[dict[str, Any]] = mapped_column(JSONB)
     schema_version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
     is_system_default: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # A user's own saved version of the system default; "reset" deletes it (phase-6 spec).
+    is_default_copy: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
 
 
 class DashboardShare(IdTimestamps, Base):

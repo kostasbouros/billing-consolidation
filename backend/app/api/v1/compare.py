@@ -11,11 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.deps import get_sm
 from app.api.pages import MAX_LIMIT, Limit, Page
-from app.api.v1.results import OutcomeName
 from app.api.v1.runs import readable_run
 from app.auth.deps import require
 from app.auth.models import User
 from app.db import compare
+from app.dimensions import OutcomeName
 from app.imports.keys import device_key
 
 router = APIRouter(tags=["results"])

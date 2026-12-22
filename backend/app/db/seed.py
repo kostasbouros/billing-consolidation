@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.auth.passwords import hash_password
 from app.auth.permissions import ADMINISTRATOR, PERMISSIONS, ROLES
+from app.dashboards.catalogue import DEFAULT_LAYOUT
 from app.db.models.core import (
     AppUser,
     ImportProfile,
@@ -28,6 +29,7 @@ from app.db.models.core import (
     role_permission,
     user_role,
 )
+from app.db.models.dashboards import Dashboard
 from app.imports.profiles import PROFILES, profile_to_json
 from app.recon.rules import DEFAULT_RULES_DIR, read_rule_files
 from app.settings_catalog import CATALOGUE
@@ -49,6 +51,11 @@ async def _seed_reference(db: AsyncSession) -> None:
             insert(ImportProfile)
             .values(source_type=profile.source, definition=profile_to_json(profile))
             .on_conflict_do_nothing(index_elements=["source_type"])
+        )
+    if not await db.scalar(select(Dashboard.id).where(Dashboard.is_system_default)):
+        # Seeded once; an Administrator's later edits to the default are never overwritten.
+        db.add(
+            Dashboard(owner_id=None, name="Default", layout=DEFAULT_LAYOUT, is_system_default=True)
         )
     for key, spec in CATALOGUE.items():  # a value already stored is kept
         await db.execute(

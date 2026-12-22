@@ -19,6 +19,7 @@ READ_IMPORTS = frozenset({A, B, N, U})  # the Viewer reads published runs only
 PIPELINE = frozenset({A, B, N})  # upload, run, export: not the Viewer or the Auditor
 MANAGERS = frozenset({A, B})  # confirm, publish, lock (plan 6.5: no publish for the Analyst)
 ADMIN = frozenset({A})
+OWNERS = frozenset({A, B, N, V})  # own, copy and share dashboards (plan 6.5: not the Auditor)
 
 TABLE: dict[tuple[str, str], frozenset[str]] = {
     # Public, or open to anyone signed in.
@@ -87,6 +88,21 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/settings"): MANAGERS,
     ("GET", "/api/v1/settings/{key}"): MANAGERS,
     ("PATCH", "/api/v1/settings/{key}"): ADMIN,
+    # Dashboards (phase-6 spec): everyone reads; the Auditor cannot own, copy or share.
+    ("GET", "/api/v1/dashboard-widgets"): EVERYONE,
+    ("GET", "/api/v1/dashboards"): EVERYONE,
+    ("POST", "/api/v1/dashboards"): OWNERS,
+    # Ownership and sharing are checked in code: a dashboard the user can't see answers 404.
+    ("GET", "/api/v1/dashboards/{dashboard_id}"): EVERYONE,
+    ("PATCH", "/api/v1/dashboards/{dashboard_id}"): EVERYONE,
+    ("DELETE", "/api/v1/dashboards/{dashboard_id}"): EVERYONE,
+    ("POST", "/api/v1/dashboards/{dashboard_id}/copy"): OWNERS,
+    ("POST", "/api/v1/dashboards/{dashboard_id}/reset"): EVERYONE,
+    ("GET", "/api/v1/dashboards/{dashboard_id}/shares"): OWNERS,
+    ("POST", "/api/v1/dashboards/{dashboard_id}/shares"): OWNERS,
+    ("DELETE", "/api/v1/dashboards/{dashboard_id}/shares/{share_id}"): OWNERS,
+    # Widget data reads the run with the viewer's own rights (runs:read).
+    ("POST", "/api/v1/runs/{run_id}/widget-data"): EVERYONE,
 }
 
 # Placeholders that pass validation but name nothing that exists.
