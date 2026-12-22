@@ -103,6 +103,35 @@ names in the cells. Three columns the engine does not produce stay empty: `3dT a
 per-customer `ax_vehicles_without_serial`. CSV is UTF-8 with a BOM; text that starts like a formula
 (`=`, `+`, `-`, `@`) gets a leading apostrophe so it cannot run in a spreadsheet.
 
+## Dashboards (API)
+
+Everyone sees the default dashboard and the dashboards shared with them or one of their roles.
+Administrator, Billing manager, Analyst and Viewer also create, copy and share their own; the Auditor only
+reads. Saving the default (anyone but an Administrator) makes your own copy of it, and reset drops that copy.
+Every write needs the CSRF header (see "Sign-in and administration"); saves need `If-Match` with the ETag.
+
+```sh
+CSRF="X-CSRF-Token: $(awk '$6 == "portal_csrf" {print $7}' jar)"
+curl -b jar $API/dashboard-widgets                   # the seven widget types, their config schemas and filters
+curl -b jar $API/dashboards                          # own, shared and default, with kind and editable
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"name":"Fleet","layout":{"widgets":[
+     {"id":"k1","type":"kpi_card","version":1,"config":{"kpi":"devices","filters":{"customer":"542655552"}},
+      "x":0,"y":0,"w":2,"h":2}]}}' $API/dashboards  # 201 with an ETag
+curl -b jar -H "$CSRF" -H 'If-Match: "<etag>"' -H 'Content-Type: application/json' -X PATCH \
+     -d '{"name":"Fleet 2"}' $API/dashboards/5       # 412 if someone saved in between
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"role":"viewer"}' $API/dashboards/5/shares
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{}' $API/dashboards/5/copy
+curl -b jar -H "$CSRF" -X POST $API/dashboards/1/reset                           # back to the default
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"widgets":[{"id":"k1","type":"kpi_card","version":1,"config":{"kpi":"unexplained"}}]}' \
+     $API/runs/1/widget-data                        # {"results":[{"id":"k1","status":"ok","data":{"value":34,...}}]}
+```
+
+A widget's count is the device grid's with the same filters (`/runs/{id}/devices` now also takes
+`service` and `business_line`). Widget data uses your own rights: a Viewer gets 404 for an unpublished run
+even on a dashboard shared by a Billing manager. A retired widget type answers `retired`, a bad config
+`invalid`, and the other widgets still answer.
+
 ## Sign-in and administration
 
 Everyone signs in with an e-mail and password. Administrators also need a code from an authenticator

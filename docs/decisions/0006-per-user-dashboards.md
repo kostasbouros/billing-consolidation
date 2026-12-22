@@ -16,3 +16,9 @@ Dashboards are owned by a user and can be shared read-only with named users or r
 - Users can't build their own measures; new widget types need a release.
 - Stored layouts need a data migration when a widget schema changes. A retired widget type shows a placeholder instead of breaking the page.
 - One new front-end dependency (react-grid-layout), to be approved in Phase 6.
+
+## Addendum (2026-12-22, Phase 6 slice 1)
+- Permissions: `dashboards:read` (every role), `dashboards:create` and `dashboards:share` (Administrator, Billing manager, Analyst, Viewer), `dashboards:edit_default` (Administrator). The Auditor reads only.
+- A user's save of the system default creates their personal copy (`is_default_copy`, at most one per user), shown in place of the default; "Reset" deletes it. Saving onto the default again while a copy exists answers 409. The default and personal copies can't be shared; copy them first.
+- Widget data answers `retired` for a type or version the catalogue no longer has, and `invalid` for a config that doesn't validate, without failing the other widgets.
+- A dashboard shared by a user who is later deactivated stays visible, read-only, to its grantees.

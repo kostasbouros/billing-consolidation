@@ -11,6 +11,9 @@
 
 ### Added
 
+- Phase 6 dashboard API: the widget catalogue (`GET /dashboard-widgets`: seven types, versioned config schemas, the eight filter dimensions), dashboards (`/dashboards`: list, create, read, save with If-Match, delete, copy, reset to the default, share read-only with users or roles), the seeded default layout of plan 7.2, and `POST /runs/{id}/widget-data`, whose counts equal the device grid's with the same filters. New permissions `dashboards:read`, `dashboards:create`, `dashboards:share` and `dashboards:edit_default`; migration 0010 marks a user's own copy of the default. Dashboard and share changes are audited.
+- `GET /runs/{id}/devices` filters by `service` and `business_line` (the AX sheet, 41 or 49).
+
 - Phase 5 sign-in: lockout after 5 wrong passwords for an account or 20 from an address in 15 minutes; a CSRF token on every write (`X-CSRF-Token`); TOTP for Administrators with 8 one-time recovery codes; `POST /auth/refresh` (24-hour cap) and `POST /auth/password`. A password change or deactivation ends the user's other sessions.
 - Phase 5 administration API: users (`/users`: create, edit, deactivate, roles, one-time set-password links, no e-mail), `GET /roles` and `GET /permissions`, settings (`/settings`, with ETag and If-Match), and the audit log (`GET /audit-log`, filters and cursor pages).
 - Audit log: every user, sign-in, setting, period, import, run and export change writes one row in the same transaction, with only allow-listed fields (never a password, hash, token or secret). A failed sign-in stores only the SHA-256 of the e-mail.
