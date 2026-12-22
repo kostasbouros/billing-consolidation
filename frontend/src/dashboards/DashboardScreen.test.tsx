@@ -35,6 +35,7 @@ test("without a run the widgets say there is no published run", async () => {
   render(<DashboardScreen me={ANALYST} />);
   expect(await screen.findByText("No published run for this month")).toBeTruthy();
   expect(api.calls.some((c) => c.path.endsWith("/widget-data"))).toBe(false);
+  expect(screen.queryByText("Loading…")).toBeNull(); // the widgets say why too, not "loading" for ever
 });
 
 test("a run without results says so instead of zeros", async () => {
@@ -42,6 +43,7 @@ test("a run without results says so instead of zeros", async () => {
   api.replies["POST /api/v1/runs/12/widget-data"] = { status: 409, body: { title: "The run has no results; it is failed", status: 409 } };
   render(<DashboardScreen me={ANALYST} />);
   expect(await screen.findByText("This month's run has no results")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
 });
 
 test("picking another month's run asks for that run's data", async () => {

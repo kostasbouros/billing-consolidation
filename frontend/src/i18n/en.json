@@ -314,7 +314,8 @@
       "import_status": "Imports of the month",
       "device_list": "Devices",
       "retired": "Widget no longer available",
-      "invalid": "This widget's settings are not valid"
+      "invalid": "This widget's settings are not valid",
+      "noData": "No data"
     },
     "kpi": {
       "devices": "All devices",

@@ -14,8 +14,25 @@ function change(widgets: Widget[], id: string, f: (w: Widget) => Widget): Widget
   return widgets.map((w) => (w.id === id ? f(w) : w));
 }
 
+const sharesColumns = (a: Widget, b: Widget) => a.x < b.x + b.w && b.x < a.x + a.w;
+
+/** Sideways by `dx` columns; up or down (`dy` < 0 or > 0) by swapping places with the nearest
+ * widget above or below that shares a column. The grid packs widgets upwards, so a one-row step
+ * would be drawn back where it was; a swap is what the reader sees as "moved down". */
 export function move(widgets: Widget[], id: string, dx: number, dy: number): Widget[] {
-  return change(widgets, id, (w) => ({ ...w, x: clamp(w.x + dx, 0, COLS - w.w), y: Math.max(0, w.y + dy) }));
+  let out = dx ? change(widgets, id, (w) => ({ ...w, x: clamp(w.x + dx, 0, COLS - w.w) })) : widgets;
+  const me = out.find((w) => w.id === id);
+  if (!dy || !me) return out;
+  const others = out.filter((w) => w.id !== id && sharesColumns(w, me));
+  const neighbour = dy > 0
+    ? others.filter((w) => w.y > me.y).sort((a, b) => a.y - b.y)[0]
+    : others.filter((w) => w.y < me.y).sort((a, b) => b.y - a.y)[0];
+  if (!neighbour) return out;
+  const [upper, lower] = dy > 0 ? [me, neighbour] : [neighbour, me];
+  // The lower one moves up to where the upper one was; the upper one goes just under it.
+  const places = new Map([[lower.id, upper.y], [upper.id, upper.y + lower.h]]);
+  out = out.map((w) => (places.has(w.id) ? { ...w, y: places.get(w.id)! } : w));
+  return out;
 }
 
 export function resize(widgets: Widget[], id: string, dw: number, dh: number): Widget[] {

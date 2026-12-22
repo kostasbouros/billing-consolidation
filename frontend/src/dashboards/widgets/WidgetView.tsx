@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import type { Widget, WidgetResult } from "../api";
+import type { Widget, WidgetDataError, WidgetResult } from "../api";
 import type { ViewProps } from "./common";
 import { DeviceList } from "./DeviceList";
 import { ImportStatus } from "./ImportStatus";
@@ -21,12 +21,15 @@ const VIEWS: Record<string, ComponentType<ViewProps>> = {
 };
 
 /** One widget: its view with its data, or why there is none. A type this web app doesn't know
- * is shown as retired, like one the server retired. */
-export function WidgetView({ widget, result, period, run }: { widget: Widget; result?: WidgetResult; period?: string; run?: number }) {
+ * is shown as retired, like one the server retired. With `missing` (no run, no results, no
+ * answer) the screen says why once at the top; each widget just says it has no data. */
+export function WidgetView({ widget, result, missing, period, run }: {
+  widget: Widget; result?: WidgetResult; missing?: WidgetDataError; period?: string; run?: number;
+}) {
   const { t } = useTranslation();
   const View = VIEWS[widget.type];
   if (!View || result?.status === "retired") return <p className="muted">{t("dashboards.widget.retired")}</p>;
   if (result?.status === "invalid") return <p className="error">{t("dashboards.widget.invalid")}</p>;
-  if (!result?.data) return <p className="muted">{t("common.loading")}</p>;
+  if (!result?.data) return <p className="muted">{missing ? t("dashboards.widget.noData") : t("common.loading")}</p>;
   return <View widget={widget} data={result.data} period={period} run={run} />;
 }

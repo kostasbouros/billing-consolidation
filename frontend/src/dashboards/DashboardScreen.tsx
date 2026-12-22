@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -42,6 +42,9 @@ export function DashboardScreen({ me }: { me: Me }) {
   const [sharing, setSharing] = useState(false);
   const [listed, setListed] = useState(0); // bumped to read the list (and so the default) again
   const id = named === null ? (typeof defaultId === "number" ? defaultId : null) : named;
+  // The dashboard on screen now: an answer to a save or reload of another one is dropped.
+  const shown = useRef(id);
+  shown.current = id;
 
   useEffect(() => {
     if (named !== null || !may("dashboards:read")) return;
@@ -113,6 +116,7 @@ export function DashboardScreen({ me }: { me: Me }) {
     setSaving(true);
     setProblem(null);
     const answer = await saveDashboard(dashboard.id, loaded.etag, { layout: { widgets: draft } });
+    if (shown.current !== dashboard.id) return; // the user opened another dashboard meanwhile
     setSaving(false);
     if (!answer.ok) {
       setProblem(answer.status === 412 ? { stale: true } : { stale: false, message: answer.message || t("common.unreachable") });
@@ -127,7 +131,9 @@ export function DashboardScreen({ me }: { me: Me }) {
   }
 
   async function reload() {
-    setLoaded(await loadDashboard(dashboard.id));
+    const answer = await loadDashboard(dashboard.id);
+    if (shown.current !== dashboard.id) return;
+    setLoaded(answer);
     setDraft(null);
     setSettingsOf(null);
     setProblem(null);
@@ -195,7 +201,7 @@ export function DashboardScreen({ me }: { me: Me }) {
                     setSettingsOf(null);
                   }} />
               ) : (
-                <WidgetView widget={w} result={data.results?.[w.id]} period={route.period} run={route.run} />
+                <WidgetView widget={w} result={data.results?.[w.id]} missing={data.error} period={route.period} run={route.run} />
               )}
             </>
           );

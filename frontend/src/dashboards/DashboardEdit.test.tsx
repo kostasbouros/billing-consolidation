@@ -145,3 +145,21 @@ test("the resize handles are not offered to screen readers in English; the butto
   await editing();
   expect(document.querySelector('[aria-label^="Resize"]')).toBeNull();
 });
+
+test("a save answered after the user opened another dashboard doesn't land on it", async () => {
+  const api = await editing();
+  let answer: (r: Response) => void = () => undefined;
+  const served = globalThis.fetch;
+  vi.stubGlobal("fetch", async (input: Request) => {
+    if (input.method === "PATCH") return new Promise<Response>((r) => { answer = r; });
+    return served(input);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  window.history.replaceState(null, "", "/#/dashboards/1?period=2026-11&run=12");
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+  expect(await screen.findByRole("heading", { level: 1, name: "Default" })).toBeTruthy();
+  answer(new Response(JSON.stringify(board(7)), { status: 200, headers: { "content-type": "application/json", ETag: '"b8"' } }));
+  await new Promise((r) => setTimeout(r, 30));
+  expect(screen.getByRole("heading", { level: 1, name: "Default" })).toBeTruthy();
+  expect(api.calls.filter((c) => c.method === "PATCH")).toHaveLength(0); // the stand-in above took it
+});

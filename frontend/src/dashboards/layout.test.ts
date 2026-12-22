@@ -1,3 +1,4 @@
+import { verticalCompactor } from "react-grid-layout/core";
 import { expect, test } from "vitest";
 import type { Widget } from "./api";
 import { add, move, ordered, remove, resize } from "./layout";
@@ -11,8 +12,8 @@ test("ordered reads top to bottom, then left to right", () => {
   expect(ordered([C, B, A]).map((w) => w.id)).toEqual(["a", "b", "c"]);
 });
 
-test("move shifts a widget and keeps it on the 12-column grid", () => {
-  expect(move([A, B], "b", 2, 1).find((w) => w.id === "b")).toMatchObject({ x: 6, y: 1 });
+test("move shifts a widget sideways and keeps it on the 12-column grid", () => {
+  expect(move([A, B], "b", 2, 0).find((w) => w.id === "b")).toMatchObject({ x: 6, y: 0 });
   // 4 wide at x 4: the right-most place is 12 − 4 = 8.
   expect(move([B], "b", 10, 0)[0]).toMatchObject({ x: 8 });
   expect(move([A], "a", -1, -1)[0]).toMatchObject({ x: 0, y: 0 });
@@ -40,4 +41,37 @@ test("a new KPI card starts small and with a KPI chosen", () => {
 
 test("remove takes out only that widget", () => {
   expect(remove([A, B, C], "b").map((w) => w.id)).toEqual(["a", "c"]);
+});
+
+/** The order the grid draws after its own vertical packing (react-grid-layout compacts upwards). */
+function drawn(widgets: Widget[]): string[] {
+  const packed = verticalCompactor.compact(widgets.map((w) => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h })), 12);
+  return [...packed].sort((a, b) => a.y - b.y || a.x - b.x).map((l) => l.i);
+}
+
+test("moving down swaps a widget with the one under it, so the grid shows the new order", () => {
+  const top = at("top", 0, 0, 6, 2);
+  const under = at("under", 0, 2, 6, 3);
+  const moved = move([top, under], "top", 0, 1);
+  expect(drawn(moved)).toEqual(["under", "top"]);
+  // No invisible gaps are saved: each takes the other's place.
+  expect(moved.map((w) => [w.id, w.y])).toEqual([["top", 3], ["under", 0]]);
+});
+
+test("moving up swaps a widget with the one above it", () => {
+  const top = at("top", 0, 0, 6, 2);
+  const under = at("under", 0, 2, 6, 3);
+  expect(drawn(move([top, under], "under", 0, -1))).toEqual(["under", "top"]);
+});
+
+test("only a widget that shares columns counts as above or below", () => {
+  const left = at("left", 0, 0, 4, 2);
+  const right = at("right", 6, 0, 4, 2);
+  const under = at("under", 0, 2, 4, 2);
+  expect(drawn(move([left, right, under], "under", 0, -1))).toEqual(["under", "right", "left"]);
+});
+
+test("nothing above or below: up and down change nothing", () => {
+  expect(move([A], "a", 0, -1)).toEqual([A]);
+  expect(move([A], "a", 0, 1)).toEqual([A]);
 });
