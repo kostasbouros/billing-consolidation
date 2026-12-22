@@ -40,3 +40,17 @@ test("j selects the next row in the order shown, Enter and a click open a row", 
   fireEvent.click(screen.getByText("c"));
   expect(onOpen).toHaveBeenLastCalledWith(ROWS[2]);
 });
+
+test("after sorting with a header, j moves focus to the row and Enter opens it without flipping the sort", () => {
+  const onOpen = vi.fn();
+  render(<SortableTable columns={COLS} rows={ROWS} rowKey={(r) => r.name} caption="P" keyboard onOpen={onOpen} />);
+  const header = screen.getByRole("button", { name: "Name" });
+  header.focus();
+  fireEvent.click(header);
+  fireEvent.keyDown(document.activeElement!, { key: "j" });
+  const first = screen.getAllByRole("row")[1]!;
+  expect(document.activeElement).toBe(first);
+  fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+  expect(onOpen).toHaveBeenCalledWith(ROWS[1]);
+  expect(names()).toEqual(["a", "b", "c"]);
+});

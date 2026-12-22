@@ -42,7 +42,7 @@ export function DevicesScreen() {
                     <button type="button" className="secondary" onClick={more}>{t("analysis.retry")}</button>
                   </p>
                 )}
-                <DeviceGrid rows={rows} selected={selected} onOpen={(i) => { setSelected(i); setOpen(true); }} onNearEnd={more} />
+                <DeviceGrid rows={rows} selected={selected} focusSelected={!shown} onOpen={(i) => { setSelected(i); setOpen(true); }} onNearEnd={more} />
                 {shown && <DeviceDrawer device={shown} onClose={() => setOpen(false)} />}
               </>
             )}

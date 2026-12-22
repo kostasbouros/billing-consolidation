@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRowKeys } from "./keys";
 import { sortRows, type Column, type Dir } from "./table";
 
@@ -20,6 +20,12 @@ export function SortableTable<T>({ columns, rows, rowKey, caption, keyboard, onO
     const col = sort && columns.find((c) => c.key === sort.key);
     return col ? sortRows(rows, col, sort.dir) : rows;
   }, [rows, columns, sort]);
+
+  const body = useRef<HTMLTableSectionElement>(null);
+  // The selected row takes the focus, so Enter opens it and a drawer gives focus back to it.
+  useEffect(() => {
+    if (selected >= 0) body.current?.querySelector<HTMLElement>(`[data-row="${selected}"]`)?.focus();
+  }, [selected]);
 
   useRowKeys(keyboard ? shown.length : 0, selected, setSelected, (i) => {
     const row = shown[i];
@@ -43,9 +49,9 @@ export function SortableTable<T>({ columns, rows, rowKey, caption, keyboard, onO
           ))}
         </tr>
       </thead>
-      <tbody>
+      <tbody ref={body}>
         {shown.map((row, i) => (
-          <tr key={rowKey(row)} aria-selected={i === selected ? true : undefined}
+          <tr key={rowKey(row)} data-row={i} tabIndex={-1} aria-selected={i === selected ? true : undefined}
             className={onOpen ? "openable" : undefined}
             onClick={onOpen ? () => { setSelected(i); onOpen(row); } : undefined}>
             {columns.map((c) => <td key={c.key} className={c.numeric ? "num" : undefined}>{c.value(row) ?? ""}</td>)}

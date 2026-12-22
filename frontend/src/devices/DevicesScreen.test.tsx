@@ -181,3 +181,18 @@ test("a month whose run has no results shows no devices of the month before", as
   expect(await screen.findByText("This month's run has no results")).toBeTruthy();
   expect(screen.queryByText("NOV1")).toBeNull();
 });
+
+test("from a focused button, j j Enter opens the second device and leaves the button alone; Esc gives focus back to that row", async () => {
+  devicesApi(3);
+  openAt("/devices?period=2026-11&run=12&outcome=unexplained");
+  await screen.findByText("D0");
+  screen.getByRole("button", { name: "Clear filters" }).focus();
+  fireEvent.keyDown(document.activeElement!, { key: "j" });
+  fireEvent.keyDown(document.activeElement!, { key: "j" });
+  fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+  expect(window.location.hash).toContain("outcome=unexplained");
+  expect(screen.getByRole("dialog", { name: "Device D1" })).toBeTruthy();
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(document.activeElement?.textContent).toContain("D1");
+  expect(document.activeElement?.getAttribute("role")).toBe("row");
+});

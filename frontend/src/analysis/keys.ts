@@ -6,7 +6,13 @@ export function typing(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName);
 }
 
-/** j and k move the selected row, Enter opens it; not while typing or with Ctrl, Alt or Meta. */
+/** True for a row of an analysis list (rows carry `data-row`, their position). */
+export function isRow(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && target.hasAttribute("data-row");
+}
+
+/** j and k move the selected row, Enter opens it; not while typing or with Ctrl, Alt or Meta.
+ * Enter opens only from a row or the page itself, so a focused button or link keeps its own Enter. */
 export function useRowKeys(
   count: number,
   selected: number,
@@ -23,7 +29,7 @@ export function useRowKeys(
       if (n === 0) return;
       if (e.key === "j") set(Math.min(at + 1, n - 1));
       else if (e.key === "k") set(Math.max(at - 1, 0));
-      else if (e.key === "Enter" && e.target === document.body) open(at);
+      else if (e.key === "Enter" && (e.target === document.body || isRow(e.target))) open(at);
       else return;
       e.preventDefault();
     }

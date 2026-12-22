@@ -23,8 +23,8 @@ export function deviceColumns(t: (k: string) => string): Column<Device>[] {
 }
 
 /** Every loaded device in one scrolling list; only the rows in view are drawn. */
-export function DeviceGrid({ rows, selected, onOpen, onNearEnd }: {
-  rows: Device[]; selected: number; onOpen: (i: number) => void; onNearEnd: () => void;
+export function DeviceGrid({ rows, selected, focusSelected, onOpen, onNearEnd }: {
+  rows: Device[]; selected: number; focusSelected: boolean; onOpen: (i: number) => void; onNearEnd: () => void;
 }) {
   const { t } = useTranslation();
   const columns = deviceColumns(t);
@@ -43,6 +43,16 @@ export function DeviceGrid({ rows, selected, onOpen, onNearEnd }: {
     if (selected >= 0) v.scrollToIndex(selected, { align: "auto" });
   }, [selected, v]);
 
+  // The selected row takes the focus (not while a drawer is open), so Enter opens it and closing
+  // the drawer gives focus back to it. A row scrolled into view is drawn a frame later.
+  useEffect(() => {
+    if (selected < 0 || !focusSelected) return;
+    const focus = () => scroller.current?.querySelector<HTMLElement>(`[data-row="${selected}"]`)?.focus({ preventScroll: true });
+    focus();
+    const frame = requestAnimationFrame(focus);
+    return () => cancelAnimationFrame(frame);
+  }, [selected, focusSelected]);
+
   const template = { gridTemplateColumns: `repeat(${columns.length}, minmax(8rem, 1fr))` };
   return (
     <div role="table" aria-label={t("analysis.devices.grid")} aria-rowcount={rows.length + 1} className="vgrid">
@@ -56,7 +66,7 @@ export function DeviceGrid({ rows, selected, onOpen, onNearEnd }: {
           {items.map((item) => {
             const d = rows[item.index]!;
             return (
-              <div key={d.device_key} role="row" aria-rowindex={item.index + 2}
+              <div key={d.device_key} role="row" aria-rowindex={item.index + 2} data-row={item.index} tabIndex={-1}
                 aria-selected={item.index === selected ? true : undefined}
                 className="vrow" onClick={() => onOpen(item.index)}
                 style={{ ...template, position: "absolute", top: 0, left: 0, right: 0, height: ROW, transform: `translateY(${item.start}px)` }}>
