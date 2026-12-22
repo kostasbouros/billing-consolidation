@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
+import { FollowBatch } from "./BatchStage";
 import { Dropzone } from "./Dropzone";
 import { MonthBar, type Month } from "./MonthBar";
 
@@ -25,7 +26,7 @@ export function ImportsScreen({ me }: { me: Me }) {
       <MonthBar me={me} onMonth={setMonth} />
       {month && me.permissions.includes("imports:create") && (
         <Dropzone key={month.period} period={month.period} locked={month.status === "locked"}
-          onUploaded={() => undefined} />
+          onUploaded={() => undefined} sent={(id) => <FollowBatch id={id} />} />
       )}
     </>
   );

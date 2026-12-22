@@ -212,6 +212,23 @@
       "send_other": "Send {{count}} files",
       "locked": "This month is locked; files can't be added",
       "refused": "The server refused this file"
+    },
+    "batch": {
+      "stage": {
+        "uploaded": "Waiting to be read",
+        "validating": "Being checked",
+        "needs_review": "Ready for review",
+        "ready": "Confirmed",
+        "failed": "Failed",
+        "superseded": "Replaced"
+      },
+      "source": {
+        "invoice_3dt": "3DT invoice",
+        "ax": "AX agreements",
+        "unit_listing": "Unit listing"
+      },
+      "gone": "This import no longer exists",
+      "stages": "Stage of import {{id}}"
     }
   }
 }
