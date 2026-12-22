@@ -267,6 +267,13 @@ test("the trends screen in Greek has no English screen text", async () => {
       devices: [{ from_outcome: "absent", to_outcome: "unexplained", devices: 2 }],
       customers: [{ customer_key: "C2", customer_from_ax: false, from_gap: 0, to_gap: 2, change: 2 },
         { customer_key: "C3", customer_from_ax: true, from_gap: 2, to_gap: 0, change: -2 }] } },
+    // The lists come from each run's customer rows: C2 newly unexplained, C3 resolved.
+    "GET /api/v1/runs/8/customers": { status: 200, body: { items: [
+      { customer_key: "C3", customer_from_ax: true, td_devices: 0, ax_devices: 2, outcomes: { unexplained: 2 }, gap: 2, flag: "3dt_bills_more" }],
+      next_cursor: null } },
+    "GET /api/v1/runs/12/customers": { status: 200, body: { items: [
+      { customer_key: "C2", customer_from_ax: false, td_devices: 2, ax_devices: 0, outcomes: { unexplained: 2 }, gap: 2, flag: "3dt_bills_more" }],
+      next_cursor: null } },
   });
   initI18n("el");
   render(<App />);
