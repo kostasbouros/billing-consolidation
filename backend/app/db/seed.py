@@ -30,13 +30,9 @@ from app.db.models.core import (
 )
 from app.imports.profiles import PROFILES, profile_to_json
 from app.recon.rules import DEFAULT_RULES_DIR, read_rule_files
+from app.settings_catalog import CATALOGUE
 
 log = logging.getLogger("app.seed")
-
-SETTINGS: dict[str, tuple[object, str]] = {
-    "silent_unit_days": (90, "A unit with no data for more than this many days is silent"),
-    "upload_max_mb": (50, "Largest file accepted by an upload, in MB"),
-}
 
 
 async def _seed_reference(db: AsyncSession) -> None:
@@ -54,10 +50,10 @@ async def _seed_reference(db: AsyncSession) -> None:
             .values(source_type=profile.source, definition=profile_to_json(profile))
             .on_conflict_do_nothing(index_elements=["source_type"])
         )
-    for key, (value, description) in SETTINGS.items():
+    for key, spec in CATALOGUE.items():  # a value already stored is kept
         await db.execute(
             insert(Setting)
-            .values(key=key, value=value, description=description)
+            .values(key=key, value=spec.default, description=spec.description)
             .on_conflict_do_nothing(index_elements=["key"])
         )
 

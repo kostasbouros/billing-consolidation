@@ -9,6 +9,7 @@ import re
 
 from fastapi.testclient import TestClient
 
+from app.api.deps import get_sm
 from app.main import create_app
 
 # Reachable without signing in, on purpose.
@@ -33,9 +34,20 @@ def _operations() -> list[tuple[str, str]]:
     ]
 
 
+def _opened() -> None:
+    raise AssertionError("a request without a session opened a database session")
+
+
+def _no_database() -> object:
+    # Handing out the session factory is fine; opening a session from it is not.
+    return _opened
+
+
 def test_every_endpoint_but_health_and_login_needs_a_signed_in_user() -> None:
     open_ = []
-    with TestClient(create_app(), base_url="https://testserver") as client:
+    app = create_app()
+    app.dependency_overrides[get_sm] = _no_database
+    with TestClient(app, base_url="https://testserver", raise_server_exceptions=False) as client:
         for method, path in _operations():
             if (method, path) in PUBLIC:
                 continue

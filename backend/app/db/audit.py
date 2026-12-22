@@ -68,6 +68,7 @@ ALLOWED: dict[str, frozenset[str]] = {
         }
     ),
     "job": frozenset(_COMMON | {"kind", "payload", "status", "created_by"}),
+    "setting": frozenset(_COMMON | {"key", "value", "description"}),
 }
 
 

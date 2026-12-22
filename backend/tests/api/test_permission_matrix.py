@@ -1,0 +1,138 @@
+"""Permission matrix (phase-5 spec): every route x every role.
+
+The table is written by hand from plan 6.5 (roles) and the phase specs, not generated from the
+code. A role in a route's set must get past the permission check (any answer but 401 or 403:
+the placeholder ids do not exist, so 404 or 422 is the usual answer and nothing changes); a role
+outside it must get 403. A route missing from the table fails the test. Without a session every
+route but health and login answers 401: tests/unit/test_route_permissions.py.
+"""
+
+import re
+
+import pytest
+
+from tests.api.portal import ROLES, Portal
+
+A, B, N, V, U = "administrator", "billing_manager", "analyst", "viewer", "auditor"
+EVERYONE = frozenset({A, B, N, V, U})
+READ_IMPORTS = frozenset({A, B, N, U})  # the Viewer reads published runs only
+PIPELINE = frozenset({A, B, N})  # upload, run, export: not the Viewer or the Auditor
+MANAGERS = frozenset({A, B})  # confirm, publish, lock (plan 6.5: no publish for the Analyst)
+ADMIN = frozenset({A})
+
+TABLE: dict[tuple[str, str], frozenset[str]] = {
+    # Public, or open to anyone signed in.
+    ("GET", "/api/v1/health"): EVERYONE,
+    ("GET", "/api/v1/health/ready"): EVERYONE,
+    ("POST", "/api/v1/auth/login"): EVERYONE,
+    ("POST", "/api/v1/auth/password/reset"): EVERYONE,
+    ("GET", "/api/v1/auth/me"): EVERYONE,
+    ("POST", "/api/v1/auth/refresh"): EVERYONE,
+    ("POST", "/api/v1/auth/password"): EVERYONE,
+    ("POST", "/api/v1/auth/logout"): EVERYONE,
+    # Two-factor sign-in is for administrators only.
+    ("POST", "/api/v1/auth/totp/enroll"): ADMIN,
+    ("POST", "/api/v1/auth/totp/confirm"): ADMIN,
+    ("POST", "/api/v1/auth/totp/verify"): ADMIN,
+    # Periods: everyone reads; billing managers open and lock; only an administrator unlocks.
+    ("GET", "/api/v1/periods"): EVERYONE,
+    ("POST", "/api/v1/periods"): MANAGERS,
+    ("POST", "/api/v1/periods/{period}/lock"): MANAGERS,
+    ("POST", "/api/v1/periods/{period}/unlock"): ADMIN,
+    # Imports.
+    ("POST", "/api/v1/imports"): PIPELINE,
+    ("GET", "/api/v1/imports"): READ_IMPORTS,
+    ("GET", "/api/v1/imports/{batch_id}"): READ_IMPORTS,
+    ("GET", "/api/v1/imports/{batch_id}/issues"): READ_IMPORTS,
+    ("GET", "/api/v1/imports/{batch_id}/preview"): READ_IMPORTS,
+    ("GET", "/api/v1/imports/{batch_id}/download"): MANAGERS,  # the original holds personal data
+    ("POST", "/api/v1/imports/{batch_id}/confirm"): MANAGERS,
+    ("POST", "/api/v1/imports/{batch_id}/supersede"): MANAGERS,
+    ("GET", "/api/v1/import-profiles/{source_type}"): READ_IMPORTS,
+    ("GET", "/api/v1/jobs/{job_id}"): READ_IMPORTS,
+    # Runs and results: everyone with runs:read; the Viewer and Auditor see published runs only.
+    ("POST", "/api/v1/runs"): PIPELINE,
+    ("GET", "/api/v1/runs"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}"): EVERYONE,
+    ("POST", "/api/v1/runs/{run_id}/publish"): MANAGERS,
+    ("GET", "/api/v1/runs/{run_id}/kpis"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}/devices"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}/ended-lines"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}/customers"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}/products"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}/services"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}/unexplained"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}/active-findings"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}/overdue"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}/compare/{other_id}"): EVERYONE,
+    ("GET", "/api/v1/runs/{run_id}/compare/{other_id}/devices"): EVERYONE,
+    ("GET", "/api/v1/devices/{key}/history"): EVERYONE,
+    ("GET", "/api/v1/trends"): EVERYONE,
+    # Exports: made by those who run; read by anyone who may read the run.
+    ("POST", "/api/v1/runs/{run_id}/exports"): PIPELINE,
+    ("GET", "/api/v1/exports/{export_id}"): EVERYONE,
+    ("GET", "/api/v1/exports/{export_id}/download"): EVERYONE,
+    # Administration.
+    ("GET", "/api/v1/users"): ADMIN,
+    ("POST", "/api/v1/users"): ADMIN,
+    ("GET", "/api/v1/users/{user_id}"): ADMIN,
+    ("PATCH", "/api/v1/users/{user_id}"): ADMIN,
+    ("DELETE", "/api/v1/users/{user_id}"): ADMIN,
+    ("POST", "/api/v1/users/{user_id}/roles"): ADMIN,
+    ("DELETE", "/api/v1/users/{user_id}/roles/{role}"): ADMIN,
+    ("POST", "/api/v1/users/{user_id}/reset-link"): ADMIN,
+    ("GET", "/api/v1/audit-log"): frozenset({A, U}),
+    ("GET", "/api/v1/roles"): frozenset({A, B, U}),
+    ("GET", "/api/v1/permissions"): frozenset({A, B, U}),
+    ("GET", "/api/v1/settings"): MANAGERS,
+    ("GET", "/api/v1/settings/{key}"): MANAGERS,
+    ("PATCH", "/api/v1/settings/{key}"): ADMIN,
+}
+
+# Placeholders that pass validation but name nothing that exists.
+FILL = {
+    "period": "2099-01",
+    "source_type": "no_such_source",
+    "key": "no_such_key",
+    "role": "viewer",
+}
+
+
+def _url(path: str) -> str:
+    return re.sub(r"\{([^}]+)\}", lambda m: FILL.get(m.group(1), "999999"), path)
+
+
+def _operations(portal: Portal) -> list[tuple[str, str]]:
+    schema = portal.app.openapi()
+    return [
+        (method.upper(), path)
+        for path, item in schema["paths"].items()
+        for method in item
+        if method in {"get", "post", "put", "patch", "delete"}
+    ]
+
+
+def test_the_table_lists_every_route_and_only_real_ones(portal: Portal) -> None:
+    assert set(TABLE) == set(_operations(portal))
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_each_role_gets_exactly_the_routes_of_its_table_row(portal: Portal, role: str) -> None:
+    wrong = []
+    # Signing out ends the session the other calls need, so it goes last.
+    order = sorted(_operations(portal), key=lambda op: op == ("POST", "/api/v1/auth/logout"))
+    with portal.client(role) as c:
+        for method, path in order:
+            status = c.request(method, _url(path)).status_code
+            allowed = role in TABLE[(method, path)]
+            if allowed and status in (401, 403):
+                wrong.append(f"{method} {path}: expected through, got {status}")
+            if not allowed and status != 403:
+                wrong.append(f"{method} {path}: expected 403, got {status}")
+    assert wrong == []
+
+
+def test_the_walk_is_not_vacuous() -> None:
+    # A table that names nothing would pass the role walk; it must cover the main groups.
+    assert len(TABLE) >= 50
+    assert sum(1 for roles in TABLE.values() if roles == ADMIN) >= 10

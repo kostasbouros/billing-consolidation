@@ -18,6 +18,7 @@ from app.db.models import (
     Period,
     ReconRun,
     RecoveryCode,
+    Setting,
     UserSession,
 )
 from app.db.models.base import Base
@@ -32,6 +33,7 @@ MODELS: dict[str, type[Base]] = {
     "import_batch": ImportBatch,
     "run": ReconRun,
     "job": Job,
+    "setting": Setting,
 }
 
 COMMON = {"id", "created_at", "updated_at"}
@@ -47,6 +49,7 @@ DERIVED: dict[str, set[str]] = {
     "import_batch": set(),
     "run": set(),
     "job": set(),
+    "setting": set(),
 }
 
 NEVER: dict[str, set[str]] = {
@@ -69,6 +72,7 @@ NEVER: dict[str, set[str]] = {
         "last_error",
         "result",
     },
+    "setting": set(),
 }
 
 # Allowed although the name looks secret: the SHA-256 of the e-mail, decided 2026-12-22.
