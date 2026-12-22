@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     database_url: SecretStr = SecretStr("postgresql+asyncpg://portal:portal@127.0.0.1:5432/portal")
     db_connect_timeout_s: float = 5.0
+    # The role the app switches to on connect (migration 0009 makes portal_app); unset = none.
+    database_role: str | None = None
     session_ttl_minutes: int = 480
     cookie_secure: bool = True
     log_level: str = "INFO"

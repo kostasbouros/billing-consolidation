@@ -4,6 +4,7 @@ Users are named after their role (analyst@example.test, ...). Each holds that on
 """
 
 import asyncio
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -22,6 +23,7 @@ from app.auth.secret_box import SecretBox
 from app.auth.service import AuthService
 from app.db import jobs
 from app.db.auth_repository import SqlAuthRepository
+from app.db.engine import APP_ROLE, connect_args
 from app.db.exports import EXPORT_JOB, export_handler
 from app.db.imports import IMPORT_JOB, import_handler
 from app.db.models import AppUser, Role
@@ -40,9 +42,11 @@ TOTP_TEST_KEY = "ZmFrZS1rZXktZm9yLXRlc3RzLW9ubHktMDAwMDAwMDA="
 
 class Portal:
     def __init__(self, db_url: str, upload_dir: Path) -> None:
-        # NullPool: each asyncio.run() and the TestClient use their own event loop.
+        # NullPool: each asyncio.run() and the TestClient use their own event loop. The app's
+        # own database role, as in production, so a test that needs more than it may fails.
         self.sm: async_sessionmaker[AsyncSession] = async_sessionmaker(
-            create_async_engine(db_url, poolclass=NullPool), expire_on_commit=False
+            create_async_engine(db_url, poolclass=NullPool, connect_args=connect_args(APP_ROLE)),
+            expire_on_commit=False,
         )
         self.upload_dir = upload_dir
         self.user_ids: dict[str, int] = {}
@@ -109,6 +113,22 @@ class Portal:
             return ran
 
         return asyncio.run(drain())
+
+    def audit(self) -> list[dict[str, Any]]:
+        """Every audit row, oldest first, as dicts."""
+        keys = ("action", "entity", "entity_id", "actor_id", "before", "after", "ip", "user_agent")
+        rows = self.query(
+            "SELECT action, entity, entity_id, actor_id, before, after, ip, user_agent "
+            "FROM audit.audit_log ORDER BY id"
+        )
+        out = []
+        for r in rows:
+            row = dict(zip(keys, r, strict=True))
+            for k in ("before", "after"):
+                if isinstance(row[k], str):
+                    row[k] = json.loads(row[k])
+            out.append(row)
+        return out
 
     def query(self, sql: str, **params: Any) -> list[Any]:
         from sqlalchemy import text

@@ -29,6 +29,7 @@ class FakeAuthRepository:
         self._users: dict[str, _Row] = {}
         self.sessions: dict[str, tuple[int, datetime]] = {}
         self.attempts: list[tuple[str, str | None, datetime, bool]] = []
+        self.refusals: list[tuple[str, str]] = []
 
     def add_user(
         self,
@@ -62,13 +63,35 @@ class FakeAuthRepository:
         user_id = found[0]
         return next((r.user for r in self._users.values() if r.user.id == user_id), None)
 
-    async def delete_session(self, token_hash: str) -> None:
+    async def delete_session(
+        self, token_hash: str, *, ip: str | None = None, user_agent: str | None = None
+    ) -> None:
         self.sessions.pop(token_hash, None)
 
     async def record_attempt(
-        self, email_hash: str, ip: str | None, at: datetime, succeeded: bool
+        self,
+        email_hash: str,
+        ip: str | None,
+        at: datetime,
+        succeeded: bool,
+        *,
+        action: str = "auth.login",
+        user_id: int | None = None,
+        user_agent: str | None = None,
     ) -> None:
         self.attempts.append((email_hash, ip, at, succeeded))
+
+    async def record_refusal(
+        self,
+        email_hash: str,
+        ip: str | None,
+        at: datetime,
+        *,
+        action: str = "auth.login",
+        user_id: int | None = None,
+        user_agent: str | None = None,
+    ) -> None:
+        self.refusals.append((email_hash, action))
 
     async def failures_for_email(self, email_hash: str, since: datetime) -> int:
         """Failures in the window that came after the last success."""

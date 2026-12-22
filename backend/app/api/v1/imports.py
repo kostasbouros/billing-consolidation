@@ -17,12 +17,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api import pages
-from app.api.deps import get_now, get_sm, get_upload_dir
+from app.api.deps import get_now, get_origin, get_sm, get_upload_dir
 from app.api.problems import Problem
 from app.api.v1.periods import PERIOD_PATTERN, first_day
 from app.auth.deps import require
 from app.auth.models import User
-from app.db import batches, jobs, periods, preview
+from app.db import audit, batches, jobs, periods, preview
 from app.db.imports import IMPORT_JOB, stored_path
 from app.db.models import IdempotencyKey, ImportBatch
 from app.imports.profiles import AX, Source
@@ -98,6 +98,7 @@ async def _record(
     ax_entity: str | None,
     saved: list[_Saved],
     now: datetime,
+    origin: audit.Origin,
 ) -> UploadResult:
     day = first_day(period)
     row = await periods.get_period(db, day)
@@ -132,6 +133,16 @@ async def _record(
         )
         db.add(batch)
         await db.flush()
+        await db.refresh(batch)  # server defaults (status) for the audit row
+        await audit.record(
+            db,
+            actor_id=user.id,
+            action="import.upload",
+            entity="import_batch",
+            entity_id=batch.id,
+            after=audit.snapshot(batch),
+            origin=origin,
+        )
         job_id = await jobs.add_job(
             db, IMPORT_JOB, {"batch_id": batch.id}, now=now, created_by=user.id
         )
@@ -157,6 +168,7 @@ async def upload(
     sm: Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)],
     upload_dir: Annotated[Path, Depends(get_upload_dir)],
     now: Annotated[datetime, Depends(get_now)],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
     ax_entity: Annotated[
         str | None, Form(description="AX business line (41 or 49); needed for an AX CSV")
     ] = None,
@@ -198,7 +210,7 @@ async def upload(
                             "This Idempotency-Key was used for a different upload",
                         )
                     return JSONResponse(earlier.response, status_code=earlier.status_code)
-            result = await _record(db, user, period, ax_entity, saved, now)
+            result = await _record(db, user, period, ax_entity, saved, now, origin)
             if idempotency_key is not None:
                 db.add(
                     IdempotencyKey(
@@ -445,6 +457,7 @@ async def confirm_import(
     batch_id: int,
     sm: Sm,
     user: Annotated[User, Depends(require("imports:confirm"))],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
     now: Annotated[datetime, Depends(get_now)],
 ) -> BatchOut:
     async with sm.begin() as db:
@@ -457,9 +470,20 @@ async def confirm_import(
         period = await periods.get_period(db, batch.period)
         if period is not None and period.status == "locked":
             raise Problem(status.HTTP_409_CONFLICT, "The period is locked")
+        before = audit.snapshot(batch)
         batch.status, batch.confirmed_by, batch.confirmed_at = "ready", user.id, now
         await db.flush()
         await db.refresh(batch)
+        await audit.record(
+            db,
+            actor_id=user.id,
+            action="import.confirm",
+            entity="import_batch",
+            entity_id=batch.id,
+            before=before,
+            after=audit.snapshot(batch),
+            origin=origin,
+        )
         return BatchOut.of(batch)
 
 
@@ -467,12 +491,14 @@ class SupersedeIn(BaseModel):
     by: int
 
 
-@router.post(
-    "/{batch_id}/supersede",
-    dependencies=[Depends(require("imports:confirm"))],
-    responses={404: {}, 409: {}},
-)
-async def supersede_import(batch_id: int, body: SupersedeIn, sm: Sm) -> BatchOut:
+@router.post("/{batch_id}/supersede", responses={404: {}, 409: {}})
+async def supersede_import(
+    batch_id: int,
+    body: SupersedeIn,
+    sm: Sm,
+    user: Annotated[User, Depends(require("imports:confirm"))],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
+) -> BatchOut:
     """Replace a ready batch by a newer one of the same source and period. Nothing is
     deleted: the old batch keeps its rows, so earlier runs stay reproducible."""
     async with sm.begin() as db:
@@ -490,7 +516,18 @@ async def supersede_import(batch_id: int, body: SupersedeIn, sm: Sm) -> BatchOut
             )
         if new.status not in ("needs_review", "ready"):
             raise Problem(status.HTTP_409_CONFLICT, "The replacement has not loaded")
+        before = audit.snapshot(old)
         old.status, old.superseded_by = "superseded", new.id
         await db.flush()
         await db.refresh(old)
+        await audit.record(
+            db,
+            actor_id=user.id,
+            action="import.supersede",
+            entity="import_batch",
+            entity_id=old.id,
+            before=before,
+            after=audit.snapshot(old),
+            origin=origin,
+        )
         return BatchOut.of(old)

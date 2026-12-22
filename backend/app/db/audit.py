@@ -1,0 +1,137 @@
+"""Audit trail writer (phase-5 spec).
+
+An allow-list per entity decides which fields may reach before/after: a field that is not named
+here is dropped, so a new column is never audited by accident. record() adds the row to the
+caller's own transaction, so it commits or rolls back with the change it describes.
+Passwords, tokens, TOTP secrets, recovery codes and reset links are never on a list.
+"""
+
+import ipaddress
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import AuditLog
+
+_COMMON = {"id", "created_at", "updated_at"}
+_AGENT_MAX = 500
+
+ALLOWED: dict[str, frozenset[str]] = {
+    "user": frozenset(
+        _COMMON
+        | {"email", "display_name", "is_active", "last_login_at", "totp_confirmed_at", "roles"}
+    ),
+    "session": frozenset(_COMMON | {"user_id", "expires_at", "mfa_verified_at"}),
+    "password_reset": frozenset(_COMMON | {"user_id", "expires_at", "used_at", "created_by"}),
+    "recovery_code": frozenset(_COMMON | {"user_id", "used_at"}),
+    "period": frozenset(_COMMON | {"period", "status", "locked_by", "locked_at"}),
+    # email_hash is the SHA-256 of the e-mail, never the address (decided 2026-12-22).
+    "login_attempt": frozenset(_COMMON | {"email_hash", "at", "succeeded"}),
+    "import_batch": frozenset(
+        _COMMON
+        | {
+            "source_type",
+            "period",
+            "original_filename",
+            "sha256",
+            "size_bytes",
+            "ax_entity",
+            "detected_period",
+            "snapshot_at",
+            "row_count",
+            "rejected_count",
+            "status",
+            "uploaded_by",
+            "confirmed_by",
+            "confirmed_at",
+            "superseded_by",
+        }
+    ),
+    "run": frozenset(
+        _COMMON
+        | {
+            "period",
+            "status",
+            "td_batch_ids",
+            "ax_batch_ids",
+            "unit_batch_id",
+            "rule_set_id",
+            "engine_version",
+            "started_by",
+            "started_at",
+            "finished_at",
+            "published_by",
+            "published_at",
+            "integrity_ok",
+        }
+    ),
+    "job": frozenset(_COMMON | {"kind", "payload", "status", "created_by"}),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Origin:
+    """Where a request came from, as stored on its audit rows."""
+
+    ip: str | None = None
+    user_agent: str | None = None
+
+
+def snapshot(row: Any) -> dict[str, Any]:
+    """Every column of an ORM row, by column name; record() keeps only the allowed ones."""
+    return {c.key: getattr(row, c.key) for c in row.__mapper__.column_attrs}
+
+
+def project(entity: str, values: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """The allowed fields of values for entity; an unknown entity is a KeyError."""
+    allowed = ALLOWED[entity]
+    if values is None:
+        return None
+    return {k: v for k, v in values.items() if k in allowed}
+
+
+async def record(
+    db: AsyncSession,
+    *,
+    actor_id: int | None,
+    action: str,
+    entity: str,
+    entity_id: int | str | None = None,
+    before: Mapping[str, Any] | None = None,
+    after: Mapping[str, Any] | None = None,
+    ip: str | None = None,
+    user_agent: str | None = None,
+    origin: Origin | None = None,
+) -> None:
+    if origin is not None:
+        ip, user_agent = origin.ip, origin.user_agent
+    db.add(
+        AuditLog(
+            actor_id=actor_id,
+            action=action,
+            entity=entity,
+            entity_id=None if entity_id is None else str(entity_id),
+            before=_jsonable(project(entity, before)),
+            after=_jsonable(project(entity, after)),
+            ip=_valid_ip(ip),
+            user_agent=None if user_agent is None else user_agent[:_AGENT_MAX],
+        )
+    )
+
+
+def _valid_ip(ip: str | None) -> str | None:
+    """A test client or a proxy may report a host name; only a real address is stored."""
+    if ip is None:
+        return None
+    try:
+        return str(ipaddress.ip_address(ip))
+    except ValueError:
+        return None
+
+
+def _jsonable(values: dict[str, Any] | None) -> dict[str, Any] | None:
+    if values is None:
+        return None
+    return {k: v.isoformat() if hasattr(v, "isoformat") else v for k, v in values.items()}
