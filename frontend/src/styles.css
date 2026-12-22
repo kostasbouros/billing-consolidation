@@ -190,3 +190,32 @@ button.danger { background: var(--bad); }
 .sides h3 { font-size: 0.875rem; margin: 0 0 0.25rem; }
 .sides pre { margin: 0; padding: 0.625rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; font-size: 0.8125rem; white-space: pre-wrap; }
 .filters { max-width: none; margin-bottom: 1rem; }
+
+/* Imports screen (plan 7.3). */
+.monthbar { margin-bottom: 1rem; }
+.monthbar label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
+.monthbar select, .monthbar input, .drop select {
+  font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text);
+}
+.drop { display: grid; gap: 0.75rem; margin: 1rem 0 1.5rem; }
+.dropzone {
+  display: grid; place-items: center; min-height: 7rem; padding: 1.25rem; text-align: center;
+  border: 2px dashed var(--border); border-radius: 10px; background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.dropzone:hover, .dropzone.over { border-color: var(--accent); color: var(--text); }
+.dropzone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.drop button { justify-self: start; }
+select.inline { margin-left: 0.75rem; }
+.stage .issues { margin: 0.375rem 0 0; padding-left: 1.125rem; font-size: 0.875rem; }
+.strip { max-width: none; margin-bottom: 1rem; }
+.sources { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+.sources .ok { color: var(--ok); }
+.sources .bad { color: var(--bad); }
+.preview { max-width: none; margin-bottom: 1.5rem; }
+.counts { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; margin: 0; padding: 0; list-style: none; }
+.counts li { display: grid; gap: 0.125rem; }
+.counts strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.grid td.actions { white-space: nowrap; }
+.grid td.actions > * + * { margin-left: 0.5rem; }
+h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
