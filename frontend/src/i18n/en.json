@@ -178,5 +178,21 @@
         "dark": "Dark"
       }
     }
+  },
+  "imports": {
+    "title": "Imports",
+    "month": {
+      "label": "Month",
+      "status": {
+        "open": "open",
+        "in_review": "in review",
+        "locked": "locked"
+      },
+      "withStatus": "{{period}} ({{status}})",
+      "none": "No month is open yet",
+      "open": "Open a month",
+      "openButton": "Open",
+      "failed": "The months could not be loaded"
+    }
   }
 }

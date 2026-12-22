@@ -4,6 +4,7 @@ import { Administration } from "../admin/Administration";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { useRoute, type Screen } from "../route";
+import { ImportsScreen } from "../imports/ImportsScreen";
 import { PeriodPicker } from "./PeriodPicker";
 import { Placeholder } from "./Placeholder";
 import { Sidebar } from "./Sidebar";
@@ -41,7 +42,9 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
           <UserMenu me={me} onSignOut={() => void signOut()} />
         </header>
         <main className="content">
-          {route.screen === "admin" ? <Administration me={me} path={route.rest} /> : <Placeholder screen={route.screen} />}
+          {route.screen === "admin" ? <Administration me={me} path={route.rest} />
+            : route.screen === "imports" ? <ImportsScreen me={me} />
+            : <Placeholder screen={route.screen} />}
         </main>
       </div>
     </div>
