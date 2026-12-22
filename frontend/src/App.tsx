@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api/client";
 import type { components } from "./api/schema";
+import { Administration, canAdminister } from "./admin/Administration";
 import { Enrol } from "./auth/Enrol";
 import { tooManyAttempts } from "./auth/messages";
 import { SecondStep } from "./auth/SecondStep";
 import { SET_PASSWORD_PATH, SetPassword } from "./auth/SetPassword";
+import { useHash } from "./useHash";
 
 type Me = components["schemas"]["Me"];
 
 // Plan 7.1. Screens arrive in later phases; Phase 0 only lays out the shell.
 const NAV_MAIN = ["Dashboards", "Reconciliation", "Customers", "Devices", "Cases", "Trends"];
-const NAV_ADMIN = ["Imports", "Rules & mappings", "Administration"];
+const NAV_ADMIN = ["Imports", "Rules & mappings"];
 
 export function App() {
   // A set-password link is used before there is any session, so it skips the sign-in check.
@@ -100,6 +102,8 @@ function SignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 }
 
 function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
+  const hash = useHash();
+  const admin = /^\/admin(\/|$)/.test(hash);
   async function signOut() {
     await api.POST("/api/v1/auth/logout");
     onSignedOut();
@@ -112,7 +116,10 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
         <nav aria-label="Main">
           <ul>{NAV_MAIN.map((item) => <li key={item}><a href="#">{item}</a></li>)}</ul>
           <hr />
-          <ul>{NAV_ADMIN.map((item) => <li key={item}><a href="#">{item}</a></li>)}</ul>
+          <ul>
+            {NAV_ADMIN.map((item) => <li key={item}><a href="#">{item}</a></li>)}
+            {canAdminister(me) && <li><a href="#/admin">Administration</a></li>}
+          </ul>
         </nav>
       </aside>
       <div className="main">
@@ -122,8 +129,14 @@ function Shell({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) {
           <button type="button" className="link" onClick={signOut}>Sign out</button>
         </header>
         <section className="content">
-          <h1>Dashboards</h1>
-          <p className="muted">Nothing here yet. Screens arrive from Phase 6.</p>
+          {admin ? (
+            <Administration me={me} path={hash.slice("/admin".length)} />
+          ) : (
+            <>
+              <h1>Dashboards</h1>
+              <p className="muted">Nothing here yet. Screens arrive from Phase 6.</p>
+            </>
+          )}
         </section>
       </div>
     </div>
