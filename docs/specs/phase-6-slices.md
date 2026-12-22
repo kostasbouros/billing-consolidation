@@ -9,13 +9,14 @@ taken while slicing.
    `docs/superpowers/plans/2026-12-22-phase-6-slice-1-dashboard-api.md`).
 2. Translation layer and app frame (PR #27; plan
    `docs/superpowers/plans/2026-12-22-phase-6-slice-2-app-frame.md`).
-
-## In progress
-3. Imports screen (branch `phase-6-imports-screen`; plan
+3. Imports screen (PR #28; plan
    `docs/superpowers/plans/2026-12-22-phase-6-slice-3-imports-screen.md`).
 
+## In progress
+4. Dashboard screen (branch `phase-6-dashboard-screen`; plan
+   `docs/superpowers/plans/2026-12-22-phase-6-slice-4-dashboard-screen.md`).
+
 ## To do
-4. Dashboard screen.
 5. Reconciliation, Customers and Devices screens.
 6. Trends screen, Playwright with axe, the scroll check, records.
 
@@ -52,3 +53,20 @@ taken while slicing.
 - The single-file upload is tested in Vitest's Node environment: jsdom's File can't be sent in a
   fetch Request under Vitest. The dropzone takes the upload function as a prop for its tests.
 - The status strip needs `runs:read`; the original's download is a plain link to the API path.
+
+## Slice 4 decisions (2026-12-22)
+- Owner approved react-grid-layout 3.1.0 and asked that the whole interface be React: widgets,
+  charts (SVG drawn by React components, no D3 or direct DOM drawing), dialogs and the grid.
+- Owner chose a grantees endpoint for sharing (`GET /dashboards/grantees`, `dashboards:share`): the
+  other active users' id and name (no e-mail) and the roles, so Analysts and Viewers can pick whom to
+  share with.
+- Drill-down only where the device grid gives the same count: outcome KPIs, all devices, bar segments,
+  customer rows and matrix rows (unit status, with outcome unexplained). Not "3DT invoiced devices",
+  "Matched" or active units (the grid can't filter the invoice side), and not the matched_vehicle
+  segment (the grid lists both sides: 8 + 7 on the fixture run; pinned by a backend test).
+- Layouts can be changed by buttons as well as by dragging (react-grid-layout has no keyboard
+  support); the library's English-named resize slider is hidden from screen readers.
+- Delete and Reset ask in the page, not in a browser dialog. The share panel is in the page too.
+- The sidebar re-reads its dashboard list on a window event after copy, delete, reset and a save that
+  made a copy.
+- Amber (`--warn`) joins the status colours; every colour has a text label beside it.

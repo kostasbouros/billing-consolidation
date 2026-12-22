@@ -255,3 +255,18 @@ def test_a_run_without_results_is_409_not_zeros(portal: Portal, run_id: int) -> 
         run_id = int(queued.json()["run_id"])
         response = c.post(f"/api/v1/runs/{run_id}/widget-data", json={"widgets": [_kpi("devices")]})
     assert response.status_code == 409, response.text
+
+
+def test_outcome_bar_segments_equal_the_grid_by_outcome(portal: Portal, run_id: int) -> None:
+    """A bar segment opens Devices filtered on its outcome only where the counts agree. A vehicle
+    match lists both sides in the grid (8 on the 3DT side, 7 on the AX side: EXPECTED.md), so
+    matched_vehicle is the one segment that isn't a link (frontend/src/dashboards/drill.ts)."""
+    bar = {"id": "bar", "type": "outcome_bar", "version": 1, "config": {}}
+    with portal.client("analyst") as c:
+        (result,) = _data(c, run_id, bar)
+        differ = {
+            outcome
+            for outcome, n in result["data"]["segments"].items()
+            if _n(c, run_id, f"outcome={outcome}") != n
+        }
+    assert differ == {"matched_vehicle"}

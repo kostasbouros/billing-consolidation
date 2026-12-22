@@ -296,5 +296,153 @@
       "locked": "This month is locked: files, runs and publishing are refused",
       "runsFailed": "The month's runs could not be loaded"
     }
+  },
+  "dashboards": {
+    "chart": {
+      "noDevices": "No devices",
+      "group": "Group",
+      "devices": "Devices",
+      "share": "Share",
+      "month": "Month"
+    },
+    "widget": {
+      "kpi_card": "KPI card",
+      "outcome_bar": "Where the 3DT invoice lands",
+      "trend_12m": "The last 12 months",
+      "top_customers_by_gap": "Customers with the largest gap",
+      "unexplained_matrix": "Unexplained devices",
+      "import_status": "Imports of the month",
+      "device_list": "Devices",
+      "retired": "Widget no longer available",
+      "invalid": "This widget's settings are not valid",
+      "noData": "No data"
+    },
+    "kpi": {
+      "devices": "All devices",
+      "td_devices": "3DT invoiced devices",
+      "matched": "Matched",
+      "unexplained": "Unexplained",
+      "ended_line_still_invoiced": "Ended line still invoiced",
+      "ax_only": "AX only",
+      "active_not_billed": "Active units not billed"
+    },
+    "kpiCard": {
+      "change": "{{change}} from the previous month",
+      "changePoints": "{{change}} from the previous month ({{points}} points)",
+      "percent": "{{percent}}% of the 3DT devices"
+    },
+    "outcome": {
+      "matched_id": "Matched by ID",
+      "matched_vehicle": "Matched by vehicle",
+      "routes": "Routes",
+      "template": "Template",
+      "standby": "Standby",
+      "once": "Once",
+      "ended_line_still_invoiced": "Ended line still invoiced",
+      "unexplained": "Unexplained",
+      "ax_only": "AX only"
+    },
+    "region": {
+      "greece": "Greece",
+      "international": "International"
+    },
+    "unit_status": {
+      "Active": "Active",
+      "Inactive": "Inactive",
+      "not_in_listing": "Not in the unit listing"
+    },
+    "dimension": {
+      "customer": "Customer",
+      "company": "Company",
+      "product": "Product",
+      "service": "Service",
+      "region": "Region",
+      "business_line": "Business line",
+      "unit_status": "Unit status",
+      "outcome": "Outcome"
+    },
+    "trend": {
+      "matched": "Matched",
+      "tdOnly": "3DT only"
+    },
+    "customers": {
+      "customer": "Customer",
+      "td": "3DT",
+      "ax": "AX",
+      "gap": "Gap"
+    },
+    "matrix": {
+      "company_in_ax": "Company in AX",
+      "company_not_in_ax": "Company not in AX",
+      "total": "Total"
+    },
+    "imports": {
+      "sources": "Sources of the month",
+      "ready": "Ready",
+      "readyWarnings_one": "Ready ({{count}} warning)",
+      "readyWarnings_other": "Ready ({{count}} warnings)",
+      "review": "Waiting for review",
+      "missing": "Missing",
+      "published": "Published {{at}}",
+      "notPublished": "Not published"
+    },
+    "devices": {
+      "key": "Device",
+      "all": "All in Devices"
+    },
+    "screen": {
+      "notFound": "Dashboard not found",
+      "noRun": "No published run for this month",
+      "noResults": "This month's run has no results",
+      "unreachable": "Cannot reach the API, try again"
+    },
+    "edit": {
+      "edit": "Edit",
+      "toAdd": "Widget to add",
+      "add": "Add",
+      "stale": "Someone else saved this dashboard since you opened it. Your changes are still here; reload to see theirs.",
+      "reload": "Reload",
+      "toolsOf": "Arrange {{name}}",
+      "moveLeft": "Move {{name}} left",
+      "moveRight": "Move {{name}} right",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down",
+      "narrower": "Make {{name}} narrower",
+      "wider": "Make {{name}} wider",
+      "shorter": "Make {{name}} shorter",
+      "taller": "Make {{name}} taller",
+      "settingsOf": "Settings of {{name}}",
+      "remove": "Remove {{name}}",
+      "kpi": "KPI",
+      "count": "How many",
+      "any": "Any"
+    },
+    "actions": {
+      "copy": "Copy",
+      "copyName": "Copy of {{name}}",
+      "copyNameLabel": "Name of the copy",
+      "makeCopy": "Make the copy",
+      "share": "Share",
+      "delete": "Delete",
+      "deleteAsk": "Delete {{name}}?",
+      "noUndo": "This can't be undone.",
+      "reset": "Reset to the default",
+      "resetAsk": "Reset to the default?",
+      "resetWhat": "Your changes to the default dashboard are dropped.",
+      "resetShort": "Reset"
+    },
+    "share": {
+      "title": "Share {{name}}",
+      "readOnly": "People you share with can see it but not change it.",
+      "nobody": "Not shared with anyone yet",
+      "with": "Shared with",
+      "role": "Everyone with the role {{role}}",
+      "stop": "Stop sharing with {{who}}",
+      "stopShort": "Stop sharing",
+      "pick": "Share with",
+      "people": "People",
+      "roles": "Roles",
+      "close": "Close"
+    }
   }
 }

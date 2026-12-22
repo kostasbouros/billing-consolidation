@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { canAdminister } from "../admin/Administration";
 import { api } from "../api/client";
+import { useDashboardsChanged } from "../dashboards/events";
 import type { components } from "../api/schema";
 import { buildRoute, useRoute, type Route, type Screen } from "../route";
 
@@ -42,11 +43,13 @@ export function Sidebar({ me }: { me: Me }) {
   const may = (permission: string) => me.permissions.includes(permission);
   const readsDashboards = may("dashboards:read");
 
-  useEffect(() => {
+  const readList = useCallback(() => {
     if (!readsDashboards) return;
     // A failed list leaves the rest of the menu working; the dashboards screen reports errors.
     api.GET("/api/v1/dashboards").then(({ data }) => data && setDashboards(data), () => undefined);
   }, [readsDashboards]);
+  useEffect(readList, [readList]);
+  useDashboardsChanged(readList);
 
   function toggle() {
     setOpen(!open);

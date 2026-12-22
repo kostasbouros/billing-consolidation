@@ -1,0 +1,52 @@
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { DIMENSIONS } from "../../route";
+import type { Widget } from "../api";
+import { drillFilters, drillHref } from "../drill";
+
+/** What every widget view gets: the widget, its data, and the month and run it was asked for. */
+export type ViewProps = { widget: Widget; data: Record<string, unknown>; period?: string; run?: number };
+
+/** A link to Devices for this widget (or one of its parts), or null when the grid can't show the
+ * same count. */
+export function useDrill(widget: Widget, period?: string, run?: number) {
+  return (extra: Record<string, string> = {}): string | null => {
+    const filters = drillFilters(widget, extra);
+    return filters === null ? null : drillHref(filters, period, run);
+  };
+}
+
+/** A label that is a link where there is one. */
+export function MaybeLink({ href, children }: { href: string | null; children: ReactNode }) {
+  return href ? <a href={href}>{children}</a> : <>{children}</>;
+}
+
+/** "+3" / "−3" / "0", with a real minus sign. */
+export function signed(n: number, format: (n: number) => string): string {
+  return n > 0 ? `+${format(n)}` : n < 0 ? `−${format(-n)}` : format(0);
+}
+
+/** The widget's own filters in words, e.g. "Customer 542655552 · Region Greece". */
+export function FilterLine({ widget }: { widget: Widget }) {
+  const { t } = useTranslation();
+  const filters = (widget.config?.filters ?? {}) as Record<string, unknown>;
+  // In the catalogue's order, whatever order they were saved in.
+  const parts = DIMENSIONS.flatMap((k) => {
+    const v = filters[k];
+    return typeof v === "string" && v !== "" ? [`${t(`dashboards.dimension.${k}`)} ${valueName(t, k, v)}`] : [];
+  });
+  return parts.length ? <p className="muted widget-filters">{parts.join(" · ")}</p> : null;
+}
+
+/** Fixed values (region, unit status, outcome) in words; free text as typed. */
+export function valueName(t: (key: string) => string, dimension: string, value: string): string {
+  if (dimension === "region" || dimension === "unit_status" || dimension === "outcome") {
+    return t(`dashboards.${dimension}.${value}`);
+  }
+  return value;
+}
+
+/** What a widget is called on screen: a KPI card by its KPI, the rest by their type. */
+export function widgetName(t: (key: string) => string, widget: Widget): string {
+  return widget.type === "kpi_card" ? t(`dashboards.kpi.${String(widget.config?.kpi)}`) : t(`dashboards.widget.${widget.type}`);
+}

@@ -238,6 +238,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboards/grantees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Grantees
+         * @description Who the caller can share a dashboard with: names only, so any owner can pick a person.
+         */
+        get: operations["list_grantees_api_v1_dashboards_grantees_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboards/{dashboard_id}": {
         parameters: {
             query?: never;
@@ -1426,6 +1446,27 @@ export interface components {
             product_type: string | null;
             /** Unit Name */
             unit_name: string | null;
+        };
+        /** Grantee */
+        Grantee: {
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: number;
+        };
+        /** GranteeRole */
+        GranteeRole: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** GranteesOut */
+        GranteesOut: {
+            /** Roles */
+            roles: components["schemas"]["GranteeRole"][];
+            /** Users */
+            users: components["schemas"]["Grantee"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2632,6 +2673,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_grantees_api_v1_dashboards_grantees_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GranteesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
