@@ -83,10 +83,11 @@ async def _data(
             return None  # an active-units finding has no device dimensions to filter on
         now = await widgets.kpi(db, run.id, name, f)
         before = await widgets.previous_published(db, run)
-        previous = None if before is None else (await widgets.kpi(db, before.id, name, f)).value
-        data: dict[str, Any] = {"value": now.value, "previous": previous}
+        then = None if before is None else await widgets.kpi(db, before.id, name, f)
+        data: dict[str, Any] = {"value": now.value, "previous": then and then.value}
         if name == "matched":
             data["percent"] = now.percent
+            data["previous_percent"] = then and then.percent
         return data
     if type_ == "outcome_bar":
         return {"segments": await widgets.outcome_segments(db, run.id, f)}

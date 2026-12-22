@@ -4,6 +4,7 @@ A widget's count must equal the device grid's with the same filters, and is comp
 viewer's permissions. Hand values are typed from tests/fixtures/EXPECTED.md (Phases 2 and 4).
 """
 
+from datetime import date
 from typing import Any
 
 import pytest
@@ -186,3 +187,62 @@ def test_more_than_50_widgets_is_422(portal: Portal, run_id: int) -> None:
     with portal.client("analyst") as c:
         response = c.post(f"/api/v1/runs/{run_id}/widget-data", json={"widgets": many})
     assert response.status_code == 422
+
+
+def _clone_run(portal: Portal, run_id: int, period: date, status: str, keep: str = "true") -> None:
+    """A copy of run_id's devices as a run of another month; keep is an SQL filter on the rows."""
+    portal.query(
+        "INSERT INTO core.period (period) VALUES (:p) ON CONFLICT DO NOTHING RETURNING id",
+        p=period,
+    )
+    ((new,),) = portal.query(
+        "INSERT INTO recon.recon_run (period, status, engine_version, totals, integrity_ok) "
+        "SELECT :p, :s, engine_version, totals, integrity_ok "
+        "FROM recon.recon_run WHERE id = :r RETURNING id",
+        p=period,
+        s=status,
+        r=run_id,
+    )
+    cols = ", ".join(
+        name
+        for (name,) in portal.query(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'recon' AND table_name = 'device_result' "
+            "AND column_name NOT IN ('id', 'run_id', 'created_at', 'updated_at')"
+        )
+    )
+    portal.query(
+        f"INSERT INTO recon.device_result (run_id, {cols}) "  # noqa: S608 - column names from the catalog
+        f"SELECT :n, {cols} FROM recon.device_result WHERE run_id = :r AND ({keep}) RETURNING id",
+        n=new,
+        r=run_id,
+    )
+
+
+def test_previous_is_the_latest_published_run_of_an_earlier_month(
+    portal: Portal, run_id: int
+) -> None:
+    # September, published: the November devices less the 19 Active unexplained (EXPECTED.md),
+    # so 15 unexplained, 150 on the invoice, 105 matched (105 / 150 = 70 %).
+    no_active_unexplained = (
+        "NOT (outcome = 'unexplained' AND unit_status IS NOT DISTINCT FROM 'Active')"
+    )
+    _clone_run(portal, run_id, date(2026, 9, 1), "published", no_active_unexplained)
+    _clone_run(portal, run_id, date(2026, 10, 1), "succeeded")  # later, but not published
+    _clone_run(portal, run_id, date(2026, 12, 1), "published")  # published, but after November
+    with portal.client("analyst") as c:
+        unexplained, matched, active = _data(
+            c,
+            run_id,
+            _kpi("unexplained"),
+            _kpi("matched"),
+            _kpi("unexplained", unit_status="Active"),
+        )
+    assert unexplained["data"] == {"value": 34, "previous": 15}
+    assert matched["data"] == {
+        "value": 105,
+        "previous": 105,
+        "percent": 62.13,
+        "previous_percent": 70.0,
+    }
+    assert active["data"] == {"value": 19, "previous": 0}
