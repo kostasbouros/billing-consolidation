@@ -12,7 +12,7 @@ from app.auth.csrf import CSRF_COOKIE, csrf_token_for
 from app.auth.deps import SESSION_COOKIE, get_auth_service, require
 from app.auth.models import User
 from app.auth.secret_box import SecretBox
-from app.auth.service import AuthService, TooManyAttempts, hash_token
+from app.auth.service import AuthService, TooManyAttempts, hash_token, is_session_token
 from app.config import get_settings
 from app.db import audit, password_reset, users
 from app.db import totp as totp_db
@@ -87,6 +87,8 @@ async def refresh(
 ) -> Response:
     """Extend this session by the session TTL, never past 24 hours from sign-in."""
     token = request.cookies[SESSION_COOKIE]
+    if not is_session_token(token):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in")
     expires_at = await service.refresh(token, origin.ip, origin.user_agent)
     if expires_at is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in")

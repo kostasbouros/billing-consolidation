@@ -46,3 +46,13 @@ def test_an_expired_or_unknown_session_cannot_be_refreshed() -> None:
     clock.advance(hours=8)  # exactly the expiry: no longer valid
     assert asyncio.run(service.refresh(token)) is None
     assert asyncio.run(service.refresh("not-a-token")) is None
+
+
+def test_only_a_token_of_the_form_the_service_makes_is_a_session_token() -> None:
+    from app.auth.service import is_session_token
+
+    service, _, _, token = signed_in()
+    assert is_session_token(token)
+    assert len(token) == 43  # token_urlsafe(32): 32 bytes, base64url, no padding
+    for bad in ("", "x" * 42, "x" * 44, "a" * 42 + ";", "a" * 42 + "\n", "a" * 42 + "="):
+        assert not is_session_token(bad), bad
