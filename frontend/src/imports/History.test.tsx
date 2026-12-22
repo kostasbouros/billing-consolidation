@@ -1,0 +1,75 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { fakeApi } from "../testing/fakeApi";
+import { History } from "./History";
+import type { Batch } from "./useBatch";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const batch = (id: number, status: string, extra: Partial<Batch> = {}): Batch => ({
+  id, period: "2026-11", status, source_type: "invoice_3dt", original_filename: `invoice-${id}.xlsx`,
+  size_bytes: 10, sha256: "s", ax_entity: null, sheet_names: null, header_row: null, detected_period: null,
+  snapshot_at: null, row_count: 17776, rejected_count: 3, uploaded_by: 1, uploaded_at: "2026-12-01T08:05:00Z",
+  confirmed_by: null, confirmed_at: null, superseded_by: null, ...extra,
+});
+
+const issue = (id: number) => ({ id, severity: "warning", code: "blank_key", message: `Row ${id} has no IMEI`,
+  sheet: "Greece", row: id + 1, column: "IMEI" });
+
+test("an empty month says so", () => {
+  render(<History batches={[]} canDownload={false} onReview={vi.fn()} />);
+  expect(screen.getByText("No files for this month yet")).toBeTruthy();
+});
+
+test("a failed list says so", () => {
+  render(<History batches="failed" canDownload={false} onReview={vi.fn()} />);
+  expect(screen.getByRole("alert").textContent).toBe("The month's files could not be loaded");
+});
+
+test("each file shows its source, stage, rows and when it came, in Athens time", () => {
+  render(<History batches={[batch(31, "ready"), batch(30, "superseded", { source_type: "ax", original_filename: "ax.xlsx", row_count: null, rejected_count: null })]}
+    canDownload={false} onReview={vi.fn()} />);
+  expect(screen.getByRole("row", { name: /invoice-31\.xlsx 3DT invoice Confirmed 17\.776 3 01\/12\/2026 10:05/ })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /ax\.xlsx AX agreements Replaced – – 01\/12\/2026 10:05/ })).toBeTruthy();
+});
+
+test("a file's issues open on demand, page by page", async () => {
+  const api = fakeApi({ "GET /api/v1/imports/31/issues": { status: 200, body: { items: [issue(1), issue(2)], next_cursor: "c2" } } });
+  render(<History batches={[batch(31, "needs_review")]} canDownload={false} onReview={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Issues of invoice-31.xlsx" }));
+
+  const list = await screen.findByRole("table", { name: "Issues of invoice-31.xlsx" });
+  expect(within(list).getByRole("row", { name: "Warning blank_key Row 1 has no IMEI Greece, row 2, IMEI" })).toBeTruthy();
+
+  api.replies["GET /api/v1/imports/31/issues"] = { status: 200, body: { items: [issue(3)], next_cursor: null } };
+  fireEvent.click(screen.getByRole("button", { name: "More issues" }));
+  expect(await within(list).findByText("Row 3 has no IMEI")).toBeTruthy();
+  expect(api.calls.map((c) => c.query)).toEqual(["?limit=200", "?limit=200&cursor=c2"]);
+  expect(screen.queryByRole("button", { name: "More issues" })).toBeNull();
+});
+
+test("a file with no issues says so", async () => {
+  fakeApi({ "GET /api/v1/imports/31/issues": { status: 200, body: { items: [], next_cursor: null } } });
+  render(<History batches={[batch(31, "ready")]} canDownload={false} onReview={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Issues of invoice-31.xlsx" }));
+  expect(await screen.findByText("No issues")).toBeTruthy();
+});
+
+test("the original can be downloaded only with imports:download", () => {
+  const { unmount } = render(<History batches={[batch(31, "ready")]} canDownload={false} onReview={vi.fn()} />);
+  expect(screen.queryByRole("link", { name: "Download invoice-31.xlsx" })).toBeNull();
+  unmount();
+  render(<History batches={[batch(31, "ready")]} canDownload onReview={vi.fn()} />);
+  expect(screen.getByRole("link", { name: "Download invoice-31.xlsx" }).getAttribute("href")).toBe("/api/v1/imports/31/download");
+});
+
+test("a file waiting for review can be opened for review", () => {
+  const onReview = vi.fn();
+  render(<History batches={[batch(31, "needs_review"), batch(30, "ready")]} canDownload={false} onReview={onReview} />);
+  expect(screen.queryByRole("button", { name: "Review invoice-30.xlsx" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Review invoice-31.xlsx" }));
+  expect(onReview).toHaveBeenCalledWith(31);
+});

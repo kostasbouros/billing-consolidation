@@ -255,7 +255,28 @@
       "confirmReplace": "Confirm and replace import #{{id}}"
     },
     "history": {
-      "severity": "Severity"
+      "severity": "Severity",
+      "title": "The month's files",
+      "empty": "No files for this month yet",
+      "failed": "The month's files could not be loaded",
+      "source": "Source",
+      "stage": "Stage",
+      "rows": "Rows",
+      "rejected": "Rejected",
+      "uploaded": "Uploaded",
+      "issues": "Issues",
+      "issuesOf": "Issues of {{name}}",
+      "where": "Where",
+      "message": "Message",
+      "more": "More issues",
+      "none": "No issues",
+      "issuesFailed": "The issues could not be loaded",
+      "download": "Download",
+      "downloadOf": "Download {{name}}",
+      "review": "Review",
+      "reviewOf": "Review {{name}}",
+      "row": "row {{row}}",
+      "unknownSource": "Not known yet"
     }
   }
 }
