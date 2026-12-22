@@ -229,16 +229,20 @@ CurrentUser = Annotated[User, Depends(require(allow_unverified=True))]
 From = Annotated[audit.Origin, Depends(get_origin)]
 
 
-async def _administrators_only(sm: Sm, user: User) -> None:
+async def _administrators_only(user: CurrentUser, sm: Sm) -> User:
+    """A dependency, so it refuses before the request body is even read."""
     async with sm() as db:
         if not await totp_db.is_administrator(db, user.id):
             raise Problem(status.HTTP_403_FORBIDDEN, "Two-factor sign-in is for administrators")
+    return user
+
+
+TotpUser = Annotated[User, Depends(_administrators_only)]
 
 
 @router.post("/totp/enroll", responses={403: {}, 409: {}, 503: {}})
-async def totp_enroll(user: CurrentUser, sm: Sm, box: Box, origin: From) -> TotpEnrolment:
+async def totp_enroll(user: TotpUser, sm: Sm, box: Box, origin: From) -> TotpEnrolment:
     """A new authenticator secret, shown once. It stays unconfirmed until a code is checked."""
-    await _administrators_only(sm, user)
     try:
         async with sm.begin() as db:
             secret = await totp_db.enroll(db, box, user.id)
@@ -260,14 +264,13 @@ async def totp_enroll(user: CurrentUser, sm: Sm, box: Box, origin: From) -> Totp
 async def totp_confirm(
     body: TotpConfirm,
     request: Request,
-    user: CurrentUser,
+    user: TotpUser,
     sm: Sm,
     box: Box,
     origin: From,
     now: Annotated[datetime, Depends(get_now)],
 ) -> RecoveryCodes:
     """Check the first code. Returns the 8 one-time recovery codes, shown only this once."""
-    await _administrators_only(sm, user)
     try:
         async with sm.begin() as db:
             codes = await totp_db.confirm(db, box, user.id, body.code, now)
@@ -309,7 +312,7 @@ _WRONG_CODE = "That code is not right"
 async def totp_verify(
     body: SecondStep,
     request: Request,
-    user: CurrentUser,
+    user: TotpUser,
     service: Annotated[AuthService, Depends(get_auth_service)],
     sm: Sm,
     box: Box,
@@ -320,7 +323,6 @@ async def totp_verify(
 
     Wrong codes are counted apart from password failures; after 5 the step is refused, and the
     refusal looks like any wrong code. A TOTP code or a recovery code works once."""
-    await _administrators_only(sm, user)
     if user.mfa_verified:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     ip, agent = origin.ip, origin.user_agent
