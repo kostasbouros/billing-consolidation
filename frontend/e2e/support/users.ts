@@ -95,5 +95,17 @@ export async function signIn(page: Page, who: Account): Promise<void> {
   await page.getByLabel("Email").fill(who.email);
   await page.getByLabel("Password").fill(who.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("button", { name: /Sign out|Account/ }).or(page.locator(".usermenu"))).toBeVisible();
+  await expect(page.locator("details.usermenu summary")).toHaveText(who.name);
+}
+
+/** Signs the seeded Administrator in through the page, with a fresh authenticator code. */
+export async function signInAdministrator(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem("portal.lang", "en"));
+  await page.goto("/");
+  await page.getByLabel("Email").fill(env("ADMIN_EMAIL"));
+  await page.getByLabel("Password").fill(env("ADMIN_PASSWORD"));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Code from your authenticator, or a recovery code").fill(await freshAdminCode());
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator("details.usermenu summary")).toBeVisible();
 }
