@@ -3,8 +3,9 @@
 Reconciles the 3DTracking invoice, the AX agreements and the unit listing for G4S Mobility.
 The plan is [docs/implementation_plan_v2.1.md](docs/implementation_plan_v2.1.md); decisions are in [docs/decisions/](docs/decisions/).
 
-Status: Phase 3 (schema and import pipeline). Files can be uploaded, checked, previewed and confirmed
-through the API; there are no screens for it yet.
+Status: Phase 5 (sign-in and administration). Imports, runs, publishing and exports work through the
+API. The app has screens for signing in, two-factor setup and Administration; the other screens arrive
+from Phase 6.
 
 ## Run everything with Docker
 
@@ -12,10 +13,13 @@ Needs Docker Desktop.
 
 ```sh
 cp .env.example .env        # then set POSTGRES_PASSWORD, ADMIN_EMAIL and ADMIN_PASSWORD (12+ chars)
+# and TOTP_ENCRYPTION_KEY, from:
+python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
 docker compose up --build
 ```
 
-Open <http://localhost:5173> and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+Open <http://localhost:5173> and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. As an Administrator
+you then set up an authenticator app (see [Sign-in and administration](#sign-in-and-administration)).
 The `migrate` service applies migrations and creates that administrator on the first run only.
 Changing `ADMIN_PASSWORD` later does not reset it.
 
@@ -99,6 +103,58 @@ names in the cells. Three columns the engine does not produce stay empty: `3dT a
 per-customer `ax_vehicles_without_serial`. CSV is UTF-8 with a BOM; text that starts like a formula
 (`=`, `+`, `-`, `@`) gets a leading apostrophe so it cannot run in a spreadsheet.
 
+## Sign-in and administration
+
+Everyone signs in with an e-mail and password. Administrators also need a code from an authenticator
+app (TOTP; [ADR 0005](docs/decisions/0005-sign-in.md)).
+- **First sign-in:** the page shows a setup key and an `otpauth://` link. Enter the first code, then
+  keep the 8 recovery codes, which are shown only once.
+- **Later sign-ins:** they ask for the current code or one recovery code.
+- **The key:** the server needs `TOTP_ENCRYPTION_KEY`, a Fernet key, made with the `python -c` line
+  above. Without it, setup is refused. Keep the key: if it is lost, every Administrator must be
+  reset and enrol again.
+
+Administration (sidebar, for roles that hold one of its permissions) has four pages:
+- **Users:** add, rename, change roles, deactivate, and create a one-time set-password link. There
+  is no e-mail: copy the link and send it yourself. It works once, for 24 hours, and points at
+  `PUBLIC_BASE_URL` (default `http://localhost:5173`).
+- **Roles:** which role holds which permission (read-only).
+- **Settings:** thresholds and sign-in limits.
+- **Audit log:** every change and sign-in, with its before and after.
+
+Sign-in limits are counted over the last 15 minutes:
+- **Per account:** after 5 wrong passwords, every sign-in to that account is refused, with the same
+  answer as a wrong password, so nobody learns that it is locked.
+- **Per address:** after 20 failures, the address gets 429 with `Retry-After`.
+
+Either lock lifts as the failures age out of the window. A session lasts 8 hours, and
+`POST /auth/refresh` extends it, but never past 24 hours from sign-in. The limits, the window and
+the session length are settings:
+
+```sh
+curl -b jar $API/settings/lockout_window_minutes          # value, range and its ETag
+curl -b jar -X PATCH $API/settings/lockout_window_minutes \
+     -H "X-CSRF-Token: $(awk '$6 == "portal_csrf" {print $7}' jar)" \
+     -H 'If-Match: <etag>' -H 'Content-Type: application/json' -d '{"value": 30}'
+curl -b jar "$API/audit-log?action=setting.update&limit=20"
+```
+
+Every write needs the `X-CSRF-Token` header with the `portal_csrf` cookie's value; the web app sends
+it for you.
+
+An Administrator who has lost their authenticator, or their password, is recovered on the server.
+Each run is audited and ends the user's sessions:
+
+```sh
+uv run python -m app.auth.reset_admin --email admin@example.com --totp       # enrol again at next sign-in
+uv run python -m app.auth.reset_admin --email admin@example.com --password   # prints a set-password link
+```
+
+In Docker: `docker compose run --rm migrate python -m app.auth.reset_admin --email ... --totp`.
+
+The app connects to Postgres as the role in `DATABASE_ROLE` (`portal_app` in Docker), which may add
+audit rows but never change or delete them; migrations run as the owner.
+
 ## Develop locally
 
 Needs [uv](https://docs.astral.sh/uv/) and Node 26. VS Code users can instead "Reopen in Container" (`.devcontainer/`).
@@ -110,6 +166,7 @@ cd backend
 uv sync
 uv run alembic upgrade head
 ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-password' uv run python -m app.db.seed
+export TOTP_ENCRYPTION_KEY=...                 # see "Run everything with Docker"
 uv run uvicorn app.asgi:app --reload           # API on :8000
 uv run python -m app.worker                    # import jobs (another terminal)
 
