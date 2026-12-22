@@ -14,7 +14,6 @@ class Settings(BaseSettings):
     db_connect_timeout_s: float = 5.0
     # The role the app switches to on connect (migration 0009 makes portal_app); unset = none.
     database_role: str | None = None
-    session_ttl_minutes: int = 480
     cookie_secure: bool = True
     log_level: str = "INFO"
     # Original uploads, stored read-only under their SHA-256. Holds personal data.

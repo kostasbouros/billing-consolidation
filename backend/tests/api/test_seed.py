@@ -142,7 +142,16 @@ def test_settings_have_their_defaults(db_url: str) -> None:
         rows = await db.execute(text("SELECT key, value FROM core.setting"))
         return {key: value for key, value in rows}
 
-    assert _with_db(db_url, work) == {"silent_unit_days": 90, "upload_max_mb": 50}
+    assert _with_db(db_url, work) == {
+        "silent_unit_days": 90,
+        "upload_max_mb": 50,
+        "overdue_grace_days": 0,
+        "match_pct_alert": 0,
+        "lockout_max_email_failures": 5,
+        "lockout_max_ip_failures": 20,
+        "lockout_window_minutes": 15,
+        "session_ttl_minutes": 480,
+    }
 
 
 def test_a_role_with_no_permissions_still_exists(db_url: str) -> None:

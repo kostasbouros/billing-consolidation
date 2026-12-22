@@ -17,12 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from app.api.deps import get_now, get_secret_box, get_sm, get_upload_dir
-from app.auth.deps import get_auth_service
 from app.auth.passwords import hash_password
 from app.auth.secret_box import SecretBox
-from app.auth.service import AuthService
 from app.db import jobs
-from app.db.auth_repository import SqlAuthRepository
 from app.db.engine import APP_ROLE, connect_args
 from app.db.exports import EXPORT_JOB, export_handler
 from app.db.imports import IMPORT_JOB, import_handler
@@ -52,9 +49,6 @@ class Portal:
         self.user_ids: dict[str, int] = {}
         asyncio.run(self._setup())
         self.app = create_app()
-        self.app.dependency_overrides[get_auth_service] = lambda: AuthService(
-            SqlAuthRepository(self.sm)
-        )
         self.app.dependency_overrides[get_sm] = lambda: self.sm
         self.app.dependency_overrides[get_upload_dir] = lambda: upload_dir
         self.app.dependency_overrides[get_now] = lambda: NOW

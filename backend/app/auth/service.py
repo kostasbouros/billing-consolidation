@@ -114,6 +114,10 @@ class AuthService:
         self._max_ip_failures = max_ip_failures
         self._window = timedelta(minutes=window_minutes)
 
+    @property
+    def session_ttl_seconds(self) -> int:
+        return int(self._ttl.total_seconds())
+
     async def login(
         self, email: str, password: str, ip: str | None = None, user_agent: str | None = None
     ) -> str | None:

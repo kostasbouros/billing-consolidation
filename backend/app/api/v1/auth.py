@@ -51,7 +51,7 @@ async def login(
         ) from too_many
     if token is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
-    return _with_session_cookies(token, get_settings().session_ttl_minutes * 60)
+    return _with_session_cookies(token, service.session_ttl_seconds)
 
 
 def _with_session_cookies(token: str, max_age: int) -> Response:
