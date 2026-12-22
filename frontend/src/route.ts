@@ -59,13 +59,20 @@ export function buildRoute(r: Partial<Route> & { screen: Route["screen"] }): str
 }
 
 /** The current route, and a setter that keeps the parts it is not given: filters given replace
- * the old ones, and a new screen starts on its own first sub-page. */
-export function useRoute(): [Route, (next: Partial<Route>) => void] {
+ * the old ones, and a new screen starts on its own first sub-page. With `replace` the change
+ * adds no history entry (for corrections the user did not ask for). */
+export function useRoute(): [Route, (next: Partial<Route>, options?: { replace?: boolean }) => void] {
   const route = parseRoute(useHash());
-  const go = useCallback((next: Partial<Route>) => {
+  const go = useCallback((next: Partial<Route>, options?: { replace?: boolean }) => {
     const now = parseRoute(window.location.hash);
     const rest = next.rest ?? (next.screen && next.screen !== now.screen ? "" : now.rest);
-    window.location.hash = buildRoute({ ...now, ...next, rest });
+    const hash = buildRoute({ ...now, ...next, rest });
+    if (!options?.replace) {
+      window.location.hash = hash;
+      return;
+    }
+    window.history.replaceState(window.history.state, "", `#${hash}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
   }, []);
   return [route, go];
 }

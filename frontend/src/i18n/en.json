@@ -155,6 +155,12 @@
       "checking": "Checking API…",
       "ready": "API ready",
       "notReady": "API not ready"
+    },
+    "period": {
+      "label": "Period",
+      "notPublished": "{{period}} (not published)",
+      "none": "No published results yet",
+      "failed": "The periods could not be loaded"
     }
   }
 }
