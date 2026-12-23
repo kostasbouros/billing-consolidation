@@ -384,6 +384,7 @@ button.link.cell { padding: 0; min-height: 1.5rem; text-align: left; text-decora
 }
 input[type="checkbox"] { width: 1.125rem; height: 1.125rem; accent-color: var(--accent); }
 .toolbar input, .toolbar select { font: inherit; font-size: 0.875rem; }
+textarea { font: inherit; font-size: 0.875rem; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
 .unsaved { color: var(--warn); }
 .confirm.ask { border-color: var(--accent); align-items: center; }
 .confirm.ask p { margin: 0; flex-basis: 100%; }

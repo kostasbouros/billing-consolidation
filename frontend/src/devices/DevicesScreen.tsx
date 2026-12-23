@@ -37,7 +37,7 @@ export function DevicesScreen() {
         <>
           <FilterBar />
           {message && loaded.length === 0 ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
-            
+
             : rows.length === 0 && done ? <p className="muted">{t("analysis.empty")}</p>
             : (
               <>

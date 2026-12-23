@@ -28,6 +28,7 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | U-12 | user | Confirm and replace | `#/imports?period=2026-11` | BM | upload a different file for a source already confirmed | the "Confirm and replace import #" button |
 | U-13 | user | Three sources Ready, Start run | `#/imports?period=2026-11` | BM | confirm all three | Start run |
 | U-14 | user | Run finished, Publish | `#/imports?period=2026-11` | BM | start the run, wait | Publish button |
+| U-14a | user | Publish asks first | `#/imports?period=2026-11` | BM | click Publish on a finished run | the question, Publish and Cancel |
 | U-15 | user | Locked month | `#/imports?period=2026-11` | BM | publish, then lock through the API | lock notice, disabled actions |
 | U-16 | user | Month picker with "not published" run | `#/reconciliation/products` | BM | have a finished unpublished run | picker list |
 | U-17 | user | Reconciliation, products tab | `#/reconciliation/products?period=2026-11` | An | published run | tab bar and table |
