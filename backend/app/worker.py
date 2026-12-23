@@ -47,6 +47,9 @@ def handlers() -> Mapping[str, jobs.Handler]:
         from app.db.summary import SUMMARY_JOB, summary_handler
 
         kinds[SUMMARY_JOB] = summary_handler(provider)
+        from app.db.ui_texts import TRANSLATE_JOB, translate_handler
+
+        kinds[TRANSLATE_JOB] = translate_handler(provider)
     if settings.import_watch_dir is not None:
         from app.folder_import import FOLDER_IMPORT_JOB, folder_import_handler
 

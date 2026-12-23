@@ -25,6 +25,8 @@ from app.db.models import (
     ReviewCase,
     RuleSet,
     Setting,
+    UiLanguage,
+    UiText,
     UserSession,
 )
 from app.db.models.base import Base
@@ -46,6 +48,8 @@ MODELS: dict[str, type[Base]] = {
     "case_note": CaseNote,
     "rule_set": RuleSet,
     "customer_alias": CustomerAlias,
+    "ui_language": UiLanguage,
+    "ui_text": UiText,
 }
 
 COMMON = {"id", "created_at", "updated_at"}
@@ -68,6 +72,8 @@ DERIVED: dict[str, set[str]] = {
     "case_note": set(),
     "rule_set": {"rules"},  # the number of rules in the version
     "customer_alias": {"confirmed", "cleared"},  # counts of a bulk change
+    "ui_language": set(),
+    "ui_text": {"translate"},  # the number of texts sent to the AI
 }
 
 NEVER: dict[str, set[str]] = {
@@ -98,6 +104,8 @@ NEVER: dict[str, set[str]] = {
     "case_note": {"body"},  # free text may name people
     "rule_set": set(),
     "customer_alias": {"raw_name", "normalised_key"},  # company names
+    "ui_language": set(),
+    "ui_text": {"english", "question"},  # the original and the AI's note, not a change
 }
 
 # Allowed although the name looks secret: the SHA-256 of the e-mail, decided 2026-12-22.

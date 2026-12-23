@@ -261,3 +261,33 @@ class RecoveryCode(IdTimestamps, Base):
     )
     code_hash: Mapped[str] = mapped_column(Text, unique=True)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UiLanguage(IdTimestamps, Base):
+    """A language of the screens beyond the built-in Greek and English (ADR 0008)."""
+
+    __tablename__ = "ui_language"
+    __table_args__ = {"schema": SCHEMA}
+
+    code: Mapped[str] = mapped_column(Text, unique=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+
+class UiText(IdTimestamps, Base):
+    """One screen text in one language, written by the AI or a person. The original stays in the
+    web app; `english` is the original it was made from, so a changed one is noticed. A null text
+    needs a person; `question` is what the AI asked."""
+
+    __tablename__ = "ui_text"
+    __table_args__ = (
+        UniqueConstraint("lang", "key"),
+        one_of("source", ("ai", "person")),
+        {"schema": SCHEMA},
+    )
+
+    lang: Mapped[str] = mapped_column(Text)
+    key: Mapped[str] = mapped_column(Text)
+    text: Mapped[str | None] = mapped_column(Text)
+    question: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+    english: Mapped[str] = mapped_column(Text)

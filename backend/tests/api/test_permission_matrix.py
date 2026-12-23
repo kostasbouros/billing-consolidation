@@ -96,6 +96,13 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/settings"): MANAGERS,
     ("GET", "/api/v1/settings/{key}"): MANAGERS,
     ("PATCH", "/api/v1/settings/{key}"): ADMIN,
+    # Screen translations: the texts are public, because the sign-in page shows them.
+    ("GET", "/api/v1/ui-texts"): EVERYONE,
+    ("GET", "/api/v1/ui-languages"): ADMIN,
+    ("GET", "/api/v1/ui-languages/{lang}"): ADMIN,
+    ("PATCH", "/api/v1/ui-languages/{lang}"): ADMIN,
+    ("POST", "/api/v1/ui-languages/{lang}/translate"): ADMIN,
+    ("PUT", "/api/v1/ui-languages/{lang}/texts"): ADMIN,
     # Dashboards (phase-6 spec): everyone reads; the Auditor cannot own, copy or share.
     ("GET", "/api/v1/dashboard-widgets"): EVERYONE,
     ("GET", "/api/v1/dashboards"): EVERYONE,

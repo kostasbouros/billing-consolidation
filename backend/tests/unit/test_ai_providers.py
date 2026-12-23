@@ -95,3 +95,25 @@ def test_off_unless_a_provider_is_named() -> None:
     assert get_provider(Settings(ai_summary_provider="")) is None  # an empty variable in compose
     with pytest.raises(ValueError, match="unknown"):
         get_provider(Settings(ai_summary_provider="other"))
+
+
+def test_a_translation_asks_for_json_in_the_language_and_returns_its_texts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answer = '{"texts": [{"key": "a", "text": "Salvare", "question": ""}]}'
+    calls = _fake_sdk(monkeypatch, _response("end_turn", answer))
+    texts = asyncio.run(AnthropicProvider("m", 60).translate('{"texts": []}', "Romanian"))
+    assert texts == [{"key": "a", "text": "Salvare", "question": ""}]
+    request = calls[0]
+    assert "into Romanian" in request["system"]
+    assert "such as {{count}}, exactly" in request["system"]  # braces survive the formatting
+    assert request["output_config"]["format"]["type"] == "json_schema"
+
+
+@pytest.mark.parametrize("stop", ["max_tokens", "schema_enforcement_failed"])
+def test_a_cut_translation_is_an_error_worth_another_try(
+    monkeypatch: pytest.MonkeyPatch, stop: str
+) -> None:
+    _fake_sdk(monkeypatch, _response(stop, '{"texts": ['))
+    with pytest.raises(RuntimeError, match=stop):
+        asyncio.run(AnthropicProvider("m", 60).translate("{}", "Romanian"))

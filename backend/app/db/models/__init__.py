@@ -15,6 +15,8 @@ from app.db.models.core import (
     Rule,
     RuleSet,
     Setting,
+    UiLanguage,
+    UiText,
     UserSession,
 )
 from app.db.models.dashboards import Dashboard, DashboardShare
@@ -71,6 +73,8 @@ __all__ = [
     "RuleSet",
     "Setting",
     "TdInvoiceLine",
+    "UiLanguage",
+    "UiText",
     "UnitSnapshotRow",
     "UserSession",
 ]

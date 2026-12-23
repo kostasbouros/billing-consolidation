@@ -2072,6 +2072,101 @@
         "title": "KpisOut",
         "type": "object"
       },
+      "LanguageIn": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "LanguageIn",
+        "type": "object"
+      },
+      "LanguageOut": {
+        "properties": {
+          "built_in": {
+            "title": "Built In",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "built_in",
+          "enabled"
+        ],
+        "title": "LanguageOut",
+        "type": "object"
+      },
+      "LanguageTexts": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/SavedText"
+            },
+            "title": "Texts",
+            "type": "array"
+          },
+          "translating": {
+            "title": "Translating",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "translating",
+          "error",
+          "texts"
+        ],
+        "title": "LanguageTexts",
+        "type": "object"
+      },
+      "LanguagesOut": {
+        "properties": {
+          "ai_enabled": {
+            "title": "Ai Enabled",
+            "type": "boolean"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageOut"
+            },
+            "title": "Languages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ai_enabled",
+          "languages"
+        ],
+        "title": "LanguagesOut",
+        "type": "object"
+      },
       "Layout": {
         "properties": {
           "widgets": {
@@ -3588,6 +3683,57 @@
         "title": "SaveIn",
         "type": "object"
       },
+      "SavedText": {
+        "properties": {
+          "english": {
+            "title": "English",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "source": {
+            "enum": [
+              "ai",
+              "person"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "key",
+          "text",
+          "question",
+          "source",
+          "english"
+        ],
+        "title": "SavedText",
+        "type": "object"
+      },
       "SecondStep": {
         "properties": {
           "code": {
@@ -3776,6 +3922,35 @@
         "title": "ShareOut",
         "type": "object"
       },
+      "SourceTextIn": {
+        "properties": {
+          "el": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "El",
+            "type": "string"
+          },
+          "en": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "En",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9_.\\-]+$",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "en",
+          "el"
+        ],
+        "title": "SourceTextIn",
+        "type": "object"
+      },
       "SuggestionOut": {
         "properties": {
           "ax_billing_code": {
@@ -3932,6 +4107,42 @@
         "title": "SupersedeIn",
         "type": "object"
       },
+      "TextIn": {
+        "properties": {
+          "english": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "English",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9_.\\-]+$",
+            "title": "Key",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "key",
+          "english",
+          "text"
+        ],
+        "title": "TextIn",
+        "type": "object"
+      },
       "TotpConfirm": {
         "properties": {
           "code": {
@@ -3963,6 +4174,37 @@
           "otpauth_uri"
         ],
         "title": "TotpEnrolment",
+        "type": "object"
+      },
+      "TranslateIn": {
+        "properties": {
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/SourceTextIn"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Texts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "texts"
+        ],
+        "title": "TranslateIn",
+        "type": "object"
+      },
+      "TranslateStarted": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "TranslateStarted",
         "type": "object"
       },
       "TrendPoint": {
@@ -4233,6 +4475,25 @@
           "match_pct"
         ],
         "title": "TrendPoint",
+        "type": "object"
+      },
+      "UiTextsOut": {
+        "properties": {
+          "texts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Texts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "texts"
+        ],
+        "title": "UiTextsOut",
         "type": "object"
       },
       "UnexplainedOut": {
@@ -10438,6 +10699,333 @@
         "summary": "Get Trends",
         "tags": [
           "results"
+        ]
+      }
+    },
+    "/api/v1/ui-languages": {
+      "get": {
+        "operationId": "list_languages_api_v1_ui_languages_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguagesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Languages",
+        "tags": [
+          "screen texts"
+        ]
+      }
+    },
+    "/api/v1/ui-languages/{lang}": {
+      "get": {
+        "operationId": "get_language_api_v1_ui_languages__lang__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lang",
+            "required": true,
+            "schema": {
+              "title": "Lang",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguageTexts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Language",
+        "tags": [
+          "screen texts"
+        ]
+      },
+      "patch": {
+        "operationId": "change_language_api_v1_ui_languages__lang__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lang",
+            "required": true,
+            "schema": {
+              "title": "Lang",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "A built-in language"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Language",
+        "tags": [
+          "screen texts"
+        ]
+      }
+    },
+    "/api/v1/ui-languages/{lang}/texts": {
+      "put": {
+        "operationId": "save_text_api_v1_ui_languages__lang__texts_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lang",
+            "required": true,
+            "schema": {
+              "title": "Lang",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "A placeholder is missing or misspelt"
+          }
+        },
+        "summary": "Save Text",
+        "tags": [
+          "screen texts"
+        ]
+      }
+    },
+    "/api/v1/ui-languages/{lang}/translate": {
+      "post": {
+        "operationId": "translate_api_v1_ui_languages__lang__translate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lang",
+            "required": true,
+            "schema": {
+              "title": "Lang",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslateStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "AI is off, nothing to do, or already running"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Translate",
+        "tags": [
+          "screen texts"
+        ]
+      }
+    },
+    "/api/v1/ui-texts": {
+      "get": {
+        "operationId": "get_ui_texts_api_v1_ui_texts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UiTextsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Ui Texts",
+        "tags": [
+          "screen texts"
         ]
       }
     },
