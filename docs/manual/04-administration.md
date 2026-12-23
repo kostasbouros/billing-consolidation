@@ -1,6 +1,6 @@
 # Part 4. Administration
 
-For the Administrator and the IT administrator. Administration is in the menu for roles that hold one of its permissions, and has four pages: Users, Roles, Settings and Audit log. Screenshots come from a test copy with made-up data; the remaining `[shot M-..]` placeholders (terminal output) refer to `_plan/shots.md`.
+For the Administrator and the IT administrator. Administration is in the menu for roles that hold one of its permissions, and has four pages: Users, Roles, Settings and Audit log. Screenshots come from a test copy with made-up data; the two remaining placeholders, `[shot M-12]` and `[shot M-13]`, need a production installation with backups and refer to `_plan/shots.md`.
 
 ## 4.1 Two-factor sign-in (Administrators)
 
@@ -17,7 +17,11 @@ Everyone signs in with e-mail and password. Administrators also need a code from
   uv run python -m app.auth.reset_admin --email admin@example.com --password   # prints a set-password link
   ```
 
-  In Docker: `docker compose run --rm migrate python -m app.auth.reset_admin --email ... --totp`. `[shot M-15]`
+  In Docker: `docker compose run --rm migrate python -m app.auth.reset_admin --email ... --totp`. It answers:
+
+  ```text
+  The authenticator is cleared; the next sign-in asks to set it up again.
+  ```
 
 ## 4.2 Users
 
@@ -156,7 +160,12 @@ Files older than `KEEP_DAYS` (35) are deleted. A failing step stops the script a
 ## 4.8 Running it
 
 - **Health:** `GET /api/v1/health/ready` answers 200 while the API can reach the database. Point the company monitor at it.
-- **Logs:** `docker compose ... logs -f api worker`. One JSON object per line on standard output. `[shot M-14]`
+- **Logs:** `docker compose ... logs -f api worker`. Standard output. The app's own lines are one JSON object each; the web server's request lines are plain text. For example:
+
+  ```text
+  {"at": "2026-12-23T12:34:51.139356+00:00", "level": "INFO", "logger": "app.runs", "message": "run 2: succeeded, 184 devices, integrity ok"}
+  INFO:     127.0.0.1:56860 - "GET /api/v1/health/ready HTTP/1.1" 200 OK
+  ```
 - **Retention:** the worker purges every day with no cron entry; see Part 2, section 2.10. It also removes finished folder-import and retention jobs older than 30 days.
 - **Speed (development machine, 2026-12-23):** a month's three files import in 29–46 s (target 60 s); a run takes 6–9 s (target 2 min).
 

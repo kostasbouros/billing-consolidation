@@ -1,6 +1,6 @@
 # Part 1. Installation
 
-For the IT administrator. Screenshot placeholders look like `[shot I-01]` and refer to `_plan/shots.md`.
+For the IT administrator. The terminal output shown was taken from a test installation. The remaining placeholders (`[shot I-03]`, `[shot I-04]`) refer to `_plan/shots.md`.
 
 > **Host approval.** The hosting decision (ADR 0004) is still *proposed*. Put no real source files on any host until IT and the data owner have approved it for personal data.
 
@@ -41,7 +41,18 @@ Then start everything:
 docker compose up --build
 ```
 
-`[shot I-01]` Open <http://localhost:5173> and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The `migrate` service creates this Administrator on the first run only; changing `ADMIN_PASSWORD` later does not reset it.
+When it is up, `docker compose ps` shows the services like this (`migrate` runs once and exits):
+
+```text
+SERVICE    STATUS
+api        Up 13 seconds (healthy)
+migrate    Exited (0) 13 seconds ago
+postgres   Up 22 seconds (healthy)
+web        Up 7 seconds
+worker     Up 13 seconds
+```
+
+Open <http://localhost:5173> and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The `migrate` service creates this Administrator on the first run only; changing `ADMIN_PASSWORD` later does not reset it.
 
 Check the API:
 
@@ -49,7 +60,7 @@ Check the API:
 curl http://localhost:5173/api/v1/health/ready     # {"status":"ready","database":"ok"}
 ```
 
-`[shot I-02]` API documentation is at <http://localhost:8000/api/docs>. Stop with `docker compose down`; add `-v` to delete the local database.
+API documentation is at <http://localhost:8000/api/docs>. Stop with `docker compose down`; add `-v` to delete the local database.
 
 The development stack uses throwaway defaults (for example a database password of `portal` if you set none). Never use it on a shared host.
 
