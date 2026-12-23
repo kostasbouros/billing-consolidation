@@ -44,12 +44,12 @@ class UploadResult(BaseModel):
     batches: list[UploadedBatch]
 
 
-class _Saved:
+class Saved:
     def __init__(self, name: str, temp: Path, sha256: str, size: int) -> None:
         self.name, self.temp, self.sha256, self.size = name, temp, sha256, size
 
 
-def _save(source: IO[bytes], name: str, incoming: Path, limit: int) -> _Saved:
+def save_upload(source: IO[bytes], name: str, incoming: Path, limit: int) -> Saved:
     """Copy the upload to a temporary file, hashing it, and stop once it is over the limit."""
     incoming.mkdir(parents=True, exist_ok=True)
     temp = incoming / uuid.uuid4().hex
@@ -67,10 +67,10 @@ def _save(source: IO[bytes], name: str, incoming: Path, limit: int) -> _Saved:
                 )
             digest.update(chunk)
             out.write(chunk)
-    return _Saved(name, temp, digest.hexdigest(), size)
+    return Saved(name, temp, digest.hexdigest(), size)
 
 
-def _keep(saved: _Saved, upload_dir: Path) -> None:
+def keep_upload(saved: Saved, upload_dir: Path) -> None:
     """Move the file to its SHA-256 name, read-only. The same bytes may already be there
     (a batch that failed); they are identical, so the copy is dropped."""
     target = stored_path(upload_dir, saved.sha256, saved.name)
@@ -81,22 +81,22 @@ def _keep(saved: _Saved, upload_dir: Path) -> None:
     target.chmod(stat.S_IREAD | stat.S_IRGRP)
 
 
-def _discard(saved: list[_Saved]) -> None:
+def discard_uploads(saved: list[Saved]) -> None:
     for s in saved:
         s.temp.unlink(missing_ok=True)
 
 
-def _request_hash(period: str, ax_entity: str | None, saved: list[_Saved]) -> str:
+def _request_hash(period: str, ax_entity: str | None, saved: list[Saved]) -> str:
     text = json.dumps([period, ax_entity, sorted(s.sha256 for s in saved)])
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-async def _record(
+async def record_upload(
     db: AsyncSession,
-    user: User,
+    uploaded_by: int | None,
     period: str,
     ax_entity: str | None,
-    saved: list[_Saved],
+    saved: list[Saved],
     now: datetime,
     origin: audit.Origin,
 ) -> UploadResult:
@@ -129,14 +129,14 @@ async def _record(
             sha256=s.sha256,
             size_bytes=s.size,
             ax_entity=ax_entity,
-            uploaded_by=user.id,
+            uploaded_by=uploaded_by,
         )
         db.add(batch)
         await db.flush()
         await db.refresh(batch)  # server defaults (status) for the audit row
         await audit.record(
             db,
-            actor_id=user.id,
+            actor_id=uploaded_by,
             action="import.upload",
             entity="import_batch",
             entity_id=batch.id,
@@ -144,7 +144,7 @@ async def _record(
             origin=origin,
         )
         job_id = await jobs.add_job(
-            db, IMPORT_JOB, {"batch_id": batch.id}, now=now, created_by=user.id
+            db, IMPORT_JOB, {"batch_id": batch.id}, now=now, created_by=uploaded_by
         )
         result.append(UploadedBatch(batch_id=batch.id, job_id=job_id, file_name=s.name))
     return UploadResult(batches=result)
@@ -190,12 +190,12 @@ async def upload(
             )
     async with sm() as db:
         limit = int(await batches.setting(db, "upload_max_mb") or 50) * 1024 * 1024
-    saved: list[_Saved] = []
+    saved: list[Saved] = []
     try:
         for f in files:
             name = Path(f.filename or "").name
             saved.append(
-                await asyncio.to_thread(_save, f.file, name, upload_dir / ".incoming", limit)
+                await asyncio.to_thread(save_upload, f.file, name, upload_dir / ".incoming", limit)
             )
         request_hash = _request_hash(period, ax_entity, saved)
         async with sm.begin() as db:
@@ -210,7 +210,7 @@ async def upload(
                             "This Idempotency-Key was used for a different upload",
                         )
                     return JSONResponse(earlier.response, status_code=earlier.status_code)
-            result = await _record(db, user, period, ax_entity, saved, now, origin)
+            result = await record_upload(db, user.id, period, ax_entity, saved, now, origin)
             if idempotency_key is not None:
                 db.add(
                     IdempotencyKey(
@@ -223,13 +223,13 @@ async def upload(
                     )
                 )
             for s in saved:
-                await asyncio.to_thread(_keep, s, upload_dir)
+                await asyncio.to_thread(keep_upload, s, upload_dir)
         return result
     except IntegrityError:
         # Another upload of the same file committed first.
         raise Problem(status.HTTP_409_CONFLICT, "A file in this upload was just imported") from None
     finally:
-        _discard(saved)
+        discard_uploads(saved)
 
 
 class BatchOut(BaseModel):

@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # print(Fernet.generate_key().decode())"`. Never committed; without it enrolment is refused.
     totp_encryption_key: SecretStr | None = None
     totp_issuer: str = "Billing Consolidation Portal"
+    # Shared folder the worker imports from every few minutes (app.folder_import); unset = off.
+    import_watch_dir: Path | None = None
 
 
 @lru_cache

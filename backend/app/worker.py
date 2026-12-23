@@ -32,20 +32,30 @@ def handlers() -> Mapping[str, jobs.Handler]:
     from app.db.run_job import run_handler
     from app.db.runs import RUN_JOB
 
-    upload_dir = get_settings().upload_dir
-    return {
+    settings = get_settings()
+    upload_dir = settings.upload_dir
+    kinds = {
         IMPORT_JOB: import_handler(upload_dir),
         RUN_JOB: run_handler(),
         EXPORT_JOB: export_handler(upload_dir),
         RETENTION_JOB: retention_handler(upload_dir),
     }
+    if settings.import_watch_dir is not None:
+        from app.folder_import import FOLDER_IMPORT_JOB, folder_import_handler
+
+        kinds[FOLDER_IMPORT_JOB] = folder_import_handler(settings.import_watch_dir, upload_dir)
+    return kinds
 
 
 def periodic() -> list[tuple[str, timedelta]]:
     """Jobs the worker adds on a timer: (kind, how often). Each gets {"now": ...} as payload."""
     from app.db.retention import RETENTION_JOB
+    from app.folder_import import FOLDER_IMPORT_JOB
 
-    return [(RETENTION_JOB, timedelta(days=1))]
+    timers = [(RETENTION_JOB, timedelta(days=1))]
+    if get_settings().import_watch_dir is not None:
+        timers.append((FOLDER_IMPORT_JOB, timedelta(minutes=5)))
+    return timers
 
 
 SCHEDULE_EVERY = timedelta(minutes=1)
