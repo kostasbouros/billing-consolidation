@@ -7,6 +7,9 @@ import { TAB_IDS, tabSpec, type TabId } from "./tabs";
 
 type Me = components["schemas"]["Me"];
 
+/** The filter a KPI card's list opens its tab with. */
+const FIRST: Record<string, string> = { "overdue|overdue_lines": "overdue", "active-units|active_not_billed": "not_invoiced_anywhere" };
+
 /** The month's reconciliation lists, one tab each; the tab is in the address. */
 export function ReconciliationScreen({ me }: { me: Me }) {
   const { t } = useTranslation();
@@ -25,7 +28,8 @@ export function ReconciliationScreen({ me }: { me: Me }) {
         ))}
       </nav>
       {route.run === undefined ? <p className="muted">{t("dashboards.screen.noRun")}</p>
-        : <ListView key={`${route.run}|${tab}`} me={me} runId={route.run} spec={tabSpec(tab, t, route.run)} />}
+        : <ListView key={`${route.run}|${tab}|${route.list ?? ""}`} me={me}
+            first={FIRST[`${tab}|${route.list}`]} runId={route.run} spec={tabSpec(tab, t, route.run)} />}
     </section>
   );
 }

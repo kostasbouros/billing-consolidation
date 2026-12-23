@@ -135,6 +135,14 @@ Older versions can be opened read-only.
 
 You see the dashboards and the published months, and nothing else. Reconciliation, Customers, Devices and Trends show published runs only. You can build, copy and share your own dashboards. If you open a link to an unpublished run, you get the default month instead. ![Reconciliation as Viewer: no Export, no Write summary](img/U-41-viewer-reconciliation.jpg)
 
+**If you have the Operations role**, you see the same, and you can also take a list with you:
+
+1. Open your team's dashboard under **Ready-made** in the menu.
+2. Click a card's title. The list has as many rows as the card says.
+3. Use **Copy** to paste the rows into a spreadsheet, or **Download Excel** and then the link that appears. If you typed in the Filter box, clear it first: the Excel file holds the whole list.
+
+The files hold customer names, plates and SIM numbers, so keep them only as long as you need them.
+
 ## 3.9 If you are an Auditor
 
 You can read months, runs, cases, rules, mappings, roles and the audit log, and change nothing. Your menu has Imports and Rules & mappings (read only), and Administration with Roles and Audit log. The audit log is in UTC and names people by number ("User 5"); an Administrator can tell you who a number is.

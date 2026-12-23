@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api import pages
-from app.api.deps import get_origin, get_sm
+from app.api.deps import get_now, get_origin, get_sm
 from app.api.problems import Problem
 from app.api.v1.periods import PERIOD_PATTERN, first_day
 from app.auth.deps import require
@@ -174,7 +174,12 @@ async def _detail(db: AsyncSession, c: ReviewCase) -> CaseDetail:
 async def list_cases(
     sm: Sm,
     _: Reader,
+    now: Annotated[datetime, Depends(get_now)],
     state: State | None = None,
+    only: Annotated[
+        Literal["live", "overdue"] | None,
+        Query(alias="list", description="Open or investigating; overdue: also past the due date"),
+    ] = None,
     assignee_id: int | None = None,
     period: Annotated[str | None, Query(pattern=PERIOD_PATTERN)] = None,
     subject_type: SubjectType | None = None,
@@ -186,6 +191,8 @@ async def list_cases(
         rows = await repo.list_cases(
             db,
             state=state,
+            only=only,
+            today=now.date(),
             assignee_id=assignee_id,
             period=None if period is None else first_day(period),
             subject_type=subject_type,

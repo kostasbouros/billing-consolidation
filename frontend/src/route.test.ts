@@ -65,3 +65,15 @@ test("moving to another screen keeps the period and filters but not the sub-page
   expect(window.location.hash).toBe("#/devices?period=2026-11&outcome=unexplained");
   window.location.hash = "";
 });
+
+test("a KPI card's list is kept in the address until another screen opens; an unknown one is dropped", () => {
+  const hash = "/devices?period=2026-11&run=12&list=new_unexplained&region=greece";
+  expect(buildRoute(parseRoute(hash))).toBe(hash);
+  expect(parseRoute("/devices?list=everything").list).toBeUndefined();
+  window.history.replaceState(null, "", `/#${hash}`);
+  const { result } = renderHook(() => useRoute());
+  act(() => result.current[1]({ period: "2026-10" }));
+  expect(parseRoute(window.location.hash).list).toBe("new_unexplained");
+  act(() => result.current[1]({ screen: "customers" }));
+  expect(parseRoute(window.location.hash).list).toBeUndefined();
+});

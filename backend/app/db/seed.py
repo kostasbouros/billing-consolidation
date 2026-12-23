@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.auth.passwords import hash_password
 from app.auth.permissions import ADMINISTRATOR, PERMISSIONS, ROLES
-from app.dashboards.catalogue import DEFAULT_LAYOUT
+from app.dashboards.catalogue import DEFAULT_LAYOUT, TEAM_DASHBOARDS
 from app.db.models.core import (
     AppUser,
     ImportProfile,
@@ -56,6 +56,12 @@ async def _seed_reference(db: AsyncSession) -> None:
         # Seeded once; an Administrator's later edits to the default are never overwritten.
         db.add(
             Dashboard(owner_id=None, name="Default", layout=DEFAULT_LAYOUT, is_system_default=True)
+        )
+    for team, (name, layout) in TEAM_DASHBOARDS.items():
+        await db.execute(
+            insert(Dashboard)
+            .values(owner_id=None, name=name, layout=layout, team=team)
+            .on_conflict_do_nothing(index_elements=["team"])
         )
     for key, spec in CATALOGUE.items():  # a value already stored is kept
         await db.execute(

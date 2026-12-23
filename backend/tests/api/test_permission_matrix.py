@@ -14,12 +14,14 @@ import pytest
 from tests.api.portal import ROLES, Portal
 
 A, B, N, V, U = "administrator", "billing_manager", "analyst", "viewer", "auditor"
-EVERYONE = frozenset({A, B, N, V, U})
+O = "operations"  # noqa: E741 - a Viewer who may download the lists behind the team KPIs
+EVERYONE = frozenset({A, B, N, V, O, U})
 READ_IMPORTS = frozenset({A, B, N, U})  # the Viewer reads published runs only
-PIPELINE = frozenset({A, B, N})  # upload, run, export: not the Viewer or the Auditor
+PIPELINE = frozenset({A, B, N})  # upload, run, export: not the Viewer, Operations or the Auditor
+LISTS = frozenset({A, B, N, O})  # the xlsx of one team KPI's list
 MANAGERS = frozenset({A, B})  # confirm, publish, lock (plan 6.5: no publish for the Analyst)
 ADMIN = frozenset({A})
-OWNERS = frozenset({A, B, N, V})  # own, copy and share dashboards (plan 6.5: not the Auditor)
+OWNERS = frozenset({A, B, N, V, O})  # own, copy and share dashboards (plan 6.5: not the Auditor)
 REVIEW_READ = frozenset({A, B, N, U})  # cases, rules and mappings: not the Viewer
 CASE_WORKERS = frozenset({A, B, N})  # plan 6.5: billing managers and analysts work cases
 
@@ -76,6 +78,7 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/trends"): EVERYONE,
     # Exports: made by those who run; read by anyone who may read the run.
     ("POST", "/api/v1/runs/{run_id}/exports"): PIPELINE,
+    ("POST", "/api/v1/runs/{run_id}/list-exports"): LISTS,
     ("GET", "/api/v1/exports/{export_id}"): EVERYONE,
     ("GET", "/api/v1/exports/{export_id}/download"): EVERYONE,
     # Administration.

@@ -72,7 +72,15 @@ ALLOWED: dict[str, frozenset[str]] = {
     # The layout holds widget configs and filter values: business data, not secrets.
     "dashboard": frozenset(
         _COMMON
-        | {"owner_id", "name", "layout", "schema_version", "is_system_default", "is_default_copy"}
+        | {
+            "owner_id",
+            "name",
+            "layout",
+            "schema_version",
+            "is_system_default",
+            "is_default_copy",
+            "team",
+        }
     ),
     "dashboard_share": frozenset(
         _COMMON | {"dashboard_id", "grantee_user_id", "grantee_role_id", "granted_by", "granted_at"}

@@ -35,6 +35,9 @@
 
 ### Added
 
+- Eight KPIs for sales, support, implementation and management, on four ready-made dashboards everyone can open and copy: match %, new and resolved unexplained, unexplained for 2+ months, unexplained and silent, overdue AX lines, customers with a gap, open and overdue cases, probable swaps. Each card opens the list it counts.
+- Copy and Excel download on those lists, and a role for it: Operations, a Viewer who may download them. Run `alembic upgrade head` (migration 0014) and then the seed, which adds the role and the dashboards; Docker Compose does both.
+
 - A manual in `docs/manual/` (draft 6): installation, features, user guide and administration, with screenshots taken on the anonymised test data. Its planning notes and verification report are in `docs/manual/_plan/`.
 - The production web server sends a Content-Security-Policy (`default-src 'self'`, no framing).
 - Phase 8 retention: a daily worker job deletes the months older than `retention_months` (a new setting, default 24): their runs, import batches with their lines, stored originals and exports, and closed cases last changed before that month. Each month's KPIs stay for the trend chart. Each purge is audited as `retention.purge`, with counts only.

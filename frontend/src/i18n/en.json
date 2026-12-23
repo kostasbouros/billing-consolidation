@@ -164,6 +164,7 @@
     "groups": {
       "own": "Own",
       "shared": "Shared with me",
+      "team": "Ready-made",
       "default": "Default"
     },
     "laterSlice": "Arrives in a later slice.",
@@ -327,12 +328,35 @@
       "unexplained": "Unexplained",
       "ended_line_still_invoiced": "Ended line still invoiced",
       "ax_only": "AX only",
-      "active_not_billed": "Active units not billed"
+      "active_not_billed": "Active units not billed",
+      "match_pct": "Match %",
+      "new_unexplained": "New unexplained",
+      "stuck_unexplained": "Unexplained for 2+ months",
+      "silent_unexplained": "Unexplained and silent",
+      "overdue_lines": "Overdue AX lines",
+      "customers_gap": "Customers with a gap",
+      "open_cases": "Open cases",
+      "probable_swaps": "Probable swaps"
     },
     "kpiCard": {
       "change": "{{change}} from the previous month",
       "changePoints": "{{change}} from the previous month ({{points}} points)",
-      "percent": "{{percent}}% of the 3DT devices"
+      "percent": "{{percent}}% of the 3DT devices",
+      "unmatched_one": "{{n}} device not matched",
+      "unmatched_other": "{{n}} devices not matched",
+      "resolved_one": "{{n}} resolved since the previous month",
+      "resolved_other": "{{n}} resolved since the previous month",
+      "silent": "No data for more than {{days}} days",
+      "ofCustomers": "of {{n}} customers",
+      "overdue_one": "{{n}} past its due date",
+      "overdue_other": "{{n}} past their due date",
+      "today": "As of today",
+      "teamChange": "{{change}} from the previous month",
+      "teamPoints": "{{change}} points from the previous month",
+      "noChange": "Change from the previous month: —",
+      "better": "better",
+      "worse": "worse",
+      "same": "No change from the previous month"
     },
     "outcome": {
       "matched_id": "Matched by ID",
@@ -446,6 +470,12 @@
       "people": "People",
       "roles": "Roles",
       "close": "Close"
+    },
+    "team": {
+      "sales": "Sales",
+      "support": "Support",
+      "implementation": "Implementation",
+      "management": "Management"
     }
   },
   "analysis": {
@@ -557,7 +587,8 @@
       "matched_vehicle": "Matched by vehicle",
       "3dt_bills_more": "3DT bills more",
       "ax_bills_more": "AX bills more",
-      "same_count_different_units": "Same count, different units"
+      "same_count_different_units": "Same count, different units",
+      "with_gap": "Any gap"
     },
     "customer": {
       "title": "Customer {{key}}",
@@ -597,7 +628,25 @@
     },
     "rowKeys": "j and k move between the rows, Enter opens one.",
     "noProduct": "No product",
-    "noService": "No service"
+    "noService": "No service",
+    "list": {
+      "copy": "Copy",
+      "excel": "Download Excel",
+      "copied_one": "{{count}} row copied.",
+      "copied_other": "{{count}} rows copied.",
+      "copyFailed": "The browser did not allow copying.",
+      "narrowed": "Clear the text filter to download the list.",
+      "all": "Show all devices",
+      "resolvedNote": "These devices were unexplained in the previous published month and are shown as they were then.",
+      "names": {
+        "unmatched": "Devices not matched",
+        "new_unexplained": "New unexplained",
+        "resolved_unexplained": "Resolved since the previous month",
+        "stuck_unexplained": "Unexplained for 2+ months",
+        "silent_unexplained": "Unexplained and silent",
+        "probable_swaps": "Probable swaps"
+      }
+    }
   },
   "cases": {
     "state": "State",
@@ -623,7 +672,9 @@
       "open": "Open",
       "investigating": "Investigating",
       "resolved": "Resolved",
-      "approved_exception": "Approved exception"
+      "approved_exception": "Approved exception",
+      "live": "Open or investigating",
+      "overdue": "Past the due date"
     },
     "codes": {
       "billed_in_ax": "Billed in AX",

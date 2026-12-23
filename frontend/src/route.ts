@@ -12,12 +12,24 @@ export const DIMENSIONS = [
   "customer", "company", "product", "service", "region", "business_line", "unit_status", "outcome",
 ] as const;
 
+/** The lists the team KPI cards open, each on its own screen. */
+export const DEVICE_LISTS = [
+  "unmatched", "new_unexplained", "resolved_unexplained", "stuck_unexplained", "silent_unexplained", "probable_swaps",
+] as const;
+export type DeviceList = (typeof DEVICE_LISTS)[number];
+export const LISTS = [
+  ...DEVICE_LISTS, "customers_gap", "overdue_lines", "active_not_billed", "live_cases", "overdue_cases",
+] as const;
+export type List = (typeof LISTS)[number];
+
 export type Route = {
   screen: Screen | "unknown";
   /** The path after the screen, e.g. "/users" in "/admin/users". */
   rest: string;
   period?: string;
   run?: number;
+  /** The list a KPI card opened; it belongs to its screen, so another screen drops it. */
+  list?: List;
   filters: Record<string, string>;
 };
 
@@ -38,6 +50,8 @@ export function parseRoute(hash: string): Route {
   if (period && PERIOD.test(period)) route.period = period;
   const run = query.get("run");
   if (run && RUN.test(run)) route.run = Number(run);
+  const list = query.get("list") as List | null;
+  if (list && LISTS.includes(list)) route.list = list;
   for (const key of DIMENSIONS) {
     const value = query.get(key);
     if (value) route.filters[key] = value;
@@ -51,6 +65,7 @@ export function buildRoute(r: Partial<Route> & { screen: Route["screen"] }): str
   const query = new URLSearchParams();
   if (r.period) query.set("period", r.period);
   if (r.run) query.set("run", String(r.run));
+  if (r.list) query.set("list", r.list);
   for (const key of DIMENSIONS) {
     const value = r.filters?.[key];
     if (value) query.set(key, value);
@@ -67,8 +82,9 @@ export function useRoute(): [Route, (next: Partial<Route>, options?: { replace?:
   const route = parseRoute(useHash());
   const go = useCallback((next: Partial<Route>, options?: { replace?: boolean }) => {
     const now = parseRoute(window.location.hash);
-    const rest = next.rest ?? (next.screen && next.screen !== now.screen ? "" : now.rest);
-    const hash = buildRoute({ ...now, ...next, rest });
+    const elsewhere = next.screen !== undefined && next.screen !== now.screen;
+    const rest = next.rest ?? (elsewhere ? "" : now.rest);
+    const hash = buildRoute({ ...now, ...(elsewhere ? { list: undefined } : {}), ...next, rest });
     if (!options?.replace) {
       window.location.hash = hash;
       return;

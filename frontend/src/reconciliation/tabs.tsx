@@ -70,6 +70,7 @@ export function tabSpec(id: TabId, t: TFunction, runId: number): ListSpec<never>
         params: { path, query: { finding: (f || undefined) as (typeof FINDINGS)[number] | undefined, cursor, limit: PAGE } } })) }),
       serverFilter: { label: t("analysis.col.finding"), values: FINDINGS, name: (v) => t(`analysis.finding.${v}`) },
       exportAs: { format: "csv", view: "active-findings" },
+      kpiList: { filter: "not_invoiced_anywhere", name: "active_not_billed" },
     });
     case "overdue": return spec<Overdue>({
       caption, rowKey: (r) => `${r.ax_line_id ?? ""}|${r.agreement ?? ""}|${r.line_no ?? ""}|${r.kind}`,
@@ -83,6 +84,7 @@ export function tabSpec(id: TabId, t: TFunction, runId: number): ListSpec<never>
         params: { path, query: { kind: (f || undefined) as (typeof KINDS)[number] | undefined, cursor, limit: PAGE } } })) }),
       serverFilter: { label: t("analysis.col.kind"), values: KINDS, name: (v) => t(`analysis.kind.${v}`) },
       exportAs: { format: "csv", view: "overdue" },
+      kpiList: { filter: "overdue", name: "overdue_lines" },
     });
     case "swaps": return spec<Device>({
       caption, rowKey: (r) => r.device_key,

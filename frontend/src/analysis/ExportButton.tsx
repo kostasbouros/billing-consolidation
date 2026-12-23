@@ -3,17 +3,14 @@ import { useTranslation } from "react-i18next";
 import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { followExport, type ExportEnd } from "./followExport";
 
 type Me = components["schemas"]["Me"];
 type ExportIn = components["schemas"]["ExportIn"];
 export type ExportView = NonNullable<ExportIn["view"]>;
 type Region = NonNullable<ExportIn["region"]>;
 
-type State =
-  | { at: "idle" }
-  | { at: "waiting" }
-  | { at: "ready"; id: number; file: string; rows: number }
-  | { at: "failed"; key: "failed" | "refused"; error: string };
+type State = { at: "idle" } | { at: "waiting" } | ExportEnd;
 
 /** Export one view of a run (csv) or its workbook (xlsx, view null), then offer the download. */
 export function ExportButton({ me, runId, format, view, pollMs = 2000 }: {
@@ -38,21 +35,10 @@ export function ExportButton({ me, runId, format, view, pollMs = 2000 }: {
       });
       if (!alive.current) return;
       if (!data) return setState({ at: "failed", key: "refused", error: problemTitle(error, "") });
-      await follow(data.export_id);
+      const end = await followExport(data.export_id, () => alive.current, pollMs, t("analysis.error"));
+      if (end) setState(end);
     } catch {
       if (alive.current) setState({ at: "failed", key: "refused", error: t("common.unreachable") });
-    }
-  }
-
-  async function follow(id: number) {
-    for (;;) {
-      const { data, error } = await api.GET("/api/v1/exports/{export_id}", { params: { path: { export_id: id } } });
-      if (!alive.current) return;
-      if (!data) return setState({ at: "failed", key: "failed", error: problemTitle(error, t("analysis.error")) });
-      if (data?.status === "succeeded") return setState({ at: "ready", id, file: data.file_name ?? "", rows: data.rows ?? 0 });
-      if (data?.status === "failed") return setState({ at: "failed", key: "failed", error: data.error ?? "" });
-      await new Promise((r) => setTimeout(r, pollMs));
-      if (!alive.current) return;
     }
   }
 

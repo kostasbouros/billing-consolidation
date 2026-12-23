@@ -117,6 +117,8 @@ async def list_cases(
     db: AsyncSession,
     *,
     state: str | None,
+    only: str | None = None,
+    today: date | None = None,
     assignee_id: int | None,
     period: date | None,
     subject_type: str | None,
@@ -127,6 +129,10 @@ async def list_cases(
     query = select(ReviewCase, _periods()).order_by(ReviewCase.id).limit(limit)
     if state is not None:
         query = query.where(ReviewCase.state == state)
+    if only is not None:
+        query = query.where(ReviewCase.state.in_(LIVE))
+    if only == "overdue":
+        query = query.where(ReviewCase.due_date < today)
     if assignee_id is not None:
         query = query.where(ReviewCase.assignee_id == assignee_id)
     if period is not None:
@@ -140,6 +146,18 @@ async def list_cases(
     if after_id is not None:
         query = query.where(ReviewCase.id > after_id)
     return [(c, list(p or [])) for c, p in (await db.execute(query)).tuples()]
+
+
+async def live_counts(db: AsyncSession, today: date) -> tuple[int, int]:
+    """Live cases (open or investigating), and how many of them are past their due date."""
+    row = (
+        await db.execute(
+            select(func.count(), func.count().filter(ReviewCase.due_date < today)).where(
+                ReviewCase.state.in_(LIVE)
+            )
+        )
+    ).one()
+    return int(row[0]), int(row[1])
 
 
 async def get_case(

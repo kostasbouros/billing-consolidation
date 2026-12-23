@@ -12,6 +12,7 @@ import { EditTools, type Step } from "./EditTools";
 import { add, move, remove, resize } from "./layout";
 import { WidgetSettings } from "./WidgetSettings";
 import { widgetName } from "./widgets/common";
+import { dashboardName } from "./names";
 import { WidgetView } from "./widgets/WidgetView";
 
 type Me = components["schemas"]["Me"];
@@ -96,7 +97,7 @@ export function DashboardScreen({ me }: { me: Me }) {
     return <section><p className="error">{loaded && !loaded.ok && loaded.message ? loaded.message : t("common.unreachable")}</p></section>;
   }
   if (!loaded) return <p className="muted">{t("common.loading")}</p>;
-  const dashboard = loaded.dashboard;
+  const dashboard = { ...loaded.dashboard, name: dashboardName(t, loaded.dashboard) };
 
   function startEditing() {
     setDraft(saved);
@@ -201,7 +202,7 @@ export function DashboardScreen({ me }: { me: Me }) {
                     setSettingsOf(null);
                   }} />
               ) : (
-                <WidgetView widget={w} result={data.results?.[w.id]} missing={data.error} period={route.period} run={route.run} />
+                <WidgetView widget={w} result={data.results?.[w.id]} missing={data.error} period={route.period} run={route.run} permissions={me.permissions} />
               )}
             </>
           );

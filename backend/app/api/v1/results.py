@@ -15,9 +15,9 @@ from app.api.problems import Problem
 from app.api.v1.runs import readable_run
 from app.auth.deps import require
 from app.auth.models import User
-from app.db import results
+from app.db import kpi_lists, results
 from app.db.models import ActiveUnitFinding, BillingOverdueLine, CustomerResult, DeviceResult
-from app.dimensions import OutcomeName, Region, UnitStatus
+from app.dimensions import DeviceListName, OutcomeName, Region, UnitStatus
 
 router = APIRouter(prefix="/runs", tags=["results"])
 
@@ -33,6 +33,7 @@ CustomerFlag = Literal[
     "3dt_bills_more",
     "ax_bills_more",
     "same_count_different_units",
+    "with_gap",  # any of the last three
 ]
 FindingName = Literal[
     "g4s_internal",
@@ -173,6 +174,13 @@ async def run_devices(
     probable_swap: bool | None = None,
     service: Annotated[str | None, Query(description="3DT service name, as written")] = None,
     business_line: Annotated[str | None, Query(description="AX sheet, e.g. 41 or 49")] = None,
+    kpi_list: Annotated[
+        DeviceListName | None,
+        Query(
+            alias="list",
+            description="A team KPI's list; resolved_unexplained: last month's rows",
+        ),
+    ] = None,
     cursor: pages.Cursor = None,
     limit: pages.Limit = 200,
 ) -> pages.Page[DeviceOut]:
@@ -188,8 +196,12 @@ async def run_devices(
         business_line,
     )
     async with sm() as db:
-        await readable_run(db, run_id, user)
-        rows = await results.devices(db, run_id, f, after_id=pages.decode(cursor), limit=limit)
+        run = await readable_run(db, run_id, user)
+        after = pages.decode(cursor)
+        if kpi_list is None:
+            rows = await results.devices(db, run_id, f, after_id=after, limit=limit)
+        else:
+            rows = await kpi_lists.list_devices(db, run, kpi_list, f, after_id=after, limit=limit)
     return pages.page([DeviceOut.of(d) for d in rows], rows[-1].id if rows else None, limit)
 
 
