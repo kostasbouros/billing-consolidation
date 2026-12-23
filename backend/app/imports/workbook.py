@@ -3,6 +3,7 @@ order), .csv through the standard library (one sheet, every cell text)."""
 
 import csv
 import io
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,7 +18,27 @@ class Sheet:
     rows: list[tuple[object, ...]]
 
 
+# upload_max_mb limits the packed size; an .xlsx is a zip, so this limits what it unpacks to.
+# shortcut: one fixed 1 GB limit (real files not measured; `pytest -m real_data` would refuse
+# them if they passed it); make it a setting if a real file ever comes near.
+MAX_UNPACKED = 1024**3
+
+
+def _check_unpacked(path: Path) -> None:
+    """Refuse a workbook whose parts add up past MAX_UNPACKED (a zip bomb) before reading it."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            size = sum(info.file_size for info in z.infolist())
+    except zipfile.BadZipFile:
+        return  # not a zip: openpyxl reports it as before
+    if size > MAX_UNPACKED:
+        raise ImportFileError(
+            f"{path.name} unpacks to more than {MAX_UNPACKED // 1024**2} MB", code="too_large"
+        )
+
+
 def read_workbook(path: Path) -> list[Sheet]:
+    _check_unpacked(path)
     wb = load_workbook(path, read_only=True, data_only=True)
     try:
         return [Sheet(ws.title, [tuple(r) for r in ws.iter_rows(values_only=True)]) for ws in wb]
@@ -29,6 +50,7 @@ def sheet_names(path: Path) -> list[str] | None:
     """Sheet names of a workbook, in order; None for a CSV, which has none."""
     if path.suffix.lower() == ".csv":
         return None
+    _check_unpacked(path)
     wb = load_workbook(path, read_only=True)
     try:
         return list(wb.sheetnames)

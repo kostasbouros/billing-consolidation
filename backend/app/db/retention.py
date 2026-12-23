@@ -7,10 +7,13 @@ exports of those runs. A unit listing a newer run still uses is kept. period_kpi
 headline counts (they name nobody) with run_id cleared. Closed cases last changed before the
 cut-off go with their notes and events; live cases stay, as they are still being worked.
 The audit log is never touched (append-only). Running it twice deletes nothing the second time.
+
+It also deletes finished jobs of the periodic kinds (the folder import adds one every 5 minutes)
+once they are JOB_DAYS old. They name nobody, so this is housekeeping and is not audited.
 """
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -22,11 +25,15 @@ from app.db.exports import EXPORT_JOB, export_dir
 from app.db.imports import stored_path
 from app.db.jobs import Handler
 from app.db.models import ImportBatch, Job, PeriodKpi, ReconRun, ReviewCase
+from app.folder_import import FOLDER_IMPORT_JOB
 
 log = logging.getLogger("app.retention")
 
 RETENTION_JOB = "retention"
 CLOSED_STATES = ("resolved", "approved_exception")
+# Periodic jobs only: a summary keeps its text in its job, an export names its file in one.
+PERIODIC_JOBS = (RETENTION_JOB, FOLDER_IMPORT_JOB)
+JOB_DAYS = 30
 
 
 def cutoff(now: datetime, *, months: int) -> date:
@@ -79,6 +86,16 @@ async def purge(
             .returning(ReviewCase.id)
         )
         case_count = len(cases.all())
+        old_jobs = await db.execute(
+            delete(Job)
+            .where(
+                Job.kind.in_(PERIODIC_JOBS),
+                Job.status.in_(("succeeded", "failed")),
+                Job.run_after < now - timedelta(days=JOB_DAYS),
+            )
+            .returning(Job.id)
+        )
+        job_count = len(old_jobs.all())
         # A failed upload may share its bytes with a batch that stays.
         kept_shas = set(await db.scalars(select(ImportBatch.sha256)))
         files = [
@@ -106,7 +123,12 @@ async def purge(
             path.chmod(0o600)  # stored read-only
             path.unlink()
             counts["files"] += 1
-    log.info("retention: purged months before %s: %s", before.isoformat(), counts)
+    log.info(
+        "retention: purged months before %s: %s; %d old periodic jobs",
+        before.isoformat(),
+        counts,
+        job_count,
+    )
     return counts
 
 
