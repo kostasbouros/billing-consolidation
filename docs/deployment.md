@@ -134,6 +134,6 @@ After recovery, run `SELECT pg_wal_replay_resume();` and then the drill.
   KPIs stay for the trend chart. Each purge writes a `retention.purge` row to the audit log with
   the counts.
 - **Speed:** the load test (`uv run pytest -m load tests/api -s`) loads twelve months at the real
-  files' size. On the development machine its first month imported the three files in 36.7 s
-  (target 60 s), and the run took 7.2 s (target 2 min). The twelve-month result is still to be
-  recorded here.
+  files' size, about 17,700 invoice devices a month. On the development machine (2026-12-23), each
+  month's three files imported in 29 to 46 s (target 60 s). Each run took 6 to 9 s (target 2 min),
+  and the trend chart answered in 0.15 s or less, with no slowdown as the months added up.
