@@ -31,7 +31,7 @@ export const ME_ADMIN = {
   id: 1,
   email: "admin@example.test",
   display_name: "Administrator",
-  permissions: ["users:manage", "roles:read", "settings:read", "settings:edit", "audit:read"],
+  permissions: ["users:manage", "roles:read", "settings:read", "settings:edit", "texts:edit", "audit:read"],
   csrf_token: "csrf",
   mfa: "ok" as const,
 };

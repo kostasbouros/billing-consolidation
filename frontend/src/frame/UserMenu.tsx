@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
-import { LANGUAGES, setLanguage, type Language } from "../i18n";
+import { languageName, languages, setLanguage } from "../i18n";
 import { THEMES, applyTheme, storedTheme, type Theme } from "./theme";
 
 type Me = components["schemas"]["Me"];
-
-/** Each language named in itself, so it can be found whatever the current one is. */
-const LANGUAGE_NAMES: Record<Language, string> = { el: "Ελληνικά", en: "English" };
 
 export function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const { t, i18n } = useTranslation();
@@ -38,8 +35,9 @@ export function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         <p className="muted">{me.email}</p>
         <label>
           {t("frame.user.language")}
-          <select value={i18n.language} onChange={(e) => setLanguage(e.target.value as Language)}>
-            {LANGUAGES.map((l) => <option key={l} value={l} lang={l}>{LANGUAGE_NAMES[l]}</option>)}
+          <select value={i18n.language} onChange={(e) => setLanguage(e.target.value)}>
+            {/* Each named in itself, so it can be found whatever the current one is. */}
+            {languages().map((l) => <option key={l} value={l} lang={l}>{languageName(l)}</option>)}
           </select>
         </label>
         <label>

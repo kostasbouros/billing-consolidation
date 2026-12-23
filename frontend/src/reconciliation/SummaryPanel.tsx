@@ -38,7 +38,7 @@ export function SummaryPanel({ me, period, pollMs = 3000 }: { me: Me; period: st
 
   async function write() {
     setError("");
-    const lang = i18n.language.startsWith("en") ? "en" : "el";
+    const lang = i18n.language === "el" ? "el" : "en";
     const { data, error: problem } = await api.POST("/api/v1/periods/{period}/summary", {
       params: { path: { period } }, body: { lang },
     });

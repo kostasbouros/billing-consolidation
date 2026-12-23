@@ -50,13 +50,18 @@ const ADMIN_DATA = {
     { key: "session_ttl_minutes", description: "Διάρκεια", value: 60, minimum: 5, maximum: 600,
       decimals: 0, etag: '"1"' },
   ] },
+  "GET /api/v1/ui-languages": { status: 200, body: { ai_enabled: true, languages: [
+    { code: "el", built_in: true, enabled: true }, { code: "ro", built_in: false, enabled: false },
+  ] } },
+  "GET /api/v1/ui-languages/ro": { status: 200, body: { enabled: false, translating: false, error: null, texts: [] } },
+  "GET /api/v1/ui-languages/el": { status: 200, body: { enabled: true, translating: false, error: null, texts: [] } },
   "GET /api/v1/audit-log": { status: 200, body: { items: [
     { id: 42, at: "2026-12-05T10:15:30Z", actor_id: 1, action: "user.update", entity: "user",
       entity_id: "7", before: null, after: null, ip: null, user_agent: null },
   ], next_cursor: "c" } },
 };
 
-test.each(["users", "roles", "settings", "audit"])("the %s page in Greek has no English screen text",
+test.each(["users", "roles", "settings", "translations", "audit"])("the %s page in Greek has no English screen text",
   async (page) => {
     window.history.replaceState(null, "", `/#/admin/${page}`);
     fakeApi(ADMIN_DATA);
@@ -69,6 +74,16 @@ test.each(["users", "roles", "settings", "audit"])("the %s page in Greek has no 
       fireEvent.click(screen.getByRole("button", { name: "Απενεργοποίηση" }));
     }
     if (page === "audit") fireEvent.click(screen.getByRole("button", { name: "Λεπτομέρειες της εγγραφής 42" }));
+    if (page === "translations") {
+      for (const lang of ["ro", "el"]) {
+        fireEvent.change(screen.getByLabelText("Γλώσσα", { selector: ".translations select" }), { target: { value: lang } });
+        await screen.findByRole("heading", { name: "Όλα τα κείμενα" });
+        // The table lists the English originals, so only what stands around it is checked.
+        document.querySelector(".translations .table-box")!.remove();
+        expectNoEnglish();
+      }
+      return window.history.replaceState(null, "", "/");
+    }
     expectNoEnglish();
     window.history.replaceState(null, "", "/");
   });
