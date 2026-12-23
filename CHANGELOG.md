@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- An AI summary written before a month was republished is marked out of date on the panel, which asks for a new one.
+- Folder import skips `Thumbs.db`, `desktop.ini`, Excel lock files and hidden names (they went to `failed/`), and a file held open by another program waits for the next look instead of stopping the scan.
+
 ### Changed
 
 - Tests use httpx2 instead of httpx (dev dependency swapped), because Starlette's TestClient switches to httpx2 once anthropic brings it in.

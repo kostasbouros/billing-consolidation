@@ -12,6 +12,9 @@ import os
 import shutil
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
+
+import pytest
 
 from app.folder_import import scan
 from tests.api.portal import NOW, Portal
@@ -107,3 +110,40 @@ def test_folders_that_are_not_months_are_left_alone(portal: Portal, tmp_path: Pa
 
     assert _scan(portal, watch) == {"imported": 0, "failed": 0, "waiting": 0}
     assert stray.exists()
+
+
+def test_windows_and_editor_clutter_is_left_alone(portal: Portal, tmp_path: Path) -> None:
+    _open(portal)
+    watch = tmp_path / "watch"
+    clutter = ["Thumbs.db", "desktop.ini", "~$ax.xlsx", ".ax.xlsx.Xy12Ab"]
+    for name in clutter:
+        _drop(watch, f"2026-11/{name}", "ax.xlsx")
+    _drop(watch, "2026-11/ax.xlsx", "ax.xlsx")
+
+    assert _scan(portal, watch) == {"imported": 1, "failed": 0, "waiting": 0}
+
+    assert sorted(p.name for p in (watch / "2026-11").iterdir()) == sorted(clutter)
+    assert not (watch / "failed").exists()
+
+
+def test_a_file_that_cannot_be_read_waits_and_the_others_still_import(
+    portal: Portal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import app.folder_import as folder_import
+    from app.api.v1.imports import save_upload as real
+
+    def locked(source: Any, name: str, *args: Any) -> Any:
+        if name == THREE[0]:  # held open by another program, as Excel does on Windows
+            raise PermissionError(13, "in use")
+        return real(source, name, *args)
+
+    monkeypatch.setattr(folder_import, "save_upload", locked)
+    _open(portal)
+    watch = tmp_path / "watch"
+    for name in THREE:
+        _drop(watch, f"2026-11/{name}", name)
+
+    assert _scan(portal, watch) == {"imported": 2, "failed": 0, "waiting": 1}
+
+    assert (watch / "2026-11" / THREE[0]).exists()
+    assert not (watch / "failed").exists()

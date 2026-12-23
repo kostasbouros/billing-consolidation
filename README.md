@@ -189,7 +189,9 @@ uv run pytest -m load tests/api -s                       # twelve months at the 
 - **Folder import:** with `IMPORT_WATCH_DIR` set (`deploy/compose.folder-import.yml` mounts a share as
   it), the worker imports `<dir>/2026-11/*.xlsx` (and `<dir>/2026-11/41/*.csv` for an AX CSV) every 5
   minutes, as uploads with no user. Imported files move to `processed/2026-11/`; refused ones go to
-  `failed/2026-11/` with a `.txt` saying why. Confirming stays manual.
+  `failed/2026-11/` with a `.txt` saying why. `Thumbs.db`, `desktop.ini`, Excel lock files (`~$...`) and
+  names starting with `.` are skipped; a file another program holds open waits for the next look.
+  Confirming stays manual.
 - **AI summary** (ADR 0007): on in the Docker stack (`AI_SUMMARY_PROVIDER=anthropic`; set it empty to turn
   it off). Roles that start runs can ask for a summary of a published month on the Reconciliation screen.
   Only counts are sent (the month's and last month's KPIs, cases by state), and the screen shows them.

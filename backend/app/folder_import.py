@@ -5,8 +5,9 @@ for an AX CSV, which needs its business line). Each file is taken as an upload f
 through the same checks as POST /imports, with no user: the batch has no uploader and its audit
 row says "folder-import". Imported files move to processed/<YYYY-MM>/; refused ones to
 failed/<YYYY-MM>/ with a .txt giving the reason, which names files, never cell values. A file
-changed within SETTLE may still be copying and is left for the next look. Confirming the batch
-stays a person's job on the Imports screen.
+changed within SETTLE may still be copying, and one another program holds open cannot be read;
+both are left for the next look. Windows clutter, Excel lock files and hidden names are skipped.
+Confirming the batch stays a person's job on the Imports screen.
 """
 
 import asyncio
@@ -37,7 +38,15 @@ log = logging.getLogger("app.folder_import")
 FOLDER_IMPORT_JOB = "folder_import"
 SETTLE = timedelta(minutes=1)
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+# Windows thumbnails and folder settings; names starting "." (copy tools' temporary files)
+# or "~$" (Excel's lock file while someone has the workbook open) are skipped too.
+CLUTTER = {"thumbs.db", "desktop.ini"}
 ORIGIN = audit.Origin(user_agent="folder-import")
+
+
+def _wanted(path: Path) -> bool:
+    name = path.name
+    return path.is_file() and not name.startswith((".", "~$")) and name.lower() not in CLUTTER
 
 
 def _incoming(watch: Path) -> list[tuple[Path, str, str | None]]:
@@ -45,10 +54,10 @@ def _incoming(watch: Path) -> list[tuple[Path, str, str | None]]:
     found: list[tuple[Path, str, str | None]] = []
     for month in sorted(p for p in watch.iterdir() if p.is_dir() and MONTH.match(p.name)):
         for path in sorted(month.iterdir()):
-            if path.is_file():
+            if path.is_dir() and path.name in AX.sheet_labels:
+                found += [(f, month.name, path.name) for f in sorted(path.iterdir()) if _wanted(f)]
+            elif _wanted(path):
                 found.append((path, month.name, None))
-            elif path.name in AX.sheet_labels:
-                found += [(f, month.name, path.name) for f in sorted(path.iterdir()) if f.is_file()]
     return found
 
 
@@ -105,6 +114,11 @@ async def scan(
             moved.with_name(moved.name + ".txt").write_text(refused.title + "\n", encoding="utf-8")
             counts["failed"] += 1
             log.warning("folder import: %s refused (%s)", moved.name, refused.status)
+            continue
+        except OSError as exc:
+            # Held open or still being written by another program: try again next look.
+            counts["waiting"] += 1
+            log.info("folder import: a file could not be read yet (%s)", type(exc).__name__)
             continue
         _move(path, watch / "processed" / period)
         counts["imported"] += 1
