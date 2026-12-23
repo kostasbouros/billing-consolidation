@@ -71,10 +71,20 @@ def test_a_job_in_progress_finishes_before_the_worker_stops() -> None:
     assert asyncio.run(main()) == ["start", "end"]
 
 
-def test_the_worker_knows_the_import_run_and_export_jobs() -> None:
+@pytest.mark.parametrize(("provider", "summary"), [("", set()), ("anthropic", {"ai_summary"})])
+def test_the_worker_knows_the_import_run_and_export_jobs(
+    monkeypatch: pytest.MonkeyPatch, provider: str, summary: set[str]
+) -> None:
+    from app.config import get_settings
     from app.worker import handlers
 
-    assert set(handlers()) == {"import_batch", "recon_run", "export", "retention"}
+    # Set in the shell so a developer's .env cannot change the answer.
+    monkeypatch.setenv("AI_SUMMARY_PROVIDER", provider)
+    get_settings.cache_clear()
+    try:
+        assert set(handlers()) == {"import_batch", "recon_run", "export", "retention"} | summary
+    finally:
+        get_settings.cache_clear()
 
 
 def test_the_worker_adds_the_retention_job_once_a_day() -> None:
