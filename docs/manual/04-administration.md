@@ -27,7 +27,7 @@ Everyone signs in with e-mail and password. Administrators also need a code from
 
 **Administration → Users** ![Users](img/M-01-users.jpg)
 
-- **Add a user** with e-mail, name and roles. ![Add a user](img/M-02-add-user.jpg)
+- **Add a user** with e-mail, name and roles. For sales, support, implementation and management staff choose **Operations**; choose **Viewer** for someone who should look but not download. ![Add a user](img/M-02-add-user.jpg)
 - **Rename**, **change roles** and **deactivate** from the user's row. You cannot change your own roles. ![User details](img/M-04-user-details.jpg) ![Own roles cannot be changed](img/M-05-own-roles.jpg)
 - **Set-password link:** create one for a new user, or for anyone who forgot their password. There is no e-mail: copy the link and send it yourself. It works once, for 24 hours, and points at `PUBLIC_BASE_URL`. ![Set-password link](img/M-03-set-password-link.jpg)
 - A duplicate e-mail is refused ("That e-mail is already in use").

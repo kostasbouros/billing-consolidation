@@ -1,6 +1,6 @@
 # Screenshot list
 
-Capture on a stack seeded with the anonymised fixtures in `backend/tests/fixtures/` (never real files: they hold personal data), month 2026-11, language English unless noted (the UI is Greek by default). Run IDs below are placeholders; use the ones your stack creates. Roles: Adm, BM, An, Vw, Au. Users per role can be made like the e2e script does (`frontend/e2e/support`). I did not run the app, so every URL and element is from code and needs checking at capture time.
+Capture on a stack seeded with the anonymised fixtures in `backend/tests/fixtures/` (never real files: they hold personal data), month 2026-11, language English unless noted (the UI is Greek by default). Run IDs below are placeholders; use the ones your stack creates. Roles: Adm, BM, An, Vw, Au, Op (Operations). Users per role can be made like the e2e script does (`frontend/e2e/support`). I did not run the app, so every URL and element is from code and needs checking at capture time.
 
 Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 
@@ -56,6 +56,11 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | U-39 | user | Auditor view | `#/cases` | Au | none | no work controls |
 | U-40 | user | Wrong sign-in, lockout and 429 message | `/` | none | enter 5 wrong passwords | the message |
 | U-41 | user | A 404 for an unpublished run as Viewer | `#/reconciliation/products?period=2026-11&run=<unpublished>` | Vw | open link | the replaced-by-default behaviour |
+| U-42 | user | Sales dashboard | `#/dashboards/<id>?period=2026-12` | Op | two published months | the ready-made menu, the change from the previous month |
+| U-43 | user | Support dashboard | `#/dashboards/<id>?period=2026-12` | Op | two published months | the ready-made menu, the change from the previous month |
+| U-44 | user | Implementation dashboard | `#/dashboards/<id>?period=2026-12` | Op | two published months | the ready-made menu, the change from the previous month |
+| U-45 | user | Management dashboard | `#/dashboards/<id>?period=2026-12` | Op | two published months | the ready-made menu, the change from the previous month |
+| U-46 | user | The list behind a card | `#/devices?period=2026-12&list=silent_unexplained` | Op | click Unexplained and silent, then Download Excel | the list's buttons and the file link |
 | F-01 | features | Month cycle (diagram, not a screenshot) | n/a | n/a | draw | n/a |
 | F-02 | features | Dashboard with all seven widget types | `#/dashboards/<id>` | BM | build one dashboard with each type | the seven widgets |
 | F-03 | features | Click-through from a KPI card to Devices | `#/dashboards` | BM | click a KPI | same filters and same count |

@@ -13,7 +13,7 @@ For the billing team. Button and menu names are quoted in English. The portal op
 
 ## 3.2 Finding your way
 
-- The **menu** on the left shows only what your role may open, plus your dashboards grouped as own, shared with you and default. The « button collapses it. On a narrow screen the menu starts closed; » opens it over the page. ![Menu and default dashboard, Billing manager](img/U-04-billing-manager-dashboard.jpg) ![Menu and default dashboard, Viewer](img/U-05-viewer-default-dashboard.jpg)
+- The **menu** on the left shows only what your role may open, plus the dashboards grouped as own, shared with you, ready-made and default. The « button collapses it. On a narrow screen the menu starts closed; » opens it over the page. ![Menu and default dashboard, Billing manager](img/U-04-billing-manager-dashboard.jpg) ![Menu and default dashboard, Viewer](img/U-05-viewer-default-dashboard.jpg)
 - The **month picker** at the top of the analysis screens lists each month's published run. Roles that start runs also see finished runs not yet published, marked "not published". ![Month picker with a run not yet published](img/U-16-period-not-published.jpg)
 - **Links keep your view.** The screen, month, run and filters are in the address, so you can send a link and the other person lands on the same view, if their role allows it. A wrong part of a link (a month like `2026-13`, or a run you cannot see) is dropped or replaced by the default month.
 - **Keys:** `j` and `k` move the selected row, `Enter` opens it, `Esc` closes the drawer. `Tab` also reaches each row's first cell, and `Enter` there opens the row. On Devices, `End` and `Home` jump to the last and first row. The keys do nothing while you type in a box. ![j selects a row](img/F-04a-keyboard-select.jpg) ![Enter opens it](img/F-04b-keyboard-open.jpg)
@@ -111,11 +111,12 @@ Auditors see the queue and drawer but have no work controls. ![Auditor's menu](i
 
 ## 3.6 Dashboards
 
-1. Open **Dashboards**. Your default opens; your own and shared dashboards are listed below it. The widgets show the month chosen at the top. ![Default dashboard](img/U-05-viewer-default-dashboard.jpg)
+1. Open **Dashboards**. Your default opens; your own, shared and ready-made dashboards are listed in the menu under it. The widgets show the month chosen at the top. ![Default dashboard](img/U-05-viewer-default-dashboard.jpg)
 2. **Click through:** a KPI card, bar segment, customer row or matrix row opens Devices with the same filters. "3DT invoiced devices", "Matched" and a vehicle match are not links, because the device grid cannot show the invoice side alone.
 3. **Edit** your own dashboard, or the default (it saves as your own copy; an Administrator's save changes the default for everyone). Add a widget, drag or resize it, or use its buttons (arrows to move, ⇠ ⇢ ⇡ ⇣ to resize, ⚙ for the KPI and filters, ✕ to remove). Then **Save**. ![Dashboard in edit mode](img/U-28-dashboard-edit.jpg) ![Widget settings](img/U-29-widget-settings.jpg)
 4. If someone else saved first, your changes stay on screen until you choose **Reload**. ![Someone else saved the dashboard first](img/U-31-dashboard-conflict.jpg)
-5. **Copy** any dashboard you can see. On your own dashboard, choose **Share** (the button is only there) and pick a person or a role under **Share with**, then **Add**; they can view but not change it. ![Share dialog](img/U-30-share-dialog.jpg) **Delete** your own, or **Reset to the default** to drop your copy of it. Delete and Reset ask first. The default itself cannot be shared; copy it first.
+5. **Copy** any dashboard you can see. On your own dashboard, choose **Share** (the button is only there) and pick a person or a role under **Share with**, then **Add**; they can view but not change it. ![Share dialog](img/U-30-share-dialog.jpg) **Delete** your own, or **Reset to the default** to drop your copy of it. Delete and Reset ask first. The default and the ready-made dashboards cannot be shared; copy them first.
+6. The **ready-made** dashboards are Sales, Support, Implementation and Management. Click a card's title to open the list it counts; section 2.6 explains each card. Section 3.9 shows how to take a list with you.
 
 ## 3.7 Rules and mappings
 
@@ -135,19 +136,27 @@ Older versions can be opened read-only.
 
 You see the dashboards and the published months, and nothing else. Reconciliation, Customers, Devices and Trends show published runs only. You can build, copy and share your own dashboards. If you open a link to an unpublished run, you get the default month instead. ![Reconciliation as Viewer: no Export, no Write summary](img/U-41-viewer-reconciliation.jpg)
 
-**If you have the Operations role**, you see the same, and you can also take a list with you:
+## 3.9 If you have the Operations role
 
-1. Open your team's dashboard under **Ready-made** in the menu.
-2. Click a card's title. The list has as many rows as the card says.
-3. Use **Copy** to paste the rows into a spreadsheet, or **Download Excel** and then the link that appears. If you typed in the Filter box, clear it first: the Excel file holds the whole list.
+This role is for sales, support, implementation and management. You see what a Viewer sees, and you can also copy and download the lists behind the cards. Administrator, Billing manager and Analyst can do this too.
 
-The files hold customer names, plates and SIM numbers, so keep them only as long as you need them.
+1. In the menu, under **Ready-made**, open your team's dashboard. Check the month at the top. ![The Support dashboard, opened by a user with the Operations role](img/U-43-support-dashboard.jpg)
+2. Click a card's title. The list opens with as many rows as the card says.
+3. Narrow the list with the filters if you need to. **Show all devices** leaves the list and shows every device.
+4. Take the list with you:
+   - **Copy** puts the rows on the clipboard, ready to paste into a spreadsheet.
+   - **Download Excel** builds a file. Click the link that appears next to the button; it names the file and its number of rows. ![A list behind a card, with its Excel file ready](img/U-46-list-download.jpg)
+5. Make the correction in 3DTracking or AX. The portal changes nothing there. The cards show the result once the next month is published.
 
-## 3.9 If you are an Auditor
+If Download Excel is greyed out, a typed filter is narrowing the list on screen only. Clear it first: the file follows the drop-down filters, but not typed ones.
+
+> **Personal data.** The lists can hold customer names, plates and SIM numbers. Keep a file only as long as you need it. Each Excel download is recorded in the audit log; copying is not.
+
+## 3.10 If you are an Auditor
 
 You can read months, runs, cases, rules, mappings, roles and the audit log, and change nothing. Your menu has Imports and Rules & mappings (read only), and Administration with Roles and Audit log. The audit log is in UTC and names people by number ("User 5"); an Administrator can tell you who a number is.
 
-## 3.10 Messages and what to do
+## 3.11 Messages and what to do
 
 | You see | What it means | What to do |
 |---|---|---|
@@ -168,6 +177,7 @@ You can read months, runs, cases, rules, mappings, roles and the audit log, and 
 | This link is wrong, already used or expired. Ask an administrator for a new one. | The set-password link was used or is over 24 hours old | Ask for a new one |
 | You can't change / delete this dashboard | You do not own it | Copy it |
 | Copy it first: a default can't be shared | Defaults cannot be shared | Copy it, then share the copy |
+| Clear the text filter to download the list. | A typed filter narrows the list on screen; the file would hold more rows | Clear the typed filters, then download |
 | Already shared with them | A share exists | None |
 | Preview the rules as they are now before saving. | Save stays off until the current rules are previewed | Choose Preview |
 | The rules changed since this preview. Preview again. | You edited after previewing | Preview again |
