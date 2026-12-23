@@ -1,0 +1,96 @@
+"""Monthly AI summary (Phase 10 spec, ADR 0007). The provider is always a fake here: tests never
+reach a real model, cost nothing and need no network."""
+
+import asyncio
+import json
+
+from app.api.deps import get_summary_enabled
+from app.db import jobs
+from app.db.summary import SUMMARY_JOB, summary_handler
+from tests.api.portal import NOW, Portal
+from tests.api.test_publish_lock_api import _ran
+from tests.api.test_retention import _published_month
+
+URL = "/api/v1/periods/2026-11/summary"
+
+
+class FakeProvider:
+    model = "fake-model"
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, str]] = []
+
+    async def summarize(self, facts_json: str, lang: str) -> str:
+        self.sent.append((facts_json, lang))
+        return "Τον Νοέμβριο ..."
+
+
+def _on(portal: Portal) -> None:
+    portal.app.dependency_overrides[get_summary_enabled] = lambda: True
+
+
+def _write(portal: Portal, provider: FakeProvider) -> None:
+    handlers = {SUMMARY_JOB: summary_handler(provider)}
+    asyncio.run(jobs.process_one(portal.sm, handlers, "test", now=NOW, rand=lambda: 0.0))
+
+
+def test_off_by_default_says_so_and_refuses_to_start(portal: Portal) -> None:
+    _published_month(portal)
+    with portal.client("analyst") as c:
+        assert c.get(URL).json() == {"enabled": False, "writing": False, "summary": None}
+        response = c.post(URL, json={"lang": "el"})
+    assert response.status_code == 409
+    assert "off" in response.json()["title"]
+
+
+def test_a_summary_is_written_from_counts_only_and_shown_to_everyone(portal: Portal) -> None:
+    _published_month(portal)
+    _on(portal)
+    provider = FakeProvider()
+    with portal.client("analyst") as c:
+        assert c.post(URL, json={"lang": "el"}).status_code == 202
+        assert c.get(URL).json()["writing"] is True
+    _write(portal, provider)
+
+    facts_json, lang = provider.sent[0]
+    sent = json.loads(facts_json)
+    assert lang == "el"
+    assert sent["period"] == "2026-11"
+    assert sent["kpis"]["td_units"] == 169  # tests/fixtures/EXPECTED.md, Phase 4
+    assert sent["previous"] is None
+    # Nothing that identifies a device, a vehicle or a customer leaves the portal.
+    keys = portal.query("SELECT device_key FROM recon.device_result LIMIT 50")
+    customers = portal.query("SELECT customer_key FROM recon.customer_result LIMIT 50")
+    for (value,) in keys + customers:
+        assert value not in facts_json
+    with portal.client("viewer") as c:
+        body = c.get(URL).json()
+    assert body["enabled"] is True and body["writing"] is False
+    assert body["summary"]["text"] == "Τον Νοέμβριο ..."
+    assert body["summary"]["model"] == "fake-model"
+    assert body["summary"]["facts"] == sent
+    started = [a for a in portal.audit() if a["action"] == "summary.create"]
+    assert [a["actor_id"] for a in started] == [portal.user_ids["analyst"]]
+
+
+def test_a_month_without_a_published_run_is_refused(portal: Portal) -> None:
+    _ran(portal)  # a run, not published
+    _on(portal)
+    with portal.client("analyst") as c:
+        response = c.post(URL, json={"lang": "en"})
+    assert response.status_code == 409
+    assert "published" in response.json()["title"]
+
+
+def test_a_second_request_while_one_is_being_written_is_refused(portal: Portal) -> None:
+    _published_month(portal)
+    _on(portal)
+    with portal.client("analyst") as c:
+        assert c.post(URL, json={"lang": "el"}).status_code == 202
+        assert c.post(URL, json={"lang": "el"}).status_code == 409
+
+
+def test_an_unknown_language_is_refused(portal: Portal) -> None:
+    _on(portal)
+    with portal.client("analyst") as c:
+        assert c.post(URL, json={"lang": "fr"}).status_code == 422

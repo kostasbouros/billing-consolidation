@@ -40,6 +40,13 @@ def handlers() -> Mapping[str, jobs.Handler]:
         EXPORT_JOB: export_handler(upload_dir),
         RETENTION_JOB: retention_handler(upload_dir),
     }
+    from app.ai_providers import get_provider
+
+    provider = get_provider(settings)
+    if provider is not None:
+        from app.db.summary import SUMMARY_JOB, summary_handler
+
+        kinds[SUMMARY_JOB] = summary_handler(provider)
     if settings.import_watch_dir is not None:
         from app.folder_import import FOLDER_IMPORT_JOB, folder_import_handler
 

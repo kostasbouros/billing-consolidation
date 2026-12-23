@@ -42,6 +42,9 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/api/v1/periods"): MANAGERS,
     ("POST", "/api/v1/periods/{period}/lock"): MANAGERS,
     ("POST", "/api/v1/periods/{period}/unlock"): ADMIN,
+    # The AI summary: everyone reads it; who may start a run may ask for one (it costs money).
+    ("GET", "/api/v1/periods/{period}/summary"): EVERYONE,
+    ("POST", "/api/v1/periods/{period}/summary"): PIPELINE,
     # Imports.
     ("POST", "/api/v1/imports"): PIPELINE,
     ("GET", "/api/v1/imports"): READ_IMPORTS,
