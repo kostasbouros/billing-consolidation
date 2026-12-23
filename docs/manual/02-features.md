@@ -78,29 +78,45 @@ Everyone sees the default dashboard and those shared with them or with their rol
 
 ![A dashboard with all seven widget types](img/F-02-seven-widgets.jpg)
 
-![The Unexplained card opens Devices with 34 devices, the card's number](img/F-03-kpi-to-devices.jpg)
+![The Unexplained card opens Devices with 32 devices, the card's number](img/F-03-kpi-to-devices.jpg)
 
-Four **ready-made** dashboards are in everyone's menu. They cannot be changed; use Copy to make your own version.
+### Ready-made dashboards
 
-| Dashboard | Cards |
-|---|---|
-| Sales | Overdue AX lines, Customers with a gap, New unexplained |
-| Support | Unexplained and silent, Unexplained for 2+ months, Open cases |
-| Implementation | Probable swaps, New unexplained, Active units not billed |
-| Management | Match %, New unexplained, Customers with a gap, Open cases |
+Four **ready-made** dashboards, one per team, are in everyone's menu. Nobody can change, share or delete them. Every role except Auditor can use **Copy** to make a version of its own. The new cards can also be added to your own dashboards.
+
+| Dashboard | Question it answers | Cards |
+|---|---|---|
+| Sales | Which customers are billed wrongly or late? | Overdue AX lines, Customers with a gap, New unexplained |
+| Support | Which devices and cases need chasing? | Unexplained and silent, Unexplained for 2+ months, Open cases |
+| Implementation | Which installations or swaps are not in the billing yet? | Probable swaps, New unexplained, Active units not billed |
+| Management | Is billing getting cleaner? | Match %, New unexplained, Customers with a gap, Open cases |
+
+![The Sales dashboard](img/U-42-sales-dashboard.jpg)
+
+![The Support dashboard](img/U-43-support-dashboard.jpg)
+
+![The Implementation dashboard](img/U-44-implementation-dashboard.jpg)
+
+![The Management dashboard](img/U-45-management-dashboard.jpg)
 
 What the cards count:
 
-- **Match %:** matched 3DT devices divided by all 3DT devices. The card opens the devices that are not matched.
-- **New unexplained:** unexplained this month but not in the previous published month. The second line counts the devices **resolved** since then, including those that left the invoice.
-- **Unexplained for 2+ months:** unexplained this month and in the previous published month.
-- **Unexplained and silent:** unexplained units with no data for more than `silent_unit_days` (90 unless changed in Settings).
-- **Overdue AX lines:** AX lines whose next invoice is overdue.
-- **Customers with a gap:** customers where 3DT or AX bills more, or both bill the same number of different units.
-- **Open cases:** cases that are open or under investigation today, and how many are past their due date. Only roles that can open Cases can click it.
-- **Probable swaps:** devices that look like a changed unit, not a missing one.
+| Card | What it counts | Clicking it opens |
+|---|---|---|
+| Match % | Matched 3DT devices, by ID or by vehicle, divided by all 3DT devices | The devices that are not matched |
+| New unexplained | Devices unexplained this month but not in the previous published month. The second line counts those **resolved** since then, or gone from the invoice | The new devices; the second line opens the resolved ones |
+| Unexplained for 2+ months | Devices unexplained this month and in the previous published month | Those devices |
+| Unexplained and silent | Unexplained units with no data for more than `silent_unit_days` (90 unless changed in Settings) | Those devices |
+| Overdue AX lines | AX charge lines whose next invoice is overdue | Overdue billing |
+| Customers with a gap | Customers where 3DT or AX bills more, or where both bill the same number of different units | Those customers |
+| Open cases | Cases that are Open or Investigating today, and how many are past their due date | Cases (not for Viewer or Operations) |
+| Probable swaps | Devices that look like a changed unit, not a missing one | Those devices |
 
-Each card compares with the previous published month and says "better" or "worse". Until two months are published it shows a dash.
+Below its number a card shows the change from the previous published month, with the word "better" or "worse" as well as a colour. Three things to know:
+
+- With one published month there is nothing to compare with, so the card shows a dash (—).
+- New unexplained and Unexplained for 2+ months are themselves a comparison of two months. Their change appears once three months are published.
+- Open cases always shows today's cases, whatever month is chosen at the top.
 
 ## 2.7 Review cases
 

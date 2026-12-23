@@ -147,4 +147,4 @@ sudo git pull
 sudo docker compose -f docker-compose.yml -f deploy/compose.prod.yml up -d --build
 ```
 
-The `migrate` service applies new migrations before the API and worker start. Migrations only add, so the previous version still runs on the upgraded schema while the new one starts.
+The `migrate` service applies new migrations, and adds new roles and ready-made dashboards, before the API and worker start. If you upgrade without Docker, run `alembic upgrade head` and then `python -m app.db.seed` in `backend/`; without the second command the Operations role and the ready-made dashboards are missing. Migrations only add, so the previous version still runs on the upgraded schema while the new one starts.

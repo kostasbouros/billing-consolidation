@@ -1,6 +1,6 @@
 # Billing Consolidation Portal: manual
 
-Draft 6, 2026-12-23. English. Written from the code and docs at commit 67d61a5. The month cycle, lock and unlock, sign-in and settings were replayed on a throwaway stack; see `_plan/verify-report.md` for what was and was not checked. Draft 6 follows the UI/UX fixes of pull request 40, and all screenshots (in `img/`) were retaken for it on 2026-12-23 on a throwaway stack with the anonymised test fixtures, in English, 1280 × 800 at double resolution. Two months were loaded: November from the fixtures, and December from copies of them with a few rows dropped and the invoice sheet renamed. Neither copy is in the repository.
+Draft 7, 2026-12-23. English. Written from the code and docs at commit 67d61a5. The month cycle, lock and unlock, sign-in and settings were replayed on a throwaway stack; see `_plan/verify-report.md` for what was and was not checked. Draft 6 followed the UI/UX fixes of pull request 40. Draft 7 adds the ready-made dashboards, the lists behind their cards and the Operations role of pull request 41 (merged as 6d58f1f), and all screenshots (in `img/`) were retaken for it on 2026-12-23 on a throwaway stack with the anonymised test fixtures, in English, 1280 × 800 at double resolution. Two months were loaded: November from the fixtures, and December from copies of them with a few rows dropped and the invoice sheet renamed. Neither copy is in the repository.
 
 1. [Installation](01-installation.md): IT administrator
 2. [Features](02-features.md): what it does and who may do it
@@ -11,7 +11,7 @@ Planning notes: `_plan/inventory.md`, `_plan/toc.md`, `_plan/shots.md`.
 
 ## Review notes (open before release)
 
-- Screenshots: 62 are in `img/` and placed in Parts 2, 3 and 4. Terminal output for I-01, I-02, M-14 and M-15 is shown as text blocks copied from the test installation. Still placeholders, because they need a production installation with real backups: I-03 (edited `.env`, masked), I-04 (health over TLS), M-12 (backup output) and M-13 (restore drill log). F-01 is a diagram, not drawn yet.
+- Screenshots: 67 are in `img/` and placed in Parts 2, 3 and 4. Terminal output for I-01, I-02, M-14 and M-15 is shown as text blocks copied from the test installation. Still placeholders, because they need a production installation with real backups: I-03 (edited `.env`, masked), I-04 (health over TLS), M-12 (backup output) and M-13 (restore drill log). F-01 is a diagram, not drawn yet.
 - Some shots differ from the plan: U-19 and U-20 share one image; U-25 and U-26 share one image (Trends with the comparison under it); U-34 shows resolving in the case's details, not ticking several cases; U-39 shows the Auditor's menu on Reconciliation, not Cases; U-41 shows the Viewer's Reconciliation without Export. U-31 and U-37 were made with two tabs of one test user, which the portal treats the same as two people.
 - Rules and Mappings screenshots: the rule patterns are real customer names from `app/recon/default_rules`, so they are greyed out in the images.
 - Exact UI labels (buttons, menu, Greek strings) were not read from the i18n catalogue; quoted names come from the README and code.
