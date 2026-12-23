@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- The daily retention job also deletes finished folder-import and retention jobs older than 30 days; the folder import adds one every 5 minutes.
+- An `.xlsx` that unpacks to more than 1 GB is refused before it is read (upload_max_mb only limits the packed size).
+- Folder import logs a refused file without its name, which may hold a customer's name.
 - An AI summary written before a month was republished is marked out of date on the panel, which asks for a new one.
 - Folder import skips `Thumbs.db`, `desktop.ini`, Excel lock files and hidden names (they went to `failed/`), and a file held open by another program waits for the next look instead of stopping the scan.
 
@@ -21,6 +24,7 @@
 
 ### Added
 
+- The production web server sends a Content-Security-Policy (`default-src 'self'`, no framing).
 - Phase 8 retention: a daily worker job deletes the months older than `retention_months` (a new setting, default 24): their runs, import batches with their lines, stored originals and exports, and closed cases last changed before that month. Each month's KPIs stay for the trend chart. Each purge is audited as `retention.purge`, with counts only.
 - Phase 8 operations: `deploy/compose.prod.yml` (nginx serving the built front end on 443 with `/api` proxied, WAL archiving, no other published port), `deploy/backup.sh` (nightly pg_dump, roles, uploads; weekly base backup), `deploy/restore_drill.sh` (restores into a throwaway Postgres and compares `python -m app.run_totals`, logging the result), a twelve-month load test (`pytest -m load`), `docs/deployment.md` and `docs/user-guide.md`.
 - Phase 10 Power BI: migration 0012 adds the `reporting` schema, read-only views over published months, and the role `portal_reporting`, which can read only those views. `deploy/compose.reporting.yml` opens the Postgres port to the BI gateway.
