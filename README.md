@@ -375,6 +375,7 @@ npm run dev                                    # shell on :5173, /api proxied to
 | Lint and types | `uv run ruff check app tests alembic` and `uv run mypy` (backend) |
 | Front end | `npm run lint`, `npm run typecheck`, `npm test` (frontend) |
 | Browser tests (stack running) | `npm run e2e`, `npm run e2e:scroll` (frontend; see "Browser tests") |
+| After adding or upgrading a package | run all of the rows above on the new lock file before committing; a new package can change other packages' types (tests use `httpx2`, which TestClient picks up when installed) |
 | Front end on Windows | run `npm test` from a path that starts with a capital `C:` (Git Bash: `cd "C:/..."`); from `c:/` Vitest fails with "failed to find the runner" |
 | Regenerate the API client after a schema change | `uv run python -m app.export_openapi > ../frontend/openapi.json` (backend), then `npm run gen:api` (frontend) |
 

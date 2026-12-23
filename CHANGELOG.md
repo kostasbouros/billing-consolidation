@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Tests use httpx2 instead of httpx (dev dependency swapped), because Starlette's TestClient switches to httpx2 once anthropic brings it in.
 - Links take the accent colour; in dark mode they had the browser's default blue, which failed contrast.
 - Each dashboard widget can be reached with Tab, so one that overflows can be scrolled from the keyboard.
 - A set-password link's expiry is shown in Athens time (it used the browser's own format and zone).
