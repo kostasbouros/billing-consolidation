@@ -1,6 +1,9 @@
 import asyncio
 import json
 import logging
+from pathlib import Path
+
+import pytest
 
 from app.logging_config import JsonFormatter
 from app.worker import run
@@ -68,7 +71,43 @@ def test_a_job_in_progress_finishes_before_the_worker_stops() -> None:
     assert asyncio.run(main()) == ["start", "end"]
 
 
-def test_the_worker_knows_the_import_run_and_export_jobs() -> None:
+@pytest.mark.parametrize(("provider", "summary"), [("", set()), ("anthropic", {"ai_summary"})])
+def test_the_worker_knows_the_import_run_and_export_jobs(
+    monkeypatch: pytest.MonkeyPatch, provider: str, summary: set[str]
+) -> None:
+    from app.config import get_settings
     from app.worker import handlers
 
-    assert set(handlers()) == {"import_batch", "recon_run", "export"}
+    # Set in the shell so a developer's .env cannot change the answer.
+    monkeypatch.setenv("AI_SUMMARY_PROVIDER", provider)
+    get_settings.cache_clear()
+    try:
+        assert set(handlers()) == {"import_batch", "recon_run", "export", "retention"} | summary
+    finally:
+        get_settings.cache_clear()
+
+
+def test_the_worker_adds_the_retention_job_once_a_day() -> None:
+    from datetime import timedelta
+
+    from app.worker import periodic
+
+    assert periodic() == [("retention", timedelta(days=1))]
+
+
+def test_with_a_watch_folder_the_worker_also_imports_from_it_every_5_minutes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from datetime import timedelta
+
+    from app.config import get_settings
+    from app.worker import handlers, periodic
+
+    monkeypatch.setenv("IMPORT_WATCH_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        assert ("folder_import", timedelta(minutes=5)) in periodic()
+        assert "folder_import" in handlers()
+    finally:
+        monkeypatch.delenv("IMPORT_WATCH_DIR")
+        get_settings.cache_clear()

@@ -182,6 +182,7 @@ def test_settings_have_their_defaults(db_url: str) -> None:
         "lockout_max_ip_failures": 20,
         "lockout_window_minutes": 15,
         "session_ttl_minutes": 480,
+        "retention_months": 24,
     }
 
 

@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from httpx import Response
+from httpx2 import Response
 from openpyxl import Workbook, load_workbook
 
 from tests.api.portal import Portal

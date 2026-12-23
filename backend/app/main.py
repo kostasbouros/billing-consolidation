@@ -19,6 +19,7 @@ from app.api.v1 import (
     rules,
     runs,
     settings,
+    summaries,
     trends,
     users,
     widgets,
@@ -56,4 +57,5 @@ def create_app() -> FastAPI:
     app.include_router(cases.router, prefix="/api/v1")
     app.include_router(rules.router, prefix="/api/v1")
     app.include_router(customer_aliases.router, prefix="/api/v1")
+    app.include_router(summaries.router, prefix="/api/v1")
     return app

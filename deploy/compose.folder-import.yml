@@ -1,0 +1,10 @@
+# Scheduled import from a shared folder (Phase 10). Use with the other files:
+#   docker compose -f docker-compose.yml -f deploy/compose.prod.yml -f deploy/compose.folder-import.yml up -d
+# IMPORT_SHARE is the host folder (for example a mounted company share); the worker, which runs as
+# uid 10001, must be able to read it and to create and move files in it.
+services:
+  worker:
+    environment:
+      IMPORT_WATCH_DIR: /srv/inbox
+    volumes:
+      - ${IMPORT_SHARE:?set IMPORT_SHARE to the shared folder}:/srv/inbox

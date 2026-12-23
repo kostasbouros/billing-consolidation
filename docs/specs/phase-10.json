@@ -1,0 +1,24 @@
+{
+  "title": "Phase 10 (part): AI summary, Power BI views, folder import",
+  "type": "service",
+  "status": "Owner chose on 2026-12-23: these three, not Entra ID SSO; Phase 9 skipped for now. Built on Claude's recommendations without further questions.",
+  "must_have": [
+    {
+      "item": "Reporting views (migration 0012): reporting.period_kpi, device_month, customer_month, review_case over published runs; role portal_reporting reads only them; device_month without unit names, 3DT companies, SIMs, plates or AX customer names.",
+      "accept": "tests/api/test_reporting_views.py: published month visible, unpublished not, named columns absent, app tables refused."
+    },
+    {
+      "item": "Folder import: IMPORT_WATCH_DIR/<YYYY-MM>/ (and /41/, /49/) imported every 5 minutes through the POST /imports checks, no uploader, audit user agent folder-import; processed/ and failed/ with the reason; files changed in the last minute wait.",
+      "accept": "tests/api/test_folder_import.py."
+    },
+    {
+      "item": "AI summary (ADR 0007): counts only, off unless AI_SUMMARY_PROVIDER is set; GET (runs:read) and POST (runs:create) /periods/{period}/summary; a job keeps the text, model and facts sent; panel on Reconciliation.",
+      "accept": "tests/api/test_summary_api.py and tests/unit/test_ai_providers.py with fakes; SummaryPanel.test.tsx; permission matrix rows."
+    }
+  ],
+  "out_of_scope": [
+    "Entra ID SSO",
+    "Adding the anthropic package (needs the owner's approval)",
+    "Naming customers in a summary"
+  ]
+}

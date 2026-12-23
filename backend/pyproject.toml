@@ -5,6 +5,7 @@ description = "Billing Consolidation Portal API (G4S Mobility)"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "alembic>=1.20.1,<2",
+    "anthropic>=1,<2",
     "argon2-cffi>=25.1.0,<26",
     "asyncpg>=0.32.0,<1",
     "cryptography>=51,<52",
@@ -18,7 +19,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0,<1",
+    "httpx2>=2.18.1,<3",
     "mypy>=2.5.0,<3",
     "pip-audit>=2.10.1,<3",
     "pytest>=9.2.0,<10",
@@ -36,11 +37,13 @@ module-root = ""
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-# Real files are read only when asked for: `pytest -m real_data` (the last -m wins).
-addopts = "-m 'not real_data'"
+# Real files and the load test run only when asked for: `pytest -m real_data`, `pytest -m load`
+# (the last -m wins).
+addopts = "-m 'not real_data and not load'"
 markers = [
     "real_data: uses the real files in data/ (owner's machine only)",
     "db: needs a running Postgres (DATABASE_URL)",
+    "load: twelve months at the real files' size (slow, local, no cost)",
 ]
 
 [tool.ruff]

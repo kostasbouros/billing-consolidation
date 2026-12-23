@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+
+- An AI summary written before a month was republished is marked out of date on the panel, which asks for a new one.
+- Folder import skips `Thumbs.db`, `desktop.ini`, Excel lock files and hidden names (they went to `failed/`), and a file held open by another program waits for the next look instead of stopping the scan.
+
 ### Changed
 
+- Tests use httpx2 instead of httpx (dev dependency swapped), because Starlette's TestClient switches to httpx2 once anthropic brings it in.
 - Links take the accent colour; in dark mode they had the browser's default blue, which failed contrast.
 - Each dashboard widget can be reached with Tab, so one that overflows can be scrolled from the keyboard.
 - A set-password link's expiry is shown in Athens time (it used the browser's own format and zone).
@@ -14,6 +20,12 @@
 - Vehicle keys write every Greek letter as Latin and drop accents (`ΓΔΛ 12` → `GDL12`, `Ό` → `O`), so plates typed in Greek or Latin match.
 
 ### Added
+
+- Phase 8 retention: a daily worker job deletes the months older than `retention_months` (a new setting, default 24): their runs, import batches with their lines, stored originals and exports, and closed cases last changed before that month. Each month's KPIs stay for the trend chart. Each purge is audited as `retention.purge`, with counts only.
+- Phase 8 operations: `deploy/compose.prod.yml` (nginx serving the built front end on 443 with `/api` proxied, WAL archiving, no other published port), `deploy/backup.sh` (nightly pg_dump, roles, uploads; weekly base backup), `deploy/restore_drill.sh` (restores into a throwaway Postgres and compares `python -m app.run_totals`, logging the result), a twelve-month load test (`pytest -m load`), `docs/deployment.md` and `docs/user-guide.md`.
+- Phase 10 Power BI: migration 0012 adds the `reporting` schema, read-only views over published months, and the role `portal_reporting`, which can read only those views. `deploy/compose.reporting.yml` opens the Postgres port to the BI gateway.
+- Phase 10 folder import: with `IMPORT_WATCH_DIR` set, the worker imports `<dir>/<YYYY-MM>/` files every 5 minutes through the upload checks, moving them to `processed/` or to `failed/` with the reason.
+- Phase 10 AI summary (ADR 0007): `GET` and `POST /periods/{period}/summary`, and a panel on Reconciliation that also says why the last attempt failed. Only counts are sent to the provider, and readers can see them. On in the Docker stack with Claude (`claude-opus-5-5`); it needs `ANTHROPIC_API_KEY`. Adds anthropic 1.17.0 (Anthropic's official SDK), which brings httpx2, httpcore2, jiter, docstring-parser, sniffio and truststore.
 
 - Phase 7 review cases: publishing a month opens a case for each unexplained device or adds the month to its open case (migration 0011, `core.review_case_period`); republishing replaces the month's links and removes a case the replaced run opened that nobody touched. `/cases` lists, opens, changes (open, investigating, resolved or approved exception with a reason code, reopen), notes and bulk-assigns or bulk-resolves cases, all or nothing. New permissions `cases:read`, `cases:work`, `rules:read`, `rules:edit`, `mappings:read`, `mappings:edit`.
 - Phase 7 rules: `GET /rules` and `/rules/versions`; `POST /rules/preview` re-runs a published month in memory with edited rules and lists the devices that would move and the new headline numbers; `POST /rules` saves them as the next version. Older versions are never changed.

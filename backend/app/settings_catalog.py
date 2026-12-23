@@ -44,6 +44,9 @@ CATALOGUE: dict[str, SettingSpec] = {
     "lockout_window_minutes": _whole(
         15, 5, 1440, "Minutes the sign-in failures are counted over, and a lock lasts"
     ),
+    "retention_months": _whole(
+        24, 13, 120, "Months that files and rows naming people are kept (plan section 8)"
+    ),
     "session_ttl_minutes": _whole(
         480, 15, 1440, "Minutes a session lasts without a refresh (never past 24 hours)"
     ),

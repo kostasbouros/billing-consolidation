@@ -40,8 +40,9 @@ jobs:
           uv run ruff check app tests alembic
           uv run ruff format --check app tests alembic
       - run: uv run mypy
+      # -m replaces the default in pyproject.toml, so it must exclude the load test too.
       - name: Tests (unit and database tiers)
-        run: uv run pytest -q tests -m "not real_data"
+        run: uv run pytest -q tests -m "not real_data and not load"
       - name: OpenAPI document is up to date
         run: uv run python -m app.export_openapi | diff -u ../frontend/openapi.json -
       - name: Dependency vulnerability scan

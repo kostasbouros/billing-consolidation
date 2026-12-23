@@ -1,0 +1,46 @@
+# User guide
+
+For the billing team: what to do each month in the portal. The screens themselves are
+described in [the README's web app section](../README.md#the-web-app).
+
+## Who does what
+
+| Role | Can |
+|---|---|
+| Administrator | everything, including users, roles, settings and the audit log; signs in with an authenticator app |
+| Billing manager | opens months, imports and confirms files, runs, publishes and locks months, works cases, edits rules and mappings, exports |
+| Analyst | imports files, starts runs, exports, works cases, edits mappings, builds dashboards |
+| Viewer | reads published months, builds their own dashboards and sees those shared with them |
+| Auditor | reads months, runs, cases, rules, mappings and the audit log; changes nothing |
+
+## Every month
+
+1. **Get the three files:** the 3DTracking invoice, the AX agreements export (with every sheet)
+   and the unit listing. Save an `.xls` as `.xlsx` first.
+2. **Imports:** open the month, then drop the three files on it. Wait until each one shows
+   *Ready for review*.
+3. **Review each file:** check the row counts against last month and read the issues. A
+   warning is information; an error means the file was refused, and it says why. Confirm the
+   file. If you need to swap a file, upload the new one and choose *Confirm and replace*.
+4. **Start the run**, then open **Reconciliation** and check the headline numbers. If they look
+   wrong, fix the inputs and run again. Only published runs count.
+5. **Publish.** The month's unexplained devices then become cases, or join the cases already open
+   for them.
+6. **Work the cases** on **Cases**. Assign them, add notes and resolve each one with a reason
+   (billed in AX, not billable, terminated, duplicate, other). A case stays open across months
+   until someone resolves it.
+7. **Map new companies** under **Rules & mappings → Mappings**, so that next month's run rolls
+   their devices up to the right AX customer.
+8. **Export** the workbook for the month if it is needed outside the portal.
+9. **Lock** the month once it is final. A locked month refuses new files, runs and publishing.
+   Only an Administrator can unlock it.
+
+## Good to know
+
+- Files and rows that name people are deleted after 24 months, counted in whole months. The
+  monthly headline numbers stay, so the trend chart keeps its history.
+- A file that was already imported is refused. A file that failed can be uploaded again.
+- Every change is in the audit log: who made it, when and from where. Note text and customer
+  names are never copied there.
+- If you forget your password, ask an Administrator for a set-password link. The portal sends
+  no e-mail.

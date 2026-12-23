@@ -18,6 +18,11 @@ x-backend: &backend
     TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
     # Where set-password links point.
     PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:5173}
+    # Monthly AI summary (ADR 0007): on with Claude. Only counts are sent. Until ANTHROPIC_API_KEY is
+    # set, a request fails with that message on the Reconciliation screen. AI_SUMMARY_PROVIDER= turns it off.
+    AI_SUMMARY_PROVIDER: ${AI_SUMMARY_PROVIDER-anthropic}
+    AI_SUMMARY_MODEL: ${AI_SUMMARY_MODEL:-claude-opus-5-5}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   # Uploaded originals: the API writes them, the worker's import jobs read them.
   volumes:
     - uploads:/srv/uploads

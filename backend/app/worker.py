@@ -12,7 +12,7 @@ import random
 import signal
 import socket
 from collections.abc import Awaitable, Callable, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from app.config import get_settings
 from app.db import jobs
@@ -28,15 +28,44 @@ def handlers() -> Mapping[str, jobs.Handler]:
     """Job kind -> handler."""
     from app.db.exports import EXPORT_JOB, export_handler
     from app.db.imports import IMPORT_JOB, import_handler
+    from app.db.retention import RETENTION_JOB, retention_handler
     from app.db.run_job import run_handler
     from app.db.runs import RUN_JOB
 
-    upload_dir = get_settings().upload_dir
-    return {
+    settings = get_settings()
+    upload_dir = settings.upload_dir
+    kinds = {
         IMPORT_JOB: import_handler(upload_dir),
         RUN_JOB: run_handler(),
         EXPORT_JOB: export_handler(upload_dir),
+        RETENTION_JOB: retention_handler(upload_dir),
     }
+    from app.ai_providers import get_provider
+
+    provider = get_provider(settings)
+    if provider is not None:
+        from app.db.summary import SUMMARY_JOB, summary_handler
+
+        kinds[SUMMARY_JOB] = summary_handler(provider)
+    if settings.import_watch_dir is not None:
+        from app.folder_import import FOLDER_IMPORT_JOB, folder_import_handler
+
+        kinds[FOLDER_IMPORT_JOB] = folder_import_handler(settings.import_watch_dir, upload_dir)
+    return kinds
+
+
+def periodic() -> list[tuple[str, timedelta]]:
+    """Jobs the worker adds on a timer: (kind, how often). Each gets {"now": ...} as payload."""
+    from app.db.retention import RETENTION_JOB
+    from app.folder_import import FOLDER_IMPORT_JOB
+
+    timers = [(RETENTION_JOB, timedelta(days=1))]
+    if get_settings().import_watch_dir is not None:
+        timers.append((FOLDER_IMPORT_JOB, timedelta(minutes=5)))
+    return timers
+
+
+SCHEDULE_EVERY = timedelta(minutes=1)
 
 
 async def run(stop: asyncio.Event, step: Step | None = None, *, poll_s: float = POLL_S) -> None:
@@ -58,9 +87,16 @@ def _job_step() -> Step:
     sm = get_sessionmaker()
     kinds = handlers()
     worker_id = f"{socket.gethostname()}:{os.getpid()}"
+    timers = periodic()
+    checked: datetime | None = None
 
     async def step() -> bool:
+        nonlocal checked
         now = datetime.now(UTC)
+        if checked is None or now - checked >= SCHEDULE_EVERY:
+            checked = now
+            for kind, every in timers:
+                await jobs.enqueue_if_due(sm, kind, {"now": now.isoformat()}, every=every, now=now)
         await jobs.requeue_stale(sm, now=now)
         return await jobs.process_one(sm, kinds, worker_id, now=now, rand=random.random)
 

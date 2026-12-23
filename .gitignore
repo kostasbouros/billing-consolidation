@@ -22,3 +22,5 @@ CLAUDE.local.md
 !backend/tests/fixtures/**/*.xlsx
 !backend/tests/fixtures/**/*.xls
 !backend/tests/fixtures/**/*.csv
+# TLS keys for deploy/compose.prod.yml.
+deploy/tls/

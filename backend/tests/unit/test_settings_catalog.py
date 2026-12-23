@@ -14,6 +14,7 @@ DEFAULTS = {
     "lockout_max_ip_failures": 20,
     "lockout_window_minutes": 15,
     "session_ttl_minutes": 480,
+    "retention_months": 24,
 }
 
 

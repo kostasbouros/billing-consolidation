@@ -3,9 +3,9 @@
 Reconciles the 3DTracking invoice, the AX agreements and the unit listing for G4S Mobility.
 The plan is [docs/implementation_plan_v2.1.md](docs/implementation_plan_v2.1.md); decisions are in [docs/decisions/](docs/decisions/).
 
-Status: Phase 5 (sign-in and administration). Imports, runs, publishing and exports work through the
-API. The app has screens for signing in, two-factor setup and Administration; the other screens arrive
-from Phase 6.
+Status: Phases 0 to 8 are built, with three Phase 10 options: Power BI views, folder import and the AI
+summary (off by default). Phase 9 (euro figures) and Entra ID sign-in are not built. Go-live waits for
+an approved host (ADR 0004).
 
 ## Run everything with Docker
 
@@ -164,6 +164,44 @@ refused with 409 if `base_version` is not the latest; no version is ever changed
 the latest. A confirmed mapping puts the company's devices under that AX customer in later runs' customer
 roll-up; it never changes a device's outcome or a published run. Audit rows hold no IMEI, note text or
 company name.
+
+## Go-live and options (Phases 8 and 10)
+
+Installing, backing up and restoring on a server: [docs/deployment.md](docs/deployment.md). What the
+billing team does each month: [docs/user-guide.md](docs/user-guide.md).
+
+```sh
+docker compose -f docker-compose.yml -f deploy/compose.prod.yml up -d --build   # production stack (nginx on 443)
+BACKUP_DIR=/var/backups/portal deploy/backup.sh          # nightly: pg_dump, roles, uploads; Sundays a base backup
+BACKUP_DIR=/var/backups/portal deploy/restore_drill.sh   # restores the newest dump into a throwaway Postgres
+#   2026-12-23T01:07:14Z portal-...dump restore 2s passed: 1 published months identical
+uv run python -m app.run_totals                          # published runs' totals as JSON (backend; the drill compares these)
+uv run pytest -m load tests/api -s                       # twelve months at the real files' size, timed (backend, slow)
+```
+
+- **Retention:** the worker deletes, once a day, months older than `retention_months` (setting,
+  default 24): files, staging lines, runs, exports and closed cases. KPIs stay. Audited as
+  `retention.purge`.
+- **Power BI:** the `reporting` schema (migration 0012) has read-only views over published months
+  (`period_kpi`, `device_month`, `customer_month`, `review_case`) for a login holding the role
+  `portal_reporting`, which can read nothing else. `device_month` has no names, plates or SIMs.
+  Setup: [docs/deployment.md, section 7](docs/deployment.md#7-power-bi-reporting-views).
+- **Folder import:** with `IMPORT_WATCH_DIR` set (`deploy/compose.folder-import.yml` mounts a share as
+  it), the worker imports `<dir>/2026-11/*.xlsx` (and `<dir>/2026-11/41/*.csv` for an AX CSV) every 5
+  minutes, as uploads with no user. Imported files move to `processed/2026-11/`; refused ones go to
+  `failed/2026-11/` with a `.txt` saying why. `Thumbs.db`, `desktop.ini`, Excel lock files (`~$...`) and
+  names starting with `.` are skipped; a file another program holds open waits for the next look.
+  Confirming stays manual.
+- **AI summary** (ADR 0007): on in the Docker stack (`AI_SUMMARY_PROVIDER=anthropic`; set it empty to turn
+  it off). Roles that start runs can ask for a summary of a published month on the Reconciliation screen.
+  Only counts are sent (the month's and last month's KPIs, cases by state), and the screen shows them.
+  Put a Claude Console API key in `.env` as `ANTHROPIC_API_KEY=...`, then `docker compose up -d --build`.
+  Without it, a request says that the key is missing. `AI_SUMMARY_MODEL` defaults to `claude-opus-5-5`.
+
+  ```sh
+  curl -b jar $API/periods/2026-11/summary     # {"enabled":true,"writing":false,"summary":{"text":...,"facts":{...}}}
+  curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"lang":"el"}' $API/periods/2026-11/summary  # 202
+  ```
 
 ## Sign-in and administration
 
@@ -335,9 +373,11 @@ npm run dev                                    # shell on :5173, /api proxied to
 |---|---|
 | Fast tests, no database | `uv run pytest -q tests/unit` (backend) |
 | Database tests (Postgres running) | `uv run pytest -q tests/api` (backend) |
+| Load test, twelve months (slow, local) | `uv run pytest -m load tests/api -s` (backend) |
 | Lint and types | `uv run ruff check app tests alembic` and `uv run mypy` (backend) |
 | Front end | `npm run lint`, `npm run typecheck`, `npm test` (frontend) |
 | Browser tests (stack running) | `npm run e2e`, `npm run e2e:scroll` (frontend; see "Browser tests") |
+| After adding or upgrading a package | run all of the rows above on the new lock file before committing; a new package can change other packages' types (tests use `httpx2`, which TestClient picks up when installed) |
 | Front end on Windows | run `npm test` from a path that starts with a capital `C:` (Git Bash: `cd "C:/..."`); from `c:/` Vitest fails with "failed to find the runner" |
 | Regenerate the API client after a schema change | `uv run python -m app.export_openapi > ../frontend/openapi.json` (backend), then `npm run gen:api` (frontend) |
 

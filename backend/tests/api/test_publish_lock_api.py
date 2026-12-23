@@ -6,7 +6,7 @@ The period_kpi values are typed by hand from tests/fixtures/EXPECTED.md, section
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
-from httpx import Response
+from httpx2 import Response
 
 from tests.api.portal import Portal
 from tests.api.test_pipeline import _confirmed

@@ -64,7 +64,7 @@ describe.each(CASES)("the $tab tab", ({ tab, path, paged, row, shows }) => {
 test("the probable swaps tab asks only for probable swaps", async () => {
   const api = open("swaps", { "GET /api/v1/runs/12/devices": page([]) });
   await screen.findByText("No rows");
-  expect(api.calls[0]!.query).toContain("probable_swap=true");
+  expect(api.calls.find((c) => c.path === "/api/v1/runs/12/devices")!.query).toContain("probable_swap=true");
 });
 
 test("the paged tabs load every page", async () => {
@@ -72,6 +72,7 @@ test("the paged tabs load every page", async () => {
   const asked: string[] = [];
   vi.stubGlobal("fetch", async (input: Request) => {
     const url = new URL(input.url);
+    if (!url.pathname.endsWith("/overdue")) return new Response(null, { status: 404 }); // the summary panel
     asked.push(url.search);
     const second = url.searchParams.get("cursor") === "p2";
     const items = [{ ax_line_id: second ? 2 : 1, ax_entity: "41", agreement: second ? "SA-2" : "SA-1", line_no: "1", kind: "overdue", due: null }];

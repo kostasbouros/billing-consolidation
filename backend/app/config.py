@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     # print(Fernet.generate_key().decode())"`. Never committed; without it enrolment is refused.
     totp_encryption_key: SecretStr | None = None
     totp_issuer: str = "Billing Consolidation Portal"
+    # Shared folder the worker imports from every few minutes (app.folder_import); unset = off.
+    import_watch_dir: Path | None = None
+    # Monthly AI summary (app.ai_providers): "anthropic", or unset = off. The provider reads its
+    # own credentials from the environment (ANTHROPIC_API_KEY).
+    ai_summary_provider: str | None = None
+    ai_summary_model: str = "claude-opus-5-5"
+    ai_summary_timeout_s: float = 120.0
 
 
 @lru_cache
