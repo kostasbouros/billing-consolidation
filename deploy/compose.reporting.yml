@@ -1,0 +1,8 @@
+# Power BI access (Phase 10): adds a Postgres port for the BI gateway only. Use with the other two:
+#   docker compose -f docker-compose.yml -f deploy/compose.prod.yml -f deploy/compose.reporting.yml up -d
+# REPORTING_BIND is the host address the gateway reaches (never 0.0.0.0 on a host the internet can
+# see); firewall the port to the gateway's address. The BI login can read the reporting views only.
+services:
+  postgres:
+    ports: !override
+      - "${REPORTING_BIND:-127.0.0.1}:5432:5432"
