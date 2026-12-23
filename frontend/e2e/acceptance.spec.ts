@@ -74,11 +74,13 @@ test("Phase 6: imports, a run, dashboards, sharing and reset, with axe on every 
     await page.getByRole("button", { name: "Add rule" }).click();
     await expect(page.getByText("Unsaved changes")).toBeVisible();
     await expectAccessible(page, "Rules with unsaved changes");
-    page.once("dialog", (d) => void d.dismiss());
+    const dismissed = page.waitForEvent("dialog").then((d) => d.dismiss());
     await menu(page).getByRole("link", { name: "Customers" }).click();
+    await dismissed; // the question can open after the click returns
     await expect(page.getByText("Unsaved changes")).toBeVisible();
-    page.once("dialog", (d) => void d.accept());
+    const accepted = page.waitForEvent("dialog").then((d) => d.accept());
     await menu(page).getByRole("link", { name: "Customers" }).click();
+    await accepted; // the question can open after the click returns
     await expect(page.getByRole("table", { name: "Customers" })).toBeVisible();
     await page.context().close();
   });
