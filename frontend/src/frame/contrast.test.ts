@@ -27,7 +27,7 @@ function ratio(a: string, b: string): number {
 
 const PAIRS = [
   ["--text", "--bg"], ["--text", "--surface"], ["--muted", "--surface"], ["--muted", "--bg"],
-  ["--accent", "--surface"], ["--on-accent", "--accent"], ["--ok", "--surface"], ["--bad", "--surface"],
+  ["--accent", "--surface"], ["--accent", "--bg"], ["--on-accent", "--accent"], ["--ok", "--surface"], ["--bad", "--surface"],
   ["--on-accent", "--bad"], ["--warn", "--surface"],
 ] as const;
 
@@ -56,4 +56,10 @@ test("sidebar links wrap long labels instead of overflowing the 252 px menu", ()
   const start = css.indexOf(".sidebar a {");
   expect(start).toBeGreaterThanOrEqual(0);
   expect(css.slice(start, css.indexOf("}", start))).toMatch(/overflow-wrap:\s*anywhere/);
+});
+
+test("links take the accent colour, not the browser's default blue, which is unreadable in the dark theme", () => {
+  const start = css.search(/(^|\n)a \{/);
+  expect(start, "a rule for every link").toBeGreaterThanOrEqual(0);
+  expect(css.slice(start, css.indexOf("}", start))).toMatch(/color:\s*var\(--accent\)/);
 });

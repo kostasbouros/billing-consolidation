@@ -249,3 +249,39 @@ test("the reconciliation, customers and devices screens in Greek have no English
     window.history.replaceState(null, "", "/");
   }
 });
+
+test("the trends screen in Greek has no English screen text", async () => {
+  const kpis = (period: string, run_id: number | null, match_pct: number | null) => ({
+    period, run_id, history_loaded: run_id === null, td_units: 10, ax_units: 9, matched: 8, td_only: 2, ax_only: 1,
+    routes: 0, templates: 0, standby: 0, once: 0, name_matched: 0, ended_line_still_invoiced: 0, probable_swaps: 0,
+    td_only_name_match: 0, ax_only_name_match: 0, td_only_silent_90d: 0, ax_vehicles_without_serial: 0,
+    customers_ok: 0, customers_gap: 1, customers_routes: 0, match_pct });
+  window.history.replaceState(null, "", "/#/trends?period=2026-11&run=12");
+  fakeApi({
+    "GET /api/v1/health/ready": { status: 200, body: { status: "ready" } },
+    "GET /api/v1/auth/me": { status: 200, body: { ...ME_ADMIN, id: 4, permissions: ["runs:read", "dashboards:read"] } },
+    "GET /api/v1/dashboards": { status: 200, body: [] },
+    "GET /api/v1/runs": { status: 200, body: { items: [], next_cursor: null } },
+    "GET /api/v1/trends": { status: 200, body: [kpis("2026-09", null, null), kpis("2026-10", 8, 60), kpis("2026-11", 12, 62.5)] },
+    "GET /api/v1/runs/12/compare/8": { status: 200, body: {
+      devices: [{ from_outcome: "absent", to_outcome: "unexplained", devices: 2 }],
+      customers: [{ customer_key: "C2", customer_from_ax: false, from_gap: 0, to_gap: 2, change: 2 },
+        { customer_key: "C3", customer_from_ax: true, from_gap: 2, to_gap: 0, change: -2 }] } },
+    // The lists come from each run's customer rows: C2 newly unexplained, C3 resolved.
+    "GET /api/v1/runs/8/customers": { status: 200, body: { items: [
+      { customer_key: "C3", customer_from_ax: true, td_devices: 0, ax_devices: 2, outcomes: { unexplained: 2 }, gap: 2, flag: "3dt_bills_more" }],
+      next_cursor: null } },
+    "GET /api/v1/runs/12/customers": { status: 200, body: { items: [
+      { customer_key: "C2", customer_from_ax: false, td_devices: 2, ax_devices: 0, outcomes: { unexplained: 2 }, gap: 2, flag: "3dt_bills_more" }],
+      next_cursor: null } },
+  });
+  initI18n("el");
+  render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "Τάσεις" });
+  await screen.findByRole("list", { name: "Επιλύθηκαν" });
+  for (const word of [...ENGLISH, "Match", "only", "Matched", "Customers", "Source", "history", "Run ", "Compare", "From", "To",
+    "New unexplained", "Resolved", "Before", "After", "Not in", "from AX", "from 3DT", "Month", "Devices", "Probable", "Ended"]) {
+    expect(shownText(), `"${word}" is still in English`).not.toContain(word);
+  }
+  window.history.replaceState(null, "", "/");
+});

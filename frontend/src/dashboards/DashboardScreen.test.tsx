@@ -17,6 +17,13 @@ test("the dashboards screen opens the user's default with its widgets for the mo
   expect(await screen.findByText("34")).toBeTruthy();
 });
 
+test("each widget is a named region the keyboard can reach, so one that overflows can be scrolled", async () => {
+  dashboards("/dashboards?period=2026-11&run=12");
+  render(<DashboardScreen me={ANALYST} />);
+  const widget = await screen.findByRole("region", { name: "Unexplained" });
+  expect(widget.getAttribute("tabindex")).toBe("0");
+});
+
 test("a dashboard's own address opens that one", async () => {
   const api = dashboards("/dashboards/7?period=2026-11&run=12");
   render(<DashboardScreen me={ANALYST} />);

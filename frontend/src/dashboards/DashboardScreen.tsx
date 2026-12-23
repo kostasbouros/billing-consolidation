@@ -184,7 +184,7 @@ export function DashboardScreen({ me }: { me: Me }) {
         </div>
       )}
       {data.error && <p className={data.error === "unreachable" ? "error" : "muted"}>{t(`dashboards.screen.${data.error}`)}</p>}
-      <DashboardGrid widgets={widgets} editing={draft !== null} onChange={setDraft}
+      <DashboardGrid widgets={widgets} editing={draft !== null} onChange={setDraft} label={(w) => widgetName(t, w)}
         render={(w) => {
           const name = widgetName(t, w);
           const type = typeOf(w);

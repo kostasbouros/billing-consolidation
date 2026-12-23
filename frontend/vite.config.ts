@@ -16,6 +16,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["src/testing/setup.ts"],
+    // Playwright's browser tests are *.spec.ts under e2e/; Vitest runs only *.test.*.
+    include: ["src/**/*.test.{ts,tsx}", "e2e/**/*.test.ts"],
     // The contrast test reads the stylesheet; Vitest empties CSS it does not process.
     css: { include: [/styles\.css/] },
   },

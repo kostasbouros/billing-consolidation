@@ -20,6 +20,11 @@ export function DevicesScreen() {
   // While the drawer is open, j and k move it to the next or previous device.
   useRowKeys(rows.length, selected, setSelected, () => setOpen(true));
   const shown = open ? rows[selected] : undefined;
+  // Keep asking for the next page until every device is in (the owner's choice: the whole run in one
+  // list). A failed page stops this until Retry; new filters start a new load.
+  useEffect(() => {
+    if (status === "ready" && !done) more();
+  }, [status, done, rows.length, more]);
   const message = useStatusText(status);
 
   return (
@@ -42,7 +47,7 @@ export function DevicesScreen() {
                     <button type="button" className="secondary" onClick={more}>{t("analysis.retry")}</button>
                   </p>
                 )}
-                <DeviceGrid rows={rows} selected={selected} focusSelected={!shown} onOpen={(i) => { setSelected(i); setOpen(true); }} onNearEnd={more} />
+                <DeviceGrid rows={rows} selected={selected} focusSelected={!shown} onOpen={(i) => { setSelected(i); setOpen(true); }} onSelect={setSelected} onNearEnd={more} />
                 {shown && <DeviceDrawer device={shown} onClose={() => setOpen(false)} />}
               </>
             )}

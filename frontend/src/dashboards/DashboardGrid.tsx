@@ -9,8 +9,10 @@ import { COLS, ordered } from "./layout";
 /** The widgets on a 12-column grid. Dragging and resizing are on only while editing; a change
  * made with the mouse comes back through `onChange` with the new places. Widgets are given in
  * reading order, so the keyboard and screen readers go through them as they look. */
-export function DashboardGrid({ widgets, editing, onChange, render }: {
+export function DashboardGrid({ widgets, editing, onChange, render, label }: {
   widgets: Widget[];
+  /** The widget's name, for its region: a widget can overflow and scroll, so the keyboard must reach it. */
+  label: (widget: Widget) => string;
   editing: boolean;
   onChange?: (widgets: Widget[]) => void;
   render: (widget: Widget) => ReactNode;
@@ -43,7 +45,7 @@ export function DashboardGrid({ widgets, editing, onChange, render }: {
         }}
         onLayoutChange={placed}>
         {list.map((w) => (
-          <section key={w.id} className="widget">{render(w)}</section>
+          <section key={w.id} className="widget" aria-label={label(w)} tabIndex={0}>{render(w)}</section>
         ))}
       </ReactGridLayout>
     </div>

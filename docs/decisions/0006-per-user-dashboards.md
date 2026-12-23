@@ -22,3 +22,9 @@ Dashboards are owned by a user and can be shared read-only with named users or r
 - A user's save of the system default creates their personal copy (`is_default_copy`, at most one per user), shown in place of the default; "Reset" deletes it. Saving onto the default again while a copy exists answers 409. The default and personal copies can't be shared; copy them first.
 - Widget data answers `retired` for a type or version the catalogue no longer has, and `invalid` for a config that doesn't validate, without failing the other widgets.
 - A dashboard shared by a user who is later deactivated stays visible, read-only, to its grantees.
+
+## Addendum (2026-12-22, Phase 6 slices 4-6)
+- Built as decided: the seven catalogue widgets drawn in SVG with their numbers in text, the plan 7.2 default, a personal copy of the default on a user's first save, Reset, copy, and read-only sharing with users or roles (`GET /dashboards/grantees` gives names, no e-mails). Only a dashboard of one's own can be shared.
+- A widget, segment or row opens Devices with the same filters only where the grid would show the same count; the vehicle-match bar segment and the "3DT invoiced devices" card are not links, because their counts are taken on the invoice side.
+- The Playwright acceptance test proves the decision end to end: a KPI card filtered to one customer shows 44 for the fixtures (hand-counted) and the device grid behind it loads 44.
+- Each widget is a named region the keyboard can reach, so one that overflows its cell can be scrolled (found by axe).

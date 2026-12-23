@@ -78,3 +78,23 @@ test("the trend's numbers are in a table for screen readers, an empty month as a
   expect(rows[1]).toEqual(["October 2026", "–", "–"]);
   expect(rows[3]).toEqual(["December 2026", "97", "3"]);
 });
+
+test("a second bar series draws beside the first, and has its own column", () => {
+  const points = [
+    { period: "2026-10", line: 50, bars: 10, bars2: 30 },
+    { period: "2026-11", line: 80, bars: 20, bars2: null },
+  ];
+  const { container } = render(<TrendChart label="Trends" lineLabel="Match %" barsLabel="3DT only" bars2Label="AX only" points={points} lineMax={100} />);
+  // Two months, bars on both, bars2 only on October: three bars.
+  expect(container.querySelectorAll("svg rect")).toHaveLength(3);
+  const table = screen.getByRole("table", { name: "Trends" });
+  expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Month", "Match %", "3DT only", "AX only"]);
+});
+
+test("with lineMax the line has its own scale: 50 of 100 sits at half height whatever the bars", () => {
+  const points = [{ period: "2026-11", line: 50, bars: 900 }];
+  const { container } = render(<TrendChart label="T" lineLabel="Match %" barsLabel="3DT only" points={points} lineMax={100} />);
+  // The chart is 40 units high: 50 of 100 → y = 40 - 20 = 20. The bar is its own tallest, so full height.
+  expect(container.querySelector("svg circle")!.getAttribute("cy")).toBe("20");
+  expect(container.querySelector("svg rect")!.getAttribute("height")).toBe("40");
+});

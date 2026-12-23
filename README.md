@@ -244,7 +244,30 @@ audit rows but never change or delete them; migrations run as the owner.
   are kept in the address, so a dashboard's click-through lands here already filtered. Click a row
   for its drawer: the 3DT invoice side, the AX side, the unit listing and the device's months.
 - **Keys:** `j` and `k` move the selected row, `Enter` opens it, `Esc` closes the drawer. They do
-  nothing while you type in a box.
+  nothing while you type in a box. On a row of Devices, `End` and `Home` jump to the last or first
+  device.
+- **Trends:** the KPIs month by month (a chart and a table that names each month's source), and a
+  comparison of two months with a run: devices that moved between outcomes, and customers that
+  now have unexplained devices or no longer do.
+
+### Browser tests (Playwright)
+
+They run against a running stack (`docker compose up --build`) and sign in as its seeded
+Administrator, so the shell needs the same `ADMIN_EMAIL` and `ADMIN_PASSWORD` the stack was started
+with (never read from `.env` by the tests). Install the browser once with
+`npx playwright install chromium` (frontend).
+
+```sh
+export ADMIN_EMAIL=... ADMIN_PASSWORD=...      # as given to docker compose
+npm run e2e          # the Phase 6 acceptance scenario, with axe on every screen
+npm run e2e:scroll   # 18,000 devices from a stand-in API: the last one within 1 s of End
+```
+
+- `npm run e2e` needs an empty database (`docker compose down -v` first): it opens 2026-11 and
+  imports the fixtures. It makes three users through the API (`e2e-billing@`, `e2e-analyst@`,
+  `e2e-viewer@example.test`), and sets up the Administrator's authenticator, keeping its secret in
+  `frontend/e2e/.state/` (git-ignored) for a second run on the same stack.
+- `E2E_BASE_URL` points the tests elsewhere (default `http://localhost:5173`).
 
 ## Develop locally
 
@@ -274,10 +297,11 @@ npm run dev                                    # shell on :5173, /api proxied to
 | Database tests (Postgres running) | `uv run pytest -q tests/api` (backend) |
 | Lint and types | `uv run ruff check app tests alembic` and `uv run mypy` (backend) |
 | Front end | `npm run lint`, `npm run typecheck`, `npm test` (frontend) |
+| Browser tests (stack running) | `npm run e2e`, `npm run e2e:scroll` (frontend; see "Browser tests") |
 | Front end on Windows | run `npm test` from a path that starts with a capital `C:` (Git Bash: `cd "C:/..."`); from `c:/` Vitest fails with "failed to find the runner" |
 | Regenerate the API client after a schema change | `uv run python -m app.export_openapi > ../frontend/openapi.json` (backend), then `npm run gen:api` (frontend) |
 
-CI (`.github/workflows/ci.yml`) runs all of these, plus `pip-audit`, `npm audit` and a `docker compose up` smoke test.
+CI (`.github/workflows/ci.yml`) runs all of these, plus `pip-audit`, `npm audit`, a `docker compose up` smoke test and the two browser tests.
 
 ## Data
 

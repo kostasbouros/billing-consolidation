@@ -559,6 +559,34 @@
       "list": "Devices of {{key}}",
       "openInDevices": "Open in Devices"
     },
-    "retry": "Retry"
+    "retry": "Retry",
+    "trends": {
+      "chart": "Match % and unmatched devices by month",
+      "matchPct": "Match %",
+      "tdOnly": "3DT only",
+      "axOnly": "AX only",
+      "table": "KPIs by month",
+      "matched": "Matched",
+      "customersGap": "Customers with a gap",
+      "source": "Source",
+      "history": "Old history file",
+      "run": "Run {{id}}",
+      "noMonths": "No months yet",
+      "compare": "Compare two months",
+      "from": "From",
+      "to": "To",
+      "fresh": "New unexplained",
+      "resolved": "Resolved",
+      "moves": "Devices that changed outcome",
+      "before": "Before",
+      "after": "After",
+      "none": "None",
+      "needTwo": "Two months with a run are needed to compare",
+      "absent": "Not in that run",
+      "side": {
+        "ax": "from AX",
+        "td": "from 3DT"
+      }
+    }
   }
 }
