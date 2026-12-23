@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
 import { LANGUAGES, setLanguage, type Language } from "../i18n";
@@ -13,8 +13,16 @@ export function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const { t, i18n } = useTranslation();
   const [theme, setTheme] = useState<Theme>(storedTheme);
 
+  // Esc closes the menu from anywhere inside it, as people expect of a menu, and puts the focus
+  // back on its name so the keyboard isn't left inside a closed menu.
+  function closeOnEscape(e: KeyboardEvent<HTMLDetailsElement>) {
+    if (e.key !== "Escape" || !e.currentTarget.open) return;
+    e.currentTarget.open = false;
+    e.currentTarget.querySelector("summary")?.focus();
+  }
+
   return (
-    <details className="usermenu">
+    <details className="usermenu" onKeyDown={closeOnEscape}>
       <summary>{me.display_name}</summary>
       <div className="usermenu-body">
         <p className="muted">{me.email}</p>
