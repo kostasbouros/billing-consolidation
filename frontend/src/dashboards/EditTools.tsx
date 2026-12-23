@@ -14,6 +14,9 @@ export function EditTools({ name, onStep, onSettings, onRemove }: {
   ];
   return (
     <div className="edit-tools" role="toolbar" aria-label={t("dashboards.edit.toolsOf", { name })}>
+      {/* On a small widget the buttons wrap and push its own title out of view, so the bar
+          names it. Hidden from screen readers: the toolbar's label already says it. */}
+      <span className="edit-tools-name" aria-hidden="true">{name}</span>
       {buttons.map(([key, glyph, step]) => (
         <button key={key} type="button" aria-label={t(`dashboards.edit.${key}`, { name })} title={t(`dashboards.edit.${key}`, { name })}
           onClick={() => onStep(step)}>{glyph}</button>

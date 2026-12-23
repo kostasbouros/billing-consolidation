@@ -28,6 +28,13 @@ test("a dashboard the user can't change has no Edit", async () => {
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
 });
 
+test("while editing, each widget's tools carry its name in view, so buttons that wrap can't hide which widget it is", async () => {
+  await editing();
+  const tools = screen.getByRole("toolbar", { name: "Arrange Unexplained" });
+  expect(tools.firstElementChild?.tagName).not.toBe("BUTTON");
+  expect(tools.firstElementChild?.textContent).toBe("Unexplained");
+});
+
 test("moving a widget by its button and saving sends the new place with the version tag", async () => {
   const api = await editing();
   fireEvent.click(screen.getByRole("button", { name: "Move Unexplained right" }));
