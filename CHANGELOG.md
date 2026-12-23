@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Esc closes the account menu and returns the focus to the user's name.
 - The daily retention job also deletes finished folder-import and retention jobs older than 30 days; the folder import adds one every 5 minutes.
 - An `.xlsx` that unpacks to more than 1 GB is refused before it is read (upload_max_mb only limits the packed size).
 - Folder import logs a refused file without its name, which may hold a customer's name.

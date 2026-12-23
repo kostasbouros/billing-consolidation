@@ -41,6 +41,26 @@ test("an unknown stored theme shows as the system's", () => {
   expect((screen.getByLabelText("Theme") as HTMLSelectElement).value).toBe("system");
 });
 
+test("Esc closes the open menu and puts the focus back on its name", () => {
+  render(<UserMenu me={ME_ADMIN} onSignOut={() => undefined} />);
+  const menu = document.querySelector("details")!;
+  menu.open = true;
+  const theme = screen.getByLabelText("Theme");
+  theme.focus();
+  fireEvent.keyDown(theme, { key: "Escape" });
+  expect(menu.open).toBe(false);
+  expect(document.activeElement).toBe(document.querySelector("summary"));
+});
+
+test("Esc on a closed menu does nothing", () => {
+  render(<UserMenu me={ME_ADMIN} onSignOut={() => undefined} />);
+  const menu = document.querySelector("details")!;
+  const summary = document.querySelector("summary")!;
+  fireEvent.keyDown(summary, { key: "Escape" });
+  expect(menu.open).toBe(false);
+  expect(document.activeElement).not.toBe(summary);
+});
+
 test("sign out calls back", () => {
   const onSignOut = vi.fn();
   render(<UserMenu me={ME_ADMIN} onSignOut={onSignOut} />);
