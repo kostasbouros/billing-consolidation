@@ -68,7 +68,9 @@ def test_the_csrf_token_does_not_reveal_the_session_token(client: TestClient) ->
     client.post("/api/v1/auth/login", json=LOGIN)
 
     assert client.cookies.get("portal_csrf") != client.cookies.get("portal_session")
-    assert client.cookies.get("portal_session") not in (client.cookies.get("portal_csrf") or "")
+    session = client.cookies.get("portal_session")
+    assert session
+    assert session not in (client.cookies.get("portal_csrf") or "")
 
 
 @pytest.mark.parametrize("method", ["POST", "DELETE"])
@@ -87,6 +89,7 @@ def test_a_write_with_a_wrong_token_is_403(app: FastAPI) -> None:
 def test_a_write_with_the_right_token_succeeds(app: FastAPI) -> None:
     with signed_in(app) as c:
         token = c.cookies.get("portal_csrf")
+        assert token
         assert c.post("/api/v1/_probe/write", headers={"X-CSRF-Token": token}).status_code == 200
         assert c.delete("/api/v1/_probe/write", headers={"X-CSRF-Token": token}).status_code == 200
 
@@ -94,6 +97,7 @@ def test_a_write_with_the_right_token_succeeds(app: FastAPI) -> None:
 def test_another_sessions_token_is_refused(app: FastAPI) -> None:
     with signed_in(app) as first, signed_in(app) as second:
         other = first.cookies.get("portal_csrf")
+        assert other
 
         response = second.post("/api/v1/_probe/write", headers={"X-CSRF-Token": other})
 
@@ -113,6 +117,7 @@ def test_logout_needs_the_token_and_then_clears_both_cookies(app: FastAPI) -> No
     with signed_in(app) as c:
         assert c.post("/api/v1/auth/logout").status_code == 403
         token = c.cookies.get("portal_csrf")
+        assert token
 
         response = c.post("/api/v1/auth/logout", headers={"X-CSRF-Token": token})
 

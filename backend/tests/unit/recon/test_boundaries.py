@@ -7,6 +7,7 @@ FORBIDDEN = {
     "sqlalchemy",
     "fastapi",
     "httpx",
+    "httpx2",
     "asyncpg",
     "openpyxl",
     "app.db",
