@@ -1,0 +1,96 @@
+# Part 2. Features
+
+What the portal does and who may do it.
+
+## 2.1 What the portal does
+
+Each month G4S Mobility receives three files: the 3DTracking **invoice**, the AX **agreements** export and the **unit listing**. The portal reads all three, matches every device across them and tells you which devices are billed, which are not and which cannot be explained. The result is one *run* per month. Once published, a run is the month's official answer.
+
+Devices are matched on a key: the IMEI or serial number with spaces removed and in upper case. IMEI, serial, SIM and identifier columns are always read as text, so leading zeros survive.
+
+## 2.2 The month cycle
+
+1. **Open** the month.
+2. **Import** the three files and wait until each is *Ready for review*.
+3. **Confirm** each file.
+4. **Run** the reconciliation and check the headline numbers.
+5. **Publish** the run. Unexplained devices become review cases.
+6. **Work the cases** and map new companies.
+7. **Export** if needed.
+8. **Lock** the month when final. Locking and unlocking are done through the API for now; the screens only show that a month is locked.
+
+## 2.3 Roles
+
+| Role | In short |
+|---|---|
+| Administrator | Everything, including users, settings and the audit log. Signs in with an authenticator app |
+| Billing manager | Opens months, imports, confirms, downloads original files, runs, publishes, locks, works cases, edits rules and mappings, exports; reads roles and settings |
+| Analyst | Uploads to an open month, starts runs, exports, works cases, edits mappings, reads rules, builds dashboards. Cannot open a month, confirm, publish or lock |
+| Viewer | Reads published months and builds their own dashboards |
+| Auditor | Reads months, runs, cases, rules, mappings, roles and the audit log. Changes nothing |
+
+Who can open which screen:
+
+| Screen | Admin | Billing mgr | Analyst | Viewer | Auditor |
+|---|---|---|---|---|---|
+| Dashboards | yes | yes | yes | yes | yes (read) |
+| Reconciliation, Customers, Devices, Trends | yes | yes | yes | published runs | published runs |
+| Cases | yes | yes | yes | no | read |
+| Imports | yes | yes | yes | no | read |
+| Rules & mappings | yes | yes | yes | no | read |
+| Administration: Users | yes | no | no | no | no |
+| Administration: Roles | yes | read | no | no | read |
+| Administration: Settings | yes | read | no | no | no |
+| Administration: Audit log | yes | no | no | no | yes |
+
+Viewer and Auditor see published runs only. An unpublished run is "not found" to them. Roles are seeded in the database, and the screens cannot edit them.
+
+## 2.4 Imports
+
+- **Formats:** `.xlsx` and `.csv`. `.xls` is refused; save it as `.xlsx`. CSV may be UTF-8 or Windows-1253, separated by `,`, `;` or tab.
+- **AX files:** read every sheet, and de-duplicate on agreement and line number. An AX CSV needs its business line at upload: 41 (monitoring) or 49 (subscriptions).
+- **Invoice CSV:** takes its month from the period you choose, and most of its `End Utc` dates must fall in it.
+- **Same file twice:** refused, with a link to the first import (matched by SHA-256).
+- **Stages:** waiting to be read, being checked, ready for review, or failed. A preview shows counts, rows per sheet, issues by sheet, row and column, and the change from last month.
+- **Warnings and errors:** a warning is information; an error means the file was refused and says why.
+- **Replacing:** a newer file for a month that already has a confirmed file of that source replaces it with *Confirm and replace*.
+- **Locked months** refuse uploads, confirms, replacements, runs and publishing.
+- **Size limit:** setting `upload_max_mb`, default 50 MB.
+- **Original files:** Administrators and Billing managers can download an uploaded original from the month's import history. It holds personal data.
+
+## 2.5 Runs and results
+
+A run uses every confirmed file of the month plus the newest ready unit listing. Only one run per month can be queued or running at a time. Publishing makes a run official and un-publishes the month's earlier one. A run's integrity check must pass before it can be published.
+
+Results screens:
+
+- **Reconciliation:** six tabs: Products, Services, Unexplained, Active-units check, Overdue billing and Probable swaps. Click a header to sort. Type in Filter to keep matching rows.
+- **Customers:** one row per customer and side, with a flag filter. A drawer shows its figures and devices, and "Open in Devices" jumps to the device grid.
+- **Devices:** every device of the run; more rows load as you scroll. Filters are kept in the address. A row opens a drawer with the 3DT invoice side, the AX side, the unit listing and the device's months.
+- **Trends:** headline KPIs month by month, and a comparison of two months showing devices that moved between outcomes.
+
+The match percentage is matched devices (by identifier or by vehicle) on the 3DT side divided by all 3DT devices.
+
+## 2.6 Dashboards
+
+Everyone sees the default dashboard and those shared with them or with their role. Administrator, Billing manager, Analyst and Viewer also create, copy and share their own; the Auditor only reads. There are seven widget types. A widget's number equals the device grid's with the same filters, and clicking a KPI card, bar segment, customer row or matrix row opens Devices with those filters. Saving the default creates your own copy; reset drops it. An Administrator is the exception: saving the default changes it for everyone. Saves are versioned: if someone else saved first, you are asked to reload.
+
+## 2.7 Review cases
+
+Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. Resolution codes: billed in AX, not billable, terminated, duplicate, other. A reason is required. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once).
+
+## 2.8 Rules and mappings
+
+- **Rules:** classification rules are versioned. Edit them, preview them on a published month (devices that would move, headline numbers now and with the rules), then save with a note. A save is refused if another version was saved meanwhile. The next run uses the latest version; published runs never change.
+- **Mappings:** 3DT companies with no AX customer are listed with suggestions. A confirmed mapping puts the company's devices under that AX customer in later runs' customer roll-up. It never changes a device's outcome or a published run.
+
+## 2.9 Exports and Power BI
+
+Exports are built by the worker. You choose the region (Greece, the default; International; or All). The format follows the screen: Products, Services and Probable swaps give the `.xlsx` workbook with six sheets; Unexplained, Active-units check, Overdue billing and Customers give a `.csv` (UTF-8 with a byte-order mark) of that view. A CSV of the device list is available through the API only (`view: devices`). Text that starts with `=`, `+`, `-` or `@` gets a leading apostrophe so a spreadsheet cannot run it. Three workbook columns the engine does not produce stay empty: `3dT active hours`, `grp` and the per-customer `ax_vehicles_without_serial`. Power BI is covered in Part 1, section 1.4.
+
+## 2.10 What is kept, and the audit trail
+
+- **Retention:** once a day the worker deletes months older than `retention_months` (default 24): files, staging rows, runs, exports and closed cases. Headline KPIs stay, so trends keep their history. Open cases are kept. The audit log is untouched.
+- **Audit log:** every change and sign-in is recorded with who, when, where from, and before and after. IMEIs, note text, rule patterns and company names are never copied into it. The app's database role may add audit rows but never change or delete them.
+- **Logs** are JSON lines on standard output and carry no IMEIs, SIMs, plates or customer names at INFO level or above.
+- **Not built:** euro figures (Phase 9) and Entra ID sign-in. Sign-in is by e-mail and password, plus an authenticator code for Administrators.
