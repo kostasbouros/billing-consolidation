@@ -133,7 +133,8 @@ After recovery, run `SELECT pg_wal_replay_resume();` and then the drill.
   `retention_months` (Administration → Settings, default 24): their files, staging lines, runs and
   exports. It also deletes closed cases last changed before that month. Each month's headline
   KPIs stay for the trend chart. Each purge writes a `retention.purge` row to the audit log with
-  the counts.
+  the counts. It also deletes finished folder-import and retention jobs older than 30 days (the
+  folder import adds one every 5 minutes); summary and export jobs stay.
 - **Speed:** the load test (`uv run pytest -m load tests/api -s`) loads twelve months at the real
   files' size, about 17,700 invoice devices a month. On the development machine (2026-12-23), each
   month's three files imported in 29 to 46 s (target 60 s). Each run took 6 to 9 s (target 2 min),

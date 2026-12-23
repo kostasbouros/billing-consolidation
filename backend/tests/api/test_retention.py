@@ -6,9 +6,9 @@ is 2026-12-01 (November purged).
 """
 
 import asyncio
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from app.db import retention
+from app.db import jobs, retention
 from tests.api.portal import Portal
 from tests.api.test_publish_lock_api import _publish, _ran
 
@@ -106,3 +106,32 @@ def test_purging_twice_does_nothing_the_second_time(portal: Portal) -> None:
     _published_month(portal)
     _purge(portal, PURGED_ON)
     assert _purge(portal, PURGED_ON) == {"batches": 0, "runs": 0, "cases": 0, "files": 0}
+
+
+def test_finished_periodic_jobs_older_than_30_days_are_deleted(portal: Portal) -> None:
+    # The folder import adds a job every 5 minutes (about 105,000 a year); only they and the
+    # retention job's own go. A summary keeps its text in its job, so it stays.
+    def job(kind: str, days_ago: int, status: str) -> int:
+        async def add() -> int:
+            async with portal.sm.begin() as db:
+                return await jobs.add_job(db, kind, {}, now=KEPT_ON - timedelta(days=days_ago))
+
+        job_id = asyncio.run(add())
+        portal.query(
+            "UPDATE core.job SET status = :s WHERE id = :i RETURNING id", s=status, i=job_id
+        )
+        return job_id
+
+    gone = [job("folder_import", 31, "succeeded"), job("retention", 31, "failed")]
+    kept = [
+        job("folder_import", 29, "succeeded"),
+        job("folder_import", 31, "queued"),
+        job("ai_summary", 31, "succeeded"),
+        job("export", 31, "succeeded"),
+    ]
+
+    _purge(portal, KEPT_ON)
+
+    left = {row[0] for row in portal.query("SELECT id FROM core.job")}
+    assert left.isdisjoint(gone)
+    assert set(kept) <= left
