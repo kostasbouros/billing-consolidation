@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
 import { ListView } from "../analysis/ListView";
 import { buildRoute, useRoute } from "../route";
+import { SummaryPanel } from "./SummaryPanel";
 import { TAB_IDS, tabSpec, type TabId } from "./tabs";
 
 type Me = components["schemas"]["Me"];
@@ -16,6 +17,7 @@ export function ReconciliationScreen({ me }: { me: Me }) {
   return (
     <section className="analysis">
       <h1>{t("frame.nav.reconciliation")}</h1>
+      {route.period !== undefined && <SummaryPanel key={route.period} me={me} period={route.period} />}
       <nav className="tabs" aria-label={t("frame.nav.reconciliation")}>
         {TAB_IDS.map((id) => (
           <a key={id} href={`#${buildRoute({ screen: "reconciliation", rest: `/${id}`, period: route.period, run: route.run })}`}

@@ -3632,6 +3632,98 @@
         "title": "SuggestionOut",
         "type": "object"
       },
+      "SummaryIn": {
+        "properties": {
+          "lang": {
+            "default": "el",
+            "enum": [
+              "el",
+              "en"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "title": "SummaryIn",
+        "type": "object"
+      },
+      "SummaryOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummaryText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "writing": {
+            "title": "Writing",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "writing",
+          "summary"
+        ],
+        "title": "SummaryOut",
+        "type": "object"
+      },
+      "SummaryStarted": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "SummaryStarted",
+        "type": "object"
+      },
+      "SummaryText": {
+        "properties": {
+          "facts": {
+            "additionalProperties": true,
+            "title": "Facts",
+            "type": "object"
+          },
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "written_at": {
+            "format": "date-time",
+            "title": "Written At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "model",
+          "lang",
+          "written_at",
+          "facts"
+        ],
+        "title": "SummaryText",
+        "type": "object"
+      },
       "SupersedeIn": {
         "properties": {
           "by": {
@@ -7580,6 +7672,135 @@
           }
         },
         "summary": "Lock Period",
+        "tags": [
+          "periods"
+        ]
+      }
+    },
+    "/api/v1/periods/{period}/summary": {
+      "get": {
+        "operationId": "get_summary_api_v1_periods__period__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Summary",
+        "tags": [
+          "periods"
+        ]
+      },
+      "post": {
+        "operationId": "start_summary_api_v1_periods__period__summary_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Off, no published run, or one is being written"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Summary",
         "tags": [
           "periods"
         ]

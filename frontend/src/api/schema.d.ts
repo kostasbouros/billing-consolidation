@@ -756,6 +756,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/periods/{period}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Summary */
+        get: operations["get_summary_api_v1_periods__period__summary_get"];
+        put?: never;
+        /** Start Summary */
+        post: operations["start_summary_api_v1_periods__period__summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/periods/{period}/unlock": {
         parameters: {
             query?: never;
@@ -2416,6 +2434,46 @@ export interface components {
             shared_vehicles: number;
             /** Similarity */
             similarity: number;
+        };
+        /** SummaryIn */
+        SummaryIn: {
+            /**
+             * Lang
+             * @default el
+             * @enum {string}
+             */
+            lang: "el" | "en";
+        };
+        /** SummaryOut */
+        SummaryOut: {
+            /** Enabled */
+            enabled: boolean;
+            summary: components["schemas"]["SummaryText"] | null;
+            /** Writing */
+            writing: boolean;
+        };
+        /** SummaryStarted */
+        SummaryStarted: {
+            /** Job Id */
+            job_id: number;
+        };
+        /** SummaryText */
+        SummaryText: {
+            /** Facts */
+            facts: {
+                [key: string]: unknown;
+            };
+            /** Lang */
+            lang: string;
+            /** Model */
+            model: string;
+            /** Text */
+            text: string;
+            /**
+             * Written At
+             * Format: date-time
+             */
+            written_at: string;
         };
         /** SupersedeIn */
         SupersedeIn: {
@@ -4691,6 +4749,83 @@ export interface operations {
                 content?: never;
             };
             /** @description No published run */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_summary_api_v1_periods__period__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_summary_api_v1_periods__period__summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummaryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryStarted"];
+                };
+            };
+            /** @description Off, no published run, or one is being written */
             409: {
                 headers: {
                     [name: string]: unknown;

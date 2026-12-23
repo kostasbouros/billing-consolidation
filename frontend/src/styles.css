@@ -273,6 +273,10 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
   padding: 0.375rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);
 }
 .export { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; }
+.summary { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1rem; max-width: 72ch; }
+.summary h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+.summary-text { white-space: pre-line; line-height: 1.5; }
+.summary pre { font-size: 0.8rem; overflow-x: auto; }
 .grid .num { text-align: right; font-variant-numeric: tabular-nums; }
 .grid button.sort { background: none; color: inherit; padding: 0; font: inherit; }
 .grid th[aria-sort="ascending"] button.sort::after { content: " ▲"; }

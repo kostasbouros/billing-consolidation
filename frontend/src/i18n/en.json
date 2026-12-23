@@ -710,5 +710,15 @@
     "by": "Confirmed by",
     "clear": "Clear",
     "clearOf": "Clear the mapping of {{company}}"
+  },
+  "summary": {
+    "title": "Monthly summary (AI)",
+    "none": "No summary of this month yet.",
+    "write": "Write summary",
+    "again": "Write again",
+    "writing": "Writing the summary…",
+    "written": "Written by {{model}} on {{at}}. Check the numbers before you use them.",
+    "sent": "What was sent (counts only)",
+    "failed": "The summary could not be started"
   }
 }
