@@ -26,6 +26,7 @@
 
 ### Added
 
+- The language (Ελληνικά or English) can be chosen on the sign-in, two-step, authenticator set-up and set-password screens, as well as in the account menu; the choice is remembered in the browser.
 - A manual in `docs/manual/` (draft 4): installation, features, user guide and administration, with screenshots taken on the anonymised test data. Its planning notes and verification report are in `docs/manual/_plan/`.
 - The production web server sends a Content-Security-Policy (`default-src 'self'`, no framing).
 - Phase 8 retention: a daily worker job deletes the months older than `retention_months` (a new setting, default 24): their runs, import batches with their lines, stored originals and exports, and closed cases last changed before that month. Each month's KPIs stay for the trend chart. Each purge is audited as `retention.purge`, with counts only.

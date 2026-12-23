@@ -7,6 +7,7 @@ import { tooManyAttempts } from "./auth/messages";
 import { SecondStep } from "./auth/SecondStep";
 import { SET_PASSWORD_PATH, SetPassword } from "./auth/SetPassword";
 import { Frame } from "./frame/Frame";
+import { LanguagePicker } from "./i18n/LanguagePicker";
 
 type Me = components["schemas"]["Me"];
 
@@ -79,6 +80,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 
   return (
     <main className="signin">
+      <LanguagePicker className="signin-lang" />
       <form onSubmit={submit} className="signin-card">
         <h1>{t("auth.signIn")}</h1>
         <p className="muted">{t("auth.portal")}</p>

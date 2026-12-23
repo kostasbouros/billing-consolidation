@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { useTranslation } from "react-i18next";
+import { LanguagePicker } from "../i18n/LanguagePicker";
 
 type Enrolment = components["schemas"]["TotpEnrolment"];
 
@@ -53,6 +54,7 @@ export function Enrol({ onDone, onSignOut }: { onDone: () => Promise<void>; onSi
   if (codes) {
     return (
       <main className="signin">
+        <LanguagePicker className="signin-lang" />
         <section className="signin-card">
           <h1>{t("auth.enrol.codesTitle")}</h1>
           <p>{t("auth.enrol.codesWhy")}</p>
@@ -67,6 +69,7 @@ export function Enrol({ onDone, onSignOut }: { onDone: () => Promise<void>; onSi
 
   return (
     <main className="signin">
+      <LanguagePicker className="signin-lang" />
       <form onSubmit={confirm} className="signin-card">
         <h1>{t("auth.enrol.title")}</h1>
         <p className="muted">{t("auth.enrol.why")}</p>

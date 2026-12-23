@@ -1,16 +1,13 @@
 import { useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
-import { LANGUAGES, setLanguage, type Language } from "../i18n";
+import { LanguagePicker } from "../i18n/LanguagePicker";
 import { THEMES, applyTheme, storedTheme, type Theme } from "./theme";
 
 type Me = components["schemas"]["Me"];
 
-/** Each language named in itself, so it can be found whatever the current one is. */
-const LANGUAGE_NAMES: Record<Language, string> = { el: "Ελληνικά", en: "English" };
-
 export function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [theme, setTheme] = useState<Theme>(storedTheme);
 
   // Esc closes the menu from anywhere inside it, as people expect of a menu, and puts the focus
@@ -26,12 +23,7 @@ export function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
       <summary>{me.display_name}</summary>
       <div className="usermenu-body">
         <p className="muted">{me.email}</p>
-        <label>
-          {t("frame.user.language")}
-          <select value={i18n.language} onChange={(e) => setLanguage(e.target.value as Language)}>
-            {LANGUAGES.map((l) => <option key={l} value={l} lang={l}>{LANGUAGE_NAMES[l]}</option>)}
-          </select>
-        </label>
+        <LanguagePicker />
         <label>
           {t("frame.user.theme")}
           <select value={theme} onChange={(e) => {

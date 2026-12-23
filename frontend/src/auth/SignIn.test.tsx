@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../App";
-import { fakeApi } from "../testing/fakeApi";
+import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
 
 afterEach(() => {
   cleanup();
@@ -45,4 +45,23 @@ test.each([
   expect(order.slice(0, inputs.length)).toEqual(inputs);
   expect(order[inputs.length]?.getAttribute("type")).toBe("submit");
   for (const element of order) expect(element.getAttribute("tabindex")).toBeNull();
+});
+
+// The language can be chosen before signing in, on every screen shown before the portal.
+test.each([
+  ["/", SIGNED_OUT, "Sign in", "Σύνδεση"],
+  ["/set-password#token=abc", SIGNED_OUT, "Choose a password", "Επιλογή κωδικού πρόσβασης"],
+  ["/", { "GET /api/v1/auth/me": { status: 200, body: { ...ME_ADMIN, mfa: "code_required" } } },
+    "Two-factor sign-in", "Σύνδεση δύο βημάτων"],
+])("%s offers the language before sign-in", async (path, replies, english, greek) => {
+  window.history.replaceState(null, "", path);
+  fakeApi(replies);
+  render(<App />);
+  await screen.findByRole("heading", { name: english });
+
+  fireEvent.change(screen.getByLabelText("Language"), { target: { value: "el" } });
+
+  expect(screen.getByRole("heading", { name: greek })).toBeTruthy();
+  expect(localStorage.getItem("portal.lang")).toBe("el");
+  expect(document.documentElement.lang).toBe("el");
 });
