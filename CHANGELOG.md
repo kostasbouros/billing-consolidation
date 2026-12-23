@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- The default dashboard no longer cuts off its widgets. Migration 0013 makes them taller where the default was never edited; run `alembic upgrade head`.
+- Leaving the Rules page with unsaved changes asks first, and Publish asks before it publishes, naming the run it replaces.
+- Table rows can be reached with Tab; column names, the month picker and the menu stay in view; wide tables scroll in their own box, and the menu and dashboard fit a narrow screen.
+- Typed device filters match any part of a name, ignoring case and accents. Values from a link stay exact.
+- A confirmed file no longer says "Ready for review" in the upload list, and rows without a product or service say so.
 - Esc closes the account menu and returns the focus to the user's name.
 - In dashboard edit mode each widget's toolbar starts with the widget's name, so the name stays visible when the buttons wrap on small widgets such as KPI cards.
 - The daily retention job also deletes finished folder-import and retention jobs older than 30 days; the folder import adds one every 5 minutes.
@@ -14,6 +19,10 @@
 
 ### Changed
 
+- Customers opens with the largest gap first; zeros are muted; dates and months are written out.
+- Each outcome has its own colour, and the trend chart shows its scale and months.
+- The interface uses self-hosted Inter (it has Greek letters) and IBM Plex Mono.
+- "API ready" is no longer shown; the bar only says when the API is not ready.
 - Tests use httpx2 instead of httpx (dev dependency swapped), because Starlette's TestClient switches to httpx2 once anthropic brings it in.
 - Links take the accent colour; in dark mode they had the browser's default blue, which failed contrast.
 - Each dashboard widget can be reached with Tab, so one that overflows can be scrolled from the keyboard.
@@ -26,7 +35,7 @@
 
 ### Added
 
-- A manual in `docs/manual/` (draft 4): installation, features, user guide and administration, with screenshots taken on the anonymised test data. Its planning notes and verification report are in `docs/manual/_plan/`.
+- A manual in `docs/manual/` (draft 6): installation, features, user guide and administration, with screenshots taken on the anonymised test data. Its planning notes and verification report are in `docs/manual/_plan/`.
 - The production web server sends a Content-Security-Policy (`default-src 'self'`, no framing).
 - Phase 8 retention: a daily worker job deletes the months older than `retention_months` (a new setting, default 24): their runs, import batches with their lines, stored originals and exports, and closed cases last changed before that month. Each month's KPIs stay for the trend chart. Each purge is audited as `retention.purge`, with counts only.
 - Phase 8 operations: `deploy/compose.prod.yml` (nginx serving the built front end on 443 with `/api` proxied, WAL archiving, no other published port), `deploy/backup.sh` (nightly pg_dump, roles, uploads; weekly base backup), `deploy/restore_drill.sh` (restores into a throwaway Postgres and compares `python -m app.run_totals`, logging the result), a twelve-month load test (`pytest -m load`), `docs/deployment.md` and `docs/user-guide.md`.

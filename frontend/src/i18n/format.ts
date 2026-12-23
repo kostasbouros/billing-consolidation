@@ -41,6 +41,11 @@ export function formatNumber(n: number, digits = 0): string {
   }).format(n);
 }
 
+/** "2026-11" as "11/26", for the narrow labels under a chart. */
+export function shortPeriod(period: string): string {
+  return `${period.slice(5, 7)}/${period.slice(2, 4)}`;
+}
+
 /** "2026-11" as "Νοέμβριος 2026" or "November 2026". */
 export function formatPeriod(period: string, lang: Language): string {
   const [year = NaN, month = NaN] = period.split("-").map(Number);

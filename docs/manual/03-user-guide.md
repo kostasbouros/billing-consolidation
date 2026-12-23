@@ -13,10 +13,10 @@ For the billing team. Button and menu names are quoted in English. The portal op
 
 ## 3.2 Finding your way
 
-- The **menu** on the left shows only what your role may open, plus your dashboards grouped as own, shared with you and default. The « button collapses it. ![Menu and default dashboard, Billing manager](img/U-04-billing-manager-dashboard.jpg) ![Menu and default dashboard, Viewer](img/U-05-viewer-default-dashboard.jpg)
-- The **month picker** at the top of the analysis screens lists each month's published run. Roles that start runs also see finished runs not yet published, marked "not published". ![Month picker with a run not yet published](img/U-16-period-not-published.png)
+- The **menu** on the left shows only what your role may open, plus your dashboards grouped as own, shared with you and default. The « button collapses it. On a narrow screen the menu starts closed; » opens it over the page. ![Menu and default dashboard, Billing manager](img/U-04-billing-manager-dashboard.jpg) ![Menu and default dashboard, Viewer](img/U-05-viewer-default-dashboard.jpg)
+- The **month picker** at the top of the analysis screens lists each month's published run. Roles that start runs also see finished runs not yet published, marked "not published". ![Month picker with a run not yet published](img/U-16-period-not-published.jpg)
 - **Links keep your view.** The screen, month, run and filters are in the address, so you can send a link and the other person lands on the same view, if their role allows it. A wrong part of a link (a month like `2026-13`, or a run you cannot see) is dropped or replaced by the default month.
-- **Keys:** `j` and `k` move the selected row, `Enter` opens it, `Esc` closes the drawer. On Devices, `End` and `Home` jump to the last and first row. The keys do nothing while you type in a box. ![j selects a row](img/F-04a-keyboard-select.jpg) ![Enter opens it](img/F-04b-keyboard-open.jpg)
+- **Keys:** `j` and `k` move the selected row, `Enter` opens it, `Esc` closes the drawer. `Tab` also reaches each row's first cell, and `Enter` there opens the row. On Devices, `End` and `Home` jump to the last and first row. The keys do nothing while you type in a box. ![j selects a row](img/F-04a-keyboard-select.jpg) ![Enter opens it](img/F-04b-keyboard-open.jpg)
 - **Times** are shown in Athens time, except the audit log, which is in UTC.
 
 ## 3.3 Every month
@@ -34,7 +34,7 @@ Collect the 3DTracking invoice, the AX agreements export (with every sheet) and 
 3. For a CSV, choose its AX business line (41 monitoring, 49 subscriptions), or leave "Not an AX file". ![Files chosen, ready to send](img/U-08-files-ready-to-send.jpg)
 4. Watch each file go through its stages until it shows *Ready for review*. ![Files waiting to be read](img/U-09a-waiting-to-be-read.jpg) ![Files ready for review](img/U-09b-ready-for-review.jpg)
 
-If a file was already imported, you get "was already imported" with a link to the first import. ![A file that was already imported](img/U-11-already-imported.jpg)
+If a file was already imported, you get "was already imported". Find the first import under **The month's files**, on the Imports screen of the month it was sent to. ![A file that was already imported](img/U-11-already-imported.jpg)
 
 ### Step 3. Review and confirm each file
 
@@ -50,7 +50,7 @@ When all three sources show *Ready*, choose **Start run**. ![Three sources ready
 
 ### Step 5. Publish
 
-Choose **Publish** on the finished run. ![Run finished, Publish](img/U-14-run-finished-publish.jpg) ![Run published](img/U-14b-run-published.jpg) The month's unexplained devices become cases, or join the cases already open for them. Publishing again with another run replaces that month's links.
+Choose **Publish** on the finished run. The portal asks first: it names the month, the run and the published run it would replace. Choose **Publish** again to go ahead, or **Cancel**. ![Run finished, Publish](img/U-14-run-finished-publish.jpg) ![Publish asks first](img/U-14a-publish-question.jpg) ![Run published](img/U-14b-run-published.jpg) The month's unexplained devices become cases, or join the cases already open for them. Publishing again with another run replaces that month's links.
 
 ### Step 6. Work the cases
 
@@ -97,16 +97,15 @@ An Imports screen that is already open keeps showing the old state: reload the p
 
 - **Reconciliation** ![Reconciliation, Products tab](img/U-17-reconciliation-products.jpg) has six tabs, each with its own address. Click a column header to sort. Type in **Filter** to keep matching rows. Active-units check and Overdue billing also filter by finding or kind. ![Reconciliation, Overdue billing tab](img/U-18-overdue-billing.jpg)
 - **Customers** ![Customers](img/U-21-customers.jpg): click a row for its figures and devices. **Open in Devices** shows them in the grid. ![Customer details](img/U-22-customer-details.jpg)
-- **Devices** ![Devices filtered to Unexplained](img/U-23-devices-unexplained.jpg): filters sit at the top. Click a row to see the 3DT invoice side, the AX side, the unit listing and the device's months. ![Device details](img/U-24-device-details.jpg) If the device has an open case, the drawer links to it.
+- **Devices** ![Devices filtered to Unexplained](img/U-23-devices-unexplained.jpg): filters sit at the top. In Customer, Company, Product and Service, type any part of the name and press `Enter`; capitals and accents don't matter. A filter marked "(exact)" came from a link and matches the whole name. Click a row to see the 3DT invoice side, the AX side, the unit listing and the device's months. ![Device details](img/U-24-device-details.jpg) If the device has an open case, the drawer links to it.
 - **Trends** ![Trends with two months](img/U-26-trends-compare.jpg): KPIs by month, with the source named for each month. Under **Compare two months**, choose the **From** and **To** months. It lists **New unexplained** and **Resolved** devices, and a table of outcomes with **Before**, **After** and **Devices**. A device missing from one month shows as "Not in that run".
 - **AI summary** (if switched on): on Reconciliation, roles that start runs choose **Write summary** for a published month. It is written in the language the portal is showing, and it shows the counts it was based on. A summary written before the month was last published is marked as possibly out of date; write a new one. ![AI summary panel with no API key set](img/U-19-export-and-ai-summary.jpg)
 
 ## 3.5 Review cases
 
 1. Open **Cases**. The queue shows one state at a time, grouped by assignee. ![Cases queue](img/U-32-cases.jpg)
-2. Tick cases to assign them, or to resolve them with a reason. ![Resolving a case: choose a reason](img/U-34a-resolve-reason.jpg) ![Case resolved, with a note](img/U-34b-case-resolved.jpg)
-3. Click a case for its drawer: months, notes, history. Add a note (type it, then **Add note**), choose an **Assignee**, or change the **State** and choose **Save**. To resolve, choose *Resolved* as the State, then a **Reason**: Billed in AX, Not billable, Terminated, Duplicate or Other. **Save** stays off until a reason is chosen. ![Case details](img/U-33-case-details.jpg)
-4. To resolve, choose a resolution: billed in AX, not billable, terminated, duplicate or other. A reason is required.
+2. Tick cases to assign them, or to resolve them with a reason, up to 500 at once. If one of them cannot make the change, nothing is changed. ![Resolving a case: choose a reason](img/U-34a-resolve-reason.jpg) ![Case resolved, with a note](img/U-34b-case-resolved.jpg)
+3. Click a case for its drawer: months, notes, history. Add a note (type it, then **Add note**), choose an **Assignee**, or change the **State** and choose **Save**. To resolve, choose *Resolved* as the State (or *Approved exception*, for a device you accept as it is), then a **Reason**: Billed in AX, Not billable, Terminated, Duplicate or Other. **Save** stays off until a reason is chosen. ![Case details](img/U-33-case-details.jpg)
 
 Auditors see the queue and drawer but have no work controls. ![Auditor's menu](img/U-39-auditor-menu.jpg)
 
@@ -123,10 +122,12 @@ Auditors see the queue and drawer but have no work controls. ![Auditor's menu](i
 **Mappings** (Analyst, Billing manager) ![Mappings](img/U-38-mappings.jpg): the list shows the latest published month's 3DT companies without an AX customer, each with its best suggestion picked. Tick the ones to confirm, or clear a confirmed mapping. A mapping affects later runs' customer roll-up, never an existing run.
 
 **Rules** (Billing manager edits; Analyst and Auditor read) ![Rules](img/U-35-rules.jpg):
+
 1. Add, change or remove rules.
 2. Choose a published month in **Preview on**, then **Preview** (it stays off until a month is chosen). It lists the devices that would move and the headline numbers now and with the rules. ![Rules preview](img/U-36-rules-preview.jpg)
-3. **Save as new version** stays off until the rules as they now stand have been previewed ("Preview the rules as they are now before saving."). Describe the change in **What changed** and save; this creates the next version.
-4. If another version was saved meanwhile, the save is refused with "Someone saved a newer version. Reload the rules and make the change again." The message appears at the top of the Rules page, not next to the button, so scroll up if nothing seems to happen. Reload and redo your change. ![A newer rules version was saved](img/U-37-rules-stale.jpg)
+3. While the rules differ from the saved version the page shows **Unsaved changes**, and leaving it asks first.
+4. **Save as new version** stays off until the rules as they now stand have been previewed ("Preview the rules as they are now before saving."). Describe the change in **What changed** and save; this creates the next version.
+5. If another version was saved meanwhile, the save is refused with "Someone saved a newer version. Reload the rules and make the change again." The message appears at the top of the Rules page, not next to the button, so scroll up if nothing seems to happen. Reload and redo your change. ![A newer rules version was saved](img/U-37-rules-stale.jpg)
 
 Older versions can be opened read-only.
 
@@ -146,7 +147,7 @@ You can read months, runs, cases, rules, mappings, roles and the audit log, and 
 | Period YYYY-MM is locked; This month is locked; files can't be added; This month is locked: files, runs and publishing are refused | The month is final | Ask an Administrator to unlock it (through the API) if a change is truly needed |
 | Only .xlsx and .csv files can be imported (save an .xls as .xlsx) | Wrong file type | Save as .xlsx |
 | `<file>`: larger than N MB | The file is over the upload limit | Ask an Administrator about the `upload_max_mb` setting |
-| `<file>` was already imported | The same file is already in use | Open the first import through the link |
+| `<file>` was already imported | The same file is already in use | Find the first import under **The month's files**, in the month it was sent to |
 | `<a>` is the same file as `<b>` | Two identical files in one upload | Upload one |
 | No ready import of YYYY-MM for: ... | A source is missing or not confirmed | Upload or confirm it |
 | A run of YYYY-MM is already queued or running | One run per month at a time | Wait for it to finish |
@@ -156,7 +157,7 @@ You can read months, runs, cases, rules, mappings, roles and the audit log, and 
 | The export is not ready / the export file is no longer kept | Still building, or past retention | Wait, or export again |
 | The AI summary is off on this server / YYYY-MM has no published run / A summary is being written | Summary preconditions | Ask an Administrator, publish first, or wait |
 | The last attempt failed: PermanentJobError: no Anthropic API key is set (ANTHROPIC_API_KEY) | The server has no AI key | Ask an Administrator |
-| This link is invalid or has expired | The set-password link was used or is over 24 hours old | Ask for a new one |
+| This link is wrong, already used or expired. Ask an administrator for a new one. | The set-password link was used or is over 24 hours old | Ask for a new one |
 | You can't change / delete this dashboard | You do not own it | Copy it |
 | Copy it first: a default can't be shared | Defaults cannot be shared | Copy it, then share the copy |
 | Already shared with them | A share exists | None |

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { valueName } from "../dashboards/widgets/common";
 import { OUTCOMES } from "../dashboards/widgets/OutcomeBar";
 import { useRoute } from "../route";
+import { typedText, typedValue } from "./typed";
 
 /** The dimensions picked from a list; the others are typed. */
 const CHOICES: Record<string, readonly string[]> = {
@@ -31,20 +32,24 @@ export function FilterBar() {
         </label>
       ))}
       {TYPED.map((key) => <Typed key={key} name={key} value={route.filters[key] ?? ""} onApply={(v) => set(key, v)} />)}
-      <button type="button" onClick={() => go({ filters: {} })}>{t("analysis.devices.clear")}</button>
+      <button type="button" className="secondary" onClick={() => go({ filters: {} })}>{t("analysis.devices.clear")}</button>
     </div>
   );
 }
 
 function Typed({ name, value, onApply }: { name: string; value: string; onApply: (v: string) => void }) {
   const { t } = useTranslation();
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  const { text: applied, exact } = typedText(value);
+  const [text, setText] = useState(applied);
+  useEffect(() => setText(applied), [applied]);
+  // Left as it was, a link's exact value stays exact; anything typed matches part of the name.
+  const apply = () => { if (text.trim() !== applied) onApply(typedValue(text)); };
+  const label = t(`dashboards.dimension.${name}`);
   return (
     <label>
-      {t(`dashboards.dimension.${name}`)}{" "}
-      <input type="search" value={text} onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter") onApply(text.trim()); }} onBlur={() => { if (text.trim() !== value) onApply(text.trim()); }} />
+      {exact ? t("analysis.devices.exact", { name: label }) : label}{" "}
+      <input type="search" title={t("analysis.devices.typedHint")} value={text} onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Enter") apply(); }} onBlur={apply} />
     </label>
   );
 }

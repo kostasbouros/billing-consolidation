@@ -76,8 +76,6 @@ function ApiStatus() {
     );
   }, []);
 
-  if (ready === null) return <span className="status">{t("frame.api.checking")}</span>;
-  return (
-    <span className={`status ${ready ? "ok" : "bad"}`}>{t(ready ? "frame.api.ready" : "frame.api.notReady")}</span>
-  );
+  // Only trouble is worth a place in the bar.
+  return ready === false ? <span role="alert" className="status bad">{t("frame.api.notReady")}</span> : null;
 }

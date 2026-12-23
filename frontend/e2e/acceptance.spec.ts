@@ -58,6 +58,7 @@ test("Phase 6: imports, a run, dashboards, sharing and reset, with axe on every 
     await page.getByRole("button", { name: "Start run" }).click();
     await expect(page.getByText(/Run #\d+ finished/)).toBeVisible({ timeout: 120_000 });
     await page.getByRole("button", { name: "Publish" }).click();
+    await page.getByRole("group", { name: /^Publish run #\d+ for November 2026\?$/ }).getByRole("button", { name: "Publish" }).click();
     await expect(page.getByText(/Run #\d+ is published/)).toBeVisible();
     await expectAccessible(page, "Imports after publishing");
 
@@ -67,6 +68,20 @@ test("Phase 6: imports, a run, dashboards, sharing and reset, with axe on every 
     await expect(page.getByRole("heading", { name: "3DT invoiced devices" })).toBeVisible();
     defaultWidgets = await page.locator(".react-grid-item").count();
     await expectAccessible(page, "the default dashboard");
+
+    // Only a real browser shows this: the question must come before the screen changes.
+    await menu(page).getByRole("link", { name: "Rules & mappings" }).click();
+    await page.getByRole("button", { name: "Add rule" }).click();
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    await expectAccessible(page, "Rules with unsaved changes");
+    const dismissed = page.waitForEvent("dialog").then((d) => d.dismiss());
+    await menu(page).getByRole("link", { name: "Customers" }).click();
+    await dismissed; // the question can open after the click returns
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    const accepted = page.waitForEvent("dialog").then((d) => d.accept());
+    await menu(page).getByRole("link", { name: "Customers" }).click();
+    await accepted; // the question can open after the click returns
+    await expect(page.getByRole("table", { name: "Customers" })).toBeVisible();
     await page.context().close();
   });
 
@@ -211,7 +226,7 @@ test("Phase 7: work a case, edit the rules with a preview, the mapping queue, wi
     await expectAccessible(page, "Cases");
     await page.getByRole("table").getByRole("link").first().click();
     const drawer = page.getByRole("dialog");
-    await expect(drawer.getByRole("region", { name: "Months" })).toContainText(`${PERIOD}: Unexplained`);
+    await expect(drawer.getByRole("region", { name: "Months" })).toContainText("November 2026: Unexplained");
     await drawer.getByLabel("New note").fill("Asked the reseller");
     await drawer.getByRole("button", { name: "Add note" }).click();
     // The saved note, in the list; the box still holds the text until the save comes back.

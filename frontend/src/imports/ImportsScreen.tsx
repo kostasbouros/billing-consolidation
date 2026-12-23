@@ -64,7 +64,7 @@ export function ImportsScreen({ me }: { me: Me }) {
           {may("runs:read") && <StatusStrip key={month.period} me={me} month={month} batches={list} onChanged={reload} />}
           {may("imports:create") && (
             <Dropzone key={`drop-${month.period}`} period={month.period} locked={month.status === "locked"}
-              onUploaded={() => undefined} onRefused={reload} sent={(id) => <FollowBatch id={id} onSettled={reload} />} />
+              onUploaded={() => undefined} onRefused={reload} sent={(id) => <FollowBatch id={id} listed={list.find((b) => b.id === id)} onSettled={reload} />} />
           )}
           {review && (
             <Preview key={review.id} batch={review} ready={replaces} canConfirm={may("imports:confirm") && month.status !== "locked"}

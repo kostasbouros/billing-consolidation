@@ -27,7 +27,7 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
     <aside ref={panel} role="dialog" aria-labelledby={id} tabIndex={-1} className="drawer">
       <header>
         <h2 id={id}>{title}</h2>
-        <button type="button" onClick={onClose}>{t("analysis.drawer.close")}</button>
+        <button type="button" className="secondary" onClick={onClose}>{t("analysis.drawer.close")}</button>
       </header>
       {children}
     </aside>

@@ -21,12 +21,13 @@ export function BatchStage({ batch, issues, error }: { batch?: Batch; issues?: I
   );
 }
 
-/** A sent file, followed until it settles; `onSettled` lets the screen reload the month. */
-export function FollowBatch({ id, onSettled }: { id: number; onSettled?: () => void }) {
+/** A sent file, followed until it settles; `onSettled` lets the screen reload the month. After
+ * that `listed`, the same import in the month's list, says when a person confirmed or replaced it. */
+export function FollowBatch({ id, listed, onSettled }: { id: number; listed?: Batch; onSettled?: () => void }) {
   const { batch, issues, error } = useBatch(id);
   const settled = batch !== undefined && SETTLED.includes(batch.status);
   useEffect(() => {
     if (settled) onSettled?.();
   }, [settled, onSettled]);
-  return <BatchStage batch={batch} issues={issues} error={error} />;
+  return <BatchStage batch={settled && listed && SETTLED.includes(listed.status) ? listed : batch} issues={issues} error={error} />;
 }

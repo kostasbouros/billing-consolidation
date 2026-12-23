@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { valueName } from "../dashboards/widgets/common";
-import { formatNumber } from "../i18n/format";
+import { formatNumber, formatPeriod } from "../i18n/format";
+import type { Language } from "../i18n";
+import { useLeaveGuard } from "../leaveGuard";
 import { useRoute } from "../route";
 
 type Me = components["schemas"]["Me"];
@@ -21,13 +24,14 @@ const blank = (): Rule => ({ category: "routes", pattern: "", valid_from: null, 
 /** The rule list; with rules:edit, a draft to change, preview against a published month, and
  * save as a new version. Save stays off until the draft as it is now has been previewed. */
 export function RulesPage({ me }: { me: Me }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [route] = useRoute();
   const edits = me.permissions.includes("rules:edit");
   const [versions, setVersions] = useState<Version[]>([]);
   const [shown, setShown] = useState<number | null>(null);
   const [latest, setLatest] = useState<number | null>(null);
   const [draft, setDraft] = useState<Rule[] | null>(null);
+  const [savedAs, setSavedAs] = useState(""); // the rules as loaded, to tell a changed draft
   const [period, setPeriod] = useState(route.period ?? "");
   const [preview, setPreview] = useState<{ of: string; result: Preview } | null>(null);
   const [note, setNote] = useState("");
@@ -37,6 +41,7 @@ export function RulesPage({ me }: { me: Me }) {
     const { data } = await api.GET("/api/v1/rules", { params: { query: { version } } });
     if (!data) { setMessage({ error: true, text: t("analysis.error") }); return; }
     setDraft(data.rules);
+    setSavedAs(JSON.stringify(data.rules));
     setShown(data.version);
     if (version === undefined) setLatest(data.version);
     setPreview(null);
@@ -49,6 +54,8 @@ export function RulesPage({ me }: { me: Me }) {
 
   const editable = edits && shown !== null && shown === latest;
   const snapshot = JSON.stringify(draft);
+  const dirty = editable && snapshot !== savedAs;
+  useLeaveGuard(dirty, t("rules.leaveAsk"));
   const previewed = preview?.of === snapshot;
   const update = (i: number, change: Partial<Rule>) =>
     setDraft((d) => d && d.map((r, j) => (j === i ? { ...r, ...change } : r)));
@@ -80,7 +87,10 @@ export function RulesPage({ me }: { me: Me }) {
       <div className="toolbar">
         <label>
           {t("rules.version")}{" "}
-          <select value={shown ?? ""} onChange={(e) => void load(Number(e.target.value) === latest ? undefined : Number(e.target.value))}>
+          <select value={shown ?? ""} onChange={(e) => {
+            if (dirty && !window.confirm(t("rules.leaveAsk"))) return;
+            void load(Number(e.target.value) === latest ? undefined : Number(e.target.value));
+          }}>
             {versions.map((v) => (
               <option key={v.version} value={v.version}>{v.version}{v.note ? ` · ${v.note}` : ""}</option>
             ))}
@@ -89,7 +99,7 @@ export function RulesPage({ me }: { me: Me }) {
         {!editable && edits && <span className="muted">{t("rules.oldVersion")}</span>}
       </div>
       {message && <p className={message.error ? "error" : "muted"} role={message.error ? "alert" : "status"}>{message.text}</p>}
-      <table className="grid">
+      <TableBox label={t("rules.title")}><table className="grid">
         <caption className="sr-only">{t("rules.title")}</caption>
         <thead>
           <tr>
@@ -129,24 +139,24 @@ export function RulesPage({ me }: { me: Me }) {
                 <>
                   <td>{t(`rules.categories.${r.category}`)}</td>
                   <td><code>{r.pattern}</code></td>
-                  <td>{r.valid_from ?? ""}</td>
-                  <td>{r.valid_to ?? ""}</td>
+                  <td>{r.valid_from ? formatPeriod(r.valid_from, i18n.language as Language) : ""}</td>
+                  <td>{r.valid_to ? formatPeriod(r.valid_to, i18n.language as Language) : ""}</td>
                   <td>{r.note ?? ""}</td>
                 </>
               )}
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></TableBox>
       {editable && (
         <>
           <div className="toolbar">
-            <button type="button" onClick={() => setDraft([...draft, blank()])}>{t("rules.add")}</button>
+            <button type="button" className="secondary" onClick={() => setDraft([...draft, blank()])}>{t("rules.add")}</button>
             <label>
               {t("rules.previewMonth")}{" "}
               <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />
             </label>
-            <button type="button" disabled={!period} onClick={() => void runPreview()}>{t("rules.preview")}</button>
+            <button type="button" className="secondary" disabled={!period} onClick={() => void runPreview()}>{t("rules.preview")}</button>
           </div>
           {preview && <PreviewResult result={preview.result} stale={!previewed} />}
           <div className="toolbar">
@@ -157,6 +167,7 @@ export function RulesPage({ me }: { me: Me }) {
             <button type="button" disabled={!previewed || !note.trim()} onClick={() => void save()}>
               {t("rules.save")}
             </button>
+            {dirty && <strong className="unsaved" role="status">{t("rules.unsaved")}</strong>}
             {!previewed && <span className="muted">{t("rules.previewFirst")}</span>}
           </div>
         </>
@@ -177,7 +188,7 @@ function PreviewResult({ result, stale }: { result: Preview; stale: boolean }) {
       <h2>{t("rules.previewResult")}</h2>
       {stale && <p className="muted">{t("rules.previewStale")}</p>}
       {result.moves.length === 0 ? <p>{t("rules.noMoves")}</p> : (
-        <table className="grid" aria-label={t("rules.moves")}>
+        <TableBox label={t("rules.moves")}><table className="grid" aria-label={t("rules.moves")}>
           <thead>
             <tr>
               <th scope="col">{t("rules.fromOutcome")}</th>
@@ -194,9 +205,9 @@ function PreviewResult({ result, stale }: { result: Preview; stale: boolean }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></TableBox>
       )}
-      <table className="grid" aria-label={t("rules.headline")}>
+      <TableBox label={t("rules.headline")}><table className="grid" aria-label={t("rules.headline")}>
         <thead>
           <tr>
             <th scope="col">{t("rules.kpi")}</th>
@@ -213,7 +224,7 @@ function PreviewResult({ result, stale }: { result: Preview; stale: boolean }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></TableBox>
       {result.devices.length > 0 && (
         <details>
           <summary>{t("rules.movedDevices", { count: result.devices.length })}</summary>

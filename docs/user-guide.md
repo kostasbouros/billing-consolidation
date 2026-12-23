@@ -24,7 +24,7 @@ described in [the README's web app section](../README.md#the-web-app).
    file. If you need to swap a file, upload the new one and choose *Confirm and replace*.
 4. **Start the run**, then open **Reconciliation** and check the headline numbers. If they look
    wrong, fix the inputs and run again. Only published runs count.
-5. **Publish.** The month's unexplained devices then become cases, or join the cases already open
+5. **Publish** and confirm. The month's unexplained devices then become cases, or join the cases already open
    for them.
 6. **Work the cases** on **Cases**. Assign them, add notes and resolve each one with a reason
    (billed in AX, not billable, terminated, duplicate, other). A case stays open across months

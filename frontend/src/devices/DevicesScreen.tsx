@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRowKeys } from "../analysis/keys";
 import { useStatusText } from "../analysis/ListView";
@@ -7,15 +7,18 @@ import { DeviceDrawer } from "./DeviceDrawer";
 import { DeviceGrid } from "./DeviceGrid";
 import { FilterBar } from "./FilterBar";
 import { useDevicePages } from "./pages";
+import { splitFilters } from "./typed";
 
 /** Every device of the month's run, filtered from the address. */
 export function DevicesScreen() {
   const { t, i18n } = useTranslation();
   const [route] = useRoute();
-  const { rows, done, status, more } = useDevicePages(route.run, route.filters);
+  const filterKey = JSON.stringify(route.filters);
+  const { api, keep } = useMemo(() => splitFilters(route.filters), [filterKey]);
+  const { rows: loaded, done, status, more } = useDevicePages(route.run, api);
+  const rows = useMemo(() => (keep ? loaded.filter(keep) : loaded), [loaded, keep]);
   const [selected, setSelected] = useState(-1);
   const [open, setOpen] = useState(false);
-  const filterKey = JSON.stringify(route.filters);
   useEffect(() => { setSelected(-1); setOpen(false); }, [filterKey, route.run]);
   // While the drawer is open, j and k move it to the next or previous device.
   useRowKeys(rows.length, selected, setSelected, () => setOpen(true));
@@ -24,7 +27,7 @@ export function DevicesScreen() {
   // list). A failed page stops this until Retry; new filters start a new load.
   useEffect(() => {
     if (status === "ready" && !done) more();
-  }, [status, done, rows.length, more]);
+  }, [status, done, loaded.length, more]);
   const message = useStatusText(status);
 
   return (
@@ -33,12 +36,13 @@ export function DevicesScreen() {
       {route.run === undefined ? <p className="muted">{t("dashboards.screen.noRun")}</p> : (
         <>
           <FilterBar />
-          {message && rows.length === 0 ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
-            : rows.length === 0 ? <p className="muted">{t("analysis.empty")}</p>
+          {message && loaded.length === 0 ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
+
+            : rows.length === 0 && done ? <p className="muted">{t("analysis.empty")}</p>
             : (
               <>
                 <p className="muted" role="status">
-                  {t("analysis.devices.loaded", { count: rows.length, n: rows.length.toLocaleString(i18n.language) })}
+                  {t(keep ? "analysis.devices.found" : "analysis.devices.loaded", { count: rows.length, n: rows.length.toLocaleString(i18n.language) })}
                   {!done && status === "ready" && ` · ${t("analysis.devices.more")}`}
                 </p>
                 {status === "error" && (
@@ -47,6 +51,7 @@ export function DevicesScreen() {
                     <button type="button" className="secondary" onClick={more}>{t("analysis.retry")}</button>
                   </p>
                 )}
+                <p className="muted row-keys">{t("analysis.rowKeys")}</p>
                 <DeviceGrid rows={rows} selected={selected} focusSelected={!shown} onOpen={(i) => { setSelected(i); setOpen(true); }} onSelect={setSelected} onNearEnd={more} />
                 {shown && <DeviceDrawer device={shown} onClose={() => setOpen(false)} />}
               </>

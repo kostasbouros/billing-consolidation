@@ -6,6 +6,8 @@ export type Column<T> = {
   label: string;
   value: (row: T) => string | number | null;
   numeric?: boolean;
+  /** What the cell shows, when that is not the value it is sorted by (a date). */
+  text?: (row: T) => string;
 };
 
 export type Dir = "asc" | "desc";
@@ -40,7 +42,7 @@ export function filterRows<T>(rows: T[], cols: Column<T>[], text: string): T[] {
   const want = fold(text.trim());
   if (!want) return rows;
   return rows.filter((row) => cols.some((c) => {
-    const v = c.value(row);
+    const v = c.text ? c.text(row) : c.value(row);
     return v !== null && fold(String(v)).includes(want);
   }));
 }

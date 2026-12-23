@@ -40,6 +40,8 @@ function customersSpec(t: TFunction, runId: number, onOpen: (c: Customer) => voi
     serverFilter: { label: t("analysis.col.flag"), values: FLAGS, name: (v) => t(`analysis.flag.${v}`) },
     exportAs: { format: "csv", view: "customers" },
     onOpen,
+    // The largest gap first, whichever side bills more, as the dashboard's customer list does.
+    firstOrder: (a, b) => Math.abs(b.gap) - Math.abs(a.gap),
   };
 }
 

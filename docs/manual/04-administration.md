@@ -86,7 +86,7 @@ Role grants:
 | `retention_months` | 24 | 13–120 | Months that files and rows naming people are kept |
 | `session_ttl_minutes` | 480 | 15–1440 | Session length without refresh; never past 24 hours |
 
-Each field shows its range ("From 5 to 1440"). A value outside it is stopped by the browser before saving, with its own message, for example "Value must be greater than or equal to 5." If that check is bypassed, the server refuses it with a message such as "lockout_window_minutes must be from 5 to 1440". ![A setting out of range](img/M-08-setting-out-of-range.jpg) If someone else saved the setting since you opened it, the save is refused with "The setting was changed by someone else; reload it and try again". A Billing manager sees the page read-only. ![Settings, read-only for a Billing manager](img/M-09-settings-read-only.jpg)
+Each field shows its range ("From 5 to 1440"). A value outside it is stopped by the browser before saving, with its own message, for example "Value must be greater than or equal to 5." If that check is bypassed, the server refuses it with a message such as "lockout_window_minutes must be from 5 to 1440". ![A setting out of range](img/M-08-setting-out-of-range.jpg) If someone else saved the setting since you opened it, the save is refused with "Someone else changed this setting meanwhile. It now shows their value; change it again if you still need to." A Billing manager sees the page read-only. ![Settings, read-only for a Billing manager](img/M-09-settings-read-only.jpg)
 
 ## 4.5 Audit log
 

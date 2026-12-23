@@ -151,8 +151,6 @@
       "rules": "Rules & mappings"
     },
     "api": {
-      "checking": "Checking API…",
-      "ready": "API ready",
       "notReady": "API not ready"
     },
     "period": {
@@ -296,7 +294,10 @@
       "noRun": "No run of this month yet",
       "missingSources": "A confirmed file is missing for: {{sources}}",
       "locked": "This month is locked: files, runs and publishing are refused",
-      "runsFailed": "The month's runs could not be loaded"
+      "runsFailed": "The month's runs could not be loaded",
+      "publishAsk": "Publish run #{{id}} for {{period}}?",
+      "publishWhat": "Everyone who can read results will see it, and its unexplained devices become cases.",
+      "publishReplaces": "It replaces run #{{id}}, which is published now."
     }
   },
   "dashboards": {
@@ -515,7 +516,11 @@
       "more": "Loading more…",
       "clear": "Clear filters",
       "filters": "Device filters",
-      "grid": "Devices"
+      "grid": "Devices",
+      "exact": "{{name}} (exact)",
+      "typedHint": "Part of the name is enough. Press Enter to apply.",
+      "found_one": "{{n}} device found",
+      "found_other": "{{n}} devices found"
     },
     "drawer": {
       "close": "Close"
@@ -589,7 +594,10 @@
         "ax": "from AX",
         "td": "from 3DT"
       }
-    }
+    },
+    "rowKeys": "j and k move between the rows, Enter opens one.",
+    "noProduct": "No product",
+    "noService": "No service"
   },
   "cases": {
     "state": "State",
@@ -691,7 +699,9 @@
       "once": "Once",
       "ax_only": "AX only",
       "match_pct": "Match %"
-    }
+    },
+    "unsaved": "Unsaved changes",
+    "leaveAsk": "The rule changes are not saved. Leave without saving?"
   },
   "mappings": {
     "title": "Mappings",

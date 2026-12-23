@@ -50,7 +50,7 @@ Viewer and Auditor see published runs only. An unpublished run is "not found" to
 - **Formats:** `.xlsx` and `.csv`. `.xls` is refused; save it as `.xlsx`. CSV may be UTF-8 or Windows-1253, separated by `,`, `;` or tab.
 - **AX files:** read every sheet, and de-duplicate on agreement and line number. An AX CSV needs its business line at upload: 41 (monitoring) or 49 (subscriptions).
 - **Invoice CSV:** takes its month from the period you choose, and most of its `End Utc` dates must fall in it.
-- **Same file twice:** refused, with a link to the first import (matched by SHA-256).
+- **Same file twice:** refused (matched by SHA-256, so renaming the file makes no difference).
 - **Stages:** waiting to be read, being checked, ready for review, or failed. A preview shows counts, rows per sheet, issues by sheet, row and column, and the change from last month.
 - **Warnings and errors:** a warning is information; an error means the file was refused and says why.
 - **Replacing:** a newer file for a month that already has a confirmed file of that source replaces it with *Confirm and replace*.
@@ -65,8 +65,8 @@ A run uses every confirmed file of the month plus the newest ready unit listing.
 Results screens:
 
 - **Reconciliation:** six tabs: Products, Services, Unexplained, Active-units check, Overdue billing and Probable swaps. Click a header to sort. Type in Filter to keep matching rows.
-- **Customers:** one row per customer and side, with a flag filter. A drawer shows its figures and devices, and "Open in Devices" jumps to the device grid.
-- **Devices:** every device of the run; more rows load as you scroll. Filters are kept in the address. A row opens a drawer with the 3DT invoice side, the AX side, the unit listing and the device's months.
+- **Customers:** one row per customer and side, largest gap first, with a flag filter. A drawer shows its figures and devices, and "Open in Devices" jumps to the device grid.
+- **Devices:** every device of the run; more rows load as you scroll. Filters are kept in the address; typed ones match any part of a name. A row opens a drawer with the 3DT invoice side, the AX side, the unit listing and the device's months.
 - **Trends:** headline KPIs month by month, and a comparison of two months showing devices that moved between outcomes.
 
 The match percentage is matched devices (by identifier or by vehicle) on the 3DT side divided by all 3DT devices.
@@ -81,7 +81,7 @@ Everyone sees the default dashboard and those shared with them or with their rol
 
 ## 2.7 Review cases
 
-Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. Resolution codes: billed in AX, not billable, terminated, duplicate, other. A reason is required. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once).
+Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. A case is Open, Investigating, Resolved or Approved exception. Closing it, as resolved or as an approved exception, needs a reason: billed in AX, not billable, terminated, duplicate or other. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once).
 
 ## 2.8 Rules and mappings
 

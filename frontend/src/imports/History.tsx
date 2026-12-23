@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import { formatDateTime, formatNumber } from "../i18n/format";
 import type { Batch, Issue } from "./useBatch";
@@ -19,7 +20,7 @@ export function History({ batches, canDownload, onReview }: {
 
   const count = (n: number | null) => (n === null ? "–" : formatNumber(n));
   return (
-    <table className="grid" aria-label={t("imports.history.title")}>
+    <TableBox label={t("imports.history.title")}><table className="grid" aria-label={t("imports.history.title")}>
       <thead>
         <tr>
           <th>{t("imports.drop.file")}</th><th>{t("imports.history.source")}</th><th>{t("imports.history.stage")}</th>
@@ -33,7 +34,7 @@ export function History({ batches, canDownload, onReview }: {
             onToggle={() => setOpen(open === b.id ? null : b.id)} onReview={() => onReview(b.id)} />
         ))}
       </tbody>
-    </table>
+    </table></TableBox>
   );
 }
 
@@ -108,7 +109,7 @@ function Issues({ batch }: { batch: Batch }) {
     [i.sheet, i.row === null ? null : t("imports.history.row", { row: i.row }), i.column].filter(Boolean).join(", ");
   return (
     <>
-      <table className="grid" aria-label={t("imports.history.issuesOf", { name: batch.original_filename })}>
+      <TableBox label={t("imports.history.issuesOf", { name: batch.original_filename })}><table className="grid" aria-label={t("imports.history.issuesOf", { name: batch.original_filename })}>
         <thead>
           <tr>
             <th>{t("imports.history.severity")}</th><th>{t("imports.preview.code")}</th>
@@ -123,7 +124,7 @@ function Issues({ batch }: { batch: Batch }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></TableBox>
       {next && <button type="button" className="secondary" onClick={() => void load(next)}>{t("imports.history.more")}</button>}
     </>
   );

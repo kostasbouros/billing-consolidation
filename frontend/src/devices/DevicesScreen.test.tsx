@@ -117,7 +117,7 @@ test("the address's filters reach the request and fill the filter bar", async ()
   expect(asked[0]!.get("outcome")).toBe("unexplained");
   expect(asked[0]!.get("customer")).toBe("C7");
   expect((screen.getByLabelText("Outcome") as HTMLSelectElement).value).toBe("unexplained");
-  expect((screen.getByLabelText("Customer") as HTMLInputElement).value).toBe("C7");
+  expect((screen.getByLabelText("Customer (exact)") as HTMLInputElement).value).toBe("C7");
 });
 
 test("choosing a filter puts it in the address and asks again", async () => {
@@ -137,7 +137,42 @@ test("a typed filter applies on Enter", async () => {
   fireEvent.change(company, { target: { value: "Acme" } });
   expect(window.location.hash).not.toContain("company");
   fireEvent.keyDown(company, { key: "Enter" });
-  await waitFor(() => expect(window.location.hash).toContain("company=Acme"));
+  await waitFor(() => expect(window.location.hash).toContain("company=%7EAcme"));
+});
+
+test("typed text matches part of a name, whatever its case, on the loaded devices", async () => {
+  const asked: URLSearchParams[] = [];
+  const items = [device("D1", { td_company: "PKEA_BBP" }), device("D2", { td_company: "PKEA" }), device("D3", { td_company: "ΆΛΦΑ" })];
+  vi.stubGlobal("fetch", async (input: Request) => {
+    asked.push(new URL(input.url).searchParams);
+    return new Response(JSON.stringify({ items, next_cursor: null }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  openAt("/devices?period=2026-11&run=12&company=~pkea");
+  expect(await screen.findByText("2 devices found")).toBeTruthy();
+  expect(screen.queryByText("D3")).toBeNull();
+  // The API matches whole values, so it is not asked for this one.
+  expect(asked[0]!.get("company")).toBeNull();
+  const company = screen.getByLabelText("Company") as HTMLInputElement;
+  expect(company.value).toBe("pkea");
+  fireEvent.change(company, { target: { value: "αλφα" } });
+  fireEvent.keyDown(company, { key: "Enter" });
+  expect(await screen.findByText("1 device found")).toBeTruthy();
+  expect(screen.getByText("D3")).toBeTruthy();
+});
+
+test("leaving a link's exact filter untouched keeps it exact", async () => {
+  devicesApi(3);
+  openAt("/devices?period=2026-11&run=12&company=PKEA");
+  await screen.findByText("D0");
+  fireEvent.blur(screen.getByLabelText("Company (exact)"));
+  expect(window.location.hash).toContain("company=PKEA");
+});
+
+test("a row opens from the button in its first cell, which Tab reaches", async () => {
+  devicesApi(3);
+  openAt("/devices?period=2026-11&run=12");
+  fireEvent.click(await screen.findByRole("button", { name: "D1" }));
+  expect(await screen.findByRole("dialog", { name: /D1/ })).toBeTruthy();
 });
 
 test("clear filters keeps the month", async () => {
