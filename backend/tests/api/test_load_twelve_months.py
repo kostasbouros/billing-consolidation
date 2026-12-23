@@ -1,0 +1,160 @@
+"""Load test (Phase 8 acceptance): twelve months at the real files' size meet the speed targets.
+
+The fixture files are scaled up SCALE times (about 17,700 invoice devices, 24,000 AX lines and
+19,600 units, the size of the real November set) by repeating their data rows with each key
+given a numeric suffix, so copies never collide. Twelve months (2025-12 to 2026-11) are
+uploaded, confirmed, run and published in turn, through the API, on a database that fills up as
+it goes. Targets (plan section 9.2): the three files of a month import in under 60 s, a run
+takes under 2 minutes.
+
+Slow, local, no cost: `uv run pytest -m load tests/api` (needs docker compose up -d postgres).
+"""
+
+import asyncio
+import calendar
+import time
+from io import BytesIO
+from pathlib import Path
+from typing import Any
+
+import openpyxl
+import pytest
+from sqlalchemy import select
+
+from app.db import jobs
+from app.db.exports import EXPORT_JOB, export_handler
+from app.db.imports import IMPORT_JOB, import_handler
+from app.db.models import Job
+from app.db.run_job import run_handler
+from app.db.runs import RUN_JOB
+from tests.api.portal import NOW, Portal
+from tests.api.test_upload_api import XLSX, _open
+
+pytestmark = pytest.mark.load
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+SCALE = 105
+MONTHS = ["2025-12"] + [f"2026-{m:02d}" for m in range(1, 12)]
+IMPORT_TARGET_S = 60
+RUN_TARGET_S = 120
+# Columns (1-based) given the copy's suffix: keys, plus the AX line number, so that the
+# de-duplication on (Συμφωνία, Αρ.Γρ.) keeps every copy.
+SUFFIXED = {"invoice_3dt.xlsx": (3,), "ax.xlsx": (9, 14), "unit_listing.xlsx": (5,)}
+HEADER_ROW = {"invoice_3dt.xlsx": 1, "ax.xlsx": 1, "unit_listing.xlsx": 4}
+
+
+def _scaled(name: str, *, sheet_title: str | None = None) -> bytes:
+    source = openpyxl.load_workbook(FIXTURES / name, read_only=True)
+    out = openpyxl.Workbook(write_only=True)
+    for sheet in source.worksheets:
+        target = out.create_sheet(sheet_title or sheet.title)
+        rows = list(sheet.iter_rows(values_only=True))
+        head, data = rows[: HEADER_ROW[name]], rows[HEADER_ROW[name] :]
+        for row in head:
+            target.append(row)
+        for copy in range(SCALE):
+            for row in data:
+                cells = list(row)
+                for col in SUFFIXED[name]:
+                    value = cells[col - 1]
+                    if isinstance(value, int):
+                        cells[col - 1] = value * 1000 + copy
+                    elif value not in (None, ""):
+                        cells[col - 1] = f"{value}{copy:03d}"
+                target.append(cells)
+    buffer = BytesIO()
+    out.save(buffer)
+    return buffer.getvalue()
+
+
+def _titled(book_bytes: bytes, title: str) -> bytes:
+    book = openpyxl.load_workbook(BytesIO(book_bytes))
+    book.properties.title = title
+    buffer = BytesIO()
+    book.save(buffer)
+    return buffer.getvalue()
+
+
+def _invoice_title(period: str) -> str:
+    year, month = (int(p) for p in period.split("-"))
+    return f"{calendar.month_name[month]} {year}"
+
+
+def _timed_jobs(portal: Portal) -> dict[str, float]:
+    """Run the queued jobs; seconds spent per job kind."""
+    handlers = {
+        IMPORT_JOB: import_handler(portal.upload_dir),
+        RUN_JOB: run_handler(),
+        EXPORT_JOB: export_handler(portal.upload_dir),
+    }
+    spent: dict[str, float] = {}
+
+    async def drain() -> None:
+        while True:
+            async with portal.sm() as db:
+                kind = await db.scalar(
+                    select(Job.kind)
+                    .where(Job.status == "queued")
+                    .order_by(Job.run_after, Job.id)
+                    .limit(1)
+                )
+            started = time.perf_counter()
+            if not await jobs.process_one(portal.sm, handlers, "load", now=NOW, rand=lambda: 0.0):
+                return
+            spent[str(kind)] = spent.get(str(kind), 0.0) + time.perf_counter() - started
+
+    asyncio.run(drain())
+    return spent
+
+
+def _upload(portal: Portal, period: str, files: list[tuple[str, bytes]]) -> list[int]:
+    with portal.client("billing_manager") as c:
+        response = c.post(
+            "/api/v1/imports",
+            data={"period": period},
+            files=[("files", (n, b, XLSX)) for n, b in files],
+        )
+        assert response.status_code == 202, response.text
+        return [b["batch_id"] for b in response.json()["batches"]]
+
+
+def test_twelve_months_at_real_size_meet_the_targets(portal: Portal) -> None:
+    ax = _scaled("ax.xlsx")
+    units = _scaled("unit_listing.xlsx")
+    report: list[dict[str, Any]] = []
+    for period in MONTHS:
+        _open(portal, period)
+        files = [
+            (
+                f"invoice_{period}.xlsx",
+                _scaled("invoice_3dt.xlsx", sheet_title=_invoice_title(period)),
+            )
+        ]
+        # Same AX and unit rows each month; a different file name and title make the bytes differ.
+        files += [
+            (f"ax_{period}.xlsx", _titled(ax, period)),
+            (f"units_{period}.xlsx", _titled(units, period)),
+        ]
+        batch_ids = _upload(portal, period, files)
+        imported = _timed_jobs(portal).get(IMPORT_JOB, 0.0)
+        with portal.client("billing_manager") as c:
+            for batch_id in batch_ids:
+                assert c.post(f"/api/v1/imports/{batch_id}/confirm").status_code == 200
+            response = c.post("/api/v1/runs", json={"period": period})
+            assert response.status_code == 202, response.text
+            run_id = response.json()["run_id"]
+            ran = _timed_jobs(portal).get(RUN_JOB, 0.0)
+            assert c.post(f"/api/v1/runs/{run_id}/publish").status_code == 200
+            started = time.perf_counter()
+            assert c.get("/api/v1/trends").status_code == 200
+            trends_s = time.perf_counter() - started
+        report.append({"period": period, "import_s": imported, "run_s": ran, "trends_s": trends_s})
+        print(report[-1])  # noqa: T201 - the timings are the point of this test
+
+    devices = portal.query(
+        "SELECT count(*) FROM recon.device_result d JOIN recon.recon_run r ON r.id = d.run_id "
+        "WHERE r.period = '2026-11-01'"
+    )[0][0]
+    assert devices > 17_000, devices
+    assert max(r["import_s"] for r in report) < IMPORT_TARGET_S, report
+    assert max(r["run_s"] for r in report) < RUN_TARGET_S, report

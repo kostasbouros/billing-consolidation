@@ -36,11 +36,13 @@ module-root = ""
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-# Real files are read only when asked for: `pytest -m real_data` (the last -m wins).
-addopts = "-m 'not real_data'"
+# Real files and the load test run only when asked for: `pytest -m real_data`, `pytest -m load`
+# (the last -m wins).
+addopts = "-m 'not real_data and not load'"
 markers = [
     "real_data: uses the real files in data/ (owner's machine only)",
     "db: needs a running Postgres (DATABASE_URL)",
+    "load: twelve months at the real files' size (slow, local, no cost)",
 ]
 
 [tool.ruff]
