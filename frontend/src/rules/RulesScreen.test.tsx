@@ -1,0 +1,143 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
+import { RulesScreen } from "./RulesScreen";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+const MANAGER = { ...ME_ADMIN, id: 4, permissions: ["rules:read", "rules:edit", "mappings:read", "mappings:edit"] };
+const ANALYST = { ...ME_ADMIN, id: 5, permissions: ["rules:read", "mappings:read", "mappings:edit"] };
+const RULES = {
+  version: 3, note: "x", created_by: 1, created_at: "2026-12-20T10:00:00Z",
+  rules: [{ category: "routes", pattern: "^ROUTE", valid_from: null, valid_to: null, note: null }],
+};
+const VERSIONS = [
+  { version: 3, note: "x", created_by: 1, created_at: "2026-12-20T10:00:00Z" },
+  { version: 2, note: "y", created_by: 1, created_at: "2026-12-19T10:00:00Z" },
+];
+const KPI = { td_only: 34, matched: 97, name_matched: 8, routes: 6, templates: 3, standby: 6, once: 2, ax_only: 12, match_pct: 62.1 };
+const PREVIEW = {
+  run_id: 12,
+  moves: [{ from_outcome: "unexplained", to_outcome: "routes", devices: 2 }],
+  devices: [
+    { device_key: "D1", from_outcome: "unexplained", to_outcome: "routes" },
+    { device_key: "D2", from_outcome: "unexplained", to_outcome: "routes" },
+  ],
+  kpis_before: KPI,
+  kpis_after: { ...KPI, td_only: 32, routes: 8 },
+};
+
+function openAt(hash: string, me = MANAGER) {
+  window.history.replaceState(null, "", `/#${hash}`);
+  render(<RulesScreen me={me} />);
+}
+
+function rulesApi(more: Record<string, { status: number; body?: unknown }> = {}) {
+  return fakeApi({
+    "GET /api/v1/rules": { status: 200, body: RULES },
+    "GET /api/v1/rules/versions": { status: 200, body: VERSIONS },
+    "POST /api/v1/rules/preview": { status: 200, body: PREVIEW },
+    "POST /api/v1/rules": { status: 201, body: { version: 4 } },
+    ...more,
+  });
+}
+
+test("save stays off until the draft as it is now has been previewed", async () => {
+  const api = rulesApi();
+  openAt("/rules?period=2026-11");
+  fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
+  fireEvent.change(screen.getByLabelText("Pattern of rule 2"), { target: { value: "^NEW" } });
+  fireEvent.change(screen.getByLabelText("What changed"), { target: { value: "New routes customer" } });
+  const save = screen.getByRole("button", { name: "Save as new version" });
+  expect(save).toHaveProperty("disabled", true);
+
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+  const result = await screen.findByRole("region", { name: "Preview" });
+  expect(within(result).getByRole("table", { name: "Devices that would move" }).textContent).toContain("Unexplained");
+  const unexplained = within(within(result).getByRole("table", { name: "Headline numbers" })).getByRole("row", { name: /Unexplained/ });
+  expect(within(unexplained).getAllByRole("cell").map((c) => c.textContent)).toEqual(["34", "32"]);
+  expect(save).toHaveProperty("disabled", false);
+  const sent = api.calls.find((c) => c.path === "/api/v1/rules/preview")?.body as { period: string; rules: unknown[] };
+  expect(sent.period).toBe("2026-11");
+  expect(sent.rules).toHaveLength(2);
+
+  // Changing the draft after the preview turns save off again.
+  fireEvent.change(screen.getByLabelText("Pattern of rule 2"), { target: { value: "^NEWER" } });
+  expect(save).toHaveProperty("disabled", true);
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+  await waitFor(() => expect(save).toHaveProperty("disabled", false));
+  fireEvent.click(save);
+  await screen.findByText("Saved as version 4. The next run uses it.");
+  const saved = api.calls.find((c) => c.method === "POST" && c.path === "/api/v1/rules")?.body;
+  expect(saved).toMatchObject({ base_version: 3, note: "New routes customer" });
+});
+
+test("a stale save says to reload", async () => {
+  rulesApi({ "POST /api/v1/rules": { status: 409, body: { title: "x" } } });
+  openAt("/rules?period=2026-11");
+  fireEvent.change(await screen.findByLabelText("What changed"), { target: { value: "n" } });
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+  await screen.findByRole("region", { name: "Preview" });
+  fireEvent.click(screen.getByRole("button", { name: "Save as new version" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/newer version/);
+});
+
+test("without rules:edit the rules are read-only", async () => {
+  rulesApi();
+  openAt("/rules", ANALYST);
+  await screen.findByText("^ROUTE");
+  expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+const QUEUE = {
+  items: [
+    { company: "Acme Ltd", devices: 2, suggestions: [
+      { ax_billing_code: "C2", name: "ACME LIMITED", shared_vehicles: 1, similarity: 0.8 },
+      { ax_billing_code: "C4", name: "ACME LTD", shared_vehicles: 0, similarity: 1 },
+    ] },
+    { company: "Beta", devices: 1, suggestions: [] },
+  ],
+  next_cursor: null,
+};
+const CONFIRMED = {
+  items: [{ company: "Gamma", ax_billing_code: "C1", customer_name: "GAMMA SA", confirmed_by: 4, confirmed_by_name: "Kostas" }],
+  next_cursor: null,
+};
+
+test("mappings: confirm the picked suggestion and clear a confirmed one", async () => {
+  const api = fakeApi({
+    "GET /api/v1/customer-aliases/unmapped": { status: 200, body: QUEUE },
+    "GET /api/v1/customer-aliases": { status: 200, body: CONFIRMED },
+    "POST /api/v1/customer-aliases/bulk": { status: 200, body: { confirmed: 1, cleared: 0 } },
+  });
+  openAt("/rules/mappings", ANALYST);
+  const acme = await screen.findByLabelText("AX customer for Acme Ltd");
+  expect((acme as HTMLSelectElement).value).toBe("C2"); // the best-ranked suggestion
+  expect(screen.getByRole("checkbox", { name: "Select Beta" })).toHaveProperty("disabled", true);
+  fireEvent.change(acme, { target: { value: "C4" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select Acme Ltd" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm selected (1)" }));
+  await waitFor(() => expect(api.calls.filter((c) => c.method === "POST")).toHaveLength(1));
+  expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({ items: [{ company: "Acme Ltd", ax_billing_code: "C4" }] });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Clear the mapping of Gamma" }));
+  await waitFor(() => expect(api.calls.filter((c) => c.method === "POST")).toHaveLength(2));
+  expect(api.calls.filter((c) => c.method === "POST")[1]?.body).toEqual({ items: [{ company: "Gamma", ax_billing_code: null }] });
+});
+
+test("the tabs show only the pages the user may read", async () => {
+  fakeApi({
+    "GET /api/v1/customer-aliases/unmapped": { status: 200, body: QUEUE },
+    "GET /api/v1/customer-aliases": { status: 200, body: CONFIRMED },
+  });
+  openAt("/rules", { ...ME_ADMIN, permissions: ["mappings:read"] });
+  const tabs = screen.getByRole("navigation", { name: "Rules & mappings" });
+  expect(within(tabs).getAllByRole("link").map((a) => a.textContent)).toEqual(["Mappings"]);
+  await screen.findByText("Acme Ltd");
+  expect(screen.queryByRole("button", { name: /Confirm selected/ })).toBeNull();
+});

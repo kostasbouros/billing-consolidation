@@ -1,0 +1,244 @@
+"""Review cases (plan 4.4, phase-7 spec). A case is keyed by device or customer, not by run;
+publishing a month links each unexplained device to its live case, or opens one."""
+
+from datetime import date
+from typing import Any
+
+from sqlalchemy import delete, exists, func, insert, select
+from sqlalchemy.dialects.postgresql import aggregate_order_by
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import AppUser, CaseEvent, CaseNote, DeviceResult, Period, ReconRun, ReviewCase
+from app.db.models import ReviewCasePeriod as CasePeriod
+
+LIVE = ("open", "investigating")
+
+
+async def link_published_run(db: AsyncSession, run: ReconRun, actor_id: int) -> None:
+    """In the caller's transaction: replace the month's case links with this run's."""
+    replaced = set(
+        await db.scalars(
+            delete(CasePeriod).where(CasePeriod.period == run.period).returning(CasePeriod.case_id)
+        )
+    )
+    unexplained = (
+        select(DeviceResult.device_key, DeviceResult.outcome)
+        .where(DeviceResult.run_id == run.id, DeviceResult.outcome == "unexplained")
+        .subquery()
+    )
+    live = dict(
+        (
+            await db.execute(
+                select(unexplained.c.device_key, ReviewCase.id).join(
+                    ReviewCase,
+                    (ReviewCase.subject_type == "device")
+                    & (ReviewCase.subject_key == unexplained.c.device_key)
+                    & ReviewCase.state.in_(LIVE),
+                )
+            )
+        )
+        .tuples()
+        .all()
+    )
+    new_keys = [k for k in await db.scalars(select(unexplained.c.device_key)) if k not in live]
+    if new_keys:
+        opened = await db.execute(
+            insert(ReviewCase).returning(ReviewCase.subject_key, ReviewCase.id),
+            [
+                {"subject_type": "device", "subject_key": k, "opened_in_period": run.period}
+                for k in new_keys
+            ],
+        )
+        new_ids = dict(opened.tuples().all())
+        await db.execute(
+            insert(CaseEvent),
+            [{"case_id": i, "to_state": "open", "actor_id": actor_id} for i in new_ids.values()],
+        )
+        live |= new_ids
+    if live:
+        await db.execute(
+            insert(CasePeriod),
+            [
+                {"case_id": i, "period": run.period, "run_id": run.id, "outcome": "unexplained"}
+                for i in live.values()
+            ],
+        )
+    await _drop_untouched(db, replaced - set(live.values()), run)
+
+
+async def _drop_untouched(db: AsyncSession, case_ids: set[int], run: ReconRun) -> None:
+    """A case the replaced run opened, with nothing done to it and no other month, goes."""
+    if not case_ids:
+        return
+    events = select(func.count()).where(CaseEvent.case_id == ReviewCase.id).scalar_subquery()
+    await db.execute(
+        delete(ReviewCase).where(
+            ReviewCase.id.in_(case_ids),
+            ReviewCase.opened_in_period == run.period,
+            ReviewCase.state == "open",
+            ReviewCase.assignee_id.is_(None),
+            ReviewCase.due_date.is_(None),
+            ~exists().where(CaseNote.case_id == ReviewCase.id),
+            ~exists().where(CasePeriod.case_id == ReviewCase.id),
+            events == 1,
+        )
+    )
+
+
+# The workflow (phase-7 spec): a closed case can only be reopened.
+TRANSITIONS: dict[str, frozenset[str]] = {
+    "open": frozenset({"investigating", "resolved", "approved_exception"}),
+    "investigating": frozenset({"open", "resolved", "approved_exception"}),
+    "resolved": frozenset({"open"}),
+    "approved_exception": frozenset({"open"}),
+}
+CLOSED = frozenset({"resolved", "approved_exception"})
+RESOLUTION_CODES = ("billed_in_ax", "not_billable", "terminated", "duplicate", "other")
+
+
+class CaseConflict(Exception):
+    """The change clashes with the case's state or with another live case (409)."""
+
+
+class CaseInvalid(Exception):
+    """The change is incomplete or names something that does not exist (422)."""
+
+
+def _periods() -> Any:
+    return (
+        select(func.array_agg(aggregate_order_by(CasePeriod.period, CasePeriod.period)))
+        .where(CasePeriod.case_id == ReviewCase.id)
+        .scalar_subquery()
+    )
+
+
+async def list_cases(
+    db: AsyncSession,
+    *,
+    state: str | None,
+    assignee_id: int | None,
+    period: date | None,
+    subject_type: str | None,
+    subject_key: str | None,
+    after_id: int | None,
+    limit: int,
+) -> list[tuple[ReviewCase, list[date]]]:
+    query = select(ReviewCase, _periods()).order_by(ReviewCase.id).limit(limit)
+    if state is not None:
+        query = query.where(ReviewCase.state == state)
+    if assignee_id is not None:
+        query = query.where(ReviewCase.assignee_id == assignee_id)
+    if period is not None:
+        query = query.where(
+            exists().where(CasePeriod.case_id == ReviewCase.id, CasePeriod.period == period)
+        )
+    if subject_type is not None:
+        query = query.where(ReviewCase.subject_type == subject_type)
+    if subject_key is not None:
+        query = query.where(ReviewCase.subject_key == subject_key)
+    if after_id is not None:
+        query = query.where(ReviewCase.id > after_id)
+    return [(c, list(p or [])) for c, p in (await db.execute(query)).tuples()]
+
+
+async def get_case(
+    db: AsyncSession, case_id: int, *, for_update: bool = False
+) -> ReviewCase | None:
+    query = select(ReviewCase).where(ReviewCase.id == case_id)
+    return await db.scalar(query.with_for_update() if for_update else query)
+
+
+async def case_periods(db: AsyncSession, case_id: int) -> list[CasePeriod]:
+    query = select(CasePeriod).where(CasePeriod.case_id == case_id).order_by(CasePeriod.period)
+    return list(await db.scalars(query))
+
+
+async def case_notes(db: AsyncSession, case_id: int) -> list[tuple[CaseNote, str | None]]:
+    query = (
+        select(CaseNote, AppUser.display_name)
+        .outerjoin(AppUser, AppUser.id == CaseNote.author_id)
+        .where(CaseNote.case_id == case_id)
+        .order_by(CaseNote.id)
+    )
+    return list((await db.execute(query)).tuples())
+
+
+async def case_events(db: AsyncSession, case_id: int) -> list[tuple[CaseEvent, str | None]]:
+    query = (
+        select(CaseEvent, AppUser.display_name)
+        .outerjoin(AppUser, AppUser.id == CaseEvent.actor_id)
+        .where(CaseEvent.case_id == case_id)
+        .order_by(CaseEvent.id)
+    )
+    return list((await db.execute(query)).tuples())
+
+
+async def user_name(db: AsyncSession, user_id: int | None) -> str | None:
+    if user_id is None:
+        return None
+    return await db.scalar(select(AppUser.display_name).where(AppUser.id == user_id))
+
+
+async def open_case(
+    db: AsyncSession, *, subject_type: str, subject_key: str, period: date, actor_id: int
+) -> ReviewCase:
+    if await db.scalar(select(Period.id).where(Period.period == period)) is None:
+        raise CaseInvalid("That month is not open in the portal")
+    live = select(ReviewCase.id).where(
+        ReviewCase.subject_type == subject_type,
+        ReviewCase.subject_key == subject_key,
+        ReviewCase.state.in_(LIVE),
+    )
+    if await db.scalar(live) is not None:
+        raise CaseConflict("This subject already has an open case")
+    case = ReviewCase(subject_type=subject_type, subject_key=subject_key, opened_in_period=period)
+    db.add(case)
+    await db.flush()
+    db.add(CaseEvent(case_id=case.id, to_state="open", actor_id=actor_id))
+    await db.flush()
+    await db.refresh(case)
+    return case
+
+
+def check_state_change(case: ReviewCase, to: str, resolution_code: str | None) -> None:
+    """Raises if the case may not move to state to; a no-op change is allowed."""
+    if to == case.state:
+        return
+    if to not in TRANSITIONS[case.state]:
+        raise CaseConflict(f"A case that is {case.state} cannot become {to}")
+    if to in CLOSED and resolution_code is None:
+        raise CaseInvalid(f"A case can only become {to} with a resolution code")
+
+
+async def change_state(
+    db: AsyncSession, case: ReviewCase, to: str, resolution_code: str | None, actor_id: int
+) -> None:
+    check_state_change(case, to, resolution_code)
+    if to == case.state:
+        if to in CLOSED and resolution_code is not None:
+            case.resolution_code = resolution_code
+        return
+    db.add(CaseEvent(case_id=case.id, from_state=case.state, to_state=to, actor_id=actor_id))
+    case.state = to
+    case.resolution_code = resolution_code if to in CLOSED else None
+    try:
+        await db.flush()  # reopening clashes with the live-subject index if another case is live
+    except IntegrityError:
+        raise CaseConflict("This subject already has another open case") from None
+
+
+async def check_assignee(db: AsyncSession, user_id: int) -> None:
+    found = await db.scalar(
+        select(AppUser.id).where(AppUser.id == user_id, AppUser.is_active.is_(True))
+    )
+    if found is None:
+        raise CaseInvalid("The assignee is not an active user")
+
+
+async def add_note(db: AsyncSession, case_id: int, body: str, author_id: int) -> CaseNote:
+    note = CaseNote(case_id=case_id, body=body, author_id=author_id)
+    db.add(note)
+    await db.flush()
+    await db.refresh(note)
+    return note

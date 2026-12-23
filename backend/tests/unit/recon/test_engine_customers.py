@@ -89,3 +89,30 @@ def test_region_greece_when_most_of_an_invoices_imeis_are_in_the_listing() -> No
         "7": "international",
         "8": "international",
     }
+
+
+def test_a_confirmed_mapping_wins_over_the_most_often_matched_customer() -> None:
+    invoices = [
+        invoice_file(
+            inv("1", company="ACME"),
+            inv("2", company="ACME"),
+            inv("3", company="Lone  Co"),
+        )
+    ]
+    ax_lines = [ax("1", customer="C1")]
+    plain = run(invoices, ax_lines)
+    mapped = reconcile(
+        invoices=invoices,
+        ax=ax_file(*ax_lines),
+        units=listing(),
+        rules=rules(),
+        period=NOV,
+        customer_map={"ACME": "C7", "LONE CO": "C5"},
+    )
+    # Device 1 keeps its own AX line's code; the others take the mapped code, whose key is
+    # the company trimmed, upper-cased and with runs of spaces made one.
+    assert customer_of(mapped) == {"1": ("C1", True), "2": ("C7", True), "3": ("C5", True)}
+    assert customer_of(plain)["2"] == ("C1", True)
+    assert {d.device_key: d.outcome for d in mapped.devices} == {
+        d.device_key: d.outcome for d in plain.devices
+    }

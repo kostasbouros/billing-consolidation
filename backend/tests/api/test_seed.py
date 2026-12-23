@@ -74,7 +74,7 @@ async def _grants(db: AsyncSession) -> dict[str, set[str]]:
     return grants
 
 
-def test_roles_get_the_phase_6_permissions_of_plan_6_5(db_url: str) -> None:
+def test_roles_get_the_phase_7_permissions_of_plan_6_5(db_url: str) -> None:
     grants = _with_db(db_url, _grants)
     assert grants["billing_manager"] == {
         "periods:read",
@@ -95,6 +95,13 @@ def test_roles_get_the_phase_6_permissions_of_plan_6_5(db_url: str) -> None:
         "dashboards:read",
         "dashboards:create",
         "dashboards:share",
+        # Plan 6.5: edits rules and mappings, works cases.
+        "cases:read",
+        "cases:work",
+        "rules:read",
+        "rules:edit",
+        "mappings:read",
+        "mappings:edit",
     }
     assert grants["analyst"] == {
         "periods:read",
@@ -108,6 +115,12 @@ def test_roles_get_the_phase_6_permissions_of_plan_6_5(db_url: str) -> None:
         "dashboards:read",
         "dashboards:create",
         "dashboards:share",
+        # Plan 6.5: works cases and edits mappings; reads rules but does not edit them.
+        "cases:read",
+        "cases:work",
+        "rules:read",
+        "mappings:read",
+        "mappings:edit",
     }
     assert grants["viewer"] == {
         "periods:read",
@@ -125,6 +138,9 @@ def test_roles_get_the_phase_6_permissions_of_plan_6_5(db_url: str) -> None:
         "roles:read",
         "audit:read",
         "dashboards:read",
+        "cases:read",
+        "rules:read",
+        "mappings:read",
     }
     assert grants["administrator"] == grants["billing_manager"] | {
         "users:manage",

@@ -133,6 +133,38 @@ A widget's count is the device grid's with the same filters (`/runs/{id}/devices
 even on a dashboard shared by a Billing manager. A retired widget type answers `retired`, a bad config
 `invalid`, and the other widgets still answer.
 
+## Cases, rules and mappings (API)
+
+Publishing a month opens a review case for each unexplained device, or adds the month to the case the
+device already has, so a device that stays unexplained keeps one case with every month in its history.
+Publishing the month again with another run replaces that month's links. Cases are read with
+`cases:read` (not the Viewer) and worked with `cases:work` (Administrator, Billing manager, Analyst).
+Rules are edited by Administrators and Billing managers; mappings by Analysts too.
+
+```sh
+curl -b jar "$API/cases?state=open&period=2026-11"   # the queue, with each case's months
+curl -b jar $API/cases/7                            # history (month, run, outcome), notes, state changes
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -X PATCH \
+     -d '{"state":"resolved","resolution_code":"billed_in_ax"}' $API/cases/7   # a reason is required
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"body":"Asked the reseller"}' $API/cases/7/notes
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"ids":[7,8],"assignee_id":3}' $API/cases/bulk   # all or nothing, up to 500
+curl -b jar $API/rules                              # the latest version; ?version=1 for an older one
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"period":"2026-11","rules":[...]}' $API/rules/preview   # devices that would move; writes nothing
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"base_version":1,"note":"New Co bills once","rules":[...]}' $API/rules   # 201 {"version":2}
+curl -b jar $API/customer-aliases/unmapped          # 3DT companies without an AX customer, with suggestions
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"items":[{"company":"Acme Ltd","ax_billing_code":"C4"}]}' $API/customer-aliases/bulk
+```
+
+Resolution codes: `billed_in_ax`, `not_billable`, `terminated`, `duplicate`, `other`. A rule save is
+refused with 409 if `base_version` is not the latest; no version is ever changed, and the next run uses
+the latest. A confirmed mapping puts the company's devices under that AX customer in later runs' customer
+roll-up; it never changes a device's outcome or a published run. Audit rows hold no IMEI, note text or
+company name.
+
 ## Sign-in and administration
 
 Everyone signs in with an e-mail and password. Administrators also need a code from an authenticator
@@ -249,6 +281,14 @@ audit rows but never change or delete them; migrations run as the owner.
 - **Trends:** the KPIs month by month (a chart and a table that names each month's source), and a
   comparison of two months with a run: devices that moved between outcomes, and customers that
   now have unexplained devices or no longer do.
+- **Cases:** the review queue for one state, grouped by assignee. Tick cases to assign them or to
+  resolve them with a reason. A case's drawer (`#/cases/7`) shows its months, notes and history, and
+  takes a note, a state change or an assignee. A device's drawer links to its open case.
+- **Rules & mappings:** the rule list of the latest version (older versions read-only). Add, change or
+  remove rules, preview them on a published month (devices that would move, headline numbers now and
+  with the rules), then save with a note; Save stays off until the rules as they are now have been
+  previewed. **Mappings** lists the latest published month's 3DT companies without an AX customer,
+  each with its best suggestion picked; tick and confirm, or clear a confirmed mapping.
 
 ### Browser tests (Playwright)
 

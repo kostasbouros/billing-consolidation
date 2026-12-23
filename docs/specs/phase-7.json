@@ -1,0 +1,86 @@
+{
+  "title": "Phase 7: review workflow and rules UI",
+  "type": "service",
+  "status": "Approved by the owner 2026-12-22 (\"go with your suggestions\"). Owner chose the same day: cases open on publish, a rule save makes a new rule-set version, confirmed mappings change the customer roll-up, one PR for the whole phase; difflib for name similarity, no auto-closing, customer cases by hand, fixed resolution codes.",
+  "goal": "Let the team work the unexplained devices to an end inside the portal (plan 4.4, 6.3, 6.4, 7.3): review cases that outlive runs, with notes, history and bulk actions; a rule editor that shows which devices would move before a save; and a queue for mapping 3DT companies to AX customers.",
+  "success": "`uv run pytest -q tests/unit`, `uv run pytest -q tests/api`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run e2e` are green. Plan acceptance: a device left unexplained in two published months keeps one case, and the case's history lists both months. The permission matrix has a row for every new endpoint and role. axe finds no serious or critical violations on the Cases and Rules & mappings screens.",
+  "users": "Administrator (everything); Billing manager (works cases, edits rules and mappings); Analyst (works cases, edits mappings; no rules); Viewer (no cases, rules or mappings); Auditor (reads cases, rules and mappings; changes nothing).",
+  "must_have": [
+    {
+      "item": "Permissions and seed: cases:read, cases:work, rules:read, rules:edit, mappings:read, mappings:edit. Grants: Administrator all; Billing manager all; Analyst cases:read, cases:work, rules:read, mappings:read, mappings:edit; Auditor the three :read; Viewer none.",
+      "accept": "The seed stays idempotent; the permission matrix test covers every new endpoint against all five roles, with the expected codes written by hand."
+    },
+    {
+      "item": "Case linking on publish: a new table core.review_case_period (case_id, period, run_id, outcome; unique on case and period), added in a new migration. Publishing a run, in the same transaction, links each unexplained device to its live (open or investigating) device case, or opens one with opened_in_period = the month and a case_event (none -> open). Publishing the month again with a new run replaces that month's links and opens no duplicate.",
+      "accept": "API test: publish November, then December, with the same device unexplained in both: one case, two period rows, one 'open' event. Republishing December leaves one case and two period rows. A device that is not unexplained gets no case."
+    },
+    {
+      "item": "Cases API (plan 6.3): GET /cases (filter by state, assignee, period, subject; paged like the device list), GET /cases/{id} (with notes, events and periods), POST /cases (manual case for a device or a customer), PATCH /cases/{id} (state, assignee, due date, resolution code), POST /cases/{id}/notes, POST /cases/bulk (assign, or change state with a reason code, for up to 500 ids). Resolving or approving an exception needs a resolution code. Every state change writes a case_event; every write is audited, with no note text in the audit row.",
+      "accept": "API tests: the state machine accepts open/investigating -> resolved/approved_exception and resolved -> open (reopen) and refuses others with 409; resolving without a code is 422; a bulk action on 2 ids writes 2 events and 1 audit row; a second live case for the same subject is refused (the unique index)."
+    },
+    {
+      "item": "Cases screen (plan 7.3): queue grouped by state and assignee, filters, bulk assign and bulk resolve with a reason code, case drawer with history, notes and the device's months. The device drawer shows its open case, with a link to it.",
+      "accept": "Vitest covers the bulk resolve flow and the drawer; Playwright: publish two fixture months, open the case of one unexplained device, see both months, add a note, resolve it."
+    },
+    {
+      "item": "Rules API: GET /rules (latest version, or ?version=), POST /rules/preview (the edited rule list plus a period: re-runs the engine in memory on that month's published run inputs with the edited rules and returns the devices whose outcome would change, with old and new outcome, and the new headline numbers; writes nothing), POST /rules (saves the edited list as rule_set version N+1 with a note; older versions are never changed). Patterns are compiled before save; an invalid regex is 422 with its position.",
+      "accept": "Engine unit test: preview with one added routes pattern moves exactly the hand-counted fixture devices from unexplained to routes. API test: a save makes version 2, version 1 is unchanged, and the next run records version 2. An invalid pattern is 422 and saves nothing."
+    },
+    {
+      "item": "Rules screen: the rule list per category with valid_from and valid_to, add, edit and delete in a draft, Preview (devices that move, new headline numbers), then Save with a note. Version list, read-only for older versions.",
+      "accept": "Vitest: Save is disabled until a preview of the current draft has run; Playwright as Billing manager: add a pattern, preview, save, see the new version."
+    },
+    {
+      "item": "Engine: an optional company -> AX billing code mapping. In step 8, a confirmed mapping wins over the 'most often matched' guess. Device outcomes do not change; only customer_key and customer_from_ax do.",
+      "accept": "Engine unit test with hand-worked expected values: a fixture 3DT company with no AX line, mapped to a code, rolls its devices up to that customer; every outcome count is unchanged; the integrity checks still pass. Existing golden tests pass unchanged (no mapping given)."
+    },
+    {
+      "item": "Mapping queue (plan 6.4): GET /customer-aliases?unmapped=true lists the 3DT companies of the latest published run whose devices did not get an AX customer, with device counts and suggestions ranked by device overlap first (AX customers sharing a vehicle with the company's devices), name similarity second; POST /customer-aliases/bulk confirms or clears mappings (match_type manual, confirmed_by the user); core.customer rows are created from the AX code and name on first confirm. A run uses the confirmed aliases.",
+      "accept": "API tests: confirming one company makes the next run roll its devices up to the AX customer; the queue no longer lists it; clearing it brings it back. Suggestions for a fixture company are in the hand-worked order."
+    },
+    {
+      "item": "Rules & mappings screen: the unmapped-company queue with device counts and suggestions, confirm one or many, the list of confirmed mappings with clear.",
+      "accept": "Vitest covers confirm and clear; axe clean."
+    },
+    {
+      "item": "Records: CHANGELOG Unreleased, README examples for the new endpoints, CLAUDE.md decision lines, i18n el/en for every new string, openapi.json and the generated client regenerated.",
+      "accept": "CI's stale-client check passes; no English string is left untranslated in the el bundle."
+    }
+  ],
+  "nice_to_have": [
+    "Due-date reminders on the dashboard (an 'overdue cases' widget)",
+    "Customer merge (POST /customers/{id}/merge)",
+    "Bulk import of mappings from a csv"
+  ],
+  "out_of_scope": [
+    "Auto-closing a case when the device is explained in a later month (the case stays open, and its history shows the month it was not unexplained)",
+    "Cases for outcomes other than unexplained (they can be opened by hand)",
+    "Disregarded-company editing (stays in the seed file)",
+    "Email or other notifications",
+    "Euro fields (Phase 9, ADR 0001)"
+  ],
+  "constraints": [
+    "No new dependency. Name similarity uses difflib from the standard library, not pg_trgm, unless the owner approves the extension",
+    "app/recon stays pure: preview and mapping reach the engine as plain arguments",
+    "Only new migrations, each added to alembic/applied_migrations.json with its SHA-256",
+    "Every endpoint declares Depends(require(...)); no raw SQL in routers",
+    "Golden and expected values are worked out by hand from the fixtures, never copied from engine output",
+    "No note text, IMEI, SIM, plate or customer name in logs at INFO or above, or in audit rows"
+  ],
+  "reject_if": [
+    "A published run's numbers change without a new run (a rule save or mapping affects only later runs)",
+    "An old rule-set version can be edited",
+    "Publishing the same month twice makes a second case for a device",
+    "Preview writes to the database"
+  ],
+  "open_risks": [
+    "Preview re-runs the engine synchronously: the real November run took 6.4 s as a job. If preview passes 10 s on real files, it becomes a job like runs",
+    "One PR for the whole phase will be about 2,500 lines, over the usual size; commits stay one purpose each so it can be reviewed commit by commit",
+    "Mappings change which customer devices roll up to, so the Customers grid of a new run can differ from the published one before it; the run page says which mappings it used"
+  ],
+  "assumptions": [
+    "PR #31 (Phase 6 slice 6) is merged before Phase 7 starts; the branch is phase-7-review-workflow from main",
+    "Resolution codes are a fixed list in code for now: billed_in_ax, not_billable, terminated, duplicate, other",
+    "A customer case is only opened by hand"
+  ]
+}

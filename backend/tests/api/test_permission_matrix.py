@@ -20,6 +20,8 @@ PIPELINE = frozenset({A, B, N})  # upload, run, export: not the Viewer or the Au
 MANAGERS = frozenset({A, B})  # confirm, publish, lock (plan 6.5: no publish for the Analyst)
 ADMIN = frozenset({A})
 OWNERS = frozenset({A, B, N, V})  # own, copy and share dashboards (plan 6.5: not the Auditor)
+REVIEW_READ = frozenset({A, B, N, U})  # cases, rules and mappings: not the Viewer
+CASE_WORKERS = frozenset({A, B, N})  # plan 6.5: billing managers and analysts work cases
 
 TABLE: dict[tuple[str, str], frozenset[str]] = {
     # Public, or open to anyone signed in.
@@ -104,6 +106,22 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("DELETE", "/api/v1/dashboards/{dashboard_id}/shares/{share_id}"): OWNERS,
     # Widget data reads the run with the viewer's own rights (runs:read).
     ("POST", "/api/v1/runs/{run_id}/widget-data"): EVERYONE,
+    # Review cases (phase-7 spec).
+    ("GET", "/api/v1/cases"): REVIEW_READ,
+    ("POST", "/api/v1/cases"): CASE_WORKERS,
+    ("GET", "/api/v1/cases/{case_id}"): REVIEW_READ,
+    ("PATCH", "/api/v1/cases/{case_id}"): CASE_WORKERS,
+    ("POST", "/api/v1/cases/{case_id}/notes"): CASE_WORKERS,
+    ("POST", "/api/v1/cases/bulk"): CASE_WORKERS,
+    # Rules: plan 6.5, the Analyst reads but does not edit them.
+    ("GET", "/api/v1/rules"): REVIEW_READ,
+    ("GET", "/api/v1/rules/versions"): REVIEW_READ,
+    ("POST", "/api/v1/rules/preview"): MANAGERS,
+    ("POST", "/api/v1/rules"): MANAGERS,
+    # Mappings: plan 6.5, the Analyst edits them too.
+    ("GET", "/api/v1/customer-aliases"): REVIEW_READ,
+    ("GET", "/api/v1/customer-aliases/unmapped"): REVIEW_READ,
+    ("POST", "/api/v1/customer-aliases/bulk"): CASE_WORKERS,
 }
 
 # Placeholders that pass validation but name nothing that exists.

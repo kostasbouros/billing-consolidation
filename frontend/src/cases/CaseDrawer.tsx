@@ -1,0 +1,139 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { Drawer } from "../analysis/Drawer";
+import { valueName } from "../dashboards/widgets/common";
+import { formatDateTime } from "../i18n/format";
+import { CODES, STATES, type User } from "./CasesScreen";
+
+type Me = components["schemas"]["Me"];
+type Detail = components["schemas"]["CaseDetail"];
+type Patch = components["schemas"]["CasePatch"];
+
+/** One case: its months, state and assignee, notes and history. */
+export function CaseDrawer({ caseId, me, users, onChanged, onClose }: {
+  caseId: number; me: Me; users: User[]; onChanged: () => void; onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const works = me.permissions.includes("cases:work");
+  const [detail, setDetail] = useState<Detail | "error" | null>(null);
+  const [state, setState] = useState("");
+  const [code, setCode] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  /** With resetForm the state and reason pickers take the saved values; a note's reload keeps
+   * what the user has picked but not saved. */
+  async function load(resetForm: boolean) {
+    const { data } = await api.GET("/api/v1/cases/{case_id}", { params: { path: { case_id: caseId } } });
+    setDetail(data ?? "error");
+    if (data && resetForm) { setState(data.state); setCode(data.resolution_code ?? ""); }
+  }
+  useEffect(() => { setDetail(null); void load(true); }, [caseId]); // load reads only caseId
+
+  async function change(body: Patch) {
+    setError(null);
+    const { response } = await api.PATCH("/api/v1/cases/{case_id}", { params: { path: { case_id: caseId } }, body });
+    if (!response.ok) { setError(t(response.status === 409 ? "cases.bulk.conflict" : "cases.saveFailed")); return; }
+    await load(true);
+    onChanged();
+  }
+
+  async function addNote(e: FormEvent) {
+    e.preventDefault();
+    const { response } = await api.POST("/api/v1/cases/{case_id}/notes", {
+      params: { path: { case_id: caseId } }, body: { body: note },
+    });
+    if (!response.ok) { setError(t("cases.saveFailed")); return; }
+    setNote("");
+    await load(false);
+  }
+
+  if (detail === null || detail === "error") {
+    return (
+      <Drawer title={t("frame.nav.cases")} onClose={onClose}>
+        <p className={detail ? "error" : "muted"}>{t(detail ? "analysis.error" : "common.loading")}</p>
+      </Drawer>
+    );
+  }
+  const closing = state === "resolved" || state === "approved_exception";
+  return (
+    <Drawer title={`${t(`cases.types.${detail.subject_type}`)} ${detail.subject_key}`} onClose={onClose}>
+      <p>{t(`cases.states.${detail.state}`)}{detail.resolution_code && ` · ${t(`cases.codes.${detail.resolution_code}`)}`}</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {works && (
+        <div className="toolbar">
+          <label>
+            {t("cases.state")}{" "}
+            <select value={state} onChange={(e) => setState(e.target.value)}>
+              {STATES.map((s) => <option key={s} value={s}>{t(`cases.states.${s}`)}</option>)}
+            </select>
+          </label>
+          {closing && (
+            <label>
+              {t("cases.code")}{" "}
+              <select value={code} onChange={(e) => setCode(e.target.value)}>
+                <option value="">—</option>
+                {CODES.map((c) => <option key={c} value={c}>{t(`cases.codes.${c}`)}</option>)}
+              </select>
+            </label>
+          )}
+          <button type="button" disabled={closing && !code}
+            onClick={() => void change({ state: state as Patch["state"], resolution_code: (closing ? code : null) as Patch["resolution_code"] })}>
+            {t("common.save")}
+          </button>
+          <label>
+            {t("cases.assignee")}{" "}
+            <select value={detail.assignee_id ?? ""}
+              onChange={(e) => void change({ assignee_id: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">{t("cases.unassigned")}</option>
+              {users.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
+      <section aria-label={t("cases.months")}>
+        <h3>{t("cases.months")}</h3>
+        <ul>
+          {detail.history.map((h) => (
+            <li key={h.period}>{h.period.slice(0, 7)}: {valueName(t, "outcome", h.outcome)}</li>
+          ))}
+        </ul>
+      </section>
+      <section aria-label={t("cases.notes")}>
+        <h3>{t("cases.notes")}</h3>
+        {detail.notes.length === 0 ? <p className="muted">{t("cases.noNotes")}</p> : (
+          <ul>
+            {detail.notes.map((n) => (
+              <li key={n.id}>
+                <strong>{n.author_name ?? "—"}</strong> · {formatDateTime(n.created_at)}
+                <p>{n.body}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {works && (
+          <form onSubmit={(e) => void addNote(e)}>
+            <label>
+              {t("cases.newNote")}
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} required maxLength={10000} />
+            </label>
+            <button type="submit" disabled={!note.trim()}>{t("cases.addNote")}</button>
+          </form>
+        )}
+      </section>
+      <section aria-label={t("cases.events")}>
+        <h3>{t("cases.events")}</h3>
+        <ul>
+          {detail.events.map((e, i) => (
+            <li key={i}>
+              {formatDateTime(e.at)} · {e.actor_name ?? "—"}:{" "}
+              {e.from_state ? `${t(`cases.states.${e.from_state}`)} → ` : ""}{t(`cases.states.${e.to_state}`)}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </Drawer>
+  );
+}

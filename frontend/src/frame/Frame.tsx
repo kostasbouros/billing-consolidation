@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Administration } from "../admin/Administration";
 import { api } from "../api/client";
+import { CasesScreen } from "../cases/CasesScreen";
 import type { components } from "../api/schema";
 import { useRoute, type Screen } from "../route";
 import { CustomersScreen } from "../customers/CustomersScreen";
@@ -9,6 +10,7 @@ import { DashboardScreen } from "../dashboards/DashboardScreen";
 import { DevicesScreen } from "../devices/DevicesScreen";
 import { ImportsScreen } from "../imports/ImportsScreen";
 import { ReconciliationScreen } from "../reconciliation/ReconciliationScreen";
+import { RulesScreen } from "../rules/RulesScreen";
 import { TrendsScreen } from "../trends/TrendsScreen";
 import { PeriodPicker } from "./PeriodPicker";
 import { Placeholder } from "./Placeholder";
@@ -54,6 +56,8 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
             : route.screen === "devices" ? <DevicesScreen />
             : route.screen === "customers" ? <CustomersScreen me={me} />
             : route.screen === "trends" ? <TrendsScreen />
+            : route.screen === "cases" ? <CasesScreen me={me} />
+            : route.screen === "rules" ? <RulesScreen me={me} />
             : <Placeholder screen={route.screen} />}
         </main>
       </div>

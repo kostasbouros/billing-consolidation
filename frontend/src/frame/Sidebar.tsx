@@ -12,13 +12,13 @@ type Summary = components["schemas"]["DashboardSummary"];
 const STORED = "portal.sidebar";
 const GROUPS = ["own", "shared", "default"] as const;
 
-/** The analysis screens, each with the permission that opens it (phase-6 spec). Cases and
- * Rules & mappings come in Phase 7 and are not listed until then. */
+/** The analysis screens, each with the permission that opens it (phase-6 and phase-7 specs). */
 const MAIN: { screen: Screen; permission: string }[] = [
   { screen: "dashboards", permission: "dashboards:read" },
   { screen: "reconciliation", permission: "runs:read" },
   { screen: "customers", permission: "runs:read" },
   { screen: "devices", permission: "runs:read" },
+  { screen: "cases", permission: "cases:read" },
   { screen: "trends", permission: "runs:read" },
 ];
 
@@ -101,6 +101,7 @@ export function Sidebar({ me }: { me: Me }) {
         <hr />
         <ul>
           {may("imports:read") && <li>{item("imports", t("frame.nav.imports"), route.screen === "imports")}</li>}
+          {(may("rules:read") || may("mappings:read")) && <li>{item("rules", t("frame.nav.rules"), route.screen === "rules")}</li>}
           {canAdminister(me) && <li>{item("admin", t("admin.title"), route.screen === "admin")}</li>}
         </ul>
       </nav>

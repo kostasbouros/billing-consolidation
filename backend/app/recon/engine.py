@@ -5,7 +5,7 @@ Pure function of its inputs. Messages and logs never carry IMEIs, plates or name
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
@@ -154,6 +154,12 @@ class _AxDevice:
     products: list[str] = field(default_factory=list)
 
 
+def company_key(name: str) -> str:
+    """A company name as the mapping queue stores it: trimmed, upper-cased, runs of spaces
+    made one."""
+    return " ".join(name.split()).upper()
+
+
 def _key(text: str | None) -> str | None:
     if text is None:
         return None
@@ -258,7 +264,7 @@ _BRACKETED = re.compile(r"\(.*?\)")
 _PLATE = re.compile(r"([A-Z]{2,3})[\s\-]*(\d{3,4})")
 
 
-def _names(unit_name: str | None) -> set[str]:
+def unit_name_keys(unit_name: str | None) -> set[str]:
     """Vehicle keys of a 3DT unit name: as written and with bracketed text removed."""
     if unit_name is None:
         return set()
@@ -285,7 +291,9 @@ def reconcile(
     units: UnitListing,
     rules: RuleSet,
     period: Period,
+    customer_map: Mapping[str, str] | None = None,
 ) -> Reconciliation:
+    """customer_map: confirmed 3DT company -> AX billing code, keyed by company_key()."""
     unit_rows: dict[str, Unit] = {}
     for row in units.units:
         unit_key = _key(row.identifier)
@@ -319,7 +327,7 @@ def reconcile(
     td_only = [key for key in td if outcome[key] is Outcome.UNEXPLAINED]
 
     # Step 5: second review by vehicle. Every set is built before any device moves.
-    names = {key: _names(device.unit_name) for key, device in td.items()}
+    names = {key: unit_name_keys(device.unit_name) for key, device in td.items()}
     ax_vehicle = {key: vehicle_key(d.first.vehicle_plate or "") for key, d in ax_side.items()}
     ax_only_names = {ax_vehicle[key] for key in ax_only} - {None}
     ax_any_names = set(ax_vehicle.values()) - {None}
@@ -373,6 +381,12 @@ def reconcile(
     for (company, code), _ in sorted(pairs.items(), key=lambda p: (-p[1], p[0][1] or "")):
         if code is not None:
             company_customer.setdefault(company, code)
+    # A confirmed mapping (Phase 7 mapping queue) wins over the most-often-matched guess.
+    if customer_map:
+        for company in {d.company for d in td.values()}:
+            mapped = customer_map.get(company_key(company)) if company else None
+            if mapped is not None:
+                company_customer[company] = mapped
 
     devices = [
         _with(
@@ -399,7 +413,7 @@ def reconcile(
             continue
         company = row.company or ""
         category = rules.classify(company, period)
-        unit_names = _names(row.unit_name)
+        unit_names = unit_name_keys(row.unit_name)
         if rules.is_disregarded(company):
             found = ActiveFinding.G4S_INTERNAL
         elif category is not None:

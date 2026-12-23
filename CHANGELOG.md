@@ -15,6 +15,11 @@
 
 ### Added
 
+- Phase 7 review cases: publishing a month opens a case for each unexplained device or adds the month to its open case (migration 0011, `core.review_case_period`); republishing replaces the month's links and removes a case the replaced run opened that nobody touched. `/cases` lists, opens, changes (open, investigating, resolved or approved exception with a reason code, reopen), notes and bulk-assigns or bulk-resolves cases, all or nothing. New permissions `cases:read`, `cases:work`, `rules:read`, `rules:edit`, `mappings:read`, `mappings:edit`.
+- Phase 7 rules: `GET /rules` and `/rules/versions`; `POST /rules/preview` re-runs a published month in memory with edited rules and lists the devices that would move and the new headline numbers; `POST /rules` saves them as the next version. Older versions are never changed.
+- Phase 7 mapping queue: `GET /customer-aliases/unmapped` lists the latest published month's 3DT companies without an AX customer, with suggestions ranked by shared vehicles, then name similarity; `POST /customer-aliases/bulk` confirms or clears mappings. Later runs put a mapped company's devices under that AX customer in the roll-up; outcomes do not change.
+- Web: Cases screen (queue by assignee, bulk assign and resolve, case drawer), Rules & mappings screen (edit, preview, save; mapping queue), and the device drawer's link to its open case. The Playwright acceptance test covers them with axe.
+
 - Phase 6 Trends screen: the KPIs month by month (match % as a line, 3DT only and AX only as bars, and a table naming each month's source: a run or the old history file) and a comparison of two months with a run: how devices moved between outcomes, and which customers now have unexplained devices and which no longer do.
 - Devices loads every page of the run in the background (the count shows progress) instead of on scroll; End and Home on a row jump to the last or first device.
 - Playwright acceptance test with axe (`npm run e2e`) and the 18,000-device scroll check (`npm run e2e:scroll`), run in CI against the Docker stack. Adds @playwright/test 1.66.1 and @axe-core/playwright 4.14.1 (test-only).

@@ -25,11 +25,20 @@ PERMISSIONS: dict[str, str] = {
     "dashboards:create": "Create, save and copy your own dashboards",
     "dashboards:share": "Share your own dashboards with users or roles",
     "dashboards:edit_default": "Change the system default dashboard",
+    "cases:read": "See review cases, their notes and history",
+    "cases:work": "Open, assign, note and resolve review cases",
+    "rules:read": "See the classification rules and their versions",
+    "rules:edit": "Preview and save a new version of the classification rules",
+    "mappings:read": "See the customer mapping queue and confirmed mappings",
+    "mappings:edit": "Confirm or clear customer mappings",
 }
 
 ADMINISTRATOR = "administrator"
 _READ = frozenset({"periods:read", "imports:read", "profiles:read", "jobs:read", "runs:read"})
 _OWN_DASHBOARDS = frozenset({"dashboards:read", "dashboards:create", "dashboards:share"})
+_REVIEW_READ = frozenset({"cases:read", "rules:read", "mappings:read"})
+# Plan 6.5: the Analyst works cases and edits mappings, but not rules.
+_REVIEW_WORK = _REVIEW_READ | {"cases:work", "mappings:edit"}
 ROLES: dict[str, tuple[str, frozenset[str]]] = {
     ADMINISTRATOR: ("Administrator", frozenset(PERMISSIONS)),
     "billing_manager": (
@@ -46,13 +55,18 @@ ROLES: dict[str, tuple[str, frozenset[str]]] = {
             "exports:create",
             "roles:read",
             "settings:read",
+            "rules:edit",
         }
-        | _OWN_DASHBOARDS,
+        | _OWN_DASHBOARDS
+        | _REVIEW_WORK,
     ),
     "analyst": (
         "Analyst",
-        _READ | {"imports:create", "runs:create", "exports:create"} | _OWN_DASHBOARDS,
+        _READ
+        | {"imports:create", "runs:create", "exports:create"}
+        | _OWN_DASHBOARDS
+        | _REVIEW_WORK,
     ),
     "viewer": ("Viewer", frozenset({"periods:read", "runs:read"}) | _OWN_DASHBOARDS),
-    "auditor": ("Auditor", _READ | {"roles:read", "audit:read", "dashboards:read"}),
+    "auditor": ("Auditor", _READ | {"roles:read", "audit:read", "dashboards:read"} | _REVIEW_READ),
 }

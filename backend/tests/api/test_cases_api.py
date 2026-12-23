@@ -1,0 +1,209 @@
+"""Review cases (phase-7 spec, plan 4.4): opened on publish, kept across months.
+
+Hand-built runs:
+  November           December (first run)   December (second run)
+  D1 matched_id      D2 unexplained         D2 unexplained
+  D2 unexplained     D3 matched_id          D4 matched_id
+  D3 unexplained     D4 unexplained
+Worked out by hand: after publishing November and the first December run, D2 has one case
+with two months, D3 one case with November, D4 one case with December, D1 none. Publishing
+the second December run instead: D2 keeps two months, D4's untouched case (made by the
+replaced run, nothing done to it, no other month) is gone, D3 is unchanged.
+"""
+
+from datetime import date
+from typing import Any
+
+from tests.api.portal import Portal
+from tests.api.test_compare_history import _run
+
+NOV, DEC = date(2026, 11, 1), date(2026, 12, 1)
+NOV_DEVICES = [("D1", "matched_id", "C1"), ("D2", "unexplained", "C1")]
+NOV_DEVICES += [("D3", "unexplained", "C2")]
+DEC_FIRST = [("D2", "unexplained", "C1"), ("D3", "matched_id", "C2"), ("D4", "unexplained", "C3")]
+DEC_SECOND = [("D2", "unexplained", "C1"), ("D4", "matched_id", "C3")]
+
+
+def _cases(portal: Portal) -> dict[str, list[Any]]:
+    rows = portal.query(
+        "SELECT c.subject_key, p.period FROM core.review_case c"
+        " LEFT JOIN core.review_case_period p ON p.case_id = c.id"
+        " WHERE c.subject_type = 'device' ORDER BY c.subject_key, p.period"
+    )
+    cases: dict[str, list[Any]] = {}
+    for key, period in rows:
+        cases.setdefault(key, []).append(period)
+    return cases
+
+
+def _publish(portal: Portal, run_id: int) -> None:
+    with portal.client("billing_manager") as c:
+        assert c.post(f"/api/v1/runs/{run_id}/publish").status_code == 200
+
+
+def test_publishing_opens_one_case_per_unexplained_device_and_links_each_month(
+    portal: Portal,
+) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    _publish(portal, _run(portal, DEC, DEC_FIRST, {}))
+    assert _cases(portal) == {"D2": [NOV, DEC], "D3": [NOV], "D4": [DEC]}
+    events = portal.query(
+        "SELECT c.subject_key, e.from_state, e.to_state FROM core.case_event e"
+        " JOIN core.review_case c ON c.id = e.case_id ORDER BY c.subject_key"
+    )
+    assert [tuple(e) for e in events] == [
+        ("D2", None, "open"),
+        ("D3", None, "open"),
+        ("D4", None, "open"),
+    ]
+    opened = portal.query(
+        "SELECT subject_key, opened_in_period FROM core.review_case ORDER BY subject_key"
+    )
+    assert [tuple(o) for o in opened] == [("D2", NOV), ("D3", NOV), ("D4", DEC)]
+
+
+def test_republishing_a_month_replaces_its_links_and_makes_no_second_case(
+    portal: Portal,
+) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    _publish(portal, _run(portal, DEC, DEC_FIRST, {}))
+    second = _run(portal, DEC, DEC_SECOND, {})
+    _publish(portal, second)
+    assert _cases(portal) == {"D2": [NOV, DEC], "D3": [NOV]}
+    ((run_id,),) = portal.query(
+        "SELECT p.run_id FROM core.review_case_period p JOIN core.review_case c"
+        " ON c.id = p.case_id WHERE c.subject_key = 'D2' AND p.period = :p",
+        p=DEC,
+    )
+    assert run_id == second
+
+
+def _case_id(portal: Portal, key: str) -> int:
+    ((case_id,),) = portal.query(
+        "SELECT id FROM core.review_case WHERE subject_key = :k AND state IN ('open',"
+        " 'investigating')",
+        k=key,
+    )
+    return int(case_id)
+
+
+def _two_months(portal: Portal) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    _publish(portal, _run(portal, DEC, DEC_FIRST, {}))
+
+
+def test_a_case_shows_its_months_notes_and_events(portal: Portal) -> None:
+    _two_months(portal)
+    d2 = _case_id(portal, "D2")
+    with portal.client("analyst") as c:
+        listed = c.get("/api/v1/cases", params={"state": "open"}).json()
+        assert [x["subject_key"] for x in listed["items"]] == ["D2", "D3", "D4"]
+        assert listed["items"][0]["periods"] == ["2026-11-01", "2026-12-01"]
+        note = c.post(f"/api/v1/cases/{d2}/notes", json={"body": "Asked the reseller"})
+        assert note.status_code == 201
+        detail = c.get(f"/api/v1/cases/{d2}").json()
+    assert [p["period"] for p in detail["history"]] == ["2026-11-01", "2026-12-01"]
+    assert [n["body"] for n in detail["notes"]] == ["Asked the reseller"]
+    assert detail["notes"][0]["author_id"] == portal.user_ids["analyst"]
+    assert [(e["from_state"], e["to_state"]) for e in detail["events"]] == [(None, "open")]
+
+
+def test_the_case_list_filters_by_period_and_subject(portal: Portal) -> None:
+    _two_months(portal)
+    with portal.client("auditor") as c:
+        dec = c.get("/api/v1/cases", params={"period": "2026-12"}).json()["items"]
+        one = c.get("/api/v1/cases", params={"subject_key": "D3"}).json()["items"]
+    assert [x["subject_key"] for x in dec] == ["D2", "D4"]
+    assert [x["subject_key"] for x in one] == ["D3"]
+
+
+def test_state_changes_follow_the_workflow(portal: Portal) -> None:
+    _two_months(portal)
+    d2 = _case_id(portal, "D2")
+    with portal.client("analyst") as c:
+        url = f"/api/v1/cases/{d2}"
+        assert c.patch(url, json={"state": "investigating"}).status_code == 200
+        assert c.patch(url, json={"state": "resolved"}).status_code == 422  # no reason code
+        done = c.patch(url, json={"state": "resolved", "resolution_code": "billed_in_ax"})
+        assert done.status_code == 200
+        assert done.json()["resolution_code"] == "billed_in_ax"
+        assert c.patch(url, json={"state": "investigating"}).status_code == 409
+        reopened = c.patch(url, json={"state": "open"}).json()
+        assert (reopened["state"], reopened["resolution_code"]) == ("open", None)
+        events = c.get(url).json()["events"]
+    assert [(e["from_state"], e["to_state"]) for e in events] == [
+        (None, "open"),
+        ("open", "investigating"),
+        ("investigating", "resolved"),
+        ("resolved", "open"),
+    ]
+    assert all(e["actor_id"] == portal.user_ids["analyst"] for e in events[1:])
+
+
+def test_assignee_and_due_date_can_be_set_and_cleared(portal: Portal) -> None:
+    _two_months(portal)
+    url = f"/api/v1/cases/{_case_id(portal, 'D3')}"
+    with portal.client("billing_manager") as c:
+        me = portal.user_ids["analyst"]
+        set_ = c.patch(url, json={"assignee_id": me, "due_date": "2027-01-15"}).json()
+        assert (set_["assignee_id"], set_["due_date"]) == (me, "2027-01-15")
+        cleared = c.patch(url, json={"assignee_id": None}).json()
+        assert (cleared["assignee_id"], cleared["due_date"]) == (None, "2027-01-15")
+        assert c.patch(url, json={"assignee_id": 999999}).status_code == 422
+
+
+def test_a_second_live_case_for_the_same_subject_is_refused(portal: Portal) -> None:
+    _two_months(portal)
+    with portal.client("analyst") as c:
+        body = {"subject_type": "device", "subject_key": "D2", "period": "2026-12"}
+        assert c.post("/api/v1/cases", json=body).status_code == 409
+        body = {"subject_type": "customer", "subject_key": "C1", "period": "2026-12"}
+        made = c.post("/api/v1/cases", json=body)
+        assert made.status_code == 201
+        assert made.json()["opened_in_period"] == "2026-12-01"
+        body = {"subject_type": "customer", "subject_key": "C9", "period": "2030-01"}
+        assert c.post("/api/v1/cases", json=body).status_code == 422  # no such month
+
+
+def test_bulk_resolve_writes_one_event_per_case_and_one_audit_row(portal: Portal) -> None:
+    _two_months(portal)
+    ids = [_case_id(portal, "D2"), _case_id(portal, "D3")]
+    with portal.client("analyst") as c:
+        body = {"ids": ids, "state": "resolved"}
+        assert c.post("/api/v1/cases/bulk", json=body).status_code == 422
+        body["resolution_code"] = "not_billable"
+        done = c.post("/api/v1/cases/bulk", json=body)
+    assert done.status_code == 200
+    assert done.json() == {"updated": 2}
+    events = portal.query("SELECT count(*) FROM core.case_event WHERE to_state = 'resolved'")
+    assert events[0][0] == 2
+    bulk = [a for a in portal.audit() if a["action"] == "case.bulk"]
+    assert len(bulk) == 1
+    assert bulk[0]["after"] == {
+        "ids": sorted(ids),
+        "state": "resolved",
+        "resolution_code": "not_billable",
+    }
+
+
+def test_bulk_refuses_the_whole_batch_if_one_change_is_not_allowed(portal: Portal) -> None:
+    _two_months(portal)
+    d2, d3 = _case_id(portal, "D2"), _case_id(portal, "D3")
+    with portal.client("analyst") as c:
+        c.patch(f"/api/v1/cases/{d3}", json={"state": "resolved", "resolution_code": "other"})
+        done = c.post("/api/v1/cases/bulk", json={"ids": [d2, d3], "state": "investigating"})
+        assert done.status_code == 409
+        assert c.get(f"/api/v1/cases/{d2}").json()["state"] == "open"
+
+
+def test_audit_rows_carry_no_device_key_and_no_note_text(portal: Portal) -> None:
+    _two_months(portal)
+    d2 = _case_id(portal, "D2")
+    with portal.client("analyst") as c:
+        c.post(f"/api/v1/cases/{d2}/notes", json={"body": "secret words"})
+        c.patch(f"/api/v1/cases/{d2}", json={"state": "investigating"})
+    rows = [a for a in portal.audit() if a["entity"] in {"case", "case_note"}]
+    assert {a["action"] for a in rows} == {"case.note", "case.update"}
+    text = repr(rows)
+    assert "D2" not in text
+    assert "secret words" not in text

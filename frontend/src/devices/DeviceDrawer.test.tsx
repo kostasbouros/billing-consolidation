@@ -43,3 +43,24 @@ test("a history that fails to load says so", async () => {
   render(<DeviceDrawer device={D} onClose={() => {}} />);
   expect(await screen.findByText("Could not load this list")).toBeTruthy();
 });
+
+test("a device with a live case links to it; without one, nothing is shown", async () => {
+  const live = { id: 31, subject_type: "device", subject_key: "DEV1", state: "investigating", periods: ["2026-11-01"] };
+  const api = fakeApi({
+    "GET /api/v1/devices/DEV1/history": { status: 200, body: HISTORY },
+    "GET /api/v1/cases": { status: 200, body: { items: [{ ...live, id: 30, state: "resolved" }, live], next_cursor: null } },
+  });
+  render(<DeviceDrawer device={D} onClose={() => {}} />);
+  const link = await screen.findByRole("link", { name: /Review case/ });
+  expect(link.getAttribute("href")).toBe("#/cases/31");
+  expect(link.textContent).toContain("Investigating");
+  expect(api.calls.find((c) => c.path === "/api/v1/cases")?.query).toBe("?subject_type=device&subject_key=DEV1");
+  cleanup();
+  fakeApi({
+    "GET /api/v1/devices/DEV1/history": { status: 200, body: HISTORY },
+    "GET /api/v1/cases": { status: 403 },
+  });
+  render(<DeviceDrawer device={D} onClose={() => {}} />);
+  await screen.findByText("2026-11");
+  expect(screen.queryByRole("link", { name: /Review case/ })).toBeNull();
+});

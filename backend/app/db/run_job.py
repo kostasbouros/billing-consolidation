@@ -21,6 +21,7 @@ from app.db.batches import setting
 from app.db.engine_inputs import ax_from_batches, invoice_from_batch, units_from_batch
 from app.db.imports import copy_rows
 from app.db.jobs import Handler, PermanentJobError
+from app.db.mappings import customer_map
 from app.db.models import (
     ActiveUnitFinding,
     AxAgreementLine,
@@ -35,6 +36,7 @@ from app.imports.units import UnitListing
 from app.recon.engine import IntegrityReport, Outcome, Reconciliation, check_integrity, reconcile
 from app.recon.kpis import kpis
 from app.recon.period import Period
+from app.recon.rules import RuleSet as EngineRuleSet
 
 log = logging.getLogger("app.runs")
 
@@ -49,18 +51,27 @@ async def _locked_run(db: AsyncSession, run_id: int) -> ReconRun:
     return run
 
 
-async def _reconcile(
-    db: AsyncSession, run: ReconRun
+async def reconcile_run(
+    db: AsyncSession, run: ReconRun, rules: EngineRuleSet | None = None
 ) -> tuple[Reconciliation, UnitListing, dict[str, Any]]:
-    """The engine's result, the unit listing it used and the run's period_kpi values."""
+    """The engine's result, the unit listing it used and the run's period_kpi values. Given
+    rules replace the run's rule set (the rules preview); nothing is written."""
     if run.unit_batch_id is None:
         raise PermanentJobError(f"run {run.id} has no unit listing")
     invoices = [await invoice_from_batch(db, b) for b in run.td_batch_ids]
     ax = await ax_from_batches(db, list(run.ax_batch_ids))
     units = await units_from_batch(db, run.unit_batch_id)
-    _, rules = await load_rule_set(db, rule_set_id=run.rule_set_id)
+    if rules is None:
+        _, rules = await load_rule_set(db, rule_set_id=run.rule_set_id)
     period = Period(run.period.year, run.period.month)
-    result = reconcile(invoices=invoices, ax=ax, units=units, rules=rules, period=period)
+    result = reconcile(
+        invoices=invoices,
+        ax=ax,
+        units=units,
+        rules=rules,
+        period=period,
+        customer_map=await customer_map(db),
+    )
     silent_days = int(await setting(db, "silent_unit_days") or 90)
     return result, units, kpis(result, ax.lines, silent_days)
 
@@ -224,7 +235,7 @@ def run_handler() -> Handler:
                 run = await _locked_run(db, run_id)
                 if run.status != "running":  # another worker finished it
                     return {"run_id": run_id, "status": run.status}
-                result, units, kpi = await _reconcile(db, run)
+                result, units, kpi = await reconcile_run(db, run)
                 report = check_integrity(result)
                 await _store(db, run, result, units, kpi, report)
         except Exception as exc:
