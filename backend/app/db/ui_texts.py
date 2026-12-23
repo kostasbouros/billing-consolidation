@@ -23,6 +23,9 @@ from app.ui_languages import BUILT_IN, LANGUAGES, placeholders
 TRANSLATE_JOB = "ui_translate"
 BATCH = 80
 AT_ONCE = 4  # requests to the provider at the same time
+# Shorter than jobs.STALE_AFTER: a slow provider must not get the job started a second time beside
+# the first. The batches done by then are kept.
+TIME_LIMIT_S = 20 * 60.0
 KNOWN_MAX_CHARS = 40  # labels short enough to carry the terms from one batch to the next
 
 
@@ -206,8 +209,9 @@ def translate_handler(provider: Provider) -> jobs.Handler:
                     await _save_answers(db, lang, batch, answers)
 
         first, rest = _batches(texts)
-        await translate(first)
-        results = await asyncio.gather(*(translate(b) for b in rest), return_exceptions=True)
+        async with asyncio.timeout(TIME_LIMIT_S):
+            await translate(first)
+            results = await asyncio.gather(*(translate(b) for b in rest), return_exceptions=True)
         # The other batches are saved; the job is tried again for the ones that failed.
         failed = [r for r in results if isinstance(r, BaseException)]
         if failed:

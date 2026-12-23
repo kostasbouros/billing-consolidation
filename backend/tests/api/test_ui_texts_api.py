@@ -151,6 +151,26 @@ def test_a_failed_batch_keeps_the_others_and_only_it_is_sent_again(
         assert c.get(RO).json()["translating"] is False
 
 
+def test_a_slow_ai_is_stopped_before_the_job_counts_as_dead(
+    on: Portal, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert ui_texts.TIME_LIMIT_S < jobs.STALE_AFTER.total_seconds()
+    monkeypatch.setattr(ui_texts, "BATCH", 1)
+    monkeypatch.setattr(ui_texts, "TIME_LIMIT_S", 1.0)
+
+    class Slow(FakeAi):
+        async def translate(self, request_json: str, language: str) -> list[dict[str, str]]:
+            if self.requests:
+                await asyncio.sleep(60)
+            return await super().translate(request_json, language)
+
+    with on.client("administrator") as c:
+        c.post(f"{RO}/translate", json={"texts": [SAVE, WAIT]})
+        _work(on, Slow())
+        assert set(_saved(c)) == {"common.save"}  # what was done is kept
+        assert c.get(RO).json()["translating"] is True  # and the rest is tried again
+
+
 def test_a_missing_key_is_said_in_plain_words(on: Portal) -> None:
     class NoKey(FakeAi):
         async def translate(self, request_json: str, language: str) -> list[dict[str, str]]:
