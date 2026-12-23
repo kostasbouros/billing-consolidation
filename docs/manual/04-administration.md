@@ -53,6 +53,7 @@ The permission list:
 | lists:export | Copy and download the list behind a KPI card |
 | roles:read | See roles |
 | settings:read / edit | See and change settings |
+| texts:edit | Translate the screens and correct their wording |
 | audit:read | Read the audit log |
 | dashboards:read / create / share / edit_default | See, own, share dashboards; change the system default |
 | cases:read / work | See and work review cases |
@@ -113,8 +114,8 @@ Values come from `.env`; `.env.example` lists the names an installer sets. The l
 | `PUBLIC_BASE_URL` | http://localhost:5173 | Base of set-password links |
 | `DATABASE_ROLE` | portal_app (Docker) | Role the app uses; may add audit rows but never change them |
 | `UPLOAD_DIR` | /srv/uploads | Originals by SHA-256, and exports |
-| `AI_SUMMARY_PROVIDER` | anthropic in Docker; empty = off | Turns the AI summary on or off |
-| `ANTHROPIC_API_KEY` | empty | Needed for summaries |
+| `AI_SUMMARY_PROVIDER` | anthropic in Docker; empty = off | Turns the AI on or off: the monthly summary and automatic translation |
+| `ANTHROPIC_API_KEY` | empty | Needed for summaries and automatic translation |
 | `AI_SUMMARY_MODEL` | claude-opus-5-5 | Model used |
 | `IMPORT_WATCH_DIR` | unset (off) | Folder the worker imports from |
 | `BACKUP_DIR` | /var/backups/portal | Backups and WAL archive |
@@ -123,7 +124,7 @@ Values come from `.env`; `.env.example` lists the names an installer sets. The l
 | `DATABASE_URL` | built by Compose from the `POSTGRES_*` values | Database connection |
 | `DB_CONNECT_TIMEOUT_S` | 5 | Seconds to wait for the database |
 | `TOTP_ISSUER` | Billing Consolidation Portal | Name shown in the authenticator app |
-| `AI_SUMMARY_TIMEOUT_S` | 120 | Seconds to wait for a summary |
+| `AI_SUMMARY_TIMEOUT_S` | 120 | Seconds to wait for a summary (a translation request waits up to 300) |
 | `API_PROXY_TARGET` | http://api:8000 | Development web server only: where `/api` is sent |
 
 ## 4.7 Backups and restore
@@ -185,12 +186,35 @@ Failures are counted over `lockout_window_minutes` (15). After `lockout_max_emai
 | Upload refused as too large | Over `upload_max_mb` | Raise the setting (nginx allows 510 MB) |
 | `migrate` stops with "Name or service not known"; API, worker and web never start | `POSTGRES_PASSWORD` contains `@` or another URL character | Use letters and digits only. If the database already exists, also change the password inside Postgres to match (`ALTER ROLE ... PASSWORD`), or recreate the volume if its data is disposable |
 | Summary panel: "The last attempt failed: PermanentJobError: no Anthropic API key is set (ANTHROPIC_API_KEY)" | `ANTHROPIC_API_KEY` empty | Set it, then `docker compose up -d --build` |
-| AI summary shows "off on this server" | `AI_SUMMARY_PROVIDER` empty | Set it to `anthropic` |
+| AI summary, or the Translations page, shows "off on this server" | `AI_SUMMARY_PROVIDER` empty | Set it to `anthropic` |
 | Set-password link says invalid or expired | Used once or older than 24 hours | Issue a new link |
 | Restore drill prints `FAILED` | Backup unreadable or totals differ | Same-day action; run `backup.sh` and rerun the drill |
 | A month will not accept changes | It is locked | An Administrator unlocks it through the API (`POST /api/v1/periods/<month>/unlock`; see Part 3, step 9); there is no button yet |
 
-## 4.11 Appendix
+## 4.11 Translations
+
+**Administration → Translations** shows the portal in one more language, or corrects its wording. Only an Administrator sees it. ![Translations: a text that needs your help](img/M-12-translations.jpg)
+
+**To add a language:**
+
+1. Choose it under **Language**.
+2. Press **Translate with AI**. You can leave the page while it works.
+3. Under **Needs your help**, answer what the AI was not sure of: read the question, type the text, press **Save**.
+4. Tick **Show this language to everyone**. It then appears in the account menu, for everyone who opens or reloads the portal.
+
+Until step 4 nobody sees the language. A text without a translation appears in English.
+
+**To correct a text**, in any language: search for it under **All texts**, press **Change**, type yours and press **Save**. In Greek and English, **Use original** brings the built-in text back. People see the change the next time they open or reload the portal.
+
+- The AI never replaces a text that a person saved.
+- Some texts hold a mark such as `{{count}}`, where the portal puts a value. Keep it exactly as it is; the page refuses a text without it.
+- After an update of the portal, the page says how many texts are new. Press **Translate with AI** again: only those are sent. If the English behind a text you typed has changed, it comes back under **Needs your help** for a look.
+- Only the texts of the screens are sent to the AI, never customer data. Each use costs a little on the Claude account that owns the key.
+- Without an AI key you can still type every text yourself.
+- Not translated: reasons sent by the server (such as why a file was refused), the descriptions of settings and permissions, Excel files and this manual. The AI summary is written in Greek or English only.
+- Each change is in the audit log: `ui_text.translate`, `ui_text.update`, `ui_text.restore`, `ui_language.update`.
+
+## 4.12 Appendix
 
 **Commands (run in `backend/` unless noted)**
 

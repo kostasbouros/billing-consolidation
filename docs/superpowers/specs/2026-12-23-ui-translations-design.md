@@ -1,6 +1,6 @@
 # Screen translations: short design
 
-Status: waiting for the owner's approval. Size: small feature, one page.
+Status: approved by the owner on 2026-12-23. Decision: ADR 0008. Size: small feature, one page.
 
 ## Why
 Colleagues who don't read Greek or English comfortably should be able to use the portal, and wording

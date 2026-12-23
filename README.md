@@ -210,6 +210,9 @@ uv run pytest -m load tests/api -s                       # twelve months at the 
   curl -b jar $API/periods/2026-11/summary     # {"enabled":true,"writing":false,"summary":{"text":...,"facts":{...}}}
   curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"lang":"el"}' $API/periods/2026-11/summary  # 202
   ```
+- **Translations** (ADR 0008): Administration > Translations adds a language to the screens, or corrects the
+  Greek and English wording, without a release. It uses the AI settings and key above; only the texts of the
+  screens are sent. Without a key, people can still type the texts.
 
 ## Sign-in and administration
 
