@@ -49,6 +49,13 @@ describe("the monthly summary", () => {
     expect(await screen.findByText("November looks steady.")).toBeTruthy();
   });
 
+  test("says why the last attempt failed", async () => {
+    fakeApi({ [URL]: { status: 200, body: { enabled: true, writing: false, summary: null,
+      error: "PermanentJobError: no Anthropic API key is set (ANTHROPIC_API_KEY)" } } });
+    render(<SummaryPanel me={ANALYST} period="2026-11" />);
+    expect(await screen.findByText(/The last attempt failed: .*ANTHROPIC_API_KEY/)).toBeTruthy();
+  });
+
   test("shows why a request was refused", async () => {
     fakeApi({
       [URL]: { status: 200, body: { enabled: true, writing: false, summary: null } },

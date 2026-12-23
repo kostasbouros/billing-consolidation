@@ -1,10 +1,9 @@
 """Language-model providers for the monthly summary (Phase 10 spec, ADR 0007). Off by default.
 
 A provider turns the month's facts (counts only, app.db.summary) into a short text. It is
-chosen by AI_SUMMARY_PROVIDER; unset means the feature is off. Today there is one, "anthropic"
-(Claude, through the official SDK). The SDK is not a project dependency until the owner
-approves it: enabling the provider means adding `anthropic` first (README). Another provider
-is one more class with the same summarize() method, plus a line in get_provider().
+chosen by AI_SUMMARY_PROVIDER; unset or empty means the feature is off. Today there is one,
+"anthropic" (Claude, through the official SDK, approved 2026-12-23). Another provider is one
+more class with the same summarize() method, plus a line in get_provider().
 """
 
 import importlib
@@ -37,11 +36,14 @@ class AnthropicProvider:
 
     def __init__(self, model: str, timeout_s: float) -> None:
         self.model = model
-        self._sdk: Any = importlib.import_module("anthropic")  # optional; see module docstring
+        self._sdk: Any = importlib.import_module("anthropic")
         self._client = self._sdk.AsyncAnthropic(timeout=timeout_s, max_retries=2)
 
     async def summarize(self, facts_json: str, lang: str) -> str:
-        sdk = self._sdk
+        sdk, client = self._sdk, self._client
+        if not (client.api_key or client.auth_token or client.credentials):
+            # The SDK would raise a bare TypeError on each of the job's attempts.
+            raise PermanentJobError("no Anthropic API key is set (ANTHROPIC_API_KEY)")
         try:
             response = await self._client.beta.messages.create(
                 model=self.model,
@@ -71,7 +73,7 @@ class AnthropicProvider:
 
 def get_provider(settings: Settings) -> Provider | None:
     """The configured provider, or None when the summary is off."""
-    if settings.ai_summary_provider is None:
+    if not settings.ai_summary_provider:
         return None
     if settings.ai_summary_provider == "anthropic":
         return AnthropicProvider(settings.ai_summary_model, settings.ai_summary_timeout_s)

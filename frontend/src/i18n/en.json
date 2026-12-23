@@ -719,6 +719,7 @@
     "writing": "Writing the summary…",
     "written": "Written by {{model}} on {{at}}. Check the numbers before you use them.",
     "sent": "What was sent (counts only)",
-    "failed": "The summary could not be started"
+    "failed": "The summary could not be started",
+    "lastFailed": "The last attempt failed: {{error}}"
   }
 }

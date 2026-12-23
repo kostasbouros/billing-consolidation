@@ -34,6 +34,8 @@ class SummaryText(BaseModel):
 class SummaryOut(BaseModel):
     enabled: bool
     writing: bool
+    # Why the newest attempt failed, until one succeeds.
+    error: str | None = None
     summary: SummaryText | None
 
 
@@ -48,11 +50,11 @@ async def get_summary(
     enabled: Annotated[bool, Depends(get_summary_enabled)],
 ) -> SummaryOut:
     async with sm() as db:
-        job, writing = await summary.latest(db, period)
+        job, writing, error = await summary.latest(db, period)
     text = None
     if job is not None and job.result is not None:
         text = SummaryText(**job.result, written_at=job.updated_at)
-    return SummaryOut(enabled=enabled, writing=writing, summary=text)
+    return SummaryOut(enabled=enabled, writing=writing, error=error, summary=text)
 
 
 @router.post(
@@ -74,7 +76,7 @@ async def start_summary(
     async with sm.begin() as db:
         if not await summary.is_published(db, first_day(period)):
             raise Problem(status.HTTP_409_CONFLICT, f"{period} has no published run")
-        if (await summary.latest(db, period))[1]:
+        if (await summary.latest(db, period))[1]:  # one is being written
             raise Problem(status.HTTP_409_CONFLICT, f"A summary of {period} is being written")
         payload = {"period": period, "lang": body.lang}
         # It costs money, so a failed call is retried only twice.

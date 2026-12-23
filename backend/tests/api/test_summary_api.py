@@ -37,7 +37,12 @@ def _write(portal: Portal, provider: FakeProvider) -> None:
 def test_off_by_default_says_so_and_refuses_to_start(portal: Portal) -> None:
     _published_month(portal)
     with portal.client("analyst") as c:
-        assert c.get(URL).json() == {"enabled": False, "writing": False, "summary": None}
+        assert c.get(URL).json() == {
+            "enabled": False,
+            "writing": False,
+            "error": None,
+            "summary": None,
+        }
         response = c.post(URL, json={"lang": "el"})
     assert response.status_code == 409
     assert "off" in response.json()["title"]
@@ -94,3 +99,24 @@ def test_an_unknown_language_is_refused(portal: Portal) -> None:
     _on(portal)
     with portal.client("analyst") as c:
         assert c.post(URL, json={"lang": "fr"}).status_code == 422
+
+
+class FailingProvider(FakeProvider):
+    async def summarize(self, facts_json: str, lang: str) -> str:
+        raise jobs.PermanentJobError("no Anthropic API key is set (ANTHROPIC_API_KEY)")
+
+
+def test_a_failed_summary_says_why_until_one_succeeds(portal: Portal) -> None:
+    _published_month(portal)
+    _on(portal)
+    with portal.client("analyst") as c:
+        assert c.post(URL, json={"lang": "el"}).status_code == 202
+        _write(portal, FailingProvider())
+        body = c.get(URL).json()
+        assert body["writing"] is False and body["summary"] is None
+        assert "ANTHROPIC_API_KEY" in body["error"]
+        assert c.post(URL, json={"lang": "el"}).status_code == 202
+        _write(portal, FakeProvider())
+        body = c.get(URL).json()
+    assert body["error"] is None
+    assert body["summary"]["text"] == "Τον Νοέμβριο ..."

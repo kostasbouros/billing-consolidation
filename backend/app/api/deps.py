@@ -49,4 +49,4 @@ def get_summary_enabled() -> bool:
     """Whether an AI summary provider is configured (AI_SUMMARY_PROVIDER)."""
     from app.config import get_settings
 
-    return get_settings().ai_summary_provider is not None
+    return bool(get_settings().ai_summary_provider)

@@ -37,7 +37,10 @@ def _fake_sdk(monkeypatch: pytest.MonkeyPatch, outcome: Any) -> list[dict[str, A
     ):
         setattr(sdk, name, type(name, (_ApiError,), {}))
     sdk.AsyncAnthropic = lambda **_: SimpleNamespace(  # type: ignore[attr-defined]
-        beta=SimpleNamespace(messages=SimpleNamespace(create=create))
+        beta=SimpleNamespace(messages=SimpleNamespace(create=create)),
+        api_key=None if outcome == "no key" else "test-key",
+        auth_token=None,
+        credentials=None,
     )
     monkeypatch.setitem(sys.modules, "anthropic", sdk)
     return calls
@@ -80,7 +83,15 @@ def test_a_bad_key_fails_for_good_with_no_message_from_the_api(
         asyncio.run(AnthropicProvider("m", 60).summarize("{}", "en"))
 
 
+def test_without_a_key_it_fails_for_good_before_calling(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _fake_sdk(monkeypatch, "no key")
+    with pytest.raises(PermanentJobError, match="ANTHROPIC_API_KEY"):
+        asyncio.run(AnthropicProvider("m", 60).summarize("{}", "en"))
+    assert calls == []
+
+
 def test_off_unless_a_provider_is_named() -> None:
     assert get_provider(Settings(ai_summary_provider=None)) is None
+    assert get_provider(Settings(ai_summary_provider="")) is None  # an empty variable in compose
     with pytest.raises(ValueError, match="unknown"):
         get_provider(Settings(ai_summary_provider="other"))

@@ -2448,6 +2448,8 @@ export interface components {
         SummaryOut: {
             /** Enabled */
             enabled: boolean;
+            /** Error */
+            error?: string | null;
             summary: components["schemas"]["SummaryText"] | null;
             /** Writing */
             writing: boolean;

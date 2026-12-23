@@ -90,8 +90,9 @@ def summary_handler(provider: Provider) -> Handler:
     return handle
 
 
-async def latest(db: AsyncSession, period: str) -> tuple[Job | None, bool]:
-    """The newest succeeded summary of the month, and whether one is being written."""
+async def latest(db: AsyncSession, period: str) -> tuple[Job | None, bool, str | None]:
+    """The newest succeeded summary of the month, whether one is being written, and why the
+    newest attempt failed if it did (job errors name no data)."""
     of_month = (Job.kind == SUMMARY_JOB, Job.payload["period"].astext == period)
     done = await db.scalar(
         select(Job).where(*of_month, Job.status == "succeeded").order_by(Job.id.desc()).limit(1)
@@ -99,4 +100,6 @@ async def latest(db: AsyncSession, period: str) -> tuple[Job | None, bool]:
     pending = await db.scalar(
         select(Job.id).where(*of_month, Job.status.in_(("queued", "running"))).limit(1)
     )
-    return done, pending is not None
+    newest = await db.scalar(select(Job).where(*of_month).order_by(Job.id.desc()).limit(1))
+    error = newest.last_error if newest is not None and newest.status == "failed" else None
+    return done, pending is not None, error

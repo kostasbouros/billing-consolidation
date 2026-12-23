@@ -68,6 +68,7 @@ export function SummaryPanel({ me, period, pollMs = 3000 }: { me: Me; period: st
       )}
       <span role="status">
         {state.writing && t("summary.writing")}
+        {!state.writing && state.error && <span className="error">{t("summary.lastFailed", { error: state.error })}</span>}
         {error && <span className="error">{error}</span>}
       </span>
     </section>
