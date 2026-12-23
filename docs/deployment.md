@@ -32,6 +32,7 @@ Fill in `.env`:
 | `COOKIE_SECURE` | `true` |
 | `BACKUP_DIR` | for example `/var/backups/portal` (Postgres archives its WAL to `BACKUP_DIR/wal`) |
 | `TLS_DIR` | the folder that holds `fullchain.pem` and `privkey.pem` (default `deploy/tls`) |
+| `ANTHROPIC_API_KEY` | a Claude Console API key, for the monthly AI summary (ADR 0007); `AI_SUMMARY_PROVIDER=` (empty) turns the summary off |
 
 Keep `TOTP_ENCRYPTION_KEY` somewhere safe outside the host as well. Without it, no Administrator
 can sign in after a restore.

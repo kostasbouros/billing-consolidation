@@ -1,6 +1,6 @@
 # 0007. AI monthly summary: counts only, off by default
 
-- Status: proposed
+- Status: accepted (2026-12-23: the owner asked for the summary to be turned on)
 - Date: 2026-12-23
 
 ## Context
@@ -17,18 +17,18 @@ the owner's approval.
   numbers, not about particular customers.
 - We will keep the facts that were sent with each summary and show them to readers, so
   anyone can check what left the portal.
-- The feature is off unless `AI_SUMMARY_PROVIDER` is set. Providers sit behind one
-  `summarize()` method (`app/ai_providers.py`). The first one, `anthropic`, calls Claude
-  (`claude-opus-5-5`) through the official SDK, with server-side refusal fallback. The SDK is
-  imported only when the provider is turned on, and it is not a project dependency until the
-  owner approves it.
+- The code is off unless `AI_SUMMARY_PROVIDER` is set; the Docker stack sets it to
+  `anthropic`, and an empty value turns it off. Providers sit behind one `summarize()` method
+  (`app/ai_providers.py`). The first one, `anthropic`, calls Claude (`claude-opus-5-5`)
+  through the official SDK (`anthropic` 1.x, approved by the owner on 2026-12-23), with
+  server-side refusal fallback.
 - Anyone who may start a run may ask for a summary, because it costs money. Everyone who can
   read the month can read the summary. Each request is audited.
 
 ## Consequences
-- Turning it on needs three things: the owner's approval of the `anthropic` package, a
-  Console API key in the worker's environment, and the data owner's agreement that these
-  counts may go to the provider.
+- It works once `ANTHROPIC_API_KEY` is in the worker's environment. Until then a request fails
+  at once with that message, shown on the Reconciliation screen. Before real data is used, the
+  data owner should agree that these counts may go to the provider.
 - Tests never call a provider; they use a fake.
 - A summary cannot name the customers that need attention. If that is wanted later, it needs
   its own decision about personal data.

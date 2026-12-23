@@ -190,11 +190,11 @@ uv run pytest -m load tests/api -s                       # twelve months at the 
   it), the worker imports `<dir>/2026-11/*.xlsx` (and `<dir>/2026-11/41/*.csv` for an AX CSV) every 5
   minutes, as uploads with no user. Imported files move to `processed/2026-11/`; refused ones go to
   `failed/2026-11/` with a `.txt` saying why. Confirming stays manual.
-- **AI summary** (ADR 0007, off by default): with `AI_SUMMARY_PROVIDER=anthropic`, roles that start runs can
-  ask for a summary of a published month on the Reconciliation screen. Only counts are sent (the month's
-  and last month's KPIs, cases by state), and the screen shows them. Turning it on needs the owner's
-  approval to add the `anthropic` package (`uv add anthropic`) and an `ANTHROPIC_API_KEY` in the worker's
-  environment. `AI_SUMMARY_MODEL` defaults to `claude-opus-5-5`.
+- **AI summary** (ADR 0007): on in the Docker stack (`AI_SUMMARY_PROVIDER=anthropic`; set it empty to turn
+  it off). Roles that start runs can ask for a summary of a published month on the Reconciliation screen.
+  Only counts are sent (the month's and last month's KPIs, cases by state), and the screen shows them.
+  Put a Claude Console API key in `.env` as `ANTHROPIC_API_KEY=...`, then `docker compose up -d --build`.
+  Without it, a request says that the key is missing. `AI_SUMMARY_MODEL` defaults to `claude-opus-5-5`.
 
   ```sh
   curl -b jar $API/periods/2026-11/summary     # {"enabled":true,"writing":false,"summary":{"text":...,"facts":{...}}}
