@@ -1,0 +1,47 @@
+# Production overrides (Phase 8). From the repository root:
+#   docker compose -f docker-compose.yml -f deploy/compose.prod.yml up -d --build
+# Differences from the development stack: Postgres archives its WAL to BACKUP_DIR/wal (with the
+# nightly backups, deploy/backup.sh, that gives point-in-time recovery); only the web server is
+# published, on 80 and 443, serving the built front end and proxying /api; nothing else listens
+# outside Docker. See docs/deployment.md.
+services:
+  postgres:
+    # Starts as root to give the archive folder to postgres, then runs the image's entrypoint.
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p /wal && chown postgres:postgres /wal &&
+        exec docker-entrypoint.sh postgres
+        -c wal_level=replica -c archive_mode=on -c archive_timeout=900
+        -c 'archive_command=test ! -f /wal/%f && cp %p /wal/%f'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ${BACKUP_DIR:-/var/backups/portal}/wal:/wal
+    ports: !reset []
+    restart: unless-stopped
+
+  api:
+    # Only nginx can reach the API, so the client address it forwards is trusted.
+    command: ["uvicorn", "app.asgi:app", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--forwarded-allow-ips", "*"]
+    ports: !reset []
+    restart: unless-stopped
+
+  worker:
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    ports: !override
+      - "80:8080"
+      - "443:8443"
+    volumes:
+      # fullchain.pem and privkey.pem from the company's certificate authority.
+      - ${TLS_DIR:-./deploy/tls}:/etc/nginx/tls:ro
+    depends_on: !override
+      api:
+        condition: service_healthy
+    restart: unless-stopped
