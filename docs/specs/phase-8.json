@@ -1,0 +1,38 @@
+{
+  "title": "Phase 8: hardening and go-live",
+  "type": "service",
+  "status": "Started 2026-12-23 on the owner's instruction \"start phase 8 using your recommendations and continue without asking\". Host still open (ADR 0004 proposed), so everything is host-agnostic.",
+  "goal": "Make the portal safe to run on a server: backups that are proven by restoring them, the 24-month retention of plan section 8, speed checked at a year's volume, and guides for IT and the billing team.",
+  "success": "Plan acceptance: a restore from backup onto a clean Postgres reproduces the published runs' totals (deploy/restore_drill.sh passes); twelve months at the real files' size import in under 60 s a month and run in under 2 minutes (pytest -m load).",
+  "must_have": [
+    {
+      "item": "Retention job: daily, in the worker; months before the first of the month retention_months back (setting, default 24) lose runs, batches with their lines, stored originals and exports; period_kpi keeps its counts with run_id cleared; closed cases last changed before then go; live cases and the audit log stay; a unit listing a newer run uses stays.",
+      "accept": "tests/api/test_retention.py: boundary month kept / purged, idempotent, unit listing in use kept, audit row with counts."
+    },
+    {
+      "item": "Backups: nightly pg_dump, roles and uploads, weekly base backup, WAL archiving in the production compose override; a failed step leaves only a .part file.",
+      "accept": "Run against a fixture database: files written; a failed tar stops the script."
+    },
+    {
+      "item": "Restore drill: restore the newest dump into a throwaway Postgres and compare python -m app.run_totals with the live database; log the result.",
+      "accept": "Passes on a fixture database; fails when a device row is missing."
+    },
+    {
+      "item": "Load test: fixtures scaled 105 times, twelve months uploaded, confirmed, run and published through the API.",
+      "accept": "pytest -m load: every month under the targets."
+    },
+    {
+      "item": "Production web server: the built front end on nginx with TLS, /api proxied, the client address forwarded so the sign-in limits count real addresses.",
+      "accept": "docker compose config merges; the image builds."
+    },
+    {
+      "item": "docs/deployment.md (install, upgrade, backups, restore onto a clean host, point in time, running it) and docs/user-guide.md.",
+      "accept": "Written for IT and the billing team."
+    }
+  ],
+  "out_of_scope": [
+    "Choosing the host (ADR 0004)",
+    "Monitoring beyond the health endpoint",
+    "Euro figures (Phase 9)"
+  ]
+}
