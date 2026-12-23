@@ -14,7 +14,8 @@ const VIEWER = { ...ME_ADMIN, id: 5, permissions: ["runs:read"] };
 const WRITTEN = {
   enabled: true, writing: false,
   summary: { text: "November looks steady.", model: "claude-opus-5-5", lang: "en",
-    written_at: "2026-12-01T10:00:00Z", facts: { period: "2026-11", kpis: { td_units: 169 } } },
+    written_at: "2026-12-01T10:00:00Z", facts: { period: "2026-11", kpis: { td_units: 169 } },
+    stale: false },
 };
 
 describe("the monthly summary", () => {
@@ -47,6 +48,19 @@ describe("the monthly summary", () => {
     expect(await screen.findByText("Writing the summary…")).toBeTruthy();
     api.replies[URL] = { status: 200, body: WRITTEN };
     expect(await screen.findByText("November looks steady.")).toBeTruthy();
+  });
+
+  test("says when the summary is older than the month's published run", async () => {
+    fakeApi({ [URL]: { status: 200, body: { ...WRITTEN, summary: { ...WRITTEN.summary, stale: true } } } });
+    render(<SummaryPanel me={VIEWER} period="2026-11" />);
+    expect(await screen.findByText(/numbers may be out of date/)).toBeTruthy();
+  });
+
+  test("a current summary has no such note", async () => {
+    fakeApi({ [URL]: { status: 200, body: WRITTEN } });
+    render(<SummaryPanel me={VIEWER} period="2026-11" />);
+    await screen.findByText("November looks steady.");
+    expect(screen.queryByText(/out of date/)).toBeNull();
   });
 
   test("says why the last attempt failed", async () => {

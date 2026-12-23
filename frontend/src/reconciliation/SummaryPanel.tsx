@@ -53,6 +53,7 @@ export function SummaryPanel({ me, period, pollMs = 3000 }: { me: Me; period: st
       <h2 id="summary-title">{t("summary.title")}</h2>
       {summary ? (
         <>
+          {summary.stale && <p className="error">{t("summary.stale")}</p>}
           <p className="summary-text">{summary.text}</p>
           <p className="muted">{t("summary.written", { model: summary.model, at: formatDateTime(summary.written_at) })}</p>
           <details>

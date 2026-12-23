@@ -2469,6 +2469,8 @@ export interface components {
             lang: string;
             /** Model */
             model: string;
+            /** Stale */
+            stale: boolean;
             /** Text */
             text: string;
             /**

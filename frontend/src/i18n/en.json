@@ -720,6 +720,7 @@
     "written": "Written by {{model}} on {{at}}. Check the numbers before you use them.",
     "sent": "What was sent (counts only)",
     "failed": "The summary could not be started",
-    "lastFailed": "The last attempt failed: {{error}}"
+    "lastFailed": "The last attempt failed: {{error}}",
+    "stale": "This summary was written before the month was last published, so its numbers may be out of date. Write a new one."
   }
 }

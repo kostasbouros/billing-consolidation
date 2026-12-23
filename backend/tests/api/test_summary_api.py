@@ -8,7 +8,7 @@ from app.api.deps import get_summary_enabled
 from app.db import jobs
 from app.db.summary import SUMMARY_JOB, summary_handler
 from tests.api.portal import NOW, Portal
-from tests.api.test_publish_lock_api import _ran
+from tests.api.test_publish_lock_api import _publish, _ran
 from tests.api.test_retention import _published_month
 
 URL = "/api/v1/periods/2026-11/summary"
@@ -120,3 +120,20 @@ def test_a_failed_summary_says_why_until_one_succeeds(portal: Portal) -> None:
         body = c.get(URL).json()
     assert body["error"] is None
     assert body["summary"]["text"] == "Τον Νοέμβριο ..."
+
+
+def test_a_summary_of_an_earlier_run_is_marked_out_of_date(portal: Portal) -> None:
+    _published_month(portal)
+    _on(portal)
+    with portal.client("analyst") as c:
+        assert c.post(URL, json={"lang": "el"}).status_code == 202
+        _write(portal, FakeProvider())
+        assert c.get(URL).json()["summary"]["stale"] is False
+    rerun = _ran(portal, upload=False)
+    with portal.client("billing_manager") as c:
+        assert _publish(c, rerun).status_code == 200
+    with portal.client("analyst") as c:
+        assert c.get(URL).json()["summary"]["stale"] is True
+        assert c.post(URL, json={"lang": "el"}).status_code == 202
+        _write(portal, FakeProvider())
+        assert c.get(URL).json()["summary"]["stale"] is False

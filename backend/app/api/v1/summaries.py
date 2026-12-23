@@ -29,6 +29,9 @@ class SummaryText(BaseModel):
     written_at: datetime
     # What the provider was sent: counts only.
     facts: dict[str, Any]
+    # Written from a run that is no longer the month's published one (or from before runs were
+    # recorded), so its numbers may be out of date.
+    stale: bool
 
 
 class SummaryOut(BaseModel):
@@ -51,9 +54,12 @@ async def get_summary(
 ) -> SummaryOut:
     async with sm() as db:
         job, writing, error = await summary.latest(db, period)
+        current = await summary.published_run(db, first_day(period))
     text = None
     if job is not None and job.result is not None:
-        text = SummaryText(**job.result, written_at=job.updated_at)
+        written = {k: v for k, v in job.result.items() if k != "run_id"}
+        stale = job.result.get("run_id") != current
+        text = SummaryText(**written, written_at=job.updated_at, stale=stale)
     return SummaryOut(enabled=enabled, writing=writing, error=error, summary=text)
 
 

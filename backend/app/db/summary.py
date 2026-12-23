@@ -42,11 +42,15 @@ def _kpis(row: PeriodKpi | None) -> dict[str, Any] | None:
     return out
 
 
-async def is_published(db: AsyncSession, day: date) -> bool:
-    run = await db.scalar(
+async def published_run(db: AsyncSession, day: date) -> int | None:
+    """The id of the month's published run, if it has one."""
+    return await db.scalar(
         select(ReconRun.id).where(ReconRun.period == day, ReconRun.status == "published")
     )
-    return run is not None
+
+
+async def is_published(db: AsyncSession, day: date) -> bool:
+    return await published_run(db, day) is not None
 
 
 async def facts(db: AsyncSession, day: date) -> dict[str, Any]:
@@ -81,11 +85,18 @@ def summary_handler(provider: Provider) -> Handler:
     ) -> dict[str, Any]:
         day = date.fromisoformat(payload["period"] + "-01")
         async with sm() as db:
-            if not await is_published(db, day):
+            run_id = await published_run(db, day)
+            if run_id is None:
                 raise PermanentJobError(f"{payload['period']} has no published run")
             sent = await facts(db, day)
         text = await provider.summarize(json.dumps(sent, sort_keys=True), payload["lang"])
-        return {"text": text, "model": provider.model, "lang": payload["lang"], "facts": sent}
+        return {
+            "text": text,
+            "model": provider.model,
+            "lang": payload["lang"],
+            "facts": sent,
+            "run_id": run_id,
+        }
 
     return handle
 

@@ -3715,6 +3715,10 @@
             "title": "Model",
             "type": "string"
           },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -3730,7 +3734,8 @@
           "model",
           "lang",
           "written_at",
-          "facts"
+          "facts",
+          "stale"
         ],
         "title": "SummaryText",
         "type": "object"
