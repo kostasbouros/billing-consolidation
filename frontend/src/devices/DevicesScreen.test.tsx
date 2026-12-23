@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { DevicesScreen } from "./DevicesScreen";
+import { ME_ADMIN } from "../testing/fakeApi";
 import { device } from "./testing";
 
 afterEach(() => {
@@ -37,7 +38,7 @@ function devicesApi(first: number) {
 
 function openAt(hash: string) {
   window.history.replaceState(null, "", `/#${hash}`);
-  render(<DevicesScreen />);
+  render(<DevicesScreen me={{ ...ME_ADMIN, permissions: ["runs:read", "lists:export"] }} />);
 }
 
 test("a thousand loaded devices draw fewer than a hundred rows", async () => {
@@ -289,4 +290,15 @@ test("from a focused button, j j Enter opens the second device and leaves the bu
   fireEvent.keyDown(document.activeElement!, { key: "Escape" });
   expect(document.activeElement?.textContent).toContain("D1");
   expect(document.activeElement?.getAttribute("role")).toBe("row");
+});
+
+test("a KPI card's list is asked for by name, titled, and can be left", async () => {
+  const asked = devicesApi(3);
+  openAt("/devices?period=2026-11&run=12&list=new_unexplained&region=greece");
+  expect(await screen.findByRole("heading", { name: "New unexplained" })).toBeTruthy();
+  await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+  expect(asked[0]!.get("list")).toBe("new_unexplained");
+  expect(asked[0]!.get("region")).toBe("greece");
+  fireEvent.click(screen.getByRole("button", { name: "Show all devices" }));
+  await waitFor(() => expect(window.location.hash).toBe("#/devices?period=2026-11&run=12&region=greece"));
 });

@@ -157,3 +157,12 @@ test("the largest gap comes first, whichever side bills more; a header takes ove
   fireEvent.click(screen.getByRole("button", { name: "Customer" }));
   expect(names()).toEqual(["A", "B", "C"]);
 });
+
+test("the customers-with-a-gap card opens the list on that filter, with its download", async () => {
+  const asked = customersApi();
+  openAt("/customers?period=2026-11&run=12&list=customers_gap", { ...VIEWER, permissions: ["runs:read", "lists:export"] });
+  expect(await screen.findByRole("button", { name: "Download Excel" })).toBeTruthy();
+  expect(asked[0]!.searchParams.get("flag")).toBe("with_gap");
+  fireEvent.change(screen.getByLabelText("Flag"), { target: { value: "ok" } });
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Download Excel" })).toBeNull());
+});

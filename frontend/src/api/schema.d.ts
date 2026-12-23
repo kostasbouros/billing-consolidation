@@ -1058,6 +1058,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/list-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start List Export
+         * @description The rows of a team KPI's list as xlsx, with the filters the screen has on.
+         */
+        post: operations["start_list_export_api_v1_runs__run_id__list_exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/overdue": {
         parameters: {
             query?: never;
@@ -1625,7 +1645,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "own" | "shared" | "default";
+            kind: "own" | "shared" | "default" | "team";
             /** Layout */
             layout: {
                 [key: string]: unknown;
@@ -1636,6 +1656,8 @@ export interface components {
             owner_id: number | null;
             /** Schema Version */
             schema_version: number;
+            /** Team */
+            team: string | null;
         };
         /** DashboardPatch */
         DashboardPatch: {
@@ -1653,11 +1675,13 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "own" | "shared" | "default";
+            kind: "own" | "shared" | "default" | "team";
             /** Name */
             name: string;
             /** Owner Id */
             owner_id: number | null;
+            /** Team */
+            team: string | null;
         };
         /** DeviceMove */
         DeviceMove: {
@@ -1778,6 +1802,25 @@ export interface components {
         ExportStarted: {
             /** Export Id */
             export_id: number;
+        };
+        /** Filters */
+        Filters: {
+            /** Business Line */
+            business_line?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Customer */
+            customer?: string | null;
+            /** Outcome */
+            outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | null;
+            /** Product */
+            product?: string | null;
+            /** Region */
+            region?: ("greece" | "international") | null;
+            /** Service */
+            service?: string | null;
+            /** Unit Status */
+            unit_status?: ("Active" | "Inactive" | "not_in_listing") | null;
         };
         /** FindingOut */
         FindingOut: {
@@ -1912,6 +1955,16 @@ export interface components {
         Layout: {
             /** Widgets */
             widgets: components["schemas"]["Widget"][];
+        };
+        /**
+         * ListExportIn
+         * @description filters: as in the Devices address; a typed one starts with ~ and matches part of a name.
+         */
+        ListExportIn: {
+            /** @default {} */
+            filters: components["schemas"]["Filters"];
+            /** List */
+            list: ("unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | ("customers_gap" | "overdue_lines" | "active_not_billed");
         };
         /** LoginRequest */
         LoginRequest: {
@@ -3166,6 +3219,8 @@ export interface operations {
         parameters: {
             query?: {
                 state?: ("open" | "investigating" | "resolved" | "approved_exception") | null;
+                /** @description Open or investigating; overdue: also past the due date */
+                list?: ("live" | "overdue") | null;
                 assignee_id?: number | null;
                 period?: string | null;
                 subject_type?: ("device" | "customer") | null;
@@ -5361,7 +5416,7 @@ export interface operations {
     run_customers_api_v1_runs__run_id__customers_get: {
         parameters: {
             query?: {
-                flag?: ("ok" | "routes" | "template" | "standby" | "once" | "matched_vehicle" | "3dt_bills_more" | "ax_bills_more" | "same_count_different_units") | null;
+                flag?: ("ok" | "routes" | "template" | "standby" | "once" | "matched_vehicle" | "3dt_bills_more" | "ax_bills_more" | "same_count_different_units" | "with_gap") | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -5420,6 +5475,8 @@ export interface operations {
                 service?: string | null;
                 /** @description AX sheet, e.g. 41 or 49 */
                 business_line?: string | null;
+                /** @description A team KPI's list; resolved_unexplained: last month's rows */
+                list?: ("unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -5586,6 +5643,57 @@ export interface operations {
                 content?: never;
             };
             /** @description No results yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_list_export_api_v1_runs__run_id__list_exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportStarted"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The run has no results */
             409: {
                 headers: {
                     [name: string]: unknown;

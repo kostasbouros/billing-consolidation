@@ -53,7 +53,7 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
             : route.screen === "imports" ? <ImportsScreen me={me} />
             : route.screen === "dashboards" ? <DashboardScreen me={me} />
             : route.screen === "reconciliation" ? <ReconciliationScreen me={me} />
-            : route.screen === "devices" ? <DevicesScreen />
+            : route.screen === "devices" ? <DevicesScreen me={me} />
             : route.screen === "customers" ? <CustomersScreen me={me} />
             : route.screen === "trends" ? <TrendsScreen />
             : route.screen === "cases" ? <CasesScreen me={me} />

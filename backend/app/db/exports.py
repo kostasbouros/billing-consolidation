@@ -9,8 +9,9 @@ whole file. No euro fields (ADR 0001).
 import asyncio
 import csv
 import os
+import unicodedata
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ from openpyxl import Workbook
 from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.db import kpi_lists
 from app.db.batches import setting
 from app.db.jobs import Handler, PermanentJobError
 from app.db.models import (
@@ -28,13 +30,15 @@ from app.db.models import (
     DeviceResult,
     ReconRun,
 )
-from app.exports.workbook import build_workbook
+from app.db.results import DeviceFilter
+from app.exports.workbook import build_list, build_workbook
 from app.recon.engine import DeviceResult as EngineDevice
 from app.recon.engine import Outcome
 from app.recon.period import Period
 
 EXPORT_JOB = "export"
 WORKBOOK_VIEW = "workbook"  # the xlsx export holds every view
+LIST_VIEW = "list"  # the xlsx of one team KPI's list; the payload names it
 VIEWS = ("devices", "customers", "unexplained", "active-findings", "overdue")
 REGIONS = ("greece", "international", "all")
 HAS_RESULTS = ("succeeded", "published")
@@ -101,7 +105,13 @@ def new_payload(run_id: int, fmt: str, view: str, region: str) -> dict[str, Any]
     }
 
 
+def list_payload(run_id: int, name: str, filters: dict[str, str]) -> dict[str, Any]:
+    return {**new_payload(run_id, "xlsx", LIST_VIEW, "all"), "list": name, "filters": filters}
+
+
 def download_name(period: date, payload: dict[str, Any]) -> str:
+    if payload["view"] == LIST_VIEW:
+        return f"{payload['list']}_{period:%Y-%m}.xlsx"
     if payload["format"] == "xlsx":  # today's name: Reconciliation_2026-11_Greece.xlsx
         return f"Reconciliation_{period:%Y-%m}_{payload['region'].title()}.xlsx"
     return f"{payload['view']}_{period:%Y-%m}_{payload['region']}.{payload['format']}"
@@ -215,6 +225,62 @@ async def _workbook(db: AsyncSession, run: ReconRun, region: str) -> Workbook:
     )
 
 
+# A filter typed on the Devices screen: part of the value, ignoring case and accents
+# (frontend/src/devices/typed.ts). Without the mark the value is matched whole.
+PART = "~"
+TYPED: dict[str, Callable[[DeviceResult], str]] = {
+    "customer": lambda d: d.customer_key,
+    "company": lambda d: d.td_company or "",
+    "product": lambda d: d.product_info or "",
+    "service": lambda d: "\n".join(d.td_services),
+}
+
+
+def fold(text: str) -> str:
+    """As fold() in frontend/src/analysis/table.ts, so the file holds the rows on screen."""
+    apart = unicodedata.normalize("NFD", text)
+    return "".join(c for c in apart if not unicodedata.category(c).startswith("M")).lower()
+
+
+def _header(column: str) -> str:
+    names = {"td": "3DT", "ax": "AX", "sim": "SIM", "no": "no."}
+    words = [names.get(w, w) for w in column.split("_")]
+    return " ".join([words[0][0].upper() + words[0][1:], *words[1:]])
+
+
+def _list_cell(value: Any) -> Any:
+    """As cell(), but numbers and dates stay what they are. Excel has no time zones."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, list):
+        return "; ".join(str(v) for v in value)
+    if isinstance(value, datetime):
+        return value.replace(tzinfo=None)
+    return value
+
+
+async def _list_book(db: AsyncSession, run: ReconRun, payload: dict[str, Any]) -> Workbook:
+    name, filters = payload["list"], payload["filters"]
+    columns: Sequence[str]
+    if name == "customers_gap":
+        columns, rows = CUSTOMER_COLUMNS, list(await kpi_lists.other_rows(db, run, name))
+    elif name == "overdue_lines":
+        columns, rows = OVERDUE_COLUMNS, list(await kpi_lists.other_rows(db, run, name))
+    elif name == "active_not_billed":
+        columns, rows = FINDING_COLUMNS, list(await kpi_lists.other_rows(db, run, name))
+    else:
+        typed = {k: fold(v[len(PART) :]) for k, v in filters.items() if v.startswith(PART)}
+        exact = DeviceFilter(**{k: v for k, v in filters.items() if k not in typed})
+        columns = DEVICE_COLUMNS
+        rows = [
+            d
+            for d in await kpi_lists.list_devices(db, run, name, exact, after_id=None, limit=None)
+            if all(want in fold(TYPED[k](d)) for k, want in typed.items())
+        ]
+    cells = [[_list_cell(getattr(r, c)) for c in columns] for r in rows]
+    return build_list(name, [_header(c) for c in columns], cells)
+
+
 def export_handler(upload_dir: Path) -> Handler:
     async def handle(
         payload: dict[str, Any], sm: async_sessionmaker[AsyncSession]
@@ -223,7 +289,9 @@ def export_handler(upload_dir: Path) -> Handler:
             run = await db.get(ReconRun, int(payload["run_id"]))
             if run is None or run.status not in HAS_RESULTS:
                 raise PermanentJobError("the run has no results to export")
-            if payload["format"] == "xlsx":
+            if payload["view"] == LIST_VIEW:
+                book = await _list_book(db, run, payload)
+            elif payload["format"] == "xlsx":
                 book = await _workbook(db, run, payload["region"])
             else:
                 columns, rows = await _rows(db, run.id, payload["view"], payload["region"])
@@ -232,7 +300,8 @@ def export_handler(upload_dir: Path) -> Handler:
         path = folder / f"{payload['file']}.{payload['format']}"
         if payload["format"] == "xlsx":
             await asyncio.to_thread(write_workbook, path, book)
-            count = book["Device detail"].max_row - 1
+            sheet = book.worksheets[0] if payload["view"] == LIST_VIEW else book["Device detail"]
+            count = sheet.max_row - 1
         else:
             await asyncio.to_thread(write_csv, path, columns, rows)
             count = len(rows)

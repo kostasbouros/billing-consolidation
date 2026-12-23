@@ -298,6 +298,12 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 .widget-filters { margin: 0 0 0.375rem; font-size: 0.8125rem; }
 .kpi-card p { margin: 0.125rem 0; font-size: 0.8125rem; }
 .kpi-card .kpi-value { margin: 0.25rem 0; font-size: 1.75rem; line-height: 1.2; font-weight: 600; text-align: left; }
+.kpi-card .change { color: var(--muted); }
+.kpi-card .change.better strong { color: var(--ok); }
+.kpi-card .change.worse strong { color: var(--bad); }
+.kpi-list { align-items: center; }
+.kpi-list h2 { margin: 0; font-size: 1.0625rem; }
+.kpi-list p { margin: 0; flex-basis: 100%; }
 .num { font-variant-numeric: tabular-nums; text-align: right; }
 .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .widget-table, .chart-legend { width: 100%; border-collapse: collapse; font-size: 0.875rem; }

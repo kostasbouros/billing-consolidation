@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import type { components, operations } from "../api/schema";
 import { PAGE } from "../analysis/fetch";
 import type { LoadStatus } from "../analysis/table";
-import { DIMENSIONS } from "../route";
+import { DIMENSIONS, type DeviceList } from "../route";
 
 export type Device = components["schemas"]["DeviceOut"];
 type Query = NonNullable<operations["run_devices_api_v1_runs__run_id__devices_get"]["parameters"]["query"]>;
@@ -13,9 +13,10 @@ type State = { gen: number; key: string; rows: Device[]; cursor: string | null; 
 /** A run's devices for the address's filters, a page at a time: `more()` asks for the next one,
  * and after a failed page asks for it again. Each run and filter set is a new load with its own
  * number; an answer for an older load is dropped, even when the filters come back to the same. */
-export function useDevicePages(runId: number | undefined, filters: Record<string, string>) {
+export function useDevicePages(runId: number | undefined, filters: Record<string, string>, list?: DeviceList) {
   const query: Record<string, string> = {};
   for (const d of DIMENSIONS) if (filters[d]) query[d] = filters[d];
+  if (list) query.list = list;
   const key = runId === undefined ? "" : `${runId}?${new URLSearchParams(query)}`;
 
   const [state, setState] = useState<State>({ gen: 0, key: "", rows: [], cursor: null, done: false, status: "loading" });

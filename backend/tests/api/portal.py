@@ -30,7 +30,7 @@ from app.db.runs import RUN_JOB
 from app.db.seed import seed
 from app.main import create_app
 
-ROLES = ("administrator", "billing_manager", "analyst", "viewer", "auditor")
+ROLES = ("administrator", "billing_manager", "analyst", "viewer", "operations", "auditor")
 PASSWORD = "a-long-test-password"  # noqa: S105 - test users on a throwaway database
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
 # A throwaway Fernet key for the test database; never used anywhere else.

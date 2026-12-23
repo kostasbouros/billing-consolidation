@@ -2,24 +2,27 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRowKeys } from "../analysis/keys";
 import { useStatusText } from "../analysis/ListView";
-import { useRoute } from "../route";
+import type { components } from "../api/schema";
+import { ListDownload } from "../analysis/ListDownload";
+import { DEVICE_LISTS, useRoute, type DeviceList } from "../route";
 import { DeviceDrawer } from "./DeviceDrawer";
-import { DeviceGrid } from "./DeviceGrid";
+import { DeviceGrid, deviceColumns } from "./DeviceGrid";
 import { FilterBar } from "./FilterBar";
 import { useDevicePages } from "./pages";
 import { splitFilters } from "./typed";
 
 /** Every device of the month's run, filtered from the address. */
-export function DevicesScreen() {
+export function DevicesScreen({ me }: { me: components["schemas"]["Me"] }) {
   const { t, i18n } = useTranslation();
-  const [route] = useRoute();
+  const [route, go] = useRoute();
+  const list = DEVICE_LISTS.includes(route.list as DeviceList) ? (route.list as DeviceList) : undefined;
   const filterKey = JSON.stringify(route.filters);
   const { api, keep } = useMemo(() => splitFilters(route.filters), [filterKey]);
-  const { rows: loaded, done, status, more } = useDevicePages(route.run, api);
+  const { rows: loaded, done, status, more } = useDevicePages(route.run, api, list);
   const rows = useMemo(() => (keep ? loaded.filter(keep) : loaded), [loaded, keep]);
   const [selected, setSelected] = useState(-1);
   const [open, setOpen] = useState(false);
-  useEffect(() => { setSelected(-1); setOpen(false); }, [filterKey, route.run]);
+  useEffect(() => { setSelected(-1); setOpen(false); }, [filterKey, route.run, list]);
   // While the drawer is open, j and k move it to the next or previous device.
   useRowKeys(rows.length, selected, setSelected, () => setOpen(true));
   const shown = open ? rows[selected] : undefined;
@@ -35,6 +38,15 @@ export function DevicesScreen() {
       <h1>{t("frame.nav.devices")}</h1>
       {route.run === undefined ? <p className="muted">{t("dashboards.screen.noRun")}</p> : (
         <>
+          {list && (
+            <div className="toolbar kpi-list">
+              <h2>{t(`analysis.list.names.${list}`)}</h2>
+              <button type="button" className="secondary" onClick={() => go({ list: undefined })}>{t("analysis.list.all")}</button>
+              <ListDownload me={me} runId={route.run} list={list} filters={route.filters} columns={deviceColumns(t)} rows={rows}
+                ready={done && status === "ready"} />
+              {list === "resolved_unexplained" && <p className="muted">{t("analysis.list.resolvedNote")}</p>}
+            </div>
+          )}
           <FilterBar />
           {message && loaded.length === 0 ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
 

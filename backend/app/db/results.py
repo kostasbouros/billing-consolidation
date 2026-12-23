@@ -8,8 +8,10 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import ActiveUnitFinding, BillingOverdueLine, CustomerResult, DeviceResult
+from app.recon.kpis import GAP_FLAGS
 
 NOT_IN_LISTING = "not_in_listing"
+WITH_GAP = "with_gap"  # any of GAP_FLAGS, as the "customers with a gap" KPI counts them
 
 
 @dataclass(frozen=True)
@@ -56,9 +58,9 @@ async def _page[T](
     run_id: int,
     where: Sequence[ColumnElement[bool]],
     after_id: int | None,
-    limit: int,
+    limit: int | None,
 ) -> list[T]:
-    """Rows of one run in id order; after_id is the cursor."""
+    """Rows of one run in id order; after_id is the cursor, limit None means every row."""
     m: Any = model
     query = select(model).where(m.run_id == run_id, *where).order_by(m.id).limit(limit)
     if after_id is not None:
@@ -67,9 +69,15 @@ async def _page[T](
 
 
 async def devices(
-    db: AsyncSession, run_id: int, f: DeviceFilter, *, after_id: int | None, limit: int
+    db: AsyncSession,
+    run_id: int,
+    f: DeviceFilter,
+    *,
+    after_id: int | None,
+    limit: int | None,
+    extra: Sequence[ColumnElement[bool]] = (),
 ) -> list[DeviceResult]:
-    return await _page(db, DeviceResult, run_id, f.clauses(), after_id, limit)
+    return await _page(db, DeviceResult, run_id, [*f.clauses(), *extra], after_id, limit)
 
 
 async def count_devices(
@@ -82,21 +90,25 @@ async def count_devices(
 
 
 async def customers(
-    db: AsyncSession, run_id: int, flag: str | None, *, after_id: int | None, limit: int
+    db: AsyncSession, run_id: int, flag: str | None, *, after_id: int | None, limit: int | None
 ) -> list[CustomerResult]:
-    where = [] if flag is None else [CustomerResult.flag == flag]
+    where: list[ColumnElement[bool]] = []
+    if flag == WITH_GAP:
+        where.append(CustomerResult.flag.in_(GAP_FLAGS))
+    elif flag is not None:
+        where.append(CustomerResult.flag == flag)
     return await _page(db, CustomerResult, run_id, where, after_id, limit)
 
 
 async def active_findings(
-    db: AsyncSession, run_id: int, finding: str | None, *, after_id: int | None, limit: int
+    db: AsyncSession, run_id: int, finding: str | None, *, after_id: int | None, limit: int | None
 ) -> list[ActiveUnitFinding]:
     where = [] if finding is None else [ActiveUnitFinding.finding == finding]
     return await _page(db, ActiveUnitFinding, run_id, where, after_id, limit)
 
 
 async def overdue(
-    db: AsyncSession, run_id: int, kind: str | None, *, after_id: int | None, limit: int
+    db: AsyncSession, run_id: int, kind: str | None, *, after_id: int | None, limit: int | None
 ) -> list[BillingOverdueLine]:
     where = [] if kind is None else [BillingOverdueLine.kind == kind]
     return await _page(db, BillingOverdueLine, run_id, where, after_id, limit)

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { canAdminister } from "../admin/Administration";
 import { api } from "../api/client";
 import { useDashboardsChanged } from "../dashboards/events";
+import { dashboardName } from "../dashboards/names";
 import type { components } from "../api/schema";
 import { buildRoute, useRoute, type Route, type Screen } from "../route";
 
@@ -10,7 +11,7 @@ type Me = components["schemas"]["Me"];
 type Summary = components["schemas"]["DashboardSummary"];
 
 const STORED = "portal.sidebar";
-const GROUPS = ["own", "shared", "default"] as const;
+const GROUPS = ["own", "shared", "team", "default"] as const;
 
 /** The analysis screens, each with the permission that opens it (phase-6 and phase-7 specs). */
 const MAIN: { screen: Screen; permission: string }[] = [
@@ -101,7 +102,7 @@ export function Sidebar({ me }: { me: Me }) {
                       <li key={d.id}>
                         <a href={link(route, "dashboards", `/${d.id}`)}
                           aria-current={route.screen === "dashboards" && route.rest === `/${d.id}` ? "page" : undefined}>
-                          {d.name}
+                          {dashboardName(t, d)}
                         </a>
                       </li>
                     ))}

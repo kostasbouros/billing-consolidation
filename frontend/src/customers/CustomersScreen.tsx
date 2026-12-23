@@ -15,6 +15,7 @@ export type Customer = components["schemas"]["CustomerOut"];
 export const FLAGS = [
   "ok", "routes", "template", "standby", "once", "matched_vehicle",
   "3dt_bills_more", "ax_bills_more", "same_count_different_units",
+  "with_gap", // any of the last three
 ] as const;
 
 function customersSpec(t: TFunction, runId: number, onOpen: (c: Customer) => void): ListSpec<Customer> {
@@ -39,6 +40,7 @@ function customersSpec(t: TFunction, runId: number, onOpen: (c: Customer) => voi
     }),
     serverFilter: { label: t("analysis.col.flag"), values: FLAGS, name: (v) => t(`analysis.flag.${v}`) },
     exportAs: { format: "csv", view: "customers" },
+    kpiList: { filter: "with_gap", name: "customers_gap" },
     onOpen,
     // The largest gap first, whichever side bills more, as the dashboard's customer list does.
     firstOrder: (a, b) => Math.abs(b.gap) - Math.abs(a.gap),
@@ -58,7 +60,7 @@ export function CustomersScreen({ me }: { me: Me }) {
       <h1>{t("frame.nav.customers")}</h1>
       {route.run === undefined ? <p className="muted">{t("dashboards.screen.noRun")}</p> : (
         <>
-          <ListView key={route.run} me={me} runId={route.run} spec={customersSpec(t, route.run, (row) => setOpened({ run: route.run!, row }))} />
+          <ListView key={`${route.run}|${route.list ?? ""}`} first={route.list === "customers_gap" ? "with_gap" : ""} me={me} runId={route.run} spec={customersSpec(t, route.run, (row) => setOpened({ run: route.run!, row }))} />
           {open && <CustomerDrawer customer={open} runId={route.run} period={route.period} onClose={() => setOpened(null)} />}
         </>
       )}

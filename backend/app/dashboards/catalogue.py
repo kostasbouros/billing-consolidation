@@ -48,6 +48,15 @@ Kpi = Literal[
     "ended_line_still_invoiced",
     "ax_only",
     "active_not_billed",
+    # The team KPIs: app.db.kpi_lists.
+    "match_pct",
+    "new_unexplained",
+    "stuck_unexplained",
+    "silent_unexplained",
+    "overdue_lines",
+    "customers_gap",
+    "open_cases",
+    "probable_swaps",
 ]
 
 
@@ -146,4 +155,29 @@ DEFAULT_LAYOUT: dict[str, Any] = {
         _widget("unexplained", "unexplained_matrix", {}, 0, 19, 6, 4),
         _widget("imports", "import_status", {}, 6, 19, 6, 4),
     ]
+}
+
+
+def _team(*kpis: str) -> dict[str, Any]:
+    w = 12 // len(kpis)
+    return {
+        "widgets": [
+            _widget(f"kpi-{k}", "kpi_card", {"kpi": k}, w * i, 0, w, 4) for i, k in enumerate(kpis)
+        ]
+    }
+
+
+# The ready-made dashboards every role can open and copy, but nobody edits: team -> name, layout.
+# Seeded by app.db.seed; the web app shows the name in the reader's language.
+TEAM_DASHBOARDS: dict[str, tuple[str, dict[str, Any]]] = {
+    "sales": ("Sales", _team("overdue_lines", "customers_gap", "new_unexplained")),
+    "support": ("Support", _team("silent_unexplained", "stuck_unexplained", "open_cases")),
+    "implementation": (
+        "Implementation",
+        _team("probable_swaps", "new_unexplained", "active_not_billed"),
+    ),
+    "management": (
+        "Management",
+        _team("match_pct", "new_unexplained", "customers_gap", "open_cases"),
+    ),
 }

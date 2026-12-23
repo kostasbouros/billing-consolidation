@@ -100,6 +100,16 @@ def _finish(ws: Worksheet) -> None:
         ws.column_dimensions[column[0].column_letter].width = min(45, max(10, longest + 2))
 
 
+def build_list(title: str, headers: Sequence[str], rows: Iterable[Sequence[Any]]) -> Workbook:
+    """One sheet with one list: the rows behind a team KPI."""
+    book = Workbook()
+    ws = book.worksheets[0]
+    ws.title = title[:31]
+    _put(ws, [headers, *rows])
+    _finish(ws)
+    return book
+
+
 def _summary(
     devices: Sequence[DeviceResult], period: Period, region: str, silent: int
 ) -> list[Any]:

@@ -27,11 +27,12 @@ Devices are matched on a key: the IMEI or serial number with spaces removed and 
 | Billing manager | Opens months, imports, confirms, downloads original files, runs, publishes, locks, works cases, edits rules and mappings, exports; reads roles and settings |
 | Analyst | Uploads to an open month, starts runs, exports, works cases, edits mappings, reads rules, builds dashboards. Cannot open a month, confirm, publish or lock |
 | Viewer | Reads published months and builds their own dashboards |
+| Operations | A Viewer who may also copy and download the lists behind the KPI cards. For sales, support, implementation and management |
 | Auditor | Reads months, runs, cases, rules, mappings, roles and the audit log. Changes nothing |
 
 Who can open which screen:
 
-| Screen | Admin | Billing mgr | Analyst | Viewer | Auditor |
+| Screen | Admin | Billing mgr | Analyst | Viewer, Operations | Auditor |
 |---|---|---|---|---|---|
 | Dashboards | yes | yes | yes | yes | yes (read) |
 | Reconciliation, Customers, Devices, Trends | yes | yes | yes | published runs | published runs |
@@ -43,7 +44,7 @@ Who can open which screen:
 | Administration: Settings | yes | read | no | no | no |
 | Administration: Audit log | yes | no | no | no | yes |
 
-Viewer and Auditor see published runs only. An unpublished run is "not found" to them. Roles are seeded in the database, and the screens cannot edit them.
+Viewer, Operations and Auditor see published runs only. An unpublished run is "not found" to them. Roles are seeded in the database, and the screens cannot edit them.
 
 ## 2.4 Imports
 
@@ -73,11 +74,33 @@ The match percentage is matched devices (by identifier or by vehicle) on the 3DT
 
 ## 2.6 Dashboards
 
-Everyone sees the default dashboard and those shared with them or with their role. Administrator, Billing manager, Analyst and Viewer also create, copy and share their own; the Auditor only reads. There are seven widget types. A widget's number equals the device grid's with the same filters, and clicking a KPI card, bar segment, customer row or matrix row opens Devices with those filters. Saving the default creates your own copy; reset drops it. An Administrator is the exception: saving the default changes it for everyone. Saves are versioned: if someone else saved first, you are asked to reload.
+Everyone sees the default dashboard and those shared with them or with their role. Administrator, Billing manager, Analyst, Viewer and Operations also create, copy and share their own; the Auditor only reads. There are seven widget types. A widget's number equals the device grid's with the same filters, and clicking a KPI card, bar segment, customer row or matrix row opens Devices with those filters. Saving the default creates your own copy; reset drops it. An Administrator is the exception: saving the default changes it for everyone. Saves are versioned: if someone else saved first, you are asked to reload.
 
 ![A dashboard with all seven widget types](img/F-02-seven-widgets.jpg)
 
 ![The Unexplained card opens Devices with 34 devices, the card's number](img/F-03-kpi-to-devices.jpg)
+
+Four **ready-made** dashboards are in everyone's menu. They cannot be changed; use Copy to make your own version.
+
+| Dashboard | Cards |
+|---|---|
+| Sales | Overdue AX lines, Customers with a gap, New unexplained |
+| Support | Unexplained and silent, Unexplained for 2+ months, Open cases |
+| Implementation | Probable swaps, New unexplained, Active units not billed |
+| Management | Match %, New unexplained, Customers with a gap, Open cases |
+
+What the cards count:
+
+- **Match %:** matched 3DT devices divided by all 3DT devices. The card opens the devices that are not matched.
+- **New unexplained:** unexplained this month but not in the previous published month. The second line counts the devices **resolved** since then, including those that left the invoice.
+- **Unexplained for 2+ months:** unexplained this month and in the previous published month.
+- **Unexplained and silent:** unexplained units with no data for more than `silent_unit_days` (90 unless changed in Settings).
+- **Overdue AX lines:** AX lines whose next invoice is overdue.
+- **Customers with a gap:** customers where 3DT or AX bills more, or both bill the same number of different units.
+- **Open cases:** cases that are open or under investigation today, and how many are past their due date. Only roles that can open Cases can click it.
+- **Probable swaps:** devices that look like a changed unit, not a missing one.
+
+Each card compares with the previous published month and says "better" or "worse". Until two months are published it shows a dash.
 
 ## 2.7 Review cases
 
@@ -90,7 +113,7 @@ Publishing a month opens a case for each unexplained device, or adds the month t
 
 ## 2.9 Exports and Power BI
 
-Exports are built by the worker. You choose the region (Greece, the default; International; or All). The format follows the screen: Products, Services and Probable swaps give the `.xlsx` workbook with six sheets; Unexplained, Active-units check, Overdue billing and Customers give a `.csv` (UTF-8 with a byte-order mark) of that view. A CSV of the device list is available through the API only (`view: devices`). Text that starts with `=`, `+`, `-` or `@` gets a leading apostrophe so a spreadsheet cannot run it. Three workbook columns the engine does not produce stay empty: `3dT active hours`, `grp` and the per-customer `ax_vehicles_without_serial`. Power BI is covered in Part 1, section 1.4.
+Exports are built by the worker. You choose the region (Greece, the default; International; or All). The format follows the screen: Products, Services and Probable swaps give the `.xlsx` workbook with six sheets; Unexplained, Active-units check, Overdue billing and Customers give a `.csv` (UTF-8 with a byte-order mark) of that view. A CSV of the device list is available through the API only (`view: devices`). Text that starts with `=`, `+`, `-` or `@` gets a leading apostrophe so a spreadsheet cannot run it. Three workbook columns the engine does not produce stay empty: `3dT active hours`, `grp` and the per-customer `ax_vehicles_without_serial`. The list behind a KPI card has its own **Copy** and **Download Excel** buttons, for every role except Viewer and Auditor. The Excel file holds the rows of that list with the device filters you have on, and each download is recorded in the audit log. Copying is not recorded. Power BI is covered in Part 1, section 1.4.
 
 ## 2.10 What is kept, and the audit trail
 

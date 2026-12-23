@@ -26,7 +26,8 @@ SCHEMA = "core"
 
 
 class Dashboard(IdTimestamps, Base):
-    """owner_id NULL = the system default. layout: widgets with type, config, x, y, w, h."""
+    """owner_id NULL = the system default or, with a team, a ready-made one.
+    layout: widgets with type, config, x, y, w, h."""
 
     __tablename__ = "dashboard"
     __table_args__ = (
@@ -52,6 +53,8 @@ class Dashboard(IdTimestamps, Base):
     layout: Mapped[dict[str, Any]] = mapped_column(JSONB)
     schema_version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
     is_system_default: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # A ready-made team dashboard (app.dashboards.catalogue.TEAM_DASHBOARDS), read-only to all.
+    team: Mapped[str | None] = mapped_column(Text, unique=True)
     # A user's own saved version of the system default; "reset" deletes it (phase-6 spec).
     is_default_copy: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
 

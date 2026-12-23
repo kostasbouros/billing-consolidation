@@ -48,8 +48,9 @@ The permission list:
 | periods:read / create / lock / unlock | See, open, lock, reopen a month |
 | imports:read / create / confirm / download | See, upload, confirm or supersede, download an original file |
 | profiles:read, jobs:read | See import profiles and background jobs |
-| runs:read / create / publish | See, start and publish runs (Viewer and Auditor: published only) |
+| runs:read / create / publish | See, start and publish runs (Viewer, Operations and Auditor: published only) |
 | exports:create | Export a run |
+| lists:export | Copy and download the list behind a KPI card |
 | roles:read | See roles |
 | settings:read / edit | See and change settings |
 | audit:read | Read the audit log |
@@ -66,6 +67,7 @@ Role grants:
 | Billing manager | read set; periods create and lock; imports create, confirm, download; runs create and publish; exports; roles and settings read; rules edit; own dashboards; case and mapping work |
 | Analyst | read set; imports create; runs create; exports; own dashboards; case work; mapping edit; rules read |
 | Viewer | periods and runs read; own dashboards |
+| Operations | as Viewer, plus lists:export |
 | Auditor | read set; roles read; audit read; dashboards read; cases, rules and mappings read |
 
 ("Read set" is periods, imports, profiles, jobs and runs read.)

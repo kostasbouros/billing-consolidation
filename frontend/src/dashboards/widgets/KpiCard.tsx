@@ -1,8 +1,14 @@
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../i18n/format";
 import { FilterLine, MaybeLink, signed, useDrill, type ViewProps } from "./common";
+import { TeamKpiCard } from "./TeamKpiCard";
 
-export function KpiCard({ widget, data, period, run }: ViewProps) {
+/** A count of the first set. The server marks the KPIs whose change is better or worse. */
+export function KpiCard(props: ViewProps) {
+  return props.data.better ? <TeamKpiCard {...props} /> : <PlainKpiCard {...props} />;
+}
+
+function PlainKpiCard({ widget, data, period, run }: ViewProps) {
   const { t } = useTranslation();
   const kpi = String(widget.config?.kpi);
   const value = Number(data.value);

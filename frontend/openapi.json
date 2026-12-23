@@ -979,7 +979,8 @@
             "enum": [
               "own",
               "shared",
-              "default"
+              "default",
+              "team"
             ],
             "title": "Kind",
             "type": "string"
@@ -1007,6 +1008,17 @@
           "schema_version": {
             "title": "Schema Version",
             "type": "integer"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
           }
         },
         "required": [
@@ -1015,6 +1027,7 @@
           "kind",
           "owner_id",
           "editable",
+          "team",
           "layout",
           "schema_version"
         ],
@@ -1064,7 +1077,8 @@
             "enum": [
               "own",
               "shared",
-              "default"
+              "default",
+              "team"
             ],
             "title": "Kind",
             "type": "string"
@@ -1083,6 +1097,17 @@
               }
             ],
             "title": "Owner Id"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
           }
         },
         "required": [
@@ -1090,7 +1115,8 @@
           "name",
           "kind",
           "owner_id",
-          "editable"
+          "editable",
+          "team"
         ],
         "title": "DashboardSummary",
         "type": "object"
@@ -1553,6 +1579,121 @@
         "title": "ExportStarted",
         "type": "object"
       },
+      "Filters": {
+        "additionalProperties": false,
+        "properties": {
+          "business_line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Line"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "matched_id",
+                  "matched_vehicle",
+                  "routes",
+                  "template",
+                  "standby",
+                  "once",
+                  "ended_line_still_invoiced",
+                  "unexplained",
+                  "ax_only"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "enum": [
+                  "greece",
+                  "international"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "unit_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Active",
+                  "Inactive",
+                  "not_in_listing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Status"
+          }
+        },
+        "title": "Filters",
+        "type": "object"
+      },
       "FindingOut": {
         "properties": {
           "company": {
@@ -1946,6 +2087,44 @@
           "widgets"
         ],
         "title": "Layout",
+        "type": "object"
+      },
+      "ListExportIn": {
+        "description": "filters: as in the Devices address; a typed one starts with ~ and matches part of a name.",
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/Filters",
+            "default": {}
+          },
+          "list": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unmatched",
+                  "new_unexplained",
+                  "resolved_unexplained",
+                  "stuck_unexplained",
+                  "silent_unexplained",
+                  "probable_swaps"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "customers_gap",
+                  "overdue_lines",
+                  "active_not_billed"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "List"
+          }
+        },
+        "required": [
+          "list"
+        ],
+        "title": "ListExportIn",
         "type": "object"
       },
       "LoginRequest": {
@@ -5150,6 +5329,28 @@
                 }
               ],
               "title": "State"
+            }
+          },
+          {
+            "description": "Open or investigating; overdue: also past the due date",
+            "in": "query",
+            "name": "list",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "overdue"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Open or investigating; overdue: also past the due date",
+              "title": "List"
             }
           },
           {
@@ -8827,7 +9028,8 @@
                     "matched_vehicle",
                     "3dt_bills_more",
                     "ax_bills_more",
-                    "same_count_different_units"
+                    "same_count_different_units",
+                    "with_gap"
                   ],
                   "type": "string"
                 },
@@ -9101,6 +9303,32 @@
               ],
               "description": "AX sheet, e.g. 41 or 49",
               "title": "Business Line"
+            }
+          },
+          {
+            "description": "A team KPI's list; resolved_unexplained: last month's rows",
+            "in": "query",
+            "name": "list",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "unmatched",
+                    "new_unexplained",
+                    "resolved_unexplained",
+                    "stuck_unexplained",
+                    "silent_unexplained",
+                    "probable_swaps"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A team KPI's list; resolved_unexplained: last month's rows",
+              "title": "List"
             }
           },
           {
@@ -9408,6 +9636,81 @@
         "summary": "Run Kpis",
         "tags": [
           "results"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/list-exports": {
+      "post": {
+        "description": "The rows of a team KPI's list as xlsx, with the filters the screen has on.",
+        "operationId": "start_list_export_api_v1_runs__run_id__list_exports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListExportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "The run has no results"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start List Export",
+        "tags": [
+          "exports"
         ]
       }
     },

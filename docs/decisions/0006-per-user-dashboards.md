@@ -28,3 +28,12 @@ Dashboards are owned by a user and can be shared read-only with named users or r
 - A widget, segment or row opens Devices with the same filters only where the grid would show the same count; the vehicle-match bar segment and the "3DT invoiced devices" card are not links, because their counts are taken on the invoice side.
 - The Playwright acceptance test proves the decision end to end: a KPI card filtered to one customer shows 44 for the fixtures (hand-counted) and the device grid behind it loads 44.
 - Each widget is a named region the keyboard can reach, so one that overflows its cell can be scrolled (found by axe).
+
+## Addendum (2026-12-23, team KPIs)
+- Eight KPIs join the `kpi_card` widget: `match_pct`, `new_unexplained` (with the number resolved), `stuck_unexplained`, `silent_unexplained`, `overdue_lines`, `customers_gap`, `open_cases` (with the number past the due date) and `probable_swaps`. Counts only; no euro figures (ADR 0001).
+- A card's number and its list come from the same clauses (`app/db/kpi_lists.py`), so they cannot differ. Device lists are `GET /runs/{id}/devices?list=`. `overdue_lines`, `customers_gap` and `open_cases` don't count devices, so they take no filters.
+- "Previous month" is the published run of the latest earlier month. New: unexplained now, not then. 2+ months: unexplained in both. Resolved: unexplained then, not now, including devices that left the invoice; that list shows the earlier month's rows. Without an earlier published month there is no value (a dash), not zero.
+- Silent means no data for more than `silent_unit_days`. Overdue counts the kind `overdue` only. Cases are counted as they stand today, whatever month is on screen, so that card shows no change.
+- Four ready-made dashboards (Sales, Support, Implementation, Management; `dashboard.team`) are visible to every role. Anyone who may create dashboards can copy them; nobody edits, shares or deletes them. The default dashboard is unchanged.
+- New role Operations: a Viewer plus `lists:export`, the right to download one KPI's list as xlsx (`POST /runs/{id}/list-exports`, audited as `export.create`). Fetching such a file needs the same right, so an export number is no way round it. Administrator, Billing manager and Analyst hold it too.
+- Case counts are shown to roles without `cases:read`; the case list still answers 403 to them.

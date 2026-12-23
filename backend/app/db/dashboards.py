@@ -1,8 +1,8 @@
 """Dashboards and their shares (plan 6.6, ADR 0006, phase-6 spec).
 
 A user sees their own dashboards, those shared with them or one of their current roles, and the
-system default, or their personal copy of it in its place. Anything else is 'not visible' and the
-API answers 404, so its existence isn't revealed.
+system default, or their personal copy of it in its place, and the ready-made team dashboards.
+Anything else is 'not visible' and the API answers 404, so its existence isn't revealed.
 """
 
 import hashlib
@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.models import User
 from app.db.models import AppUser, Dashboard, DashboardShare, Role
 
-Kind = Literal["own", "shared", "default"]
+Kind = Literal["own", "shared", "default", "team"]
 
 
 def _shared_with(user: User) -> Any:
@@ -27,6 +27,8 @@ def _shared_with(user: User) -> Any:
 def kind_of(user: User, d: Dashboard) -> Kind:
     if d.is_system_default or d.is_default_copy:
         return "default"
+    if d.team is not None:
+        return "team"
     return "own" if d.owner_id == user.id else "shared"
 
 
@@ -37,7 +39,7 @@ async def personal_copy(db: AsyncSession, user: User) -> Dashboard | None:
 
 
 async def visible(db: AsyncSession, user: User) -> list[tuple[Dashboard, Kind]]:
-    """Own, shared and the default (the user's copy replaces the system default), by name."""
+    """Own, shared, team and default (the user's copy replaces the system default), by name."""
     copy = await personal_copy(db, user)
     rows = await db.scalars(
         select(Dashboard)
@@ -46,6 +48,7 @@ async def visible(db: AsyncSession, user: User) -> list[tuple[Dashboard, Kind]]:
                 Dashboard.owner_id == user.id,
                 Dashboard.id.in_(_shared_with(user)),
                 Dashboard.is_system_default,
+                Dashboard.team.is_not(None),
             )
         )
         .order_by(Dashboard.name, Dashboard.id)
@@ -69,6 +72,7 @@ async def get_visible(
             Dashboard.owner_id == user.id,
             Dashboard.id.in_(_shared_with(user)),
             Dashboard.is_system_default,
+            Dashboard.team.is_not(None),
         ),
     )
     if for_update:

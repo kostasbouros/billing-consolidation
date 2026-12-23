@@ -16,3 +16,13 @@ OutcomeName = Literal[
 ]
 Region = Literal["greece", "international"]
 UnitStatus = Literal["Active", "Inactive", "not_in_listing"]
+
+# The device lists behind the team KPIs (app.db.kpi_lists).
+DeviceListName = Literal[
+    "unmatched",
+    "new_unexplained",
+    "resolved_unexplained",
+    "stuck_unexplained",
+    "silent_unexplained",
+    "probable_swaps",
+]
