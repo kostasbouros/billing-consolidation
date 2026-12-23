@@ -1,0 +1,76 @@
+# Screenshot list
+
+Capture on a stack seeded with the anonymised fixtures in `backend/tests/fixtures/` (never real files: they hold personal data), month 2026-11, language English unless noted (the UI is Greek by default). Run IDs below are placeholders; use the ones your stack creates. Roles: Adm, BM, An, Vw, Au. Users per role can be made like the e2e script does (`frontend/e2e/support`). I did not run the app, so every URL and element is from code and needs checking at capture time.
+
+Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
+
+| id | part | task | URL | role | actions before capture | element to highlight |
+|---|---|---|---|---|---|---|
+| I-01 | install | Docker stack running | terminal | n/a | `docker compose up --build` finished | the five services healthy |
+| I-02 | install | Health check | `/api/v1/health/ready` | none | none | `{"status":"ready","database":"ok"}` |
+| I-03 | install | Edited `.env` (values masked) | editor | n/a | fill the 4 required names, mask values | the 4 names |
+| I-04 | install | Production health over TLS | terminal | n/a | `curl -k https://localhost/api/v1/health/ready` | the response |
+| A-01 | user | Sign-in page | `/` | none | signed out | e-mail and password fields |
+| A-02 | admin | Two-factor set-up | after first Administrator sign-in | Adm | enter e-mail and password | setup key and first-code box |
+| A-03 | admin | Recovery codes | same flow | Adm | enter a valid first code | the 8 codes, with the "shown once" text |
+| A-04 | admin | Two-factor code step | `/` | Adm | sign out, sign in again | code field |
+| U-01 | user | Set-password page | `/set-password#<token>` | none | create link in Admin → Users | the new-password form |
+| U-02 | user | Account menu | `#/dashboards` | BM | open menu top right | language, theme, sign-out |
+| U-03 | user | Language switch to Greek | `#/dashboards` | BM | choose Greek | whole page |
+| U-04 | user | Sidebar, Billing manager | `#/dashboards` | BM | none | menu items |
+| U-05 | user | Sidebar, Viewer | `#/dashboards` | Vw | none | shorter menu (no Cases, Imports, Rules) |
+| U-06 | user | Empty Imports for a new month | `#/imports?period=2026-11` | BM | fresh database | month bar and dropzone |
+| U-07 | user | Open a new month | `#/imports` | BM | click open month | the suggested month |
+| U-08 | user | Dropzone with a CSV (AX business line) | `#/imports?period=2026-11` | BM | choose an AX `.csv` | business line selector |
+| U-09 | user | Files in stages | `#/imports?period=2026-11` | BM | upload the three fixtures, capture while validating | stage chips |
+| U-10 | user | Import preview | `#/imports?period=2026-11` | BM | open a file in "ready for review" | counts, rows per sheet, issues, change from last month |
+| U-11 | user | Refused duplicate file | `#/imports?period=2026-11` | BM | upload the same file again | the "was already imported" message |
+| U-12 | user | Confirm and replace | `#/imports?period=2026-11` | BM | upload a different file for a source already confirmed | the "Confirm and replace import #" button |
+| U-13 | user | Three sources Ready, Start run | `#/imports?period=2026-11` | BM | confirm all three | Start run |
+| U-14 | user | Run finished, Publish | `#/imports?period=2026-11` | BM | start the run, wait | Publish button |
+| U-15 | user | Locked month | `#/imports?period=2026-11` | BM | publish, then lock through the API | lock notice, disabled actions |
+| U-16 | user | Month picker with "not published" run | `#/reconciliation/products` | BM | have a finished unpublished run | picker list |
+| U-17 | user | Reconciliation, products tab | `#/reconciliation/products?period=2026-11` | An | published run | tab bar and table |
+| U-18 | user | Reconciliation, overdue tab with filter | `#/reconciliation/overdue?period=2026-11` | An | type in Filter, pick a kind | filter box and kind select |
+| U-19 | user | Export dialog | `#/reconciliation/overdue?period=2026-11` | An | click Export | region choice |
+| U-20 | user | AI summary panel | `#/reconciliation/products?period=2026-11` | BM | AI on with a key (or capture the "key is missing" message) | the summary and the counts it was based on |
+| U-21 | user | Customers list | `#/customers?period=2026-11` | An | none | flag filter, a row |
+| U-22 | user | Customer drawer | `#/customers?period=2026-11` | An | click a row | "Open in Devices" |
+| U-23 | user | Devices grid, filtered | `#/devices?period=2026-11&outcome=unexplained` | An | open the link | filter bar |
+| U-24 | user | Device drawer | `#/devices?period=2026-11&outcome=unexplained` | An | click a row | 3DT, AX, unit listing sides and months |
+| U-25 | user | Trends | `#/trends` | An | at least two published months | chart and source table |
+| U-26 | user | Compare two months | `#/trends` | An | pick a run to compare | devices that moved |
+| U-27 | user | Default dashboard | `#/dashboards` | Vw | none | KPI cards |
+| U-28 | user | Dashboard edit mode | `#/dashboards/<id>` | An | copy default, click Edit | widget buttons (arrows, resize, gear, remove) |
+| U-29 | user | Widget settings | `#/dashboards/<id>` | An | click gear on a KPI card | KPI and filters |
+| U-30 | user | Share dialog | `#/dashboards/<id>` | An | click Share | person/role selector |
+| U-31 | user | Reload after a conflicting save | `#/dashboards/<id>` | An | save the same dashboard in two browsers | Reload prompt |
+| U-32 | user | Cases queue | `#/cases` | An | published month with unexplained devices | state, grouping by assignee |
+| U-33 | user | Case drawer | `#/cases/<id>` | An | open one case | months, notes, history, resolve control |
+| U-34 | user | Resolve with a reason | `#/cases` | An | tick cases, choose resolve | resolution code list |
+| U-35 | user | Rules list | `#/rules` | BM | none | rule rows, version |
+| U-36 | user | Rule preview | `#/rules` | BM | change a rule, click Preview | devices-that-move table and the Save button now enabled |
+| U-37 | user | Stale rules version | `#/rules` | BM | save in a second browser first | the refusal |
+| U-38 | user | Mappings queue | `#/rules/mappings` | An | published month with unmapped company | suggestion and confirm |
+| U-39 | user | Auditor view | `#/cases` | Au | none | no work controls |
+| U-40 | user | Wrong sign-in, lockout and 429 message | `/` | none | enter 5 wrong passwords | the message |
+| U-41 | user | A 404 for an unpublished run as Viewer | `#/reconciliation/products?period=2026-11&run=<unpublished>` | Vw | open link | the replaced-by-default behaviour |
+| F-01 | features | Month cycle (diagram, not a screenshot) | n/a | n/a | draw | n/a |
+| F-02 | features | Dashboard with all seven widget types | `#/dashboards/<id>` | BM | build one dashboard with each type | the seven widgets |
+| F-03 | features | Click-through from a KPI card to Devices | `#/dashboards` | BM | click a KPI | same filters and same count |
+| F-04 | features | Keyboard keys on Devices | `#/devices` | An | press j, then Enter | selected row and open drawer |
+| M-01 | admin | Users list | `#/admin/users` | Adm | create a few users | the table |
+| M-02 | admin | Add user | `#/admin/users` | Adm | click add | form |
+| M-03 | admin | Set-password link | `#/admin/users` | Adm | issue a link | the link and its expiry |
+| M-04 | admin | Change roles, deactivate | `#/admin/users` | Adm | open a user | role checkboxes |
+| M-05 | admin | Own-roles refusal | `#/admin/users` | Adm | try to change own roles | the message |
+| M-06 | admin | Roles page | `#/admin/roles` | Adm | none | role/permission grid |
+| M-07 | admin | Settings page | `#/admin/settings` | Adm | none | all nine settings |
+| M-08 | admin | Edit a setting, out-of-range error | `#/admin/settings` | Adm | enter `lockout_window_minutes` = 3 | the message |
+| M-09 | admin | Settings read-only | `#/admin/settings` | BM | none | no edit controls |
+| M-10 | admin | Audit log | `#/admin/audit` | Adm | do a few actions first | rows with before/after, UTC time |
+| M-11 | admin | Audit log filtered | `#/admin/audit` | Au | filter by `setting.update` | filter and rows |
+| M-12 | admin | Backup run output | terminal | n/a | `deploy/backup.sh` | files created |
+| M-13 | admin | Restore drill log line | terminal | n/a | `cat BACKUP_DIR/restore-drills.log` | "passed" line |
+| M-14 | admin | Logs | terminal | n/a | `docker compose logs -f api worker` | one JSON object per line |
+| M-15 | admin | Reset Administrator | terminal | n/a | `python -m app.auth.reset_admin --email ... --totp` | command and result (use a throwaway user) |

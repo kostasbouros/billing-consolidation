@@ -1,0 +1,171 @@
+# Part 3. User guide
+
+For the billing team. Button and menu names are quoted in English. The portal opens in Greek: to follow this guide word for word, open the account menu (your name, top right) and choose English under Language (section 3.1). Screenshots come from a test copy of the portal with made-up data and English chosen. A few remaining placeholders such as `[shot U-12]` refer to `_plan/shots.md`.
+
+## 3.1 Sign in and set up your view
+
+1. Open the portal address and enter your e-mail and password. ![Sign-in page](img/A-01-sign-in.jpg)
+2. **Administrators** are then asked for a code from their authenticator app, or one recovery code.
+3. **Language and theme:** open the account menu (your name, top right) to choose Greek or English, and the system, light or dark theme. Both choices are remembered in this browser. The same menu has **Sign out**. ![Account menu](img/U-02-account-menu.jpg)
+4. **Forgotten or changed password:** the screens have no change-password option. Ask an Administrator for a set-password link. The portal sends no e-mail. The link works once and for 24 hours. `[shot U-01]`
+5. **Too many wrong passwords:** after 5 wrong tries in 15 minutes the account refuses every sign-in, with the same answer as a wrong password. After 20 failures from one address you see "Too many attempts. Try again in N minutes." Both lift by themselves as the failures age out. ![Wrong password (a locked account gives the same answer)](img/U-40-wrong-password.jpg)
+6. **Session length:** a session lasts 8 hours from sign-in, however much you use it. Then sign in again.
+
+## 3.2 Finding your way
+
+- The **menu** on the left shows only what your role may open, plus your dashboards grouped as own, shared with you and default. The « button collapses it. ![Menu and default dashboard, Billing manager](img/U-04-billing-manager-dashboard.jpg) ![Menu and default dashboard, Viewer](img/U-05-viewer-default-dashboard.jpg)
+- The **month picker** at the top of the analysis screens lists each month's published run. Roles that start runs also see finished runs not yet published, marked "not published". ![Month picker with a run not yet published](img/U-16-period-not-published.png)
+- **Links keep your view.** The screen, month, run and filters are in the address, so you can send a link and the other person lands on the same view, if their role allows it. A wrong part of a link (a month like `2026-13`, or a run you cannot see) is dropped or replaced by the default month.
+- **Keys:** `j` and `k` move the selected row, `Enter` opens it, `Esc` closes the drawer. On Devices, `End` and `Home` jump to the last and first row. The keys do nothing while you type in a box.
+- **Times** are shown in Athens time, except the audit log, which is in UTC.
+
+## 3.3 Every month
+
+Roles: a Billing manager does every step. An Analyst uploads to a month a Billing manager has opened, starts runs, works cases, maps companies and exports, but cannot open a month, confirm a file, publish or lock. Locking (step 9) is done through the API for now.
+
+### Step 1. Get the files
+
+Collect the 3DTracking invoice, the AX agreements export (with every sheet) and the unit listing. Save an `.xls` as `.xlsx` first.
+
+### Step 2. Open the month and upload
+
+1. Go to **Imports**. Choose the month at the top, or open a new one (it suggests the month after the newest). ![Imports before a month is open](img/U-06-imports-no-month.jpg) ![A month just opened](img/U-07-month-opened.jpg)
+2. Drop the files on the dropzone, or click it to choose them. They are listed as *Ready to send* and nothing is uploaded yet. Choose **Send N files** (N is the number listed). Each file is then sent on its own: a refused file shows the reason and the others still go.
+3. For a CSV, choose its AX business line (41 monitoring, 49 subscriptions), or leave "Not an AX file". ![Files chosen, ready to send](img/U-08-files-ready-to-send.jpg)
+4. Watch each file go through its stages until it shows *Ready for review*. ![Files waiting to be read](img/U-09a-waiting-to-be-read.jpg) ![Files ready for review](img/U-09b-ready-for-review.jpg)
+
+If a file was already imported, you get "was already imported" with a link to the first import. ![A file that was already imported](img/U-11-already-imported.jpg)
+
+### Step 3. Review and confirm each file
+
+1. Open the file from the month's list. ![Import preview](img/U-10-import-preview.jpg)
+2. Compare the row counts with last month and read the issues. A warning is information. An error means the file was refused, and the message says why.
+3. **Confirm** it. If the month already has a confirmed file of that source, the button reads "Confirm and replace import #N". `[shot U-12]`
+
+Administrators and Billing managers can also download an uploaded original from the month's import history ("Download" and the file's name). The file holds personal data: keep it on company storage and delete it when you are done.
+
+### Step 4. Start the run
+
+When all three sources show *Ready*, choose **Start run**. ![Three sources ready, Start run](img/U-13-three-sources-ready.jpg) If a source is missing, the message names it ("No ready import of 2026-11 for: ..."). Open **Reconciliation** and check the headline numbers. If they look wrong, fix the inputs and run again. Only published runs count.
+
+### Step 5. Publish
+
+Choose **Publish** on the finished run. ![Run finished, Publish](img/U-14-run-finished-publish.jpg) ![Run published](img/U-14b-run-published.jpg) The month's unexplained devices become cases, or join the cases already open for them. Publishing again with another run replaces that month's links.
+
+### Step 6. Work the cases
+
+See section 3.5.
+
+### Step 7. Map new companies
+
+See section 3.7.
+
+### Step 8. Export
+
+On a results screen, choose the region (Greece, International or All) in the **Region** list next to the **Export** button, then choose **Export**. Wait until the download link appears, for example "Download Reconciliation_2026-11_Greece.xlsx (188 rows)", then click it. ![Export: region list and download link](img/U-19-export-and-ai-summary.jpg) The format depends on where you are:
+
+| Screen or tab | File |
+|---|---|
+| Reconciliation: Products, Services, Probable swaps | the `.xlsx` workbook (all six sheets) |
+| Reconciliation: Unexplained, Active-units check, Overdue billing | a `.csv` of that tab |
+| Customers | a `.csv` of the customer list |
+
+A CSV of the whole device list can be made through the API only.
+
+### Step 9. Lock
+
+Lock the month once it is final. The screens have no Lock button yet. A Billing manager or Administrator locks it through the API, signing in first to get a session cookie:
+
+```sh
+API=https://<portal>/api/v1
+curl -c jar -H 'Content-Type: application/json' -d '{"email":"you@example.com","password":"..."}' $API/auth/login
+curl -b jar -H "X-CSRF-Token: $(awk '$6 == "portal_csrf" {print $7}' jar)" -X POST $API/periods/2026-11/lock
+```
+
+An Administrator also sends the current authenticator code after the login line, before the lock or unlock:
+
+```sh
+curl -b jar -c jar -H "X-CSRF-Token: $(awk '$6 == "portal_csrf" {print $7}' jar)" \
+     -H 'Content-Type: application/json' -d '{"code":"123456"}' $API/auth/totp/verify
+```
+
+The month needs a published run. A locked month refuses new files, confirms, replacements, runs and publishing, and the Imports screen says "This month is locked: files, runs and publishing are refused". Only an Administrator can unlock it, the same way, with `/unlock`. ![A locked month on Imports](img/U-15-month-locked.jpg)
+
+An Imports screen that is already open keeps showing the old state: reload the page to see the month locked or unlocked.
+
+## 3.4 Reading the results
+
+- **Reconciliation** ![Reconciliation, Products tab](img/U-17-reconciliation-products.jpg) has six tabs, each with its own address. Click a column header to sort. Type in **Filter** to keep matching rows. Active-units check and Overdue billing also filter by finding or kind. ![Reconciliation, Overdue billing tab](img/U-18-overdue-billing.jpg)
+- **Customers** ![Customers](img/U-21-customers.jpg): click a row for its figures and devices. **Open in Devices** shows them in the grid. ![Customer details](img/U-22-customer-details.jpg)
+- **Devices** ![Devices filtered to Unexplained](img/U-23-devices-unexplained.jpg): filters sit at the top. Click a row to see the 3DT invoice side, the AX side, the unit listing and the device's months. ![Device details](img/U-24-device-details.jpg) If the device has an open case, the drawer links to it.
+- **Trends** ![Trends with one month](img/U-25-trends.jpg): KPIs by month, with the source named for each month. Pick a run to compare two months and see which devices moved between outcomes. `[shot U-26]`
+- **AI summary** (if switched on): on Reconciliation, roles that start runs choose **Write summary** for a published month. It is written in the language the portal is showing, and it shows the counts it was based on. A summary written before the month was last published is marked as possibly out of date; write a new one. ![AI summary panel with no API key set](img/U-19-export-and-ai-summary.jpg)
+
+## 3.5 Review cases
+
+1. Open **Cases**. The queue shows one state at a time, grouped by assignee. ![Cases queue](img/U-32-cases.jpg)
+2. Tick cases to assign them, or to resolve them with a reason. ![Resolving a case: choose a reason](img/U-34a-resolve-reason.jpg) ![Case resolved, with a note](img/U-34b-case-resolved.jpg)
+3. Click a case for its drawer: months, notes, history. Add a note (type it, then **Add note**), choose an **Assignee**, or change the **State** and choose **Save**. To resolve, choose *Resolved* as the State, then a **Reason**: Billed in AX, Not billable, Terminated, Duplicate or Other. **Save** stays off until a reason is chosen. ![Case details](img/U-33-case-details.jpg)
+4. To resolve, choose a resolution: billed in AX, not billable, terminated, duplicate or other. A reason is required.
+
+Auditors see the queue and drawer but have no work controls. ![Auditor's menu](img/U-39-auditor-menu.jpg)
+
+## 3.6 Dashboards
+
+1. Open **Dashboards**. Your default opens; your own and shared dashboards are listed below it. The widgets show the month chosen at the top. ![Default dashboard](img/U-05-viewer-default-dashboard.jpg)
+2. **Click through:** a KPI card, bar segment, customer row or matrix row opens Devices with the same filters. "3DT invoiced devices", "Matched" and a vehicle match are not links, because the device grid cannot show the invoice side alone.
+3. **Edit** your own dashboard, or the default (it saves as your own copy; an Administrator's save changes the default for everyone). Add a widget, drag or resize it, or use its buttons (arrows to move, ⇠ ⇢ ⇡ ⇣ to resize, ⚙ for the KPI and filters, ✕ to remove). Then **Save**. ![Dashboard in edit mode](img/U-28-dashboard-edit.jpg) ![Widget settings](img/U-29-widget-settings.jpg)
+4. If someone else saved first, your changes stay on screen until you choose **Reload**. `[shot U-31]`
+5. **Copy** any dashboard you can see. On your own dashboard, choose **Share** (the button is only there) and pick a person or a role under **Share with**, then **Add**; they can view but not change it. ![Share dialog](img/U-30-share-dialog.jpg) **Delete** your own, or **Reset to the default** to drop your copy of it. Delete and Reset ask first. The default itself cannot be shared; copy it first.
+
+## 3.7 Rules and mappings
+
+**Mappings** (Analyst, Billing manager) ![Mappings](img/U-38-mappings.jpg): the list shows the latest published month's 3DT companies without an AX customer, each with its best suggestion picked. Tick the ones to confirm, or clear a confirmed mapping. A mapping affects later runs' customer roll-up, never an existing run.
+
+**Rules** (Billing manager edits; Analyst and Auditor read) ![Rules](img/U-35-rules.jpg):
+1. Add, change or remove rules.
+2. Choose a published month in **Preview on**, then **Preview** (it stays off until a month is chosen). It lists the devices that would move and the headline numbers now and with the rules. ![Rules preview](img/U-36-rules-preview.jpg)
+3. **Save as new version** stays off until the rules as they now stand have been previewed ("Preview the rules as they are now before saving."). Describe the change in **What changed** and save; this creates the next version.
+4. If another version was saved meanwhile, the save is refused. Reload and redo your change. `[shot U-37]`
+
+Older versions can be opened read-only.
+
+## 3.8 If you are a Viewer
+
+You see the dashboards and the published months, and nothing else. Reconciliation, Customers, Devices and Trends show published runs only. You can build, copy and share your own dashboards. If you open a link to an unpublished run, you get the default month instead. ![Reconciliation as Viewer: no Export, no Write summary](img/U-41-viewer-reconciliation.jpg)
+
+## 3.9 If you are an Auditor
+
+You can read months, runs, cases, rules, mappings, roles and the audit log, and change nothing. Your menu has Imports and Rules & mappings (read only), and Administration with Roles and Audit log. The audit log is in UTC and names people by number ("User 5"); an Administrator can tell you who a number is.
+
+## 3.10 Messages and what to do
+
+| You see | What it means | What to do |
+|---|---|---|
+| Period YYYY-MM is not open; open it first | The month does not exist yet | Open the month on Imports |
+| Period YYYY-MM is locked; This month is locked; files can't be added; This month is locked: files, runs and publishing are refused | The month is final | Ask an Administrator to unlock it (through the API) if a change is truly needed |
+| Only .xlsx and .csv files can be imported (save an .xls as .xlsx) | Wrong file type | Save as .xlsx |
+| `<file>`: larger than N MB | The file is over the upload limit | Ask an Administrator about the `upload_max_mb` setting |
+| `<file>` was already imported | The same file is already in use | Open the first import through the link |
+| `<a>` is the same file as `<b>` | Two identical files in one upload | Upload one |
+| No ready import of YYYY-MM for: ... | A source is missing or not confirmed | Upload or confirm it |
+| A run of YYYY-MM is already queued or running | One run per month at a time | Wait for it to finish |
+| The run has no results; it is queued/running/failed | Results are not ready | Wait, or run again if it failed |
+| The import has not been loaded yet | The worker is still reading it | Wait and reopen |
+| Only a ready import can be superseded | You can replace only a confirmed file | Confirm the new one first |
+| The export is not ready / the export file is no longer kept | Still building, or past retention | Wait, or export again |
+| The AI summary is off on this server / YYYY-MM has no published run / A summary is being written | Summary preconditions | Ask an Administrator, publish first, or wait |
+| The last attempt failed: PermanentJobError: no Anthropic API key is set (ANTHROPIC_API_KEY) | The server has no AI key | Ask an Administrator |
+| This link is invalid or has expired | The set-password link was used or is over 24 hours old | Ask for a new one |
+| You can't change / delete this dashboard | You do not own it | Copy it |
+| Copy it first: a default can't be shared | Defaults cannot be shared | Copy it, then share the copy |
+| Already shared with them | A share exists | None |
+| Preview the rules as they are now before saving. | Save stays off until the current rules are previewed | Choose Preview |
+| The rules changed since this preview. Preview again. | You edited after previewing | Preview again |
+| Someone saved a newer version. Reload the rules and make the change again. | Another person saved first | Reload and redo |
+| Too many attempts. Try again in N minutes. | Too many failed sign-ins from this address | Wait |
+| That code is wrong. Check the clock on your phone, then try the newest code. | Wrong authenticator code (Administrators) | Check the phone's clock; after 5 wrong codes the code step locks for 15 minutes |
+| Cannot reach the API. Check that it is running, then reload the page. | The server is down or unreachable | Reload later; tell IT if it persists |
+| The change was not saved. Try again. | A save failed | Try again |
+
+The server's wording for the 404 "not found" responses is generic ("not found"), so a run you cannot see looks the same as one that does not exist.
