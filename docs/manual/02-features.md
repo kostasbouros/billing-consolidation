@@ -75,6 +75,10 @@ The match percentage is matched devices (by identifier or by vehicle) on the 3DT
 
 Everyone sees the default dashboard and those shared with them or with their role. Administrator, Billing manager, Analyst and Viewer also create, copy and share their own; the Auditor only reads. There are seven widget types. A widget's number equals the device grid's with the same filters, and clicking a KPI card, bar segment, customer row or matrix row opens Devices with those filters. Saving the default creates your own copy; reset drops it. An Administrator is the exception: saving the default changes it for everyone. Saves are versioned: if someone else saved first, you are asked to reload.
 
+![A dashboard with all seven widget types](img/F-02-seven-widgets.jpg)
+
+![The Unexplained card opens Devices with 34 devices, the card's number](img/F-03-kpi-to-devices.jpg)
+
 ## 2.7 Review cases
 
 Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. Resolution codes: billed in AX, not billable, terminated, duplicate, other. A reason is required. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once).

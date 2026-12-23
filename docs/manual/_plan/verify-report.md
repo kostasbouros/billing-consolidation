@@ -140,11 +140,15 @@ Checked in Chrome on the throwaway stack as Billing manager, Viewer, Auditor and
 | 29 | Low | 03 §3.5 (Cases) | The case details have a **Reason** list next to State; Save stays off until a reason is chosen for Resolved. Reasons: Billed in AX, Not billable, Terminated, Duplicate, Other | Name the Reason list and the five reasons |
 | 30 | Low | 03 §3.6 | The **Share** button appears only on your own dashboards (not on the default) | Say "on your own dashboard, choose **Share**" |
 | 31 | Low | 03 §3.4, 04 §4.6 | The audit log shows "User 5", not names; the Auditor's menu also has Imports and Rules & mappings (read-only) and Administration with Roles and Audit log | State both |
+| 33 | Medium | 03 §3.4 (Trends) | Comparing is "Compare two months" with **From** and **To** month lists, not "pick a run". It shows "New unexplained", "Resolved", and a Before / After / Devices table; a device missing from a month shows as "Not in that run" | Reword the Trends bullet with these labels |
+| 34 | Low | 04 §4.10 (Logs) | Only the app's own lines are JSON. The web server's request lines are plain text, such as `INFO: 127.0.0.1:56860 - "GET /api/v1/health/ready HTTP/1.1" 200 OK` | Say "the app's own lines are JSON; request lines are plain text" |
+| 35 | Low | 03 §3.7 step 4 | The stale-version refusal reads "Someone saved a newer version. Reload the rules and make the change again." It appears at the top of the rules, not by **Save as new version**, so after clicking Save nothing seems to happen until you scroll up | Quote the message and say where it appears; moving it next to the button is a code change |
+| 36 | Low (code, not manual) | — | Esc does not close the account menu; in dashboard edit mode the widget buttons wrap over the KPI cards and hide their titles | Separate UI change, if wanted |
 | 32 | Low (code, not manual) | — | Trends with only one month draws full-width bars and a single dot; KPI cards on the dashboard show scrollbars at this window width; the AI error text shows the internal class name to Viewers too (see #21) | Separate UI change, if wanted |
 
 ### E3. Not tested
 
-- **Screens not opened:** the set-password page, confirm and replace, comparing two months, conflicting saves from two browsers, keyboard keys, the Greek interface in full.
+- **Screens not opened:** none of the planned ones. Opened in the second screenshot session: the set-password page, confirm and replace, comparing two months, conflicting saves (two tabs), keyboard keys (j, Enter), a number card opening Devices with the same count, and the Greek dashboard. Not checked: every Greek label.
 - Production stack (`deploy/compose.prod.yml`, nginx, TLS), backup, restore drill and restore: no clean VM.
 - Folder import, Power BI views, saving a rules version, confirming a mapping.
 
