@@ -5,6 +5,9 @@ import type { components } from "../api/schema";
 import { PAGE, paged } from "../analysis/fetch";
 import { useStatusText } from "../analysis/ListView";
 import { useLoadAll } from "../analysis/table";
+import { TableBox } from "../analysis/TableBox";
+import type { Language } from "../i18n";
+import { formatDate, formatPeriod } from "../i18n/format";
 import { useRoute } from "../route";
 import { CaseDrawer } from "./CaseDrawer";
 
@@ -27,12 +30,12 @@ export function useUsers(enabled: boolean): User[] {
   return users;
 }
 
-const month = (day: string) => day.slice(0, 7);
 
 /** The review queue (plan 7.3): one state at a time, grouped by assignee, with bulk assign and
  * bulk resolve for those who work cases. "#/cases/12" opens case 12. */
 export function CasesScreen({ me }: { me: Me }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const month = (day: string) => formatPeriod(day.slice(0, 7), i18n.language as Language);
   const [route, go] = useRoute();
   const works = me.permissions.includes("cases:work");
   const users = useUsers(works);
@@ -115,6 +118,7 @@ export function CasesScreen({ me }: { me: Me }) {
       {message ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
         : !rows?.length ? <p className="muted">{t("cases.none")}</p>
         : (
+          <TableBox label={t("frame.nav.cases")} tall>
           <table className="grid">
             <caption className="sr-only">{t("frame.nav.cases")}</caption>
             <thead>
@@ -144,12 +148,13 @@ export function CasesScreen({ me }: { me: Me }) {
                     <td>{month(c.opened_in_period)}</td>
                     <td>{c.periods.map(month).join(", ")}</td>
                     <td>{t(`cases.states.${c.state}`)}</td>
-                    <td>{c.due_date ?? ""}</td>
+                    <td>{c.due_date ? formatDate(c.due_date) : ""}</td>
                   </tr>
                 ))}
               </tbody>
             ))}
           </table>
+          </TableBox>
         )}
       {opened && (
         <CaseDrawer caseId={Number(opened)} me={me} users={users}

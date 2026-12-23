@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 
@@ -29,7 +30,7 @@ export function Roles() {
     <>
       <h2>{t("admin.pages.roles")}</h2>
       <p className="muted">{t("admin.roles.fixed")}</p>
-      <table aria-label={t("admin.roles.matrix")} className="grid matrix">
+      <TableBox label={t("admin.roles.matrix")} tall><table aria-label={t("admin.roles.matrix")} className="grid matrix">
         <thead>
           <tr>
             <th scope="col">{t("admin.roles.permission")}</th>
@@ -52,7 +53,7 @@ export function Roles() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></TableBox>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
 import { RulesScreen } from "./RulesScreen";
@@ -140,4 +140,41 @@ test("the tabs show only the pages the user may read", async () => {
   expect(within(tabs).getAllByRole("link").map((a) => a.textContent)).toEqual(["Mappings"]);
   await screen.findByText("Acme Ltd");
   expect(screen.queryByRole("button", { name: /Confirm selected/ })).toBeNull();
+});
+
+test("a changed draft says it is not saved, and leaving asks: No stays with the draft, Yes leaves", async () => {
+  rulesApi();
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  openAt("/rules");
+  const pattern = await screen.findByLabelText("Pattern of rule 1");
+  expect(screen.queryByText("Unsaved changes")).toBeNull();
+  fireEvent.change(pattern, { target: { value: "^CHANGED" } });
+  expect(screen.getByText("Unsaved changes")).toBeTruthy();
+
+  const leave = () => {
+    window.history.pushState(null, "", "/#/rules/mappings");
+    act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+  };
+  leave();
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(window.location.hash).toBe("#/rules");
+  expect((screen.getByLabelText("Pattern of rule 1") as HTMLInputElement).value).toBe("^CHANGED");
+
+  confirm.mockReturnValue(true);
+  leave();
+  expect(window.location.hash).toBe("#/rules/mappings");
+  expect(screen.queryByLabelText("Pattern of rule 1")).toBeNull();
+});
+
+test("an unchanged rule list lets you leave without a question", async () => {
+  rulesApi();
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  openAt("/rules");
+  await screen.findByLabelText("Pattern of rule 1");
+  window.history.pushState(null, "", "/#/rules/mappings");
+  act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+  expect(confirm).not.toHaveBeenCalled();
+  expect(screen.queryByLabelText("Pattern of rule 1")).toBeNull();
 });

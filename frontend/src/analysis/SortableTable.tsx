@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRowKeys } from "./keys";
+import { TableBox } from "./TableBox";
 import { sortRows, type Column, type Dir } from "./table";
+
+/** A zero is drawn muted, so the numbers that matter stand out in a wide table. */
+function cellClass<T>(c: Column<T>, row: T): string | undefined {
+  return c.numeric ? (c.value(row) === 0 ? "num zero" : "num") : undefined;
+}
 
 type Props<T> = {
   columns: Column<T>[];
@@ -37,6 +43,7 @@ export function SortableTable<T>({ columns, rows, rowKey, caption, keyboard, onO
   }
 
   return (
+    <TableBox label={caption} tall>
     <table className="grid">
       <caption className="sr-only">{caption}</caption>
       <thead>
@@ -54,10 +61,19 @@ export function SortableTable<T>({ columns, rows, rowKey, caption, keyboard, onO
           <tr key={rowKey(row)} data-row={i} tabIndex={-1} aria-selected={i === selected ? true : undefined}
             className={onOpen ? "openable" : undefined}
             onClick={onOpen ? () => { setSelected(i); onOpen(row); } : undefined}>
-            {columns.map((c) => <td key={c.key} className={c.numeric ? "num" : undefined}>{c.value(row) ?? ""}</td>)}
+            {columns.map((c, at) => {
+              const shownValue = (c.text ? c.text(row) : c.value(row)) ?? "";
+              return (
+                <td key={c.key} className={cellClass(c, row)}>
+                  {/* The first cell is a button, so Tab reaches the row; its click is the row's own. */}
+                  {onOpen && at === 0 ? <button type="button" className="link cell">{shownValue}</button> : shownValue}
+                </td>
+              );
+            })}
           </tr>
         ))}
       </tbody>
     </table>
+    </TableBox>
   );
 }

@@ -146,3 +146,14 @@ test("picking another month closes the drawer of the month before", async () => 
   });
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+test("the largest gap comes first, whichever side bills more; a header takes over", async () => {
+  const list = [customer("A", false, {}, { gap: 0 }), customer("B", false, {}, { gap: 2 }), customer("C", true, {}, { gap: -5 })];
+  customersApi({ customers: () => json({ items: list, next_cursor: null }) });
+  openAt("/customers?period=2026-11&run=12");
+  const names = () => rowsOf(screen.getByRole("table", { name: "Customers" })).map((r) => within(r).getAllByRole("cell")[0]!.textContent);
+  await screen.findByText("A");
+  expect(names()).toEqual(["C", "B", "A"]);
+  fireEvent.click(screen.getByRole("button", { name: "Customer" }));
+  expect(names()).toEqual(["A", "B", "C"]);
+});

@@ -171,7 +171,7 @@ export function DashboardScreen({ me }: { me: Me }) {
               if (type) setDraft((d) => add(d ?? [], type.name, type.version));
             }}>{t("dashboards.edit.add")}</button>
             <button type="button" onClick={() => void save()} disabled={saving}>{t("common.save")}</button>
-            <button type="button" onClick={cancel}>{t("common.cancel")}</button>
+            <button type="button" className="secondary" onClick={cancel}>{t("common.cancel")}</button>
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 import asyncio
+import json
 from typing import Any
 
 from alembic.autogenerate import compare_metadata
@@ -8,6 +9,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import command
+from app.dashboards.catalogue import DEFAULT_LAYOUT
 from app.db.models import Base
 from tests.api.conftest import alembic_config
 
@@ -111,3 +113,45 @@ async def _model_diff(url: str) -> list[Any]:
 
 def test_models_match_the_migrated_schema(db_url: str) -> None:
     assert asyncio.run(_model_diff(db_url)) == []
+
+
+async def _default_layout(url: str, new: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The system default's layout, after storing `new` as it."""
+    engine = create_async_engine(url)
+    async with engine.begin() as conn:
+        if new is not None:
+            await conn.execute(text("DELETE FROM core.dashboard WHERE is_system_default"))
+            await conn.execute(
+                text(
+                    "INSERT INTO core.dashboard (name, is_system_default, layout) "
+                    "VALUES ('Default', true, CAST(:layout AS jsonb))"
+                ),
+                {"layout": json.dumps(new)},
+            )
+        row = await conn.scalar(text("SELECT layout FROM core.dashboard WHERE is_system_default"))
+    await engine.dispose()
+    assert isinstance(row, dict)
+    return row
+
+
+def test_a_seeded_default_dashboard_gets_the_taller_layout(empty_db_url: str) -> None:
+    cfg = alembic_config(empty_db_url)
+    command.upgrade(cfg, "head")
+    asyncio.run(_default_layout(empty_db_url, DEFAULT_LAYOUT))
+
+    command.downgrade(cfg, "0012")
+    before = asyncio.run(_default_layout(empty_db_url))
+    assert [w["h"] for w in before["widgets"]] == [2] * 6 + [3, 5, 5, 4, 4]
+
+    command.upgrade(cfg, "head")
+    assert asyncio.run(_default_layout(empty_db_url)) == DEFAULT_LAYOUT
+
+
+def test_a_default_dashboard_an_administrator_changed_is_left_alone(empty_db_url: str) -> None:
+    cfg = alembic_config(empty_db_url)
+    command.upgrade(cfg, "0012")
+    edited = {"widgets": DEFAULT_LAYOUT["widgets"][:2]}
+    asyncio.run(_default_layout(empty_db_url, edited))
+
+    command.upgrade(cfg, "head")
+    assert asyncio.run(_default_layout(empty_db_url)) == edited

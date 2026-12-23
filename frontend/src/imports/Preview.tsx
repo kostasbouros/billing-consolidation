@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TableBox } from "../analysis/TableBox";
 import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -87,16 +88,16 @@ export function Preview({ batch, ready, canConfirm, onChanged, onRefused }: {
           : t("imports.preview.noEarlier")}
       </p>
       <div className="sides">
-        <table className="grid" aria-label={t("imports.preview.sheets")}>
+        <TableBox label={t("imports.preview.sheets")}><table className="grid" aria-label={t("imports.preview.sheets")}>
           <thead><tr><th>{t("imports.preview.sheet")}</th><th>{t("imports.preview.rows")}</th></tr></thead>
           <tbody>
             {Object.entries(p.rows_per_sheet).map(([sheet, n]) => (
               <tr key={sheet}><td>{sheet}</td><td>{formatNumber(n)}</td></tr>
             ))}
           </tbody>
-        </table>
+        </table></TableBox>
         {p.issues_by_code.length > 0 && (
-          <table className="grid" aria-label={t("imports.preview.issues")}>
+          <TableBox label={t("imports.preview.issues")}><table className="grid" aria-label={t("imports.preview.issues")}>
             <thead>
               <tr><th>{t("imports.history.severity")}</th><th>{t("imports.preview.code")}</th><th>{t("imports.preview.count")}</th></tr>
             </thead>
@@ -107,7 +108,7 @@ export function Preview({ batch, ready, canConfirm, onChanged, onRefused }: {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></TableBox>
         )}
       </div>
       {canConfirm && (

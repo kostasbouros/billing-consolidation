@@ -66,7 +66,7 @@ export function ExportButton({ me, runId, format, view, pollMs = 2000 }: {
           ))}
         </select>
       </label>
-      <button type="button" disabled={state.at === "waiting"} onClick={() => void start()}>
+      <button type="button" className="secondary" disabled={state.at === "waiting"} onClick={() => void start()}>
         {t("analysis.export.button")}
       </button>
       <span role="status">

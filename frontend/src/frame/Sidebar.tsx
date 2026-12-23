@@ -22,7 +22,12 @@ const MAIN: { screen: Screen; permission: string }[] = [
   { screen: "trends", permission: "runs:read" },
 ];
 
+/** A narrow screen (styles.css has the same width): the menu starts closed and opens over the page. */
+const NARROW = "(max-width: 56rem)";
+const narrow = () => typeof window.matchMedia === "function" && window.matchMedia(NARROW).matches;
+
 function storedOpen(): boolean {
+  if (narrow()) return false;
   try {
     return localStorage.getItem(STORED) !== "closed";
   } catch {
@@ -53,6 +58,7 @@ export function Sidebar({ me }: { me: Me }) {
 
   function toggle() {
     setOpen(!open);
+    if (narrow()) return; // the stored choice is for a wide screen
     try {
       localStorage.setItem(STORED, open ? "closed" : "open");
     } catch {
@@ -60,12 +66,19 @@ export function Sidebar({ me }: { me: Me }) {
     }
   }
 
+  // Opened over the page, the menu goes away once a screen is picked, on Esc or on a click outside.
+  const closeOver = () => { if (narrow()) setOpen(false); };
+
   const item = (screen: Screen, label: string, current: boolean) => (
     <a href={link(route, screen)} aria-current={current ? "page" : undefined}>{label}</a>
   );
 
   return (
-    <aside className={open ? "sidebar" : "sidebar closed"}>
+    <>
+    {open && <div className="backdrop" onClick={closeOver} />}
+    <aside className={open ? "sidebar" : "sidebar closed"}
+      onKeyDown={(e) => { if (e.key === "Escape") closeOver(); }}
+      onClick={(e) => { if ((e.target as HTMLElement).closest("a")) closeOver(); }}>
       <div className="sidebar-head">
         {open && <div className="brand">{t("frame.brand")}</div>}
         <button type="button" className="link toggle" aria-expanded={open} aria-controls="main-menu"
@@ -106,5 +119,6 @@ export function Sidebar({ me }: { me: Me }) {
         </ul>
       </nav>
     </aside>
+    </>
   );
 }

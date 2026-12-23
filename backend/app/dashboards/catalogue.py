@@ -134,14 +134,16 @@ _KPIS = (
     "active_not_billed",
 )
 
-# The system default dashboard (plan 7.2) on a 12-column grid.
+# The system default dashboard (plan 7.2) on a 12-column grid. A row is 50 px less a 10 px gap; each
+# widget is tall enough to show its whole content on a 1440 px wide screen. A change here needs a
+# migration for the databases already seeded (0013 is an example).
 DEFAULT_LAYOUT: dict[str, Any] = {
     "widgets": [
-        *(_widget(f"kpi-{k}", "kpi_card", {"kpi": k}, 2 * i, 0, 2, 2) for i, k in enumerate(_KPIS)),
-        _widget("outcome-bar", "outcome_bar", {}, 0, 2, 12, 3),
-        _widget("trend", "trend_12m", {}, 0, 5, 7, 5),
-        _widget("top-customers", "top_customers_by_gap", {"n": 10}, 7, 5, 5, 5),
-        _widget("unexplained", "unexplained_matrix", {}, 0, 10, 6, 4),
-        _widget("imports", "import_status", {}, 6, 10, 6, 4),
+        *(_widget(f"kpi-{k}", "kpi_card", {"kpi": k}, 2 * i, 0, 2, 3) for i, k in enumerate(_KPIS)),
+        _widget("outcome-bar", "outcome_bar", {}, 0, 3, 12, 7),
+        _widget("trend", "trend_12m", {}, 0, 10, 7, 9),
+        _widget("top-customers", "top_customers_by_gap", {"n": 10}, 7, 10, 5, 9),
+        _widget("unexplained", "unexplained_matrix", {}, 0, 19, 6, 4),
+        _widget("imports", "import_status", {}, 6, 19, 6, 4),
     ]
 }

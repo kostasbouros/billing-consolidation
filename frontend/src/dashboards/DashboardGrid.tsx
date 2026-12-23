@@ -6,6 +6,9 @@ import "react-resizable/css/styles.css";
 import type { Widget } from "./api";
 import { COLS, ordered } from "./layout";
 
+/** Narrower than this (px), the grid's columns no longer hold a KPI card. */
+const STACK_BELOW = 900;
+
 /** The widgets on a 12-column grid. Dragging and resizing are on only while editing; a change
  * made with the mouse comes back through `onChange` with the new places. Widgets are given in
  * reading order, so the keyboard and screen readers go through them as they look. */
@@ -29,6 +32,17 @@ export function DashboardGrid({ widgets, editing, onChange, render, label }: {
       return l && (l.x !== w.x || l.y !== w.y || l.w !== w.w || l.h !== w.h) ? { ...w, x: l.x, y: l.y, w: l.w, h: l.h } : w;
     });
     if (moved.some((w, i) => w !== widgets[i])) onChange(moved);
+  }
+
+  // Too narrow for twelve columns: the widgets go one under the other, each as tall as it needs.
+  if (!editing && width < STACK_BELOW) {
+    return (
+      <div ref={containerRef} className="dashboard-stack">
+        {list.map((w) => (
+          <section key={w.id} className={w.type === "kpi_card" ? "widget kpi" : "widget"} aria-label={label(w)} tabIndex={0}>{render(w)}</section>
+        ))}
+      </div>
+    );
   }
 
   return (

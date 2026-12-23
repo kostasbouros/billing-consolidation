@@ -20,6 +20,7 @@ export function OutcomeBar({ widget, data, period, run }: ViewProps) {
   const counts = (data.segments ?? {}) as Record<string, number>;
   const segments = OUTCOMES.filter((o) => counts[o] !== undefined).map((o) => ({
     key: o, label: t(`dashboards.outcome.${o}`), value: counts[o]!, tone: OUTCOME_TONE[o] ?? "muted",
+    colour: `var(--outcome-${o.replaceAll("_", "-")})`,
     href: drill({ outcome: o }) ?? undefined,
   }));
   return (

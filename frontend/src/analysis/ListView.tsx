@@ -19,6 +19,8 @@ export type ListSpec<T> = {
   serverFilter?: ServerFilter;
   exportAs?: { format: "xlsx" | "csv"; view: ExportView | null };
   onOpen?: (row: T) => void;
+  /** The order the list opens in, until a header is chosen; none: as loaded. */
+  firstOrder?: (a: T, b: T) => number;
 };
 
 /** The message for a list that has nothing to show yet, or null when it has rows to draw. */
@@ -39,7 +41,8 @@ export function ListView<T>({ me, runId, spec }: { me: Me; runId: number; spec: 
   const { key, page } = spec.load(server);
   const { rows, status } = useLoadAll(key, page);
   const message = useStatusText(status);
-  const shown = rows ? filterRows(rows, spec.columns, text) : [];
+  const found = rows ? filterRows(rows, spec.columns, text) : [];
+  const shown = spec.firstOrder ? [...found].sort(spec.firstOrder) : found;
 
   return (
     <section className="list">
@@ -61,7 +64,10 @@ export function ListView<T>({ me, runId, spec }: { me: Me; runId: number; spec: 
       </div>
       {message ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
         : shown.length === 0 ? <p className="muted">{t("analysis.empty")}</p>
-        : <SortableTable columns={spec.columns} rows={shown} rowKey={spec.rowKey} caption={spec.caption} keyboard onOpen={spec.onOpen} />}
+        : <>
+          {spec.onOpen && <p className="muted row-keys">{t("analysis.rowKeys")}</p>}
+          <SortableTable columns={spec.columns} rows={shown} rowKey={spec.rowKey} caption={spec.caption} keyboard onOpen={spec.onOpen} />
+        </>}
     </section>
   );
 }

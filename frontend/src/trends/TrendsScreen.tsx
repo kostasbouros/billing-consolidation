@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { PAGE, paged } from "../analysis/fetch";
@@ -90,7 +91,7 @@ function Over({ points }: { points: Point[] }) {
       <TrendChart label={t("analysis.trends.chart")} lineLabel={t("analysis.trends.matchPct")} lineMax={100}
         barsLabel={t("analysis.trends.tdOnly")} bars2Label={t("analysis.trends.axOnly")}
         points={points.map((p) => ({ period: p.period, line: p.match_pct, bars: p.td_only, bars2: p.ax_only }))} />
-      <table className="grid" aria-label={t("analysis.trends.table")}>
+      <TableBox label={t("analysis.trends.table")}><table className="grid" aria-label={t("analysis.trends.table")}>
         <thead><tr>
           <th scope="col">{t("analysis.device.month")}</th>
           {columns.map(([label]) => <th key={label} scope="col" className="num">{label}</th>)}
@@ -105,7 +106,7 @@ function Over({ points }: { points: Point[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></TableBox>
     </>
   );
 }
@@ -179,7 +180,7 @@ function Comparison({ points }: { points: Point[] }) {
               {list("cmp-fresh", t("analysis.trends.fresh"), result.fresh)}
               {list("cmp-resolved", t("analysis.trends.resolved"), result.resolved)}
             </div>
-            <table className="grid" aria-label={t("analysis.trends.moves")}>
+            <TableBox label={t("analysis.trends.moves")}><table className="grid" aria-label={t("analysis.trends.moves")}>
               <thead><tr>
                 <th scope="col">{t("analysis.trends.before")}</th><th scope="col">{t("analysis.trends.after")}</th>
                 <th scope="col" className="num">{t("analysis.col.devices")}</th>
@@ -191,7 +192,7 @@ function Comparison({ points }: { points: Point[] }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></TableBox>
           </>
         )}
     </section>

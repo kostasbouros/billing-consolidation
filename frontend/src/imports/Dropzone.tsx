@@ -1,5 +1,6 @@
 import { useState, type DragEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { TableBox } from "../analysis/TableBox";
 import { formatNumber } from "../i18n/format";
 import { uploadOne, type AxEntity } from "./upload";
 
@@ -82,7 +83,7 @@ export function Dropzone({ period, locked, upload = uploadOne, onUploaded, onRef
           onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       </label>
       {rows.length > 0 && (
-        <table className="grid">
+        <TableBox label={t("imports.drop.file")}><table className="grid">
           <thead>
             <tr>
               <th>{t("imports.drop.file")}</th><th>{t("imports.drop.size")}</th><th>{t("imports.drop.state")}</th>
@@ -117,7 +118,7 @@ export function Dropzone({ period, locked, upload = uploadOne, onUploaded, onRef
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></TableBox>
       )}
       {waiting > 0 && (
         <button type="button" disabled={busy} onClick={() => void send()}>

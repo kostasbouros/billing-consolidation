@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { formatDateTime } from "../i18n/format";
@@ -43,7 +44,7 @@ export function Users() {
       ) : users.length === 0 ? (
         <p className="muted">{t("admin.users.empty")}</p>
       ) : (
-        <table aria-label={t("admin.pages.users")} className="grid">
+        <TableBox label={t("admin.pages.users")}><table aria-label={t("admin.pages.users")} className="grid">
           <thead>
             <tr>
               <th>{t("admin.users.name")}</th><th>{t("admin.users.email")}</th><th>{t("admin.users.roles")}</th>
@@ -57,7 +58,7 @@ export function Users() {
                 onChanged={replace} onDeactivated={load} />
             ))}
           </tbody>
-        </table>
+        </table></TableBox>
       )}
       <AddUser roles={roles} onAdded={load} />
     </>

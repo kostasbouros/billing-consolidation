@@ -26,7 +26,7 @@ test("the 3DT side and the AX side sit in their own columns", async () => {
   expect(within(ax).getByText("Acme SA")).toBeTruthy();
   expect(within(ax).getByText("ABC1234")).toBeTruthy();
   expect(within(ax).queryByText("Acme Transport")).toBeNull();
-  await screen.findByText("2026-11");
+  await screen.findByText("November 2026");
 });
 
 test("the history lists months newest first", async () => {
@@ -34,7 +34,7 @@ test("the history lists months newest first", async () => {
   render(<DeviceDrawer device={D} onClose={() => {}} />);
   const table = await screen.findByRole("table", { name: "History" });
   const months = within(table).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0]!.textContent);
-  expect(months).toEqual(["2026-11", "2026-10", "2026-09"]);
+  expect(months).toEqual(["November 2026", "October 2026", "September 2026"]);
   expect(api.calls[0]!.path).toBe("/api/v1/devices/DEV1/history");
 });
 
@@ -61,6 +61,6 @@ test("a device with a live case links to it; without one, nothing is shown", asy
     "GET /api/v1/cases": { status: 403 },
   });
   render(<DeviceDrawer device={D} onClose={() => {}} />);
-  await screen.findByText("2026-11");
+  await screen.findByText("November 2026");
   expect(screen.queryByRole("link", { name: /Review case/ })).toBeNull();
 });

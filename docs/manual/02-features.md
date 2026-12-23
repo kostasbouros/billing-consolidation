@@ -65,8 +65,8 @@ A run uses every confirmed file of the month plus the newest ready unit listing.
 Results screens:
 
 - **Reconciliation:** six tabs: Products, Services, Unexplained, Active-units check, Overdue billing and Probable swaps. Click a header to sort. Type in Filter to keep matching rows.
-- **Customers:** one row per customer and side, with a flag filter. A drawer shows its figures and devices, and "Open in Devices" jumps to the device grid.
-- **Devices:** every device of the run; more rows load as you scroll. Filters are kept in the address. A row opens a drawer with the 3DT invoice side, the AX side, the unit listing and the device's months.
+- **Customers:** one row per customer and side, largest gap first, with a flag filter. A drawer shows its figures and devices, and "Open in Devices" jumps to the device grid.
+- **Devices:** every device of the run; more rows load as you scroll. Filters are kept in the address; typed ones match any part of a name. A row opens a drawer with the 3DT invoice side, the AX side, the unit listing and the device's months.
 - **Trends:** headline KPIs month by month, and a comparison of two months showing devices that moved between outcomes.
 
 The match percentage is matched devices (by identifier or by vehicle) on the 3DT side divided by all 3DT devices.

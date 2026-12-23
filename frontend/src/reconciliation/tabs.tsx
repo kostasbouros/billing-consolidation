@@ -6,6 +6,7 @@ import { OUTCOMES } from "../dashboards/widgets/OutcomeBar";
 import { PAGE, paged, whole } from "../analysis/fetch";
 import type { ListSpec } from "../analysis/ListView";
 import type { Column } from "../analysis/table";
+import { formatDate } from "../i18n/format";
 
 type S = components["schemas"];
 type Product = S["ProductOut"];
@@ -36,14 +37,14 @@ export function tabSpec(id: TabId, t: TFunction, runId: number): ListSpec<never>
   switch (id) {
     case "products": return spec<Product>({
       caption, rowKey: (r) => `p:${r.product_info ?? ""}`,
-      columns: [{ key: "product", label: t("dashboards.dimension.product"), value: (r) => r.product_info },
+      columns: [{ key: "product", label: t("dashboards.dimension.product"), value: (r) => r.product_info || t("analysis.noProduct") },
         { ...devices, value: (r) => r.devices }, ...outcomeColumns<Product>(t)],
       load: () => ({ key: `${runId}|products`, page: () => whole(api.GET("/api/v1/runs/{run_id}/products", { params: { path } })) }),
       exportAs: { format: "xlsx", view: null },
     });
     case "services": return spec<Service>({
       caption, rowKey: (r) => `s:${r.service ?? ""}`,
-      columns: [{ key: "service", label: t("dashboards.dimension.service"), value: (r) => r.service },
+      columns: [{ key: "service", label: t("dashboards.dimension.service"), value: (r) => r.service || t("analysis.noService") },
         { ...devices, value: (r) => r.devices }, ...outcomeColumns<Service>(t)],
       load: () => ({ key: `${runId}|services`, page: () => whole(api.GET("/api/v1/runs/{run_id}/services", { params: { path } })) }),
       exportAs: { format: "xlsx", view: null },
@@ -77,7 +78,7 @@ export function tabSpec(id: TabId, t: TFunction, runId: number): ListSpec<never>
         { key: "agreement", label: t("analysis.col.agreement"), value: (r) => r.agreement },
         { key: "line", label: t("analysis.col.line"), value: (r) => r.line_no },
         { key: "kind", label: t("analysis.col.kind"), value: (r) => t(`analysis.kind.${r.kind}`) },
-        { key: "due", label: t("analysis.col.due"), value: (r) => r.due }],
+        { key: "due", label: t("analysis.col.due"), value: (r) => r.due, text: (r) => (r.due ? formatDate(r.due) : "") }],
       load: (f) => ({ key: `${runId}|overdue|${f}`, page: (cursor) => paged(api.GET("/api/v1/runs/{run_id}/overdue", {
         params: { path, query: { kind: (f || undefined) as (typeof KINDS)[number] | undefined, cursor, limit: PAGE } } })) }),
       serverFilter: { label: t("analysis.col.kind"), values: KINDS, name: (v) => t(`analysis.kind.${v}`) },

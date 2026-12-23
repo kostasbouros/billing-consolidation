@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Drawer } from "../analysis/Drawer";
+import type { Language } from "../i18n";
 import { valueName } from "../dashboards/widgets/common";
-import { formatDateTime } from "../i18n/format";
+import { formatDateTime, formatPeriod } from "../i18n/format";
 import { CODES, STATES, type User } from "./CasesScreen";
 
 type Me = components["schemas"]["Me"];
@@ -15,7 +16,7 @@ type Patch = components["schemas"]["CasePatch"];
 export function CaseDrawer({ caseId, me, users, onChanged, onClose }: {
   caseId: number; me: Me; users: User[]; onChanged: () => void; onClose: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const works = me.permissions.includes("cases:work");
   const [detail, setDetail] = useState<Detail | "error" | null>(null);
   const [state, setState] = useState("");
@@ -97,7 +98,7 @@ export function CaseDrawer({ caseId, me, users, onChanged, onClose }: {
         <h3>{t("cases.months")}</h3>
         <ul>
           {detail.history.map((h) => (
-            <li key={h.period}>{h.period.slice(0, 7)}: {valueName(t, "outcome", h.outcome)}</li>
+            <li key={h.period}>{formatPeriod(h.period.slice(0, 7), i18n.language as Language)}: {valueName(t, "outcome", h.outcome)}</li>
           ))}
         </ul>
       </section>

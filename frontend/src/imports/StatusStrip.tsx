@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import type { Language } from "../i18n";
+import { formatPeriod } from "../i18n/format";
 import type { Month } from "./MonthBar";
 import type { Batch } from "./useBatch";
 
@@ -21,8 +23,10 @@ export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
   onChanged: () => void;
   everyMs?: number;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [run, setRun] = useState<Run | null | undefined>(undefined);
+  const [replaced, setReplaced] = useState<number | null>(null); // the run published before this one
+  const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,7 +36,12 @@ export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
   useEffect(() => {
     let live = true;
     api.GET("/api/v1/runs", { params: { query: { period: month.period, limit: 20 } } }).then(
-      ({ data }) => live && (data ? setRun(data.items[0] ?? null) : setFailed(true)),
+      ({ data }) => {
+        if (!live) return;
+        if (!data) return setFailed(true);
+        setRun(data.items[0] ?? null);
+        setReplaced(data.items.find((r) => r.status === "published")?.id ?? null);
+      },
       () => live && setFailed(true),
     );
     return () => {
@@ -75,6 +84,7 @@ export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
   }, [t, onChanged]);
 
   async function start() {
+    setAsking(false);
     setBusy(true);
     setError(null);
     try {
@@ -91,12 +101,14 @@ export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
   }
 
   async function publish(id: number) {
+    setAsking(false);
     setBusy(true);
     setError(null);
     try {
       const { data, error: problem } = await api.POST("/api/v1/runs/{run_id}/publish", { params: { path: { run_id: id } } });
       if (data) {
         setRun(data);
+        setReplaced(data.id);
         onChanged();
       } else refused(problem);
     } catch {
@@ -107,6 +119,7 @@ export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
   }
 
   const ready = new Set(batches.filter((b) => b.status === "ready").map((b) => b.source_type));
+  const question = run ? t("imports.strip.publishAsk", { id: run.id, period: formatPeriod(month.period, i18n.language as Language) }) : "";
   return (
     <section className="strip panel">
       <ul className="sources" aria-label={t("imports.strip.sources")}>
@@ -129,8 +142,15 @@ export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
             <button type="button" className="secondary" disabled={busy} onClick={() => void start()}>{t("imports.strip.start")}</button>
           )}
           {may("runs:publish") && run?.status === "succeeded" && (
-            <button type="button" disabled={busy} onClick={() => void publish(run.id)}>{t("imports.strip.publish")}</button>
+            <button type="button" disabled={busy || asking} onClick={() => setAsking(true)}>{t("imports.strip.publish")}</button>
           )}
+        </div>
+      )}
+      {asking && !locked && run?.status === "succeeded" && (
+        <div role="group" aria-label={question} className="row confirm ask">
+          <p><strong>{question}</strong> {replaced !== null && t("imports.strip.publishReplaces", { id: replaced })} {t("imports.strip.publishWhat")}</p>
+          <button type="button" disabled={busy} onClick={() => void publish(run.id)}>{t("imports.strip.publish")}</button>
+          <button type="button" className="secondary" onClick={() => setAsking(false)}>{t("common.cancel")}</button>
         </div>
       )}
       {error && <p role="alert" className="error">{error}</p>}
