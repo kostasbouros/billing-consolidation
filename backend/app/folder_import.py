@@ -113,7 +113,8 @@ async def scan(
             moved = _move(path, watch / "failed" / period)
             moved.with_name(moved.name + ".txt").write_text(refused.title + "\n", encoding="utf-8")
             counts["failed"] += 1
-            log.warning("folder import: %s refused (%s)", moved.name, refused.status)
+            # The name may hold a customer's name; the .txt beside the file says which it was.
+            log.warning("folder import: a file was refused (%s)", refused.status)
             continue
         except OSError as exc:
             # Held open or still being written by another program: try again next look.

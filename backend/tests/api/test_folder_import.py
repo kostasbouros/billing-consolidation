@@ -147,3 +147,16 @@ def test_a_file_that_cannot_be_read_waits_and_the_others_still_import(
 
     assert (watch / "2026-11" / THREE[0]).exists()
     assert not (watch / "failed").exists()
+
+
+def test_a_refused_file_is_logged_without_its_name(
+    portal: Portal, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    watch = tmp_path / "watch"
+    _drop(watch, "2026-11/ACME Hellas invoice.xlsx", "ax.xlsx")  # the month is not open yet
+
+    with caplog.at_level("INFO", logger="app.folder_import"):
+        assert _scan(portal, watch)["failed"] == 1
+
+    assert caplog.records
+    assert "ACME" not in caplog.text
