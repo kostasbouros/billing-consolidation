@@ -96,6 +96,11 @@ test("a widget is dragged, resized by its corner, moved by the arrow keys, and o
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const widget = page.getByRole("region", { name: "Unexplained", exact: true });
   await expect(widget.locator(".kpi-value")).toBeVisible();
+  // A small card is wide enough for its whole name, and its number is not pushed out of sight.
+  expect((await widget.locator(".edit-tools-name").boundingBox())!.height).toBeLessThan(30);
+  const card = (await widget.boundingBox())!;
+  const number = (await widget.locator(".kpi-value").boundingBox())!;
+  expect(number.y + number.height).toBeLessThanOrEqual(card.y + card.height);
   const box = async () => (await widget.boundingBox())!;
   const drag = async (x: number, y: number, dx: number, dy: number) => {
     await page.mouse.move(x, y);
@@ -127,6 +132,20 @@ test("a widget is dragged, resized by its corner, moved by the arrow keys, and o
   await page.mouse.click(now.x + now.width / 2, now.y + now.height - 40);
   await expect(page.getByRole("dialog", { name: "Settings of Unexplained" })).toBeVisible();
   await page.keyboard.press("Escape");
+
+  // Keys faster than the grid answers, as when a key is held down: every press counts.
+  await page.waitForTimeout(400); // the size is animated
+  const before = await box();
+  await widget.evaluate((el) => new Promise<void>((done) => {
+    let left = 12;
+    const press = () => {
+      el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", shiftKey: true, bubbles: true, cancelable: true }));
+      if (--left) setTimeout(press, 0);
+      else done();
+    };
+    press();
+  }));
+  await expect.poll(async () => Math.round((await box()).height - before.height)).toBe(12 * 50);
 });
 
 test("on a phone the settings fill the page and it does not scroll sideways", async ({ page }) => {

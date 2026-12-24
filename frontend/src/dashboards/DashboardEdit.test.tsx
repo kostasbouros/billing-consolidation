@@ -210,3 +210,11 @@ test("while viewing, the arrow keys are left alone", async () => {
   await screen.findByRole("region", { name: "Unexplained" });
   expect(key("ArrowDown")).toBe(true); // not prevented: it scrolls
 });
+
+test("without the builder too, the settings open beside the dashboard, not cut off inside the widget", async () => {
+  await editing();
+  fireEvent.click(await screen.findByRole("button", { name: "Settings of Unexplained" }));
+  const panel = screen.getByRole("dialog", { name: "Settings of Unexplained" });
+  expect(within(panel).getByLabelText("KPI")).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Unexplained" })).queryByRole("form")).toBeNull();
+});

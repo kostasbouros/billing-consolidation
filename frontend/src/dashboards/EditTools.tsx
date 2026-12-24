@@ -14,9 +14,11 @@ export function EditTools({ name, onSettings, settingsId, onDuplicate, onRemove 
       {/* Stands in for the widget's own title, also while it loads. Hidden from screen readers: the
           toolbar's label already says it. */}
       <span className="edit-tools-name" aria-hidden="true">{name}</span>
-      {onSettings && button("settingsOf", "⚙", onSettings, settingsId)}
-      {button("duplicate", "⧉", onDuplicate)}
-      {button("remove", "✕", onRemove)}
+      <span className="edit-tools-buttons">
+        {onSettings && button("settingsOf", "⚙", onSettings, settingsId)}
+        {button("duplicate", "⧉", onDuplicate)}
+        {button("remove", "✕", onRemove)}
+      </span>
     </div>
   );
 }

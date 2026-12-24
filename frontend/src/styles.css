@@ -365,14 +365,16 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 .swatch { display: inline-block; width: 0.75rem; height: 0.75rem; margin: 0 0.375rem 0 0; border-radius: 2px; vertical-align: -0.0625rem; }
 .chart-key { margin: 0; font-size: 0.8125rem; color: var(--muted); }
 .chart-key .swatch:not(:first-child) { margin-left: 1rem; }
-.edit-tools { display: flex; align-items: start; gap: 0.25rem; margin-bottom: 0.25rem; }
-.edit-tools-name { flex: 1; min-width: 0; font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; }
+.edit-tools { display: flex; flex-wrap: wrap; align-items: start; gap: 0.25rem; margin-bottom: 0.25rem; }
+/* On a small card the buttons go under the name, so neither is squeezed. */
+.edit-tools-name { flex: 1 1 7rem; min-width: 0; font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; }
+.edit-tools-buttons { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .edit-tools button { min-width: 1.75rem; padding: 0.125rem 0.25rem; line-height: 1.4; }
 /* The toolbar already names the widget. */
-.edit-tools + h3, .edit-tools + .kpi-card > h3, .edit-tools + .refreshing h3 { display: none; }
+.edit-tools ~ h3, .edit-tools ~ * h3 { display: none; }
 .dashboard-grid.editing .widget { cursor: grab; }
-/* Not scrolled while editing, or the resize handles would scroll away; a settings form still is. */
-.dashboard-grid.editing .widget:not(:has(form)) { overflow: hidden; }
+/* Not scrolled while editing, or the resize handles would scroll away. */
+.dashboard-grid.editing .widget { overflow: hidden; }
 .dashboard-grid.editing .react-resizable-handle-se { opacity: 1; }
 .widget-settings { display: grid; gap: 0.5rem; }
 .widget-settings label { display: grid; gap: 0.25rem; font-size: 0.875rem; }

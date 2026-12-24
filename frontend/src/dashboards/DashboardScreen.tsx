@@ -14,7 +14,7 @@ import { dashboardsChanged } from "./events";
 import { ShareDialog } from "./ShareDialog";
 import { EditTools } from "./EditTools";
 import { Gallery, type Start } from "./Gallery";
-import { add, duplicate, move, place, remove, resize } from "./layout";
+import { add, duplicate, move, pack, place, remove, resize } from "./layout";
 import { useRegistry } from "./registry";
 import { SettingsPanel } from "./SettingsPanel";
 import { WidgetSettings } from "./WidgetSettings";
@@ -133,8 +133,11 @@ export function DashboardScreen({ me }: { me: Me }) {
     setProblem(null);
   }
 
+  // Packed here, as the grid would draw it, so that the draft never waits for the grid's answer.
+  const change = (f: (widgets: Widget[]) => Widget[], tag?: string) => edit.change((d) => pack(f(d)), tag);
+
   function step(widgetId: string, s: Step) {
-    edit.change((d) => {
+    change((d) => {
       const moved = s.dx || s.dy ? move(d, widgetId, s.dx ?? 0, s.dy ?? 0) : d;
       return s.dw || s.dh ? resize(moved, widgetId, s.dw ?? 0, s.dh ?? 0) : moved;
     });
@@ -180,7 +183,7 @@ export function DashboardScreen({ me }: { me: Me }) {
 
   function addFrom(start: Start) {
     const next = place(draft ?? [], start);
-    edit.change(() => next);
+    change(() => next);
     setGallery(false);
     setSettingsOf(next.at(-1)!.id);
   }
@@ -202,7 +205,7 @@ export function DashboardScreen({ me }: { me: Me }) {
   }
 
   function configure(id: string, config: Record<string, unknown>, tag?: string) {
-    edit.change((d) => d.map((x) => (x.id === id ? { ...x, config } : x)), tag);
+    change((d) => d.map((x) => (x.id === id ? { ...x, config } : x)), tag);
   }
 
   /** The widget with the settings its answer on screen was for, so that an old number never stands
@@ -213,7 +216,7 @@ export function DashboardScreen({ me }: { me: Me }) {
   }
 
   return (
-    <section className={gallery || (registry && open) ? "dashboard with-side" : "dashboard"}>
+    <section className={gallery || open ? "dashboard with-side" : "dashboard"}>
       <div className="dashboard-head">
         <h1>{dashboard.name}</h1>
         {draft === null ? (
@@ -235,7 +238,7 @@ export function DashboardScreen({ me }: { me: Me }) {
             </label>
             <button type="button" disabled={!catalogue.length} onClick={() => {
               const type = catalogue.find((c) => c.name === (adding || catalogue[0]?.name));
-              if (type) edit.change((d) => add(d, type.name, type.version));
+              if (type) change((d) => add(d, type.name, type.version));
             }}>{t("dashboards.edit.add")}</button>
             </>}
             <button type="button" className="secondary" disabled={!edit.canUndo} onClick={edit.undo}>{t("dashboards.edit.undo")}</button>
@@ -256,39 +259,30 @@ export function DashboardScreen({ me }: { me: Me }) {
       {data.error && <p className={data.error === "unreachable" ? "error" : "muted"}>{t(`dashboards.screen.${data.error}`)}</p>}
       {draft !== null && widgets.length > 0 && <p id="arrange-how" className="muted">{t("dashboards.edit.how")}</p>}
       <DashboardGrid widgets={widgets} describedBy="arrange-how" onStep={step}
-        onOpen={(widgetId) => { const w = widgets.find((x) => x.id === widgetId); if (w && hasSettings(w)) openSettings(w); }} editing={draft !== null} onChange={(next) => edit.change(() => next)} label={(w) => widgetName(t, w)}
+        onOpen={(widgetId) => { const w = widgets.find((x) => x.id === widgetId); if (w && hasSettings(w)) openSettings(w); }} editing={draft !== null} onChange={(next) => change(() => next)} label={(w) => widgetName(t, w)}
         render={(w) => {
           const name = widgetName(t, w);
-          const type = typeOf(w);
           return (
             <>
               {draft !== null && (
-                <EditTools name={name} onRemove={() => edit.change((d) => remove(d, w.id))}
-                  onDuplicate={() => edit.change((d) => duplicate(d, w.id))} settingsId={`settings-${w.id}`}
+                <EditTools name={name} onRemove={() => change((d) => remove(d, w.id))}
+                  onDuplicate={() => change((d) => duplicate(d, w.id))} settingsId={`settings-${w.id}`}
                   onSettings={hasSettings(w) ? () => openSettings(w) : undefined} />
               )}
-              {!registry && draft !== null && settingsOf === w.id && type ? (
-                <WidgetSettings widget={w} type={type} name={name} onCancel={() => setSettingsOf(null)}
-                  onApply={(config) => {
-                    configure(w.id, config);
-                    setSettingsOf(null);
-                  }} />
-              ) : (
-                <WidgetView widget={shownAs(w)} refreshing={data.refreshing(w.id)}
-                  onMore={() => setExpanded((s) => new Set(s).add(w.id))} result={data.results?.[w.id]} missing={data.error} period={route.period} run={route.run} permissions={me.permissions}
-                  onRetry={() => data.retry(w.id)} />
-              )}
+              <WidgetView widget={shownAs(w)} refreshing={data.refreshing(w.id)}
+                onMore={() => setExpanded((s) => new Set(s).add(w.id))} result={data.results?.[w.id]} missing={data.error} period={route.period} run={route.run} permissions={me.permissions}
+                onRetry={() => data.retry(w.id)} />
             </>
           );
         }} />
       {widgets.length === 0 && <p className="muted">{t("dashboards.screen.empty")}</p>}
       {registry && gallery && <Gallery registry={registry} catalogue={catalogue} onAdd={addFrom} onClose={() => setGallery(false)} />}
-      {registry && open && (
+      {open && (
         <Drawer key={open.id} side title={t("dashboards.edit.settingsOf", { name: widgetName(t, open) })} onClose={closeSettings}>
-          {open.type === "measure" ? (
+          {open.type === "measure" ? registry && (
             <SettingsPanel widget={open} registry={registry} run={route.run} onChange={(config, tag) => configure(open.id, config, tag)} />
           ) : typeOf(open) && (
-            <WidgetSettings widget={open} type={typeOf(open)!} name={widgetName(t, open)} picker run={route.run} onCancel={closeSettings}
+            <WidgetSettings widget={open} type={typeOf(open)!} name={widgetName(t, open)} picker={registry !== null} run={route.run} onCancel={closeSettings}
               onApply={(config) => { configure(open.id, config); closeSettings(); }} />
           )}
         </Drawer>

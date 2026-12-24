@@ -1,3 +1,4 @@
+import { verticalCompactor } from "react-grid-layout/core";
 import type { Widget } from "./api";
 
 /** The dashboard grid has 12 columns; rows grow downwards without limit. */
@@ -28,6 +29,9 @@ export function move(widgets: Widget[], id: string, dx: number, dy: number): Wid
     ? others.filter((w) => w.y > me.y).sort((a, b) => a.y - b.y)[0]
     : others.filter((w) => w.y < me.y).sort((a, b) => b.y - a.y)[0];
   if (!neighbour) return out;
+  // Another widget holds the lower one down: it stays, and only this one goes, to just under it.
+  const held = out.some((w) => w.id !== id && w.id !== neighbour.id && sharesColumns(w, neighbour) && w.y < neighbour.y && w.y + w.h > me.y);
+  if (dy > 0 && held) return change(out, id, (w) => ({ ...w, y: neighbour.y + neighbour.h }));
   const [upper, lower] = dy > 0 ? [me, neighbour] : [neighbour, me];
   // The lower one moves up to where the upper one was; the upper one goes just under it.
   const places = new Map([[lower.id, upper.y], [upper.id, upper.y + lower.h]]);
@@ -37,6 +41,13 @@ export function move(widgets: Widget[], id: string, dx: number, dy: number): Wid
 
 export function resize(widgets: Widget[], id: string, dw: number, dh: number): Widget[] {
   return change(widgets, id, (w) => ({ ...w, w: clamp(w.w + dw, 1, COLS - w.x), h: Math.max(1, w.h + dh) }));
+}
+
+/** The places the grid draws: no gaps above a widget and no overlaps. */
+export function pack(widgets: Widget[]): Widget[] {
+  const packed = verticalCompactor.compact(widgets.map((w) => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h })), COLS);
+  const at = new Map(packed.map((l) => [l.i, l.y]));
+  return widgets.map((w) => ({ ...w, y: at.get(w.id) ?? w.y }));
 }
 
 /** Starting size and settings of a new widget of each type. */

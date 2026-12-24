@@ -36,7 +36,7 @@ export function DashboardGrid({ widgets, editing, onChange, onStep, onOpen, desc
   const layout: Layout = list.map((w) => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h }));
 
   function placed(next: Layout) {
-    if (!editing || !onChange) return;
+    if (!onChange) return;
     const at = new Map(next.map((l) => [l.i, l]));
     const moved = widgets.map((w) => {
       const l = at.get(w.id);
@@ -55,7 +55,7 @@ export function DashboardGrid({ widgets, editing, onChange, onStep, onOpen, desc
 
   function click(e: MouseEvent, id: string) {
     const dragged = Math.hypot(e.clientX - pressed.current.x, e.clientY - pressed.current.y) > 3;
-    if (!dragged && !(e.target as Element).closest(`${CONTROLS}, form, .react-resizable-handle`)) onOpen(id);
+    if (!dragged && !(e.target as Element).closest(`${CONTROLS}, .react-resizable-handle`)) onOpen(id);
   }
 
   // Too narrow for twelve columns: the widgets go one under the other, each as tall as it needs.
@@ -82,7 +82,8 @@ export function DashboardGrid({ widgets, editing, onChange, onStep, onOpen, desc
             <span ref={ref as React.Ref<HTMLSpanElement>} className={`react-resizable-handle react-resizable-handle-${axis}`} aria-hidden="true" />
           ),
         }}
-        onLayoutChange={placed}>
+        // Not onLayoutChange: it also answers a key press, late, and would undo the next one.
+        onDragStop={placed} onResizeStop={placed}>
         {list.map((w) => (
           <section key={w.id} id={`widget-${w.id}`} className="widget" aria-label={label(w)} tabIndex={0}
             {...(editing && {
