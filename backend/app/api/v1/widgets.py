@@ -6,13 +6,14 @@ the catalogue no longer has answers 'retired'; a config that does not validate a
 'invalid'; neither stops the other widgets.
 """
 
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import get_sm
+from app.api.deps import get_now, get_sm
 from app.api.problems import Problem
 from app.api.v1.results import DeviceOut
 from app.api.v1.runs import readable_run
@@ -20,7 +21,7 @@ from app.api.v1.trends import TrendPoint
 from app.auth.deps import require
 from app.auth.models import User
 from app.dashboards.catalogue import Filters, UnknownWidget, validate_widget
-from app.db import results, trends, widgets
+from app.db import kpi_lists, results, trends, widgets
 from app.db.models import ReconRun
 
 router = APIRouter(prefix="/runs", tags=["dashboards"])
@@ -51,7 +52,13 @@ class WidgetDataOut(BaseModel):
 
 
 @router.post("/{run_id}/widget-data", responses={404: {}, 409: {}, 422: {}})
-async def widget_data(run_id: int, body: WidgetDataIn, sm: Sm, user: Reader) -> WidgetDataOut:
+async def widget_data(
+    run_id: int,
+    body: WidgetDataIn,
+    sm: Sm,
+    user: Reader,
+    now: Annotated[datetime, Depends(get_now)],
+) -> WidgetDataOut:
     out = []
     async with sm() as db:
         run = await readable_run(db, run_id, user)
@@ -66,7 +73,7 @@ async def widget_data(run_id: int, body: WidgetDataIn, sm: Sm, user: Reader) -> 
             except ValidationError:
                 out.append(WidgetResult(id=w.id, status="invalid", data=None))
                 continue
-            data = await _data(db, run, w.type, config.model_dump())
+            data = await _data(db, run, w.type, config.model_dump(), now.date())
             answer: Literal["ok", "invalid"] = "invalid" if data is None else "ok"
             out.append(WidgetResult(id=w.id, status=answer, data=data))
     return WidgetDataOut(results=out)
@@ -77,20 +84,24 @@ def _filter(config: dict[str, Any]) -> results.DeviceFilter:
 
 
 async def _data(
-    db: AsyncSession, run: ReconRun, type_: str, config: dict[str, Any]
+    db: AsyncSession, run: ReconRun, type_: str, config: dict[str, Any], today: date
 ) -> dict[str, Any] | None:
     f = _filter(config)
     if type_ == "kpi_card":
         name = config["kpi"]
-        if name == "active_not_billed" and f.clauses():
-            return None  # an active-units finding has no device dimensions to filter on
+        if name in kpi_lists.WITHOUT_FILTERS and f.clauses():
+            return None  # it has no device dimensions to filter on
+        if name in kpi_lists.TEAM_KPIS:
+            return await kpi_lists.team_kpi(db, run, name, f, today)
         now = await widgets.kpi(db, run.id, name, f)
-        before = await widgets.previous_published(db, run)
+        before = await kpi_lists.previous_published(db, run)
         then = None if before is None else await widgets.kpi(db, before.id, name, f)
         data: dict[str, Any] = {"value": now.value, "previous": then and then.value}
         if name == "matched":
             data["percent"] = now.percent
             data["previous_percent"] = then and then.percent
+        if name in kpi_lists.BETTER:
+            data["better"] = kpi_lists.BETTER[name]
         return data
     if type_ == "outcome_bar":
         return {"segments": await widgets.outcome_segments(db, run.id, f)}

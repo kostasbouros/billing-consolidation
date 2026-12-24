@@ -84,7 +84,7 @@ writes, loads nothing if any row is bad, can be run again safely, and leaves a m
 uv run python -m app.db.load_history path/to/dash_history.csv    # loaded 3 months: 2026-09, 2026-10, 2026-11
 ```
 
-Viewer and Auditor see published runs only; an unpublished run is a 404 to them. Everyone with
+Viewer, Operations and Auditor see published runs only; an unpublished run is a 404 to them. Everyone with
 `runs:read` can read results, and `runs:create` (Administrator, Billing manager, Analyst) also sees unpublished runs.
 
 Exports are built by the worker under `UPLOAD_DIR/exports`; poll, then download:
@@ -103,10 +103,18 @@ names in the cells. Three columns the engine does not produce stay empty: `3dT a
 per-customer `ax_vehicles_without_serial`. CSV is UTF-8 with a BOM; text that starts like a formula
 (`=`, `+`, `-`, `@`) gets a leading apostrophe so it cannot run in a spreadsheet.
 
+The list behind a team KPI (ADR 0006) is an xlsx of its own. It needs `lists:export`, which the Operations
+role has too:
+
+```sh
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"list":"new_unexplained","filters":{"region":"greece"}}' $API/runs/1/list-exports   # then poll and download as above
+```
+
 ## Dashboards (API)
 
 Everyone sees the default dashboard and the dashboards shared with them or one of their roles.
-Administrator, Billing manager, Analyst and Viewer also create, copy and share their own; the Auditor only
+Administrator, Billing manager, Analyst, Viewer and Operations also create, copy and share their own; the Auditor only
 reads. Saving the default (anyone but an Administrator) makes your own copy of it, and reset drops that copy.
 Every write needs the CSRF header (see "Sign-in and administration"); saves need `If-Match` with the ETag.
 
@@ -138,7 +146,7 @@ even on a dashboard shared by a Billing manager. A retired widget type answers `
 Publishing a month opens a review case for each unexplained device, or adds the month to the case the
 device already has, so a device that stays unexplained keeps one case with every month in its history.
 Publishing the month again with another run replaces that month's links. Cases are read with
-`cases:read` (not the Viewer) and worked with `cases:work` (Administrator, Billing manager, Analyst).
+`cases:read` (not the Viewer or Operations) and worked with `cases:work` (Administrator, Billing manager, Analyst).
 Rules are edited by Administrators and Billing managers; mappings by Analysts too.
 
 ```sh
@@ -202,6 +210,9 @@ uv run pytest -m load tests/api -s                       # twelve months at the 
   curl -b jar $API/periods/2026-11/summary     # {"enabled":true,"writing":false,"summary":{"text":...,"facts":{...}}}
   curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"lang":"el"}' $API/periods/2026-11/summary  # 202
   ```
+- **Translations** (ADR 0008): Administration > Translations adds a language to the screens, or corrects the
+  Greek and English wording, without a release. It uses the AI settings and key above; only the texts of the
+  screens are sent. Without a key, people can still type the texts.
 
 ## Sign-in and administration
 

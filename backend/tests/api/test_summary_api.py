@@ -24,6 +24,9 @@ class FakeProvider:
         self.sent.append((facts_json, lang))
         return "Τον Νοέμβριο ..."
 
+    async def translate(self, request_json: str, language: str) -> list[dict[str, str]]:
+        raise AssertionError("not a translation")
+
 
 def _on(portal: Portal) -> None:
     portal.app.dependency_overrides[get_summary_enabled] = lambda: True

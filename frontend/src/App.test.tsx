@@ -74,11 +74,16 @@ test("a wrong password shows an error and stays on the form", async () => {
   expect(screen.queryByRole("navigation")).toBeNull();
 });
 
-test("the shell shows whether the API is ready", async () => {
+test("the shell says so when the API is not ready, and nothing while it is", async () => {
   replies["GET /api/v1/auth/me"] = { status: 200, body: ME };
-  render(<App />);
+  const { unmount } = render(<App />);
+  await screen.findByRole("navigation", { name: "Main" });
+  expect(screen.queryByText(/^API/)).toBeNull();
+  unmount();
 
-  expect(await screen.findByText("API ready")).toBeTruthy();
+  replies["GET /api/v1/health/ready"] = { status: 503, body: { status: "not ready" } };
+  render(<App />);
+  expect(await screen.findByText("API not ready")).toBeTruthy();
 });
 
 test("when the API cannot be reached it says so instead of loading forever", async () => {

@@ -81,6 +81,7 @@ class DashboardSummary(BaseModel):
     kind: repo.Kind
     owner_id: int | None
     editable: bool
+    team: str | None  # a ready-made dashboard: the web app shows its name in both languages
 
 
 class DashboardOut(DashboardSummary):
@@ -108,6 +109,7 @@ def _summary(user: User, d: Dashboard) -> DashboardSummary:
         kind=repo.kind_of(user, d),
         owner_id=d.owner_id,
         editable=_editable(user, d),
+        team=d.team,
     )
 
 

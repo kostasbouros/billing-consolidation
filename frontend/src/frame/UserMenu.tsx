@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
 import { LanguagePicker } from "../i18n/LanguagePicker";
@@ -10,6 +10,16 @@ export function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const { t } = useTranslation();
   const [theme, setTheme] = useState<Theme>(storedTheme);
 
+  // So does a click anywhere else on the page.
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function outside(e: PointerEvent) {
+      if (menu.current?.open && !menu.current.contains(e.target as Node)) menu.current.open = false;
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, []);
+
   // Esc closes the menu from anywhere inside it, as people expect of a menu, and puts the focus
   // back on its name so the keyboard isn't left inside a closed menu.
   function closeOnEscape(e: KeyboardEvent<HTMLDetailsElement>) {
@@ -19,7 +29,7 @@ export function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   }
 
   return (
-    <details className="usermenu" onKeyDown={closeOnEscape}>
+    <details ref={menu} className="usermenu" onKeyDown={closeOnEscape}>
       <summary>{me.display_name}</summary>
       <div className="usermenu-body">
         <p className="muted">{me.email}</p>

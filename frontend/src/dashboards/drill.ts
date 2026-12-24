@@ -1,4 +1,4 @@
-import { buildRoute } from "../route";
+import { buildRoute, DEVICE_LISTS, type List, type Screen } from "../route";
 import type { Widget } from "./api";
 
 /** KPIs whose count is the device grid's with the outcome filter added. */
@@ -42,6 +42,29 @@ export function drillFilters(widget: Widget, extra: Record<string, string> = {})
     default:
       return null;
   }
+}
+
+/** Where each team KPI's list is, when it is not a list of devices. */
+const ELSEWHERE: Partial<Record<List, { screen: Screen; rest?: string }>> = {
+  customers_gap: { screen: "customers" },
+  overdue_lines: { screen: "reconciliation", rest: "/overdue" },
+  active_not_billed: { screen: "reconciliation", rest: "/active-units" },
+  live_cases: { screen: "cases" },
+  overdue_cases: { screen: "cases" },
+};
+/** The list a KPI card counts, where it is not the KPI's own name. */
+const LIST_OF: Record<string, List> = { match_pct: "unmatched", open_cases: "live_cases" };
+
+/** The list with the rows a team KPI counts, or null for the older KPIs (drillFilters). */
+export function kpiList(kpi: string): List | null {
+  const list = LIST_OF[kpi] ?? (kpi as List);
+  return (DEVICE_LISTS as readonly string[]).includes(list) || ELSEWHERE[list] ? list : null;
+}
+
+/** The screen that shows `list` for this widget's filters, in the same month and run. */
+export function listHref(list: List, widget: Widget, period?: string, run?: number): string {
+  const at = ELSEWHERE[list];
+  return `#${buildRoute(at ? { ...at, period, run, list } : { screen: "devices", period, run, list, filters: own(widget) })}`;
 }
 
 /** The Devices screen for these filters, in the same month and run. */

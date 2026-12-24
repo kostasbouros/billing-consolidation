@@ -72,7 +72,15 @@ ALLOWED: dict[str, frozenset[str]] = {
     # The layout holds widget configs and filter values: business data, not secrets.
     "dashboard": frozenset(
         _COMMON
-        | {"owner_id", "name", "layout", "schema_version", "is_system_default", "is_default_copy"}
+        | {
+            "owner_id",
+            "name",
+            "layout",
+            "schema_version",
+            "is_system_default",
+            "is_default_copy",
+            "team",
+        }
     ),
     "dashboard_share": frozenset(
         _COMMON | {"dashboard_id", "grantee_user_id", "grantee_role_id", "granted_by", "granted_at"}
@@ -98,6 +106,9 @@ ALLOWED: dict[str, frozenset[str]] = {
     "customer_alias": frozenset(
         _COMMON | {"source", "customer_id", "match_type", "confirmed_by", "confirmed", "cleared"}
     ),
+    "ui_language": frozenset(_COMMON | {"code", "enabled"}),
+    # translate: how many texts were sent to the AI.
+    "ui_text": frozenset(_COMMON | {"lang", "key", "text", "source", "translate"}),
     # Counts only: what the retention job deleted, and the first month it kept.
     "retention": frozenset({"batches", "runs", "cases", "files", "before"}),
 }

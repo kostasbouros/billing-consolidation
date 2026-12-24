@@ -48,6 +48,15 @@ Kpi = Literal[
     "ended_line_still_invoiced",
     "ax_only",
     "active_not_billed",
+    # The team KPIs: app.db.kpi_lists.
+    "match_pct",
+    "new_unexplained",
+    "stuck_unexplained",
+    "silent_unexplained",
+    "overdue_lines",
+    "customers_gap",
+    "open_cases",
+    "probable_swaps",
 ]
 
 
@@ -134,14 +143,41 @@ _KPIS = (
     "active_not_billed",
 )
 
-# The system default dashboard (plan 7.2) on a 12-column grid.
+# The system default dashboard (plan 7.2) on a 12-column grid. A row is 50 px less a 10 px gap; each
+# widget is tall enough to show its whole content on a 1440 px wide screen. A change here needs a
+# migration for the databases already seeded (0013 is an example).
 DEFAULT_LAYOUT: dict[str, Any] = {
     "widgets": [
-        *(_widget(f"kpi-{k}", "kpi_card", {"kpi": k}, 2 * i, 0, 2, 2) for i, k in enumerate(_KPIS)),
-        _widget("outcome-bar", "outcome_bar", {}, 0, 2, 12, 3),
-        _widget("trend", "trend_12m", {}, 0, 5, 7, 5),
-        _widget("top-customers", "top_customers_by_gap", {"n": 10}, 7, 5, 5, 5),
-        _widget("unexplained", "unexplained_matrix", {}, 0, 10, 6, 4),
-        _widget("imports", "import_status", {}, 6, 10, 6, 4),
+        *(_widget(f"kpi-{k}", "kpi_card", {"kpi": k}, 2 * i, 0, 2, 3) for i, k in enumerate(_KPIS)),
+        _widget("outcome-bar", "outcome_bar", {}, 0, 3, 12, 7),
+        _widget("trend", "trend_12m", {}, 0, 10, 7, 9),
+        _widget("top-customers", "top_customers_by_gap", {"n": 10}, 7, 10, 5, 9),
+        _widget("unexplained", "unexplained_matrix", {}, 0, 19, 6, 4),
+        _widget("imports", "import_status", {}, 6, 19, 6, 4),
     ]
+}
+
+
+def _team(*kpis: str) -> dict[str, Any]:
+    w = 12 // len(kpis)
+    return {
+        "widgets": [
+            _widget(f"kpi-{k}", "kpi_card", {"kpi": k}, w * i, 0, w, 4) for i, k in enumerate(kpis)
+        ]
+    }
+
+
+# The ready-made dashboards every role can open and copy, but nobody edits: team -> name, layout.
+# Seeded by app.db.seed; the web app shows the name in the reader's language.
+TEAM_DASHBOARDS: dict[str, tuple[str, dict[str, Any]]] = {
+    "sales": ("Sales", _team("overdue_lines", "customers_gap", "new_unexplained")),
+    "support": ("Support", _team("silent_unexplained", "stuck_unexplained", "open_cases")),
+    "implementation": (
+        "Implementation",
+        _team("probable_swaps", "new_unexplained", "active_not_billed"),
+    ),
+    "management": (
+        "Management",
+        _team("match_pct", "new_unexplained", "customers_gap", "open_cases"),
+    ),
 }

@@ -53,7 +53,7 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
             : route.screen === "imports" ? <ImportsScreen me={me} />
             : route.screen === "dashboards" ? <DashboardScreen me={me} />
             : route.screen === "reconciliation" ? <ReconciliationScreen me={me} />
-            : route.screen === "devices" ? <DevicesScreen />
+            : route.screen === "devices" ? <DevicesScreen me={me} />
             : route.screen === "customers" ? <CustomersScreen me={me} />
             : route.screen === "trends" ? <TrendsScreen />
             : route.screen === "cases" ? <CasesScreen me={me} />
@@ -76,8 +76,6 @@ function ApiStatus() {
     );
   }, []);
 
-  if (ready === null) return <span className="status">{t("frame.api.checking")}</span>;
-  return (
-    <span className={`status ${ready ? "ok" : "bad"}`}>{t(ready ? "frame.api.ready" : "frame.api.notReady")}</span>
-  );
+  // Only trouble is worth a place in the bar.
+  return ready === false ? <span role="alert" className="status bad">{t("frame.api.notReady")}</span> : null;
 }

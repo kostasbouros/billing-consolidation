@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../App";
+import { addTexts, initI18n } from "../i18n";
 import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
 
 afterEach(() => {
@@ -64,4 +65,18 @@ test.each([
   expect(screen.getByRole("heading", { name: greek })).toBeTruthy();
   expect(localStorage.getItem("portal.lang")).toBe("el");
   expect(document.documentElement.lang).toBe("el");
+});
+
+test("a language an Administrator added can be chosen before signing in", async () => {
+  initI18n("en");
+  addTexts({ ro: { "auth.signIn": "Autentificare" } });
+  window.history.replaceState(null, "", "/");
+  fakeApi(SIGNED_OUT);
+  render(<App />);
+  await screen.findByRole("heading", { name: "Sign in" });
+
+  fireEvent.change(screen.getByLabelText("Language"), { target: { value: "ro" } });
+
+  expect(screen.getByRole("option", { name: "Română" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Autentificare" })).toBeTruthy();
 });

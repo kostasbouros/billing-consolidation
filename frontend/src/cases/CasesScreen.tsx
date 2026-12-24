@@ -5,6 +5,9 @@ import type { components } from "../api/schema";
 import { PAGE, paged } from "../analysis/fetch";
 import { useStatusText } from "../analysis/ListView";
 import { useLoadAll } from "../analysis/table";
+import { TableBox } from "../analysis/TableBox";
+import type { Language } from "../i18n";
+import { formatDate, formatPeriod } from "../i18n/format";
 import { useRoute } from "../route";
 import { CaseDrawer } from "./CaseDrawer";
 
@@ -15,6 +18,9 @@ export type User = components["schemas"]["Grantee"];
 export const STATES = ["open", "investigating", "resolved", "approved_exception"] as const;
 export const CODES = ["billed_in_ax", "not_billable", "terminated", "duplicate", "other"] as const;
 type State = (typeof STATES)[number];
+/** What the list shows: one state, or one of the lists the open-cases card counts. */
+type Shown = State | "live" | "overdue" | "";
+const FROM_LIST: Record<string, Shown> = { live_cases: "live", overdue_cases: "overdue" };
 type Code = (typeof CODES)[number];
 
 /** People a case can be assigned to: names only (the dashboards' grantee list). */
@@ -27,26 +33,27 @@ export function useUsers(enabled: boolean): User[] {
   return users;
 }
 
-const month = (day: string) => day.slice(0, 7);
 
 /** The review queue (plan 7.3): one state at a time, grouped by assignee, with bulk assign and
  * bulk resolve for those who work cases. "#/cases/12" opens case 12. */
 export function CasesScreen({ me }: { me: Me }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const month = (day: string) => formatPeriod(day.slice(0, 7), i18n.language as Language);
   const [route, go] = useRoute();
   const works = me.permissions.includes("cases:work");
   const users = useUsers(works);
-  const [state, setState] = useState<State | "">("open");
+  const [state, setState] = useState<Shown>(FROM_LIST[route.list ?? ""] ?? "open");
   const [reload, setReload] = useState(0);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [assignTo, setAssignTo] = useState("");
   const [code, setCode] = useState<Code | "">("");
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => { const from = FROM_LIST[route.list ?? ""]; if (from) setState(from); }, [route.list]);
   const opened = /^\/(\d+)$/.exec(route.rest)?.[1];
 
   const key = `cases|${state}|${reload}`;
   const { rows, status } = useLoadAll(key, (cursor) => paged(api.GET("/api/v1/cases", {
-    params: { query: { state: state || undefined, cursor, limit: PAGE } },
+    params: { query: { ...(state === "live" || state === "overdue" ? { list: state } : { state: state || undefined }), cursor, limit: PAGE } },
   })));
   const message = useStatusText(status === "noRun" ? "loading" : status);
   useEffect(() => setPicked(new Set()), [key]);
@@ -79,8 +86,10 @@ export function CasesScreen({ me }: { me: Me }) {
       <div className="toolbar">
         <label>
           {t("cases.state")}{" "}
-          <select value={state} onChange={(e) => setState(e.target.value as State | "")}>
+          <select value={state} onChange={(e) => setState(e.target.value as Shown)}>
             <option value="">{t("analysis.all")}</option>
+            <option value="live">{t("cases.states.live")}</option>
+            <option value="overdue">{t("cases.states.overdue")}</option>
             {STATES.map((s) => <option key={s} value={s}>{t(`cases.states.${s}`)}</option>)}
           </select>
         </label>
@@ -115,6 +124,7 @@ export function CasesScreen({ me }: { me: Me }) {
       {message ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
         : !rows?.length ? <p className="muted">{t("cases.none")}</p>
         : (
+          <TableBox label={t("frame.nav.cases")} tall>
           <table className="grid">
             <caption className="sr-only">{t("frame.nav.cases")}</caption>
             <thead>
@@ -144,12 +154,13 @@ export function CasesScreen({ me }: { me: Me }) {
                     <td>{month(c.opened_in_period)}</td>
                     <td>{c.periods.map(month).join(", ")}</td>
                     <td>{t(`cases.states.${c.state}`)}</td>
-                    <td>{c.due_date ?? ""}</td>
+                    <td>{c.due_date ? formatDate(c.due_date) : ""}</td>
                   </tr>
                 ))}
               </tbody>
             ))}
           </table>
+          </TableBox>
         )}
       {opened && (
         <CaseDrawer caseId={Number(opened)} me={me} users={users}

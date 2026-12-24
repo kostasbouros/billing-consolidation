@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 
@@ -94,7 +95,7 @@ export function AuditLog() {
       ) : entries.length === 0 ? (
         <p className="muted">{t("admin.audit.empty")}</p>
       ) : (
-        <table aria-label={t("admin.pages.audit")} className="grid">
+        <TableBox label={t("admin.pages.audit")}><table aria-label={t("admin.pages.audit")} className="grid">
           <thead>
             <tr>
               <th>{t("admin.audit.time")}</th><th>{t("admin.audit.who")}</th><th>{t("admin.audit.action")}</th>
@@ -107,7 +108,7 @@ export function AuditLog() {
                 onToggle={() => setOpen(open === e.id ? null : e.id)} />
             ))}
           </tbody>
-        </table>
+        </table></TableBox>
       )}
       {next && entries && (
         <button type="button" className="secondary" disabled={busy} onClick={() => void load(filters, next)}>

@@ -27,11 +27,12 @@ Devices are matched on a key: the IMEI or serial number with spaces removed and 
 | Billing manager | Opens months, imports, confirms, downloads original files, runs, publishes, locks, works cases, edits rules and mappings, exports; reads roles and settings |
 | Analyst | Uploads to an open month, starts runs, exports, works cases, edits mappings, reads rules, builds dashboards. Cannot open a month, confirm, publish or lock |
 | Viewer | Reads published months and builds their own dashboards |
+| Operations | A Viewer who may also copy and download the lists behind the KPI cards. For sales, support, implementation and management |
 | Auditor | Reads months, runs, cases, rules, mappings, roles and the audit log. Changes nothing |
 
 Who can open which screen:
 
-| Screen | Admin | Billing mgr | Analyst | Viewer | Auditor |
+| Screen | Admin | Billing mgr | Analyst | Viewer, Operations | Auditor |
 |---|---|---|---|---|---|
 | Dashboards | yes | yes | yes | yes | yes (read) |
 | Reconciliation, Customers, Devices, Trends | yes | yes | yes | published runs | published runs |
@@ -43,14 +44,14 @@ Who can open which screen:
 | Administration: Settings | yes | read | no | no | no |
 | Administration: Audit log | yes | no | no | no | yes |
 
-Viewer and Auditor see published runs only. An unpublished run is "not found" to them. Roles are seeded in the database, and the screens cannot edit them.
+Viewer, Operations and Auditor see published runs only. An unpublished run is "not found" to them. Roles are seeded in the database, and the screens cannot edit them.
 
 ## 2.4 Imports
 
 - **Formats:** `.xlsx` and `.csv`. `.xls` is refused; save it as `.xlsx`. CSV may be UTF-8 or Windows-1253, separated by `,`, `;` or tab.
 - **AX files:** read every sheet, and de-duplicate on agreement and line number. An AX CSV needs its business line at upload: 41 (monitoring) or 49 (subscriptions).
 - **Invoice CSV:** takes its month from the period you choose, and most of its `End Utc` dates must fall in it.
-- **Same file twice:** refused, with a link to the first import (matched by SHA-256).
+- **Same file twice:** refused (matched by SHA-256, so renaming the file makes no difference).
 - **Stages:** waiting to be read, being checked, ready for review, or failed. A preview shows counts, rows per sheet, issues by sheet, row and column, and the change from last month.
 - **Warnings and errors:** a warning is information; an error means the file was refused and says why.
 - **Replacing:** a newer file for a month that already has a confirmed file of that source replaces it with *Confirm and replace*.
@@ -65,23 +66,61 @@ A run uses every confirmed file of the month plus the newest ready unit listing.
 Results screens:
 
 - **Reconciliation:** six tabs: Products, Services, Unexplained, Active-units check, Overdue billing and Probable swaps. Click a header to sort. Type in Filter to keep matching rows.
-- **Customers:** one row per customer and side, with a flag filter. A drawer shows its figures and devices, and "Open in Devices" jumps to the device grid.
-- **Devices:** every device of the run; more rows load as you scroll. Filters are kept in the address. A row opens a drawer with the 3DT invoice side, the AX side, the unit listing and the device's months.
+- **Customers:** one row per customer and side, largest gap first, with a flag filter. A drawer shows its figures and devices, and "Open in Devices" jumps to the device grid.
+- **Devices:** every device of the run; more rows load as you scroll. Filters are kept in the address; typed ones match any part of a name. A row opens a drawer with the 3DT invoice side, the AX side, the unit listing and the device's months.
 - **Trends:** headline KPIs month by month, and a comparison of two months showing devices that moved between outcomes.
 
 The match percentage is matched devices (by identifier or by vehicle) on the 3DT side divided by all 3DT devices.
 
 ## 2.6 Dashboards
 
-Everyone sees the default dashboard and those shared with them or with their role. Administrator, Billing manager, Analyst and Viewer also create, copy and share their own; the Auditor only reads. There are seven widget types. A widget's number equals the device grid's with the same filters, and clicking a KPI card, bar segment, customer row or matrix row opens Devices with those filters. Saving the default creates your own copy; reset drops it. An Administrator is the exception: saving the default changes it for everyone. Saves are versioned: if someone else saved first, you are asked to reload.
+Everyone sees the default dashboard and those shared with them or with their role. Administrator, Billing manager, Analyst, Viewer and Operations also create, copy and share their own; the Auditor only reads. There are seven widget types. A widget's number equals the device grid's with the same filters, and clicking a KPI card, bar segment, customer row or matrix row opens Devices with those filters. Saving the default creates your own copy; reset drops it. An Administrator is the exception: saving the default changes it for everyone. Saves are versioned: if someone else saved first, you are asked to reload.
 
 ![A dashboard with all seven widget types](img/F-02-seven-widgets.jpg)
 
-![The Unexplained card opens Devices with 34 devices, the card's number](img/F-03-kpi-to-devices.jpg)
+![The Unexplained card opens Devices with 32 devices, the card's number](img/F-03-kpi-to-devices.jpg)
+
+### Ready-made dashboards
+
+Four **ready-made** dashboards, one per team, are in everyone's menu. Nobody can change, share or delete them. Every role except Auditor can use **Copy** to make a version of its own. The new cards can also be added to your own dashboards.
+
+| Dashboard | Question it answers | Cards |
+|---|---|---|
+| Sales | Which customers are billed wrongly or late? | Overdue AX lines, Customers with a gap, New unexplained |
+| Support | Which devices and cases need chasing? | Unexplained and silent, Unexplained for 2+ months, Open cases |
+| Implementation | Which installations or swaps are not in the billing yet? | Probable swaps, New unexplained, Active units not billed |
+| Management | Is billing getting cleaner? | Match %, New unexplained, Customers with a gap, Open cases |
+
+![The Sales dashboard](img/U-42-sales-dashboard.jpg)
+
+![The Support dashboard](img/U-43-support-dashboard.jpg)
+
+![The Implementation dashboard](img/U-44-implementation-dashboard.jpg)
+
+![The Management dashboard](img/U-45-management-dashboard.jpg)
+
+What the cards count:
+
+| Card | What it counts | Clicking it opens |
+|---|---|---|
+| Match % | Matched 3DT devices, by ID or by vehicle, divided by all 3DT devices | The devices that are not matched |
+| New unexplained | Devices unexplained this month but not in the previous published month. The second line counts those **resolved** since then, or gone from the invoice | The new devices; the second line opens the resolved ones |
+| Unexplained for 2+ months | Devices unexplained this month and in the previous published month | Those devices |
+| Unexplained and silent | Unexplained units with no data for more than `silent_unit_days` (90 unless changed in Settings) | Those devices |
+| Overdue AX lines | AX charge lines whose next invoice is overdue | Overdue billing |
+| Customers with a gap | Customers where 3DT or AX bills more, or where both bill the same number of different units | Those customers |
+| Open cases | Cases that are Open or Investigating today, and how many are past their due date | Cases (not for Viewer or Operations) |
+| Probable swaps | Devices that look like a changed unit, not a missing one | Those devices |
+
+Below its number a card shows the change from the previous published month, with the word "better" or "worse" as well as a colour. Three things to know:
+
+- With one published month there is nothing to compare with, so the card shows a dash (—).
+- New unexplained and Unexplained for 2+ months are themselves a comparison of two months. Their change appears once three months are published.
+- Open cases always shows today's cases, whatever month is chosen at the top.
 
 ## 2.7 Review cases
 
-Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. Resolution codes: billed in AX, not billable, terminated, duplicate, other. A reason is required. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once).
+Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. A case is Open, Investigating, Resolved or Approved exception. Closing it, as resolved or as an approved exception, needs a reason: billed in AX, not billable, terminated, duplicate or other. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once).
 
 ## 2.8 Rules and mappings
 
@@ -90,7 +129,7 @@ Publishing a month opens a case for each unexplained device, or adds the month t
 
 ## 2.9 Exports and Power BI
 
-Exports are built by the worker. You choose the region (Greece, the default; International; or All). The format follows the screen: Products, Services and Probable swaps give the `.xlsx` workbook with six sheets; Unexplained, Active-units check, Overdue billing and Customers give a `.csv` (UTF-8 with a byte-order mark) of that view. A CSV of the device list is available through the API only (`view: devices`). Text that starts with `=`, `+`, `-` or `@` gets a leading apostrophe so a spreadsheet cannot run it. Three workbook columns the engine does not produce stay empty: `3dT active hours`, `grp` and the per-customer `ax_vehicles_without_serial`. Power BI is covered in Part 1, section 1.4.
+Exports are built by the worker. You choose the region (Greece, the default; International; or All). The format follows the screen: Products, Services and Probable swaps give the `.xlsx` workbook with six sheets; Unexplained, Active-units check, Overdue billing and Customers give a `.csv` (UTF-8 with a byte-order mark) of that view. A CSV of the device list is available through the API only (`view: devices`). Text that starts with `=`, `+`, `-` or `@` gets a leading apostrophe so a spreadsheet cannot run it. Three workbook columns the engine does not produce stay empty: `3dT active hours`, `grp` and the per-customer `ax_vehicles_without_serial`. The list behind a KPI card has its own **Copy** and **Download Excel** buttons, for every role except Viewer and Auditor. The Excel file holds the rows of that list with the device filters you have on, and each download is recorded in the audit log. Copying is not recorded. Power BI is covered in Part 1, section 1.4.
 
 ## 2.10 What is kept, and the audit trail
 

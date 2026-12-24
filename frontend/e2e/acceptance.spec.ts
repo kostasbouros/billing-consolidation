@@ -58,6 +58,7 @@ test("Phase 6: imports, a run, dashboards, sharing and reset, with axe on every 
     await page.getByRole("button", { name: "Start run" }).click();
     await expect(page.getByText(/Run #\d+ finished/)).toBeVisible({ timeout: 120_000 });
     await page.getByRole("button", { name: "Publish" }).click();
+    await page.getByRole("group", { name: /^Publish run #\d+ for November 2026\?$/ }).getByRole("button", { name: "Publish" }).click();
     await expect(page.getByText(/Run #\d+ is published/)).toBeVisible();
     await expectAccessible(page, "Imports after publishing");
 
@@ -67,6 +68,20 @@ test("Phase 6: imports, a run, dashboards, sharing and reset, with axe on every 
     await expect(page.getByRole("heading", { name: "3DT invoiced devices" })).toBeVisible();
     defaultWidgets = await page.locator(".react-grid-item").count();
     await expectAccessible(page, "the default dashboard");
+
+    // Only a real browser shows this: the question must come before the screen changes.
+    await menu(page).getByRole("link", { name: "Rules & mappings" }).click();
+    await page.getByRole("button", { name: "Add rule" }).click();
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    await expectAccessible(page, "Rules with unsaved changes");
+    const dismissed = page.waitForEvent("dialog").then((d) => d.dismiss());
+    await menu(page).getByRole("link", { name: "Customers" }).click();
+    await dismissed; // the question can open after the click returns
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    const accepted = page.waitForEvent("dialog").then((d) => d.accept());
+    await menu(page).getByRole("link", { name: "Customers" }).click();
+    await accepted; // the question can open after the click returns
+    await expect(page.getByRole("table", { name: "Customers" })).toBeVisible();
     await page.context().close();
   });
 
@@ -86,7 +101,7 @@ test("Phase 6: imports, a run, dashboards, sharing and reset, with axe on every 
     await page.getByRole("button", { name: "Settings of All devices" }).click();
     const form = page.getByRole("form", { name: "Settings of All devices" });
     await form.getByLabel("KPI").selectOption("devices");
-    await form.getByLabel("Customer").fill(CUSTOMER);
+    await form.getByRole("textbox", { name: "Customer" }).fill(CUSTOMER);
     await expectAccessible(page, "the dashboard in edit mode with widget settings");
     await form.getByRole("button", { name: "Apply" }).click();
     await page.getByRole("button", { name: "Save" }).click();
@@ -195,6 +210,88 @@ test("Phase 6: imports, a run, dashboards, sharing and reset, with axe on every 
   });
 });
 
+// The team KPIs (ADR 0006, addendum of 23 December 2026) on the month Phase 6 published. Hand
+// counts: backend/tests/fixtures/EXPECTED.md, Team KPIs. One month only, so the month-to-month
+// cards show a dash; two months are in backend/tests/api/test_team_kpis_api.py.
+const TEAMS: Record<string, Record<string, string>> = {
+  Sales: { "Overdue AX lines": "0", "Customers with a gap": "28", "New unexplained": "—" },
+  Support: { "Unexplained and silent": "7", "Unexplained for 2+ months": "—", "Open cases": String(34) },
+  Implementation: { "Probable swaps": "14", "New unexplained": "—", "Active units not billed": "0" },
+  Management: { "Match %": "62,13%", "New unexplained": "—", "Customers with a gap": "28", "Open cases": String(34) },
+};
+const DEVICE_CARDS = new Set(["Match %", "Unexplained and silent", "Probable swaps"]);
+const UNMATCHED = 64;
+
+test("Team KPIs: Operations opens each dashboard, each card opens its list, and downloads it", async ({ browser }) => {
+  test.setTimeout(300_000);
+  const page = await as(browser, users.operations);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const card = (name: string) => page.locator(".kpi-card", { has: page.getByRole("heading", { name, exact: true }) });
+
+  for (const [team, cards] of Object.entries(TEAMS)) {
+    await test.step(team, async () => {
+      const open = async () => {
+        await menu(page).getByRole("list", { name: "Ready-made" }).getByRole("link", { name: team }).click();
+        await expect(page.getByRole("heading", { level: 1, name: team })).toBeVisible();
+        await expect(page.locator(".kpi-card")).toHaveCount(Object.keys(cards).length);
+      };
+      await open();
+      await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
+      const cut = await page.locator(".react-grid-item").evaluateAll((all) =>
+        all.filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).length);
+      expect(cut, "cards that cut off their content at 1440 px").toBe(0);
+      await expectAccessible(page, `the ${team} dashboard`);
+
+      for (const [name, shown] of Object.entries(cards)) {
+        await expect(card(name).locator(".kpi-value")).toHaveText(shown);
+        const link = card(name).getByRole("link", { name, exact: true });
+        if (shown === "—" || name === "Open cases") {
+          await expect(link, `${name} has nothing Operations may open`).toHaveCount(0);
+          continue;
+        }
+        await link.click();
+        await expect(page).toHaveURL(/[?&]list=/);
+        await expect(card(name)).toHaveCount(0); // the list's screen has replaced the dashboard
+        await expect(page.getByText("Loading…")).toHaveCount(0);
+        const rows = name === "Match %" ? UNMATCHED : Number(shown);
+        if (DEVICE_CARDS.has(name)) expect(await devicesLoaded(page), name).toBe(rows);
+        else if (rows === 0) await expect(page.getByText("No rows")).toBeVisible();
+        else await expect(page.locator("main tbody tr"), name).toHaveCount(rows);
+        await expect(page.getByRole("button", { name: "Download Excel" })).toBeEnabled();
+        await expectAccessible(page, `the list behind ${name}`);
+        await open();
+      }
+    });
+  }
+
+  await test.step("the Excel file of a list", async () => {
+    await card("Match %").getByRole("link", { name: "Match %" }).click();
+    await page.getByRole("button", { name: "Download Excel" }).click();
+    const link = page.getByRole("link", { name: `Download unmatched_${PERIOD}.xlsx (${UNMATCHED} rows)` });
+    await expect(link).toBeVisible({ timeout: 60_000 });
+    const [file] = await Promise.all([page.waitForEvent("download"), link.click()]);
+    expect(file.suggestedFilename()).toBe(`unmatched_${PERIOD}.xlsx`);
+  });
+
+  await test.step("a phone shows the dashboard without scrolling sideways", async () => {
+    await menu(page).getByRole("list", { name: "Ready-made" }).getByRole("link", { name: "Management" }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator(".kpi-card")).toHaveCount(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+  await page.context().close();
+
+  await test.step("a Viewer sees the numbers and the lists, but no download", async () => {
+    const viewer = await as(browser, users.viewer);
+    await menu(viewer).getByRole("list", { name: "Ready-made" }).getByRole("link", { name: "Implementation" }).click();
+    await viewer.getByRole("link", { name: "Probable swaps", exact: true }).click();
+    expect(await devicesLoaded(viewer)).toBe(14);
+    await expect(viewer.getByRole("button", { name: "Download Excel" })).toHaveCount(0);
+    await viewer.context().close();
+  });
+});
+
 // The Phase 7 scenario (docs/specs/phase-7.json) on the month Phase 6 published. Two months are
 // covered by backend/tests/api/test_cases_api.py: the fixtures hold one month only.
 // Hand-counted in backend/tests/fixtures/EXPECTED.md (Phase 2): 34 unexplained devices, so
@@ -211,7 +308,7 @@ test("Phase 7: work a case, edit the rules with a preview, the mapping queue, wi
     await expectAccessible(page, "Cases");
     await page.getByRole("table").getByRole("link").first().click();
     const drawer = page.getByRole("dialog");
-    await expect(drawer.getByRole("region", { name: "Months" })).toContainText(`${PERIOD}: Unexplained`);
+    await expect(drawer.getByRole("region", { name: "Months" })).toContainText("November 2026: Unexplained");
     await drawer.getByLabel("New note").fill("Asked the reseller");
     await drawer.getByRole("button", { name: "Add note" }).click();
     // The saved note, in the list; the box still holds the text until the save comes back.

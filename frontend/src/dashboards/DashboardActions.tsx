@@ -48,13 +48,13 @@ export function DashboardActions({ dashboard, meId, permissions, onCopied, onGon
     <div className="dashboard-actions">
       <div className="row">
         {may("dashboards:create") && (
-          <button type="button" onClick={() => { setName(t("dashboards.actions.copyName", { name: dashboard.name })); setAsking("copy"); }}>
+          <button type="button" className="secondary" onClick={() => { setName(t("dashboards.actions.copyName", { name: dashboard.name })); setAsking("copy"); }}>
             {t("dashboards.actions.copy")}
           </button>
         )}
-        {own && may("dashboards:share") && <button type="button" onClick={onShare}>{t("dashboards.actions.share")}</button>}
-        {own && <button type="button" onClick={() => setAsking("delete")}>{t("dashboards.actions.delete")}</button>}
-        {myDefault && <button type="button" onClick={() => setAsking("reset")}>{t("dashboards.actions.reset")}</button>}
+        {own && may("dashboards:share") && <button type="button" className="secondary" onClick={onShare}>{t("dashboards.actions.share")}</button>}
+        {own && <button type="button" className="secondary" onClick={() => setAsking("delete")}>{t("dashboards.actions.delete")}</button>}
+        {myDefault && <button type="button" className="secondary" onClick={() => setAsking("reset")}>{t("dashboards.actions.reset")}</button>}
       </div>
       {asking === "copy" && (
         <form className="row" onSubmit={copy}>
@@ -62,7 +62,7 @@ export function DashboardActions({ dashboard, meId, permissions, onCopied, onGon
             <input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
           </label>
           <button type="submit">{t("dashboards.actions.makeCopy")}</button>
-          <button type="button" onClick={() => setAsking(null)}>{t("common.cancel")}</button>
+          <button type="button" className="secondary" onClick={() => setAsking(null)}>{t("common.cancel")}</button>
         </form>
       )}
       {asking === "delete" && (
@@ -72,7 +72,7 @@ export function DashboardActions({ dashboard, meId, permissions, onCopied, onGon
             const { response, error: err } = await api.DELETE("/api/v1/dashboards/{dashboard_id}", path);
             return { ok: response.ok, error: err };
           }, onGone)}>{t("dashboards.actions.delete")}</button>
-          <button type="button" onClick={() => setAsking(null)}>{t("common.cancel")}</button>
+          <button type="button" className="secondary" onClick={() => setAsking(null)}>{t("common.cancel")}</button>
         </div>
       )}
       {asking === "reset" && (
@@ -82,7 +82,7 @@ export function DashboardActions({ dashboard, meId, permissions, onCopied, onGon
             const { response, error: err } = await api.POST("/api/v1/dashboards/{dashboard_id}/reset", path);
             return { ok: response.ok, error: err };
           }, onGone)}>{t("dashboards.actions.resetShort")}</button>
-          <button type="button" onClick={() => setAsking(null)}>{t("common.cancel")}</button>
+          <button type="button" className="secondary" onClick={() => setAsking(null)}>{t("common.cancel")}</button>
         </div>
       )}
       {error && <p role="alert" className="error">{error}</p>}

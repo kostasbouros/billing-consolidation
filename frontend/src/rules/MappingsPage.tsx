@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { paged } from "../analysis/fetch";
@@ -63,7 +64,7 @@ export function MappingsPage({ me }: { me: Me }) {
         )}
         {queueText ? <p className={queue.status === "error" ? "error" : "muted"}>{queueText}</p>
           : !queue.rows?.length ? <p className="muted">{t("mappings.empty")}</p> : (
-            <table className="grid">
+            <TableBox label={t("mappings.queue")}><table className="grid">
               <caption className="sr-only">{t("mappings.queue")}</caption>
               <thead>
                 <tr>
@@ -96,14 +97,14 @@ export function MappingsPage({ me }: { me: Me }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></TableBox>
           )}
       </section>
       <section aria-label={t("mappings.confirmed")}>
         <h2>{t("mappings.confirmed")}</h2>
         {confirmedText ? <p className={confirmed.status === "error" ? "error" : "muted"}>{confirmedText}</p>
           : !confirmed.rows?.length ? <p className="muted">{t("mappings.noneConfirmed")}</p> : (
-            <table className="grid">
+            <TableBox label={t("mappings.confirmed")}><table className="grid">
               <caption className="sr-only">{t("mappings.confirmed")}</caption>
               <thead>
                 <tr>
@@ -130,7 +131,7 @@ export function MappingsPage({ me }: { me: Me }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></TableBox>
           )}
       </section>
     </>

@@ -90,6 +90,7 @@ def test_roles_get_the_phase_7_permissions_of_plan_6_5(db_url: str) -> None:
         "runs:create",
         "runs:publish",
         "exports:create",
+        "lists:export",
         "roles:read",
         "settings:read",
         "dashboards:read",
@@ -112,6 +113,7 @@ def test_roles_get_the_phase_7_permissions_of_plan_6_5(db_url: str) -> None:
         "runs:read",
         "runs:create",
         "exports:create",
+        "lists:export",
         "dashboards:read",
         "dashboards:create",
         "dashboards:share",
@@ -129,6 +131,7 @@ def test_roles_get_the_phase_7_permissions_of_plan_6_5(db_url: str) -> None:
         "dashboards:create",
         "dashboards:share",
     }
+    assert grants["operations"] == grants["viewer"] | {"lists:export"}
     assert grants["auditor"] == {
         "periods:read",
         "imports:read",
@@ -146,6 +149,7 @@ def test_roles_get_the_phase_7_permissions_of_plan_6_5(db_url: str) -> None:
         "users:manage",
         "periods:unlock",
         "settings:edit",
+        "texts:edit",
         "audit:read",
         "dashboards:edit_default",
     }
@@ -187,7 +191,7 @@ def test_settings_have_their_defaults(db_url: str) -> None:
 
 
 def test_a_role_with_no_permissions_still_exists(db_url: str) -> None:
-    # Guard against the LEFT JOIN above hiding a role: every one of the five is there.
+    # Guard against the LEFT JOIN above hiding a role: every one of the six is there.
     async def work(db: AsyncSession) -> set[str]:
         return set((await db.scalars(select(text("code")).select_from(text("core.role")))).all())
 
@@ -196,6 +200,7 @@ def test_a_role_with_no_permissions_still_exists(db_url: str) -> None:
         "billing_manager",
         "analyst",
         "viewer",
+        "operations",
         "auditor",
     }
 

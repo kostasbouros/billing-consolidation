@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { canAdminister } from "../admin/Administration";
 import { api } from "../api/client";
 import { useDashboardsChanged } from "../dashboards/events";
+import { dashboardName } from "../dashboards/names";
 import type { components } from "../api/schema";
 import { buildRoute, useRoute, type Route, type Screen } from "../route";
 
@@ -10,7 +11,7 @@ type Me = components["schemas"]["Me"];
 type Summary = components["schemas"]["DashboardSummary"];
 
 const STORED = "portal.sidebar";
-const GROUPS = ["own", "shared", "default"] as const;
+const GROUPS = ["own", "shared", "team", "default"] as const;
 
 /** The analysis screens, each with the permission that opens it (phase-6 and phase-7 specs). */
 const MAIN: { screen: Screen; permission: string }[] = [
@@ -22,7 +23,12 @@ const MAIN: { screen: Screen; permission: string }[] = [
   { screen: "trends", permission: "runs:read" },
 ];
 
+/** A narrow screen (styles.css has the same width): the menu starts closed and opens over the page. */
+const NARROW = "(max-width: 56rem)";
+const narrow = () => typeof window.matchMedia === "function" && window.matchMedia(NARROW).matches;
+
 function storedOpen(): boolean {
+  if (narrow()) return false;
   try {
     return localStorage.getItem(STORED) !== "closed";
   } catch {
@@ -53,6 +59,7 @@ export function Sidebar({ me }: { me: Me }) {
 
   function toggle() {
     setOpen(!open);
+    if (narrow()) return; // the stored choice is for a wide screen
     try {
       localStorage.setItem(STORED, open ? "closed" : "open");
     } catch {
@@ -60,12 +67,19 @@ export function Sidebar({ me }: { me: Me }) {
     }
   }
 
+  // Opened over the page, the menu goes away once a screen is picked, on Esc or on a click outside.
+  const closeOver = () => { if (narrow()) setOpen(false); };
+
   const item = (screen: Screen, label: string, current: boolean) => (
     <a href={link(route, screen)} aria-current={current ? "page" : undefined}>{label}</a>
   );
 
   return (
-    <aside className={open ? "sidebar" : "sidebar closed"}>
+    <>
+    {open && <div className="backdrop" onClick={closeOver} />}
+    <aside className={open ? "sidebar" : "sidebar closed"}
+      onKeyDown={(e) => { if (e.key === "Escape") closeOver(); }}
+      onClick={(e) => { if ((e.target as HTMLElement).closest("a")) closeOver(); }}>
       <div className="sidebar-head">
         {open && <div className="brand">{t("frame.brand")}</div>}
         <button type="button" className="link toggle" aria-expanded={open} aria-controls="main-menu"
@@ -88,7 +102,7 @@ export function Sidebar({ me }: { me: Me }) {
                       <li key={d.id}>
                         <a href={link(route, "dashboards", `/${d.id}`)}
                           aria-current={route.screen === "dashboards" && route.rest === `/${d.id}` ? "page" : undefined}>
-                          {d.name}
+                          {dashboardName(t, d)}
                         </a>
                       </li>
                     ))}
@@ -106,5 +120,6 @@ export function Sidebar({ me }: { me: Me }) {
         </ul>
       </nav>
     </aside>
+    </>
   );
 }

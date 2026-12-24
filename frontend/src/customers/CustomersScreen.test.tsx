@@ -146,3 +146,23 @@ test("picking another month closes the drawer of the month before", async () => 
   });
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+test("the largest gap comes first, whichever side bills more; a header takes over", async () => {
+  const list = [customer("A", false, {}, { gap: 0 }), customer("B", false, {}, { gap: 2 }), customer("C", true, {}, { gap: -5 })];
+  customersApi({ customers: () => json({ items: list, next_cursor: null }) });
+  openAt("/customers?period=2026-11&run=12");
+  const names = () => rowsOf(screen.getByRole("table", { name: "Customers" })).map((r) => within(r).getAllByRole("cell")[0]!.textContent);
+  await screen.findByText("A");
+  expect(names()).toEqual(["C", "B", "A"]);
+  fireEvent.click(screen.getByRole("button", { name: "Customer" }));
+  expect(names()).toEqual(["A", "B", "C"]);
+});
+
+test("the customers-with-a-gap card opens the list on that filter, with its download", async () => {
+  const asked = customersApi();
+  openAt("/customers?period=2026-11&run=12&list=customers_gap", { ...VIEWER, permissions: ["runs:read", "lists:export"] });
+  expect(await screen.findByRole("button", { name: "Download Excel" })).toBeTruthy();
+  expect(asked[0]!.searchParams.get("flag")).toBe("with_gap");
+  fireEvent.change(screen.getByLabelText("Flag"), { target: { value: "ok" } });
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Download Excel" })).toBeNull());
+});

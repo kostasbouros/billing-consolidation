@@ -3,10 +3,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { totp } from "./totp";
 
 export type Account = { email: string; password: string; name: string };
-export type Accounts = Record<"billing" | "analyst" | "viewer", Account>;
+export type Accounts = Record<"billing" | "analyst" | "viewer" | "operations", Account>;
 
-const ROLES = { billing: "billing_manager", analyst: "analyst", viewer: "viewer" } as const;
-const NAMES = { billing: "E2E Billing manager", analyst: "E2E Analyst", viewer: "E2E Viewer" } as const;
+const ROLES = { billing: "billing_manager", analyst: "analyst", viewer: "viewer", operations: "operations" } as const;
+const NAMES = { billing: "E2E Billing manager", analyst: "E2E Analyst", viewer: "E2E Viewer", operations: "E2E Operations" } as const;
 // The Administrator's authenticator secret, kept for a second run on the same stack. Git-ignored.
 const SECRET_FILE = "e2e/.state/admin-totp.txt";
 // The last time step whose code was used: the portal refuses a step it already accepted.
@@ -62,7 +62,7 @@ async function signInAdmin(request: APIRequestContext): Promise<string> {
   return after.csrf_token as string;
 }
 
-/** The three e2e users, made (or given new passwords) by the Administrator through the API. */
+/** The four e2e users, made (or given new passwords) by the Administrator through the API. */
 export async function setUpUsers(request: APIRequestContext): Promise<Accounts> {
   const csrf = await signInAdmin(request);
   const headers = { "X-CSRF-Token": csrf };

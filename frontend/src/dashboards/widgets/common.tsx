@@ -5,7 +5,7 @@ import type { Widget } from "../api";
 import { drillFilters, drillHref } from "../drill";
 
 /** What every widget view gets: the widget, its data, and the month and run it was asked for. */
-export type ViewProps = { widget: Widget; data: Record<string, unknown>; period?: string; run?: number };
+export type ViewProps = { widget: Widget; data: Record<string, unknown>; period?: string; run?: number; permissions?: string[] };
 
 /** A link to Devices for this widget (or one of its parts), or null when the grid can't show the
  * same count. */

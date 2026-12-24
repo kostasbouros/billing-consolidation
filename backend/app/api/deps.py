@@ -46,7 +46,7 @@ def get_now() -> datetime:
 
 
 def get_summary_enabled() -> bool:
-    """Whether an AI summary provider is configured (AI_SUMMARY_PROVIDER)."""
+    """Whether an AI provider is configured (AI_SUMMARY_PROVIDER): summaries and translations."""
     from app.config import get_settings
 
     return bool(get_settings().ai_summary_provider)

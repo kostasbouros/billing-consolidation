@@ -54,3 +54,18 @@ test("after sorting with a header, j moves focus to the row and Enter opens it w
   expect(onOpen).toHaveBeenCalledWith(ROWS[1]);
   expect(names()).toEqual(["a", "b", "c"]);
 });
+
+test("a row that opens has a button in its first cell; its click opens the row once", () => {
+  const onOpen = vi.fn();
+  render(<SortableTable columns={COLS} rows={ROWS} rowKey={(r) => r.name} caption="Products" onOpen={onOpen} />);
+  fireEvent.click(screen.getByRole("button", { name: "a" }));
+  expect(onOpen).toHaveBeenCalledTimes(1);
+  expect(onOpen).toHaveBeenCalledWith(ROWS[1]);
+});
+
+test("a zero is marked, and a column's text is shown while its value sorts", () => {
+  const cols: Column<R>[] = [{ ...COLS[0]!, text: (r) => `<${r.name}>` }, COLS[1]!];
+  render(<SortableTable columns={cols} rows={[{ name: "a", devices: 0 }]} rowKey={(r) => r.name} caption="Products" />);
+  expect(screen.getByRole("cell", { name: "0" }).className).toContain("zero");
+  expect(screen.getByRole("cell", { name: "<a>" })).toBeTruthy();
+});

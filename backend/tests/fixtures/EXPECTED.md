@@ -180,3 +180,28 @@ come from the first listing row per Identifier; Product Info as written.
 | Region greece / international (164 of 169 invoice IMEIs are in the listing, so the invoice is Greek) | 169 / 0 |
 | 3DT devices per service: Google / Ultimate / SVR / Advanced / Base / Media Enabled | 124 / 121 / 24 / 12 / 11 / 3 |
 | Google devices that are matched_id | 70 |
+
+## Team KPIs (23 December 2026)
+
+Definitions: ADR 0006, addendum of 23 December 2026. The November values are the hand counts above,
+combined by hand; none comes from the code under test.
+
+| KPI | From | Fixtures |
+|---|---|---:|
+| Match % / devices not matched | 105 ÷ 169; 169 − 105 | 62.13 / 64 |
+| Unexplained and silent | td_only_silent_90d | 7 |
+| Probable swaps | probable_swap devices, both sides | 14 |
+| Customers with a gap / customer rows | customers_gap / customer rows | 28 / 108 |
+| Overdue AX lines | Overdue | 0 |
+| Active, not billed | active units in any category but g4s_internal | 0 |
+
+The fixtures hold one month, so `tests/api/test_team_kpis_api.py` builds September from November by
+hand: leave out the 19 Active unexplained devices, make the 6 `routes` devices unexplained, and add one
+unexplained device that is not in November at all. September then has 34 − 19 + 6 + 1 = 22 unexplained:
+
+| From September to November | Working | Count |
+|---|---|---:|
+| New unexplained | the 19 left out | 19 |
+| Unexplained in both months | 34 − 19 | 15 |
+| Resolved | 6 routes + 1 that left the invoice | 7 |
+| Check | 22 − 7 + 19 = 34; 15 + 19 = 34 | |

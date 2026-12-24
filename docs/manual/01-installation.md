@@ -103,11 +103,35 @@ The development stack uses throwaway defaults (for example a database password o
 
 ## 1.4 Optional parts
 
-**AI summary.** Roles that start runs can ask for a short summary of a published month. Only counts are sent (the month's and last month's headline numbers and cases by state), and the screen shows them. It is on in the Docker stack by default. Put a Claude Console API key in `.env` as `ANTHROPIC_API_KEY=...` and run `docker compose up -d --build`. Without a key, a request fails and the summary panel on Reconciliation shows "The last attempt failed: PermanentJobError: no Anthropic API key is set (ANTHROPIC_API_KEY)". To turn the summary off, set `AI_SUMMARY_PROVIDER=` (empty).
+**AI summary.** Roles that start runs can ask for a short summary of a published month. Only counts are sent (the month's and last month's headline numbers and cases by state), and the screen shows them. It is on in the Docker stack by default. Put a Claude Console API key in `.env` as `ANTHROPIC_API_KEY=...` and run `docker compose up -d --build`. Without a key, a request fails and the summary panel on Reconciliation shows "The last attempt failed: PermanentJobError: no Anthropic API key is set (ANTHROPIC_API_KEY)". The same key serves automatic translation of the screens (Part 4, section 4.11). To turn both off, set `AI_SUMMARY_PROVIDER=` (empty).
 
-**Folder import.** With `IMPORT_WATCH_DIR` set, the worker imports files from a shared folder every 5 minutes, as uploads with no user. Mount the share with `deploy/compose.folder-import.yml`. Layout: `<dir>/2026-11/*.xlsx`, and `<dir>/2026-11/41/*.csv` (or `49`) for an AX CSV. Imported files move to `processed/2026-11/`; refused ones go to `failed/2026-11/` with a `.txt` saying why. `Thumbs.db`, `desktop.ini`, Excel lock files (`~$...`) and names starting with `.` are skipped. Confirming stays manual.
+**Folder import.** With `IMPORT_WATCH_DIR` set, the worker imports files from a shared folder every 5 minutes, as uploads with no user. Set `IMPORT_SHARE` in `.env` to the host folder and add `-f deploy/compose.folder-import.yml` to the start command. The worker runs as user id 10001 and must be able to read the folder and to create and move files in it. Layout: `<dir>/2026-11/*.xlsx`, and `<dir>/2026-11/41/*.csv` (or `49`) for an AX CSV. Imported files move to `processed/2026-11/`; refused ones go to `failed/2026-11/` with a `.txt` saying why. `Thumbs.db`, `desktop.ini`, Excel lock files (`~$...`) and names starting with `.` are skipped. Confirming stays manual.
 
-**Power BI.** The `reporting` schema has read-only views over published months (`period_kpi`, `device_month`, `customer_month`, `review_case`) for a login holding the role `portal_reporting`, which can read nothing else. `device_month` carries no names, plates or SIMs. `deploy/compose.reporting.yml` is the stack override. The README points to a section 7 of the deployment guide for setup steps; that section was not found, so check with the project owner before relying on this.
+**Power BI.** The `reporting` schema has read-only views over published months (`period_kpi`, `device_month`, `customer_month`, `review_case`) for a login holding the role `portal_reporting`, which can read nothing else. `device_month` carries no names, plates or SIMs. To set it up:
+
+1. In `.env`, set `REPORTING_BIND` to the host address that the Power BI gateway reaches (the default, `127.0.0.1`, is this host only). Never use `0.0.0.0` on a host the internet can see. Firewall port 5432 to the gateway's address: the database does not encrypt this connection by default.
+2. Start the stack with the reporting file added:
+
+   ```sh
+   sudo docker compose -f docker-compose.yml -f deploy/compose.prod.yml -f deploy/compose.reporting.yml up -d
+   ```
+
+3. Open the database console:
+
+   ```sh
+   sudo docker compose -f docker-compose.yml -f deploy/compose.prod.yml exec postgres \
+        sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+   ```
+
+4. Create the login, with a password of your own:
+
+   ```sql
+   CREATE ROLE powerbi LOGIN PASSWORD '<password>' IN ROLE portal_reporting;
+   ```
+
+5. In Power BI, connect to the PostgreSQL database (name `portal` unless you changed `POSTGRES_DB`) as `powerbi`, and choose the views in the `reporting` schema.
+
+> **Not tested yet.** These Power BI steps were written from the project's code and compose files. Try them on a test installation first.
 
 ## 1.5 Check the install worked
 
@@ -123,4 +147,4 @@ sudo git pull
 sudo docker compose -f docker-compose.yml -f deploy/compose.prod.yml up -d --build
 ```
 
-The `migrate` service applies new migrations before the API and worker start. Migrations only add, so the previous version still runs on the upgraded schema while the new one starts.
+The `migrate` service applies new migrations, and adds new roles and ready-made dashboards, before the API and worker start. If you upgrade without Docker, run `alembic upgrade head` and then `python -m app.db.seed` in `backend/`; without the second command the Operations role and the ready-made dashboards are missing. Migrations only add, so the previous version still runs on the upgraded schema while the new one starts.

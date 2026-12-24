@@ -10,10 +10,10 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.kpi_lists import MATCHED
 from app.db.models import ActiveUnitFinding, DeviceResult, ImportBatch, ImportIssue, ReconRun
 from app.db.results import DeviceFilter, count_devices
 
-MATCHED = ("matched_id", "matched_vehicle")
 SOURCES = ("invoice_3dt", "ax", "unit_listing")
 
 
@@ -89,17 +89,6 @@ async def customer_gaps(
         .limit(n)
     )
     return [CustomerGap(k, name, int(td), int(ax), int(g)) for k, name, td, ax, g in rows]
-
-
-async def previous_published(db: AsyncSession, run: ReconRun) -> ReconRun | None:
-    """The published run of the latest month before this run's month."""
-    found: ReconRun | None = await db.scalar(
-        select(ReconRun)
-        .where(ReconRun.status == "published", ReconRun.period < run.period)
-        .order_by(ReconRun.period.desc())
-        .limit(1)
-    )
-    return found
 
 
 @dataclass(frozen=True, slots=True)

@@ -48,7 +48,7 @@ test("an administrator sees every administration tab", async () => {
 
   const tabs = await screen.findByRole("navigation", { name: "Administration" });
   expect(within(tabs).getAllByRole("link").map((a) => a.textContent)).toEqual([
-    "Users", "Roles", "Settings", "Audit log",
+    "Users", "Roles", "Settings", "Translations", "Audit log",
   ]);
 });
 

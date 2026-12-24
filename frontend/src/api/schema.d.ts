@@ -1058,6 +1058,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/list-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start List Export
+         * @description The rows of a team KPI's list as xlsx, with the filters the screen has on.
+         */
+        post: operations["start_list_export_api_v1_runs__run_id__list_exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/overdue": {
         parameters: {
             query?: never;
@@ -1225,6 +1245,92 @@ export interface paths {
          * @description Months in order; a month with no row is absent, not zero.
          */
         get: operations["get_trends_api_v1_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ui-languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Languages */
+        get: operations["list_languages_api_v1_ui_languages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ui-languages/{lang}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Language */
+        get: operations["get_language_api_v1_ui_languages__lang__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Language */
+        patch: operations["change_language_api_v1_ui_languages__lang__patch"];
+        trace?: never;
+    };
+    "/api/v1/ui-languages/{lang}/texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Text */
+        put: operations["save_text_api_v1_ui_languages__lang__texts_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ui-languages/{lang}/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Translate */
+        post: operations["translate_api_v1_ui_languages__lang__translate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ui-texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ui Texts */
+        get: operations["get_ui_texts_api_v1_ui_texts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1625,7 +1731,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "own" | "shared" | "default";
+            kind: "own" | "shared" | "default" | "team";
             /** Layout */
             layout: {
                 [key: string]: unknown;
@@ -1636,6 +1742,8 @@ export interface components {
             owner_id: number | null;
             /** Schema Version */
             schema_version: number;
+            /** Team */
+            team: string | null;
         };
         /** DashboardPatch */
         DashboardPatch: {
@@ -1653,11 +1761,13 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "own" | "shared" | "default";
+            kind: "own" | "shared" | "default" | "team";
             /** Name */
             name: string;
             /** Owner Id */
             owner_id: number | null;
+            /** Team */
+            team: string | null;
         };
         /** DeviceMove */
         DeviceMove: {
@@ -1778,6 +1888,25 @@ export interface components {
         ExportStarted: {
             /** Export Id */
             export_id: number;
+        };
+        /** Filters */
+        Filters: {
+            /** Business Line */
+            business_line?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Customer */
+            customer?: string | null;
+            /** Outcome */
+            outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | null;
+            /** Product */
+            product?: string | null;
+            /** Region */
+            region?: ("greece" | "international") | null;
+            /** Service */
+            service?: string | null;
+            /** Unit Status */
+            unit_status?: ("Active" | "Inactive" | "not_in_listing") | null;
         };
         /** FindingOut */
         FindingOut: {
@@ -1908,10 +2037,52 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** LanguageIn */
+        LanguageIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** LanguageOut */
+        LanguageOut: {
+            /** Built In */
+            built_in: boolean;
+            /** Code */
+            code: string;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** LanguageTexts */
+        LanguageTexts: {
+            /** Enabled */
+            enabled: boolean;
+            /** Error */
+            error: string | null;
+            /** Texts */
+            texts: components["schemas"]["SavedText"][];
+            /** Translating */
+            translating: boolean;
+        };
+        /** LanguagesOut */
+        LanguagesOut: {
+            /** Ai Enabled */
+            ai_enabled: boolean;
+            /** Languages */
+            languages: components["schemas"]["LanguageOut"][];
+        };
         /** Layout */
         Layout: {
             /** Widgets */
             widgets: components["schemas"]["Widget"][];
+        };
+        /**
+         * ListExportIn
+         * @description filters: as in the Devices address; a typed one starts with ~ and matches part of a name.
+         */
+        ListExportIn: {
+            /** @default {} */
+            filters: components["schemas"]["Filters"];
+            /** List */
+            list: ("unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | ("customers_gap" | "overdue_lines" | "active_not_billed");
         };
         /** LoginRequest */
         LoginRequest: {
@@ -2365,6 +2536,22 @@ export interface components {
             /** Rules */
             rules: components["schemas"]["RuleIo"][];
         };
+        /** SavedText */
+        SavedText: {
+            /** English */
+            english: string;
+            /** Key */
+            key: string;
+            /** Question */
+            question: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "ai" | "person";
+            /** Text */
+            text: string | null;
+        };
         /** SecondStep */
         SecondStep: {
             /** Code */
@@ -2423,6 +2610,15 @@ export interface components {
             grantee_user_id: number | null;
             /** Id */
             id: number;
+        };
+        /** SourceTextIn */
+        SourceTextIn: {
+            /** El */
+            el: string;
+            /** En */
+            en: string;
+            /** Key */
+            key: string;
         };
         /** SuggestionOut */
         SuggestionOut: {
@@ -2484,6 +2680,15 @@ export interface components {
             /** By */
             by: number;
         };
+        /** TextIn */
+        TextIn: {
+            /** English */
+            english: string;
+            /** Key */
+            key: string;
+            /** Text */
+            text: string | null;
+        };
         /** TotpConfirm */
         TotpConfirm: {
             /** Code */
@@ -2495,6 +2700,16 @@ export interface components {
             otpauth_uri: string;
             /** Secret */
             secret: string;
+        };
+        /** TranslateIn */
+        TranslateIn: {
+            /** Texts */
+            texts: components["schemas"]["SourceTextIn"][];
+        };
+        /** TranslateStarted */
+        TranslateStarted: {
+            /** Job Id */
+            job_id: number;
         };
         /** TrendPoint */
         TrendPoint: {
@@ -2544,6 +2759,15 @@ export interface components {
             td_units: number | null;
             /** Templates */
             templates: number | null;
+        };
+        /** UiTextsOut */
+        UiTextsOut: {
+            /** Texts */
+            texts: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
         };
         /** UnexplainedOut */
         UnexplainedOut: {
@@ -3166,6 +3390,8 @@ export interface operations {
         parameters: {
             query?: {
                 state?: ("open" | "investigating" | "resolved" | "approved_exception") | null;
+                /** @description Open or investigating; overdue: also past the due date */
+                list?: ("live" | "overdue") | null;
                 assignee_id?: number | null;
                 period?: string | null;
                 subject_type?: ("device" | "customer") | null;
@@ -5361,7 +5587,7 @@ export interface operations {
     run_customers_api_v1_runs__run_id__customers_get: {
         parameters: {
             query?: {
-                flag?: ("ok" | "routes" | "template" | "standby" | "once" | "matched_vehicle" | "3dt_bills_more" | "ax_bills_more" | "same_count_different_units") | null;
+                flag?: ("ok" | "routes" | "template" | "standby" | "once" | "matched_vehicle" | "3dt_bills_more" | "ax_bills_more" | "same_count_different_units" | "with_gap") | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -5420,6 +5646,8 @@ export interface operations {
                 service?: string | null;
                 /** @description AX sheet, e.g. 41 or 49 */
                 business_line?: string | null;
+                /** @description A team KPI's list; resolved_unexplained: last month's rows */
+                list?: ("unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -5586,6 +5814,57 @@ export interface operations {
                 content?: never;
             };
             /** @description No results yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_list_export_api_v1_runs__run_id__list_exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportStarted"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The run has no results */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6022,6 +6301,237 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_languages_api_v1_ui_languages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguagesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_language_api_v1_ui_languages__lang__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lang: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageTexts"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_language_api_v1_ui_languages__lang__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lang: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A built-in language */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_text_api_v1_ui_languages__lang__texts_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lang: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A placeholder is missing or misspelt */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    translate_api_v1_ui_languages__lang__translate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lang: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslateStarted"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI is off, nothing to do, or already running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ui_texts_api_v1_ui_texts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UiTextsOut"];
+                };
             };
         };
     };

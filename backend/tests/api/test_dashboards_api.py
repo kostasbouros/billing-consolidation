@@ -43,7 +43,7 @@ URL = "/api/v1/dashboards"
 
 @contextmanager
 def _as(portal: Portal, email: str) -> Iterator[TestClient]:
-    """A client signed in as a user made by _user (not one of the portal's five)."""
+    """A client signed in as a user made by _user (not one of the portal's own)."""
     with TestClient(portal.app, base_url="https://testserver") as c:
         response = c.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD})
         assert response.status_code == 204, response.text
@@ -100,6 +100,7 @@ def test_an_analyst_creates_reads_and_lists_a_dashboard(portal: Portal) -> None:
             "kind": "own",
             "owner_id": portal.user_ids["analyst"],
             "editable": True,
+            "team": None,
         }
     ]
 
@@ -419,6 +420,7 @@ def test_grantees_list_active_users_without_emails_and_roles(portal: Portal) -> 
         "administrator",
         "auditor",
         "billing_manager",
+        "operations",
         "viewer",
     ]
     assert all(set(u) == {"id", "display_name"} for u in body["users"])
@@ -427,6 +429,7 @@ def test_grantees_list_active_users_without_emails_and_roles(portal: Portal) -> 
         {"code": "analyst", "name": "Analyst"},
         {"code": "auditor", "name": "Auditor"},
         {"code": "billing_manager", "name": "Billing manager"},
+        {"code": "operations", "name": "Operations"},
         {"code": "viewer", "name": "Viewer"},
     ]
 

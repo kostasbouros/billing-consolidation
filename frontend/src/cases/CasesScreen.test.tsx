@@ -42,7 +42,7 @@ test("open cases are grouped by assignee and list their months", async () => {
   const table = await screen.findByRole("table");
   const groups = within(table).getAllByRole("rowgroup").slice(1);
   expect(groups.map((g) => within(g).getAllByRole("row")[0]!.textContent)).toEqual(["Unassigned (1)", "Maria (1)"]);
-  expect(within(table).getAllByText("2026-11, 2026-12")).toHaveLength(2);
+  expect(within(table).getAllByText("November 2026, December 2026")).toHaveLength(2);
   expect(api.calls.find((c) => c.path === "/api/v1/cases")?.query).toContain("state=open");
 });
 
@@ -96,7 +96,7 @@ test("the drawer shows the months, adds a note and resolves with a reason", asyn
   const drawer = await screen.findByRole("dialog", { name: "Device D2" });
   const months = within(drawer).getByRole("region", { name: "Months" });
   expect(within(months).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-    "2026-11: Unexplained", "2026-12: Unexplained",
+    "November 2026: Unexplained", "December 2026: Unexplained",
   ]);
   fireEvent.change(within(drawer).getByLabelText("New note"), { target: { value: "Asked the reseller" } });
   fireEvent.click(within(drawer).getByRole("button", { name: "Add note" }));

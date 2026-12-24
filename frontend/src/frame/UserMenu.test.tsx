@@ -67,3 +67,13 @@ test("sign out calls back", () => {
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
   expect(onSignOut).toHaveBeenCalledOnce();
 });
+
+test("a click elsewhere on the page closes the menu; one inside does not", () => {
+  render(<><UserMenu me={ME_ADMIN} onSignOut={() => undefined} /><p>Elsewhere</p></>);
+  const menu = document.querySelector("details")!;
+  menu.open = true;
+  fireEvent.pointerDown(screen.getByLabelText("Theme"));
+  expect(menu.open).toBe(true);
+  fireEvent.pointerDown(screen.getByText("Elsewhere"));
+  expect(menu.open).toBe(false);
+});

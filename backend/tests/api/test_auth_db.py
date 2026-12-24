@@ -99,6 +99,7 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
             "imports:download",
             "imports:read",
             "jobs:read",
+            "lists:export",
             "mappings:edit",
             "mappings:read",
             "periods:create",
@@ -114,6 +115,7 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
             "runs:read",
             "settings:edit",
             "settings:read",
+            "texts:edit",
             "users:manage",
         ]
 
@@ -122,8 +124,8 @@ def test_seed_without_an_admin_still_creates_roles_and_permissions(db_url: str) 
     asyncio.run(seed(_sessionmaker(db_url), None, None))
 
     assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.app_user")) == 0
-    # The five roles of plan 6.5 (phase-3 spec).
-    assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.role")) == 5
+    # The five roles of plan 6.5 (phase-3 spec) and Operations (ADR 0006, 2026-12-23).
+    assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.role")) == 6
     assert asyncio.run(_count(db_url, "SELECT count(*) FROM core.role_permission")) >= 1
 
 

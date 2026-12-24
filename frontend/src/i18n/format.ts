@@ -41,13 +41,20 @@ export function formatNumber(n: number, digits = 0): string {
   }).format(n);
 }
 
+/** "2026-11" as "11/26", for the narrow labels under a chart. */
+export function shortPeriod(period: string): string {
+  return `${period.slice(5, 7)}/${period.slice(2, 4)}`;
+}
+
+const LOCALES: Record<Language, string> = { el: "el-GR", en: "en-GB" };
+
 /** "2026-11" as "Νοέμβριος 2026" or "November 2026". */
 export function formatPeriod(period: string, lang: Language): string {
   const [year = NaN, month = NaN] = period.split("-").map(Number);
   const first = new Date(Date.UTC(year, month - 1, 1));
   // Month and year together give the nominative in Greek ("Νοέμβριος"); the month alone gives
   // the genitive ("Νοεμβρίου").
-  const text = new Intl.DateTimeFormat(lang === "el" ? "el-GR" : "en-GB", {
+  const text = new Intl.DateTimeFormat(LOCALES[lang] ?? lang, {
     month: "long",
     year: "numeric",
     timeZone: "UTC",

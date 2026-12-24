@@ -4,6 +4,8 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Drawer } from "../analysis/Drawer";
 import { valueName } from "../dashboards/widgets/common";
+import type { Language } from "../i18n";
+import { formatDate, formatPeriod } from "../i18n/format";
 import type { Device } from "./pages";
 
 type History = components["schemas"]["HistoryOut"];
@@ -44,7 +46,7 @@ export function DeviceDrawer({ device: d, onClose }: { device: Device; onClose: 
         [t("dashboards.dimension.product"), d.product_info],
         [t("analysis.device.model"), d.unit_model],
         [t("analysis.device.sim"), d.sim],
-        [t("analysis.device.created"), d.created_date],
+        [t("analysis.device.created"), d.created_date ? formatDate(d.created_date) : null],
       ]} />
       <DeviceHistory deviceKey={d.device_key} />
       <DeviceCase deviceKey={d.device_key} />
@@ -66,7 +68,7 @@ function Side({ title, rows }: { title: string; rows: [string, ReactNode][] }) {
 }
 
 function DeviceHistory({ deviceKey }: { deviceKey: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [rows, setRows] = useState<History[] | "error" | null>(null);
 
   useEffect(() => {
@@ -96,7 +98,7 @@ function DeviceHistory({ deviceKey }: { deviceKey: string }) {
             <tbody>
               {rows.map((h) => (
                 <tr key={h.run_id}>
-                  <td>{h.period}</td>
+                  <td>{formatPeriod(h.period, i18n.language as Language)}</td>
                   <td>{valueName(t, "outcome", h.outcome)}</td>
                   <td>{h.customer_key}</td>
                   <td>{h.unit_status ? valueName(t, "unit_status", h.unit_status) : "—"}</td>

@@ -94,7 +94,16 @@ test("a second bar series draws beside the first, and has its own column", () =>
 test("with lineMax the line has its own scale: 50 of 100 sits at half height whatever the bars", () => {
   const points = [{ period: "2026-11", line: 50, bars: 900 }];
   const { container } = render(<TrendChart label="T" lineLabel="Match %" barsLabel="3DT only" points={points} lineMax={100} />);
-  // The chart is 40 units high: 50 of 100 → y = 40 - 20 = 20. The bar is its own tallest, so full height.
-  expect(container.querySelector("svg circle")!.getAttribute("cy")).toBe("20");
-  expect(container.querySelector("svg rect")!.getAttribute("height")).toBe("40");
+  // Places are in percent of the chart: 50 of 100 → half way down. The bar is its own tallest, so full height.
+  expect(container.querySelector("svg circle")!.getAttribute("cy")).toBe("50%");
+  expect(container.querySelector("svg rect")!.getAttribute("height")).toBe("100%");
+});
+
+test("the chart shows its scale and its months, thinned out when there are many", () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ period: `2026-${String(i + 1).padStart(2, "0")}`, line: 1, bars: 40 }));
+  const { container } = render(<TrendChart label="T" lineLabel="Match %" barsLabel="3DT only" points={many} lineMax={100} />);
+  expect([...container.querySelectorAll(".axis")].map((a) => a.textContent)).toEqual(["400", "1000"]); // 40 over 0, 100 over 0
+  const months = [...container.querySelectorAll(".months span")].map((m) => m.textContent);
+  expect(months).toHaveLength(6);
+  expect(months.at(-1)).toBe("12/26");
 });

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
 import { ExportButton, type ExportView } from "./ExportButton";
+import { ListDownload, type ListName } from "./ListDownload";
 import { SortableTable } from "./SortableTable";
 import { filterRows, useLoadAll, type Column, type LoadStatus, type PageAnswer } from "./table";
 
@@ -18,7 +19,11 @@ export type ListSpec<T> = {
   load: (filter: string) => { key: string; page: (cursor: string | undefined) => Promise<PageAnswer<T>> };
   serverFilter?: ServerFilter;
   exportAs?: { format: "xlsx" | "csv"; view: ExportView | null };
+  /** The list behind a team KPI: the server filter value that shows it. */
+  kpiList?: { filter: string; name: ListName };
   onOpen?: (row: T) => void;
+  /** The order the list opens in, until a header is chosen; none: as loaded. */
+  firstOrder?: (a: T, b: T) => number;
 };
 
 /** The message for a list that has nothing to show yet, or null when it has rows to draw. */
@@ -32,14 +37,19 @@ export function useStatusText(status: LoadStatus): string | null {
 }
 
 /** A whole list on screen: server filter, text filter, export, then the sortable table. */
-export function ListView<T>({ me, runId, spec }: { me: Me; runId: number; spec: ListSpec<T> }) {
+export function ListView<T>({ me, runId, spec, first = "" }: {
+  me: Me; runId: number; spec: ListSpec<T>;
+  /** The server filter the list opens with. */
+  first?: string;
+}) {
   const { t } = useTranslation();
-  const [server, setServer] = useState("");
+  const [server, setServer] = useState(first);
   const [text, setText] = useState("");
   const { key, page } = spec.load(server);
   const { rows, status } = useLoadAll(key, page);
   const message = useStatusText(status);
-  const shown = rows ? filterRows(rows, spec.columns, text) : [];
+  const found = rows ? filterRows(rows, spec.columns, text) : [];
+  const shown = spec.firstOrder ? [...found].sort(spec.firstOrder) : found;
 
   return (
     <section className="list">
@@ -57,11 +67,17 @@ export function ListView<T>({ me, runId, spec }: { me: Me; runId: number; spec: 
           {t("analysis.filter")}{" "}
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} />
         </label>
-        {spec.exportAs && <ExportButton me={me} runId={runId} format={spec.exportAs.format} view={spec.exportAs.view} />}
+        {spec.kpiList && spec.kpiList.filter === server && me.permissions.includes("lists:export")
+          ? <ListDownload me={me} runId={runId} list={spec.kpiList.name} columns={spec.columns} rows={shown}
+              ready={status === "ready" && rows !== null} narrowed={text.trim() !== ""} />
+          : spec.exportAs && <ExportButton me={me} runId={runId} format={spec.exportAs.format} view={spec.exportAs.view} />}
       </div>
       {message ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
         : shown.length === 0 ? <p className="muted">{t("analysis.empty")}</p>
-        : <SortableTable columns={spec.columns} rows={shown} rowKey={spec.rowKey} caption={spec.caption} keyboard onOpen={spec.onOpen} />}
+        : <>
+          {spec.onOpen && <p className="muted row-keys">{t("analysis.rowKeys")}</p>}
+          <SortableTable columns={spec.columns} rows={shown} rowKey={spec.rowKey} caption={spec.caption} keyboard onOpen={spec.onOpen} />
+        </>}
     </section>
   );
 }

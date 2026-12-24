@@ -17,9 +17,11 @@ PERMISSIONS: dict[str, str] = {
     "periods:lock": "Lock a month that has a published run",
     "periods:unlock": "Reopen a locked month",
     "exports:create": "Export a run's results as xlsx or csv",
+    "lists:export": "Download the list behind a team KPI as xlsx",
     "roles:read": "See roles and the permission catalogue",
     "settings:read": "See thresholds and settings",
     "settings:edit": "Change thresholds and settings",
+    "texts:edit": "Translate and correct the texts on the screens",
     "audit:read": "Read the audit log",
     "dashboards:read": "See dashboards shared with you and the default dashboard",
     "dashboards:create": "Create, save and copy your own dashboards",
@@ -39,6 +41,7 @@ _OWN_DASHBOARDS = frozenset({"dashboards:read", "dashboards:create", "dashboards
 _REVIEW_READ = frozenset({"cases:read", "rules:read", "mappings:read"})
 # Plan 6.5: the Analyst works cases and edits mappings, but not rules.
 _REVIEW_WORK = _REVIEW_READ | {"cases:work", "mappings:edit"}
+_VIEWER = frozenset({"periods:read", "runs:read"}) | _OWN_DASHBOARDS
 ROLES: dict[str, tuple[str, frozenset[str]]] = {
     ADMINISTRATOR: ("Administrator", frozenset(PERMISSIONS)),
     "billing_manager": (
@@ -53,6 +56,7 @@ ROLES: dict[str, tuple[str, frozenset[str]]] = {
             "runs:publish",
             "periods:lock",
             "exports:create",
+            "lists:export",
             "roles:read",
             "settings:read",
             "rules:edit",
@@ -63,10 +67,12 @@ ROLES: dict[str, tuple[str, frozenset[str]]] = {
     "analyst": (
         "Analyst",
         _READ
-        | {"imports:create", "runs:create", "exports:create"}
+        | {"imports:create", "runs:create", "exports:create", "lists:export"}
         | _OWN_DASHBOARDS
         | _REVIEW_WORK,
     ),
-    "viewer": ("Viewer", frozenset({"periods:read", "runs:read"}) | _OWN_DASHBOARDS),
+    "viewer": ("Viewer", _VIEWER),
+    # Sales, support, implementation and management: a Viewer who may take the KPI lists away.
+    "operations": ("Operations", _VIEWER | {"lists:export"}),
     "auditor": ("Auditor", _READ | {"roles:read", "audit:read", "dashboards:read"} | _REVIEW_READ),
 }

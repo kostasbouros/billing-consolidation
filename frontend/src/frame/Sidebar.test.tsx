@@ -1,3 +1,4 @@
+import { setLanguage } from "../i18n";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
@@ -18,14 +19,15 @@ const REVIEW_WORK = [...REVIEW_READ, "cases:work", "mappings:edit"];
 const ROLES: Record<string, string[]> = {
   administrator: ["users:manage", "periods:read", "periods:create", "imports:read", "imports:create",
     "imports:confirm", "imports:download", "profiles:read", "jobs:read", "runs:read", "runs:create",
-    "runs:publish", "periods:lock", "periods:unlock", "exports:create", "roles:read", "settings:read",
+    "runs:publish", "periods:lock", "periods:unlock", "exports:create", "lists:export", "roles:read", "settings:read",
     "settings:edit", "audit:read", "dashboards:read", "dashboards:create", "dashboards:share",
     "dashboards:edit_default", ...REVIEW_WORK, "rules:edit"],
   billing_manager: [...READ, "periods:create", "imports:create", "imports:confirm", "imports:download",
-    "runs:create", "runs:publish", "periods:lock", "exports:create", "roles:read", "settings:read",
+    "runs:create", "runs:publish", "periods:lock", "exports:create", "lists:export", "roles:read", "settings:read",
     ...OWN_DASHBOARDS, ...REVIEW_WORK, "rules:edit"],
-  analyst: [...READ, "imports:create", "runs:create", "exports:create", ...OWN_DASHBOARDS, ...REVIEW_WORK],
+  analyst: [...READ, "imports:create", "runs:create", "exports:create", "lists:export", ...OWN_DASHBOARDS, ...REVIEW_WORK],
   viewer: ["periods:read", "runs:read", ...OWN_DASHBOARDS],
+  operations: ["periods:read", "runs:read", "lists:export", ...OWN_DASHBOARDS],
   auditor: [...READ, "roles:read", "audit:read", "dashboards:read", ...REVIEW_READ],
 };
 
@@ -37,6 +39,7 @@ const EXPECTED: Record<string, string[]> = {
   billing_manager: ALL,
   analyst: ALL.filter((x) => x !== "Administration"),
   viewer: ["Dashboards", "Reconciliation", "Customers", "Devices", "Trends"],
+  operations: ["Dashboards", "Reconciliation", "Customers", "Devices", "Trends"],
   auditor: ALL,
 };
 
@@ -110,4 +113,20 @@ test("the dashboard list is read again when a dashboard is copied, deleted or re
   api.replies["GET /api/v1/dashboards"] = { status: 200, body: [{ id: 9, name: "My copy", kind: "own", owner_id: 1, editable: true }] };
   act(() => dashboardsChanged());
   expect(await screen.findByRole("link", { name: "My copy" })).toBeTruthy();
+});
+
+test("the ready-made dashboards have their own group, named in the reader's language", async () => {
+  fakeApi({ "GET /api/v1/dashboards": { status: 200, body: [
+    { id: 1, name: "Default", kind: "default", owner_id: null, editable: true, team: null },
+    { id: 5, name: "Sales", kind: "team", owner_id: null, editable: false, team: "sales" },
+  ] } });
+  render(<Sidebar me={{ ...ME_ADMIN, permissions: ROLES.operations! }} />);
+  const group = await screen.findByRole("list", { name: "Ready-made" });
+  expect(within(group).getByRole("link", { name: "Sales" }).getAttribute("href")).toContain("/dashboards/5");
+  setLanguage("el");
+  try {
+    expect(await screen.findByRole("link", { name: "Πωλήσεις" })).toBeTruthy();
+  } finally {
+    setLanguage("en");
+  }
 });

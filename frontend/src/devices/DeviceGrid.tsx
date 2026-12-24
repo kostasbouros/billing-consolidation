@@ -56,7 +56,7 @@ export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, on
     return () => cancelAnimationFrame(frame);
   }, [selected, focusSelected]);
 
-  const template = { gridTemplateColumns: `repeat(${columns.length}, minmax(8rem, 1fr))` };
+  const template = { gridTemplateColumns: `minmax(9.5rem, 1.1fr) repeat(${columns.length - 1}, minmax(7.5rem, 1fr))` };
   return (
     <div role="table" aria-label={t("analysis.devices.grid")} aria-rowcount={rows.length + 1} className="vgrid">
       <div role="rowgroup">
@@ -77,7 +77,16 @@ export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, on
                 aria-selected={item.index === selected ? true : undefined}
                 className="vrow" onClick={() => onOpen(item.index)}
                 style={{ ...template, position: "absolute", top: 0, left: 0, right: 0, height: ROW, transform: `translateY(${item.start}px)` }}>
-                {columns.map((c) => <span key={c.key} role="cell">{c.value(d) ?? ""}</span>)}
+                {columns.map((c, at) => {
+                  const text = c.value(d) ?? "";
+                  // The first cell is a button, so Tab reaches the row; its click is the row's own.
+                  // A cut-off value is whole in the tooltip.
+                  return (
+                    <span key={c.key} role="cell" title={String(text) || undefined}>
+                      {at === 0 ? <button type="button" className="link cell">{text}</button> : text}
+                    </span>
+                  );
+                })}
               </div>
             );
           })}

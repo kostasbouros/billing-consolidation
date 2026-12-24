@@ -74,6 +74,7 @@ test("a finished run can be published by someone who may publish", async () => {
   const onChanged = vi.fn();
   render(<StatusStrip me={MANAGER} month={OPEN} batches={ALL_READY} onChanged={onChanged} />);
   fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
+  fireEvent.click(within(await screen.findByRole("group", { name: "Publish run #12 for November 2026?" })).getByRole("button", { name: "Publish" }));
   expect(await screen.findByText("Run #12 is published")).toBeTruthy();
   expect(onChanged).toHaveBeenCalled();
 });
@@ -105,6 +106,18 @@ test("a month locked meanwhile: the refusal is shown and the screen reloads the 
   const onChanged = vi.fn();
   render(<StatusStrip me={MANAGER} month={OPEN} batches={ALL_READY} onChanged={onChanged} />);
   fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
+  fireEvent.click(within(await screen.findByRole("group", { name: "Publish run #12 for November 2026?" })).getByRole("button", { name: "Publish" }));
   expect((await screen.findByRole("alert")).textContent).toBe("Period 2026-11 is locked");
   await waitFor(() => expect(onChanged).toHaveBeenCalled());
+});
+
+test("Publish asks first, names the run it replaces, and Cancel publishes nothing", async () => {
+  const api = withRuns([run(12, "succeeded"), run(9, "published")]);
+  render(<StatusStrip me={MANAGER} month={OPEN} batches={ALL_READY} onChanged={vi.fn()} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
+  const ask = screen.getByRole("group", { name: "Publish run #12 for November 2026?" });
+  expect(ask.textContent).toContain("It replaces run #9");
+  fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("group")).toBeNull();
+  expect(api.calls.filter((c) => c.method === "POST")).toEqual([]);
 });
