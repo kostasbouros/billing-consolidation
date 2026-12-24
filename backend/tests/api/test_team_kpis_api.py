@@ -227,6 +227,8 @@ def test_operations_downloads_exactly_the_rows_on_screen(portal: Portal, run_id:
             assert [str(r[0]) for r in rows[1:]] == shown, name
         gap = _download(portal, c, run_id, list="customers_gap")
         assert len(gap) - 1 == 28
+        assert gap[0][:3] == ("Customer key", "Customer from AX", "Customer name")
+        assert all(r[2] for r in gap[1:])
         assert len(_download(portal, c, run_id, list="overdue_lines")) - 1 == 0
         assert len(_download(portal, c, run_id, list="active_not_billed")) - 1 == 0
         # Typed on the screen: part of the name, ignoring case.

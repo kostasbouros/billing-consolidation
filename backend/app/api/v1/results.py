@@ -66,6 +66,9 @@ class DeviceOut(BaseModel):
     on_ax: bool
     customer_key: str
     customer_from_ax: bool
+    customer_name: str = Field(
+        description="As on Customers: the AX customer's billing name, else the 3DT company"
+    )
     td_region: str | None
     td_company: str | None
     td_unit_name: str | None
@@ -88,8 +91,13 @@ class DeviceOut(BaseModel):
     mark: MarkOut | None = None
 
     @classmethod
-    def of(cls, d: DeviceResult) -> "DeviceOut":
-        return cls.model_validate(d, from_attributes=True)
+    def of(cls, d: DeviceResult, customer_name: str) -> "DeviceOut":
+        return cls.model_validate(
+            {
+                **{f: getattr(d, f) for f in cls.model_fields if hasattr(d, f)},
+                "customer_name": customer_name,
+            }
+        )
 
 
 def _mark(m: marks.Mark | None, user: User) -> MarkOut | None:
@@ -108,6 +116,9 @@ def _mark(m: marks.Mark | None, user: User) -> MarkOut | None:
 class CustomerOut(BaseModel):
     customer_key: str
     customer_from_ax: bool
+    customer_name: str = Field(
+        description="AX `Πελάτης Τιμολόγησης` when customer_from_ax, else the 3DT company"
+    )
     td_devices: int
     ax_devices: int
     outcomes: dict[str, int]
@@ -115,11 +126,12 @@ class CustomerOut(BaseModel):
     flag: str
 
     @classmethod
-    def of(cls, c: CustomerResult) -> "CustomerOut":
+    def of(cls, c: CustomerResult, name: str) -> "CustomerOut":
         names: tuple[str, ...] = get_args(OutcomeName)
         return cls(
             customer_key=c.customer_key,
             customer_from_ax=c.customer_from_ax,
+            customer_name=name,
             td_devices=c.td_devices,
             ax_devices=c.ax_devices,
             outcomes={o: getattr(c, o) for o in names if getattr(c, o)},
@@ -227,9 +239,10 @@ async def run_devices(
         else:
             rows = await kpi_lists.list_devices(db, run, kpi_list, f, after_id=after, limit=limit)
         marked = await marks.current(db, [d.device_key for d in rows])
+        names = await results.customer_names(db, rows)
     items = [
-        DeviceOut.of(d).model_copy(update={"mark": _mark(marked.get(d.device_key), user)})
-        for d in rows
+        DeviceOut.of(d, n).model_copy(update={"mark": _mark(marked.get(d.device_key), user)})
+        for d, n in zip(rows, names, strict=True)
     ]
     return pages.page(items, rows[-1].id if rows else None, limit)
 
@@ -256,7 +269,9 @@ async def run_customers(
     async with sm() as db:
         await readable_run(db, run_id, user)
         rows = await results.customers(db, run_id, flag, after_id=pages.decode(cursor), limit=limit)
-    return pages.page([CustomerOut.of(c) for c in rows], rows[-1].id if rows else None, limit)
+        names = await results.customer_names(db, rows)
+    items = [CustomerOut.of(c, n) for c, n in zip(rows, names, strict=True)]
+    return pages.page(items, rows[-1].id if rows else None, limit)
 
 
 @router.get("/{run_id}/products", responses={404: {}})

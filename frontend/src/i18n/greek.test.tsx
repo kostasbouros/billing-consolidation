@@ -227,7 +227,7 @@ test("the reconciliation, customers and devices screens in Greek have no English
     "GET /api/v1/runs/12/active-findings": page([{ device_key: "DEV1", finding: "not_invoiced_anywhere", company: null, unit_name: null, product_type: null }]),
     "GET /api/v1/runs/12/overdue": page([{ ax_line_id: 1, ax_entity: "41", agreement: "SA-1", line_no: "1", kind: "unknown_frequency", due: null }]),
     "GET /api/v1/runs/12/devices": page([dev]),
-    "GET /api/v1/runs/12/customers": page([{ customer_key: "C1", customer_from_ax: false, td_devices: 1, ax_devices: 0,
+    "GET /api/v1/runs/12/customers": page([{ customer_key: "C1", customer_from_ax: false, customer_name: "C1", td_devices: 1, ax_devices: 0,
       outcomes: { unexplained: 1 }, gap: 1, flag: "3dt_bills_more" }]),
     "GET /api/v1/devices/DEV1/history": { status: 200, body: [{ period: "2026-11", run_id: 12, outcome: "unexplained", customer_key: "C1", unit_status: "Active" }] },
   });

@@ -118,6 +118,34 @@ def test_breakdowns(portal: Portal) -> None:
     assert {d["outcome"] for d in ended} == {"ended_line_still_invoiced"}
 
 
+def test_customers_carry_the_name_from_the_source_file(portal: Portal) -> None:
+    # The AX name is column `Πελάτης Τιμολόγησης` of tests/fixtures/ax.xlsx for billing code
+    # 542655552, read from the raw cells with openpyxl (one name per code in the fixture).
+    run_id = _ran(portal)
+    with portal.client("analyst") as c:
+        customers = _all(c, f"/api/v1/runs/{run_id}/customers")
+    ax = next(r for r in customers if r["customer_key"] == "542655552" and r["customer_from_ax"])
+    assert ax["customer_name"] == ("TTOTHON ΒΑΨΒΧΝΜΖΓ & ΙΡΖΤΧΦΥΟΖΗΠ ΒΦΥΥΗΑΟΖΘΡΜΠ ΤΕΜΥΘΗΟΦΛΦΧ ΗΖ")
+    # A customer known only from the invoice is keyed by its 3DT company, which is its name.
+    td = [r for r in customers if not r["customer_from_ax"]]
+    assert td
+    assert all(r["customer_name"] == r["customer_key"] for r in td)
+    assert all(r["customer_name"] for r in customers)
+
+
+def test_devices_carry_their_customers_name_even_without_an_ax_line(portal: Portal) -> None:
+    # Same hand-read name as above. Some of the 44 devices are unexplained: on no AX line, so
+    # only the customer, not the device, has an AX name.
+    run_id = _ran(portal)
+    with portal.client("analyst") as c:
+        rows = _all(c, f"/api/v1/runs/{run_id}/devices?customer=542655552")
+    assert len(rows) == 44
+    assert any(r["ax_billing_customer_name"] is None for r in rows)
+    assert {r["customer_name"] for r in rows} == {
+        "TTOTHON ΒΑΨΒΧΝΜΖΓ & ΙΡΖΤΧΦΥΟΖΗΠ ΒΦΥΥΗΑΟΖΘΡΜΠ ΤΕΜΥΘΗΟΦΛΦΧ ΗΖ"
+    }
+
+
 def test_results_of_an_unpublished_run_are_hidden_from_a_viewer(portal: Portal) -> None:
     run_id = _ran(portal)
     with portal.client("viewer") as c:

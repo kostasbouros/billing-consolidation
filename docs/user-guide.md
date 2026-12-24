@@ -26,7 +26,7 @@ described in [the README's web app section](../README.md#the-web-app).
    wrong, fix the inputs and run again. Only published runs count.
 5. **Publish** and confirm. The month's unexplained devices then become cases, or join the cases already open
    for them.
-6. **Work the cases** on **Cases**. Assign them, add notes and resolve each one with a reason
+6. **Work the cases** on **Cases**. Each case shows the device's company and unit name, what each file said, and where to fix it. Assign them, add notes and resolve each one with a reason
    (billed in AX, not billable, terminated, duplicate, other). A case stays open across months
    until someone resolves it. To mark many devices at once, for example a whole company, use
    **Devices**: filter, *Select all*, then choose a product, a status or both.

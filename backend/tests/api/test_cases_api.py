@@ -207,3 +207,77 @@ def test_audit_rows_carry_no_device_key_and_no_note_text(portal: Portal) -> None
     text = repr(rows)
     assert "D2" not in text
     assert "secret words" not in text
+
+
+DESCRIBED = {
+    "td_company",
+    "td_unit_name",
+    "td_invoice_no",
+    "ax_billing_customer_code",
+    "ax_billing_customer_name",
+    "unexplained_group",
+}
+
+
+def _describe(portal: Portal, period: date, key: str, **fields: str) -> None:
+    """Fill in a device row of the month's published run, as a run would from the files."""
+    assert set(fields) <= DESCRIBED
+    sets = ", ".join(f"{f} = :{f}" for f in fields)
+    portal.query(
+        f"UPDATE recon.device_result SET {sets} WHERE device_key = :k AND run_id ="  # noqa: S608 - names from DESCRIBED
+        " (SELECT id FROM recon.recon_run WHERE period = :p AND status = 'published')"
+        " RETURNING id",
+        k=key,
+        p=period,
+        **fields,
+    )
+
+
+def test_a_device_case_shows_the_device_as_its_newest_month_saw_it(portal: Portal) -> None:
+    _two_months(portal)
+    _describe(portal, NOV, "D2", td_company="OLD NAME", td_unit_name="OLD-1")
+    _describe(
+        portal,
+        DEC,
+        "D2",
+        td_company="ACME FLEET",
+        td_unit_name="ABC-1234",
+        td_invoice_no="27032",
+        ax_billing_customer_code="C1",
+        ax_billing_customer_name="ACME SA",
+        unexplained_group="company_in_ax",
+    )
+    d2 = _case_id(portal, "D2")
+    with portal.client("analyst") as c:
+        listed = {x["subject_key"]: x for x in c.get("/api/v1/cases").json()["items"]}
+        detail = c.get(f"/api/v1/cases/{d2}").json()
+    assert (listed["D2"]["subject_name"], listed["D2"]["unit_name"]) == ("ACME FLEET", "ABC-1234")
+    assert (listed["D4"]["subject_name"], listed["D4"]["unit_name"]) == (None, None)
+    assert detail["seen_in_period"] == "2026-12-01"
+    device = detail["device"]
+    assert device["device_key"] == "D2"
+    assert (device["td_company"], device["td_unit_name"]) == ("ACME FLEET", "ABC-1234")
+    assert device["td_invoice_no"] == "27032"
+    assert device["ax_billing_customer_name"] == "ACME SA"
+    assert device["unexplained_group"] == "company_in_ax"
+
+
+def test_a_customer_case_is_named_from_the_month_it_was_opened_in(portal: Portal) -> None:
+    _two_months(portal)
+    _describe(portal, DEC, "D2", ax_billing_customer_name="ACME SA")
+    with portal.client("analyst") as c:
+        made = c.post(
+            "/api/v1/cases",
+            json={"subject_type": "customer", "subject_key": "C1", "period": "2026-12"},
+        )
+        assert made.status_code == 201, made.text
+        assert made.json()["subject_name"] == "ACME SA"
+        detail = c.get(f"/api/v1/cases/{made.json()['id']}").json()
+        unknown = c.post(
+            "/api/v1/cases",
+            json={"subject_type": "device", "subject_key": "ZZ", "period": "2026-12"},
+        ).json()
+    assert detail["subject_name"] == "ACME SA"
+    assert detail["device"] is None
+    assert detail["seen_in_period"] == "2026-12-01"
+    assert (unknown["subject_name"], unknown["unit_name"]) == (None, None)

@@ -13,20 +13,20 @@ afterEach(() => {
 const MANAGER = { ...ME_ADMIN, id: 4, permissions: ["runs:read", "exports:create"] };
 const VIEWER = { ...ME_ADMIN, id: 5, permissions: ["runs:read"] };
 const customer = (key: string, fromAx: boolean, outcomes: Record<string, number>, more: object = {}) => ({
-  customer_key: key, customer_from_ax: fromAx, td_devices: 0, ax_devices: 0, outcomes, gap: 0, flag: "ok", ...more,
+  customer_key: key, customer_from_ax: fromAx, customer_name: key, td_devices: 0, ax_devices: 0, outcomes, gap: 0, flag: "ok", ...more,
 });
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 /** C1 is listed twice: once from AX (2 devices), once from the invoice side (1 device). */
 const ROWS = [
-  customer("C1", true, { matched_id: 1, ax_only: 1 }, { ax_devices: 2, flag: "ax_bills_more", gap: -1 }),
+  customer("C1", true, { matched_id: 1, ax_only: 1 }, { customer_name: "ACME SA", ax_devices: 2, flag: "ax_bills_more", gap: -1 }),
   customer("C1", false, { unexplained: 1 }, { td_devices: 1, flag: "3dt_bills_more", gap: 1 }),
   customer("C9", false, { matched_id: 3 }, { td_devices: 3, ax_devices: 3 }),
 ];
 const C1_DEVICES = [
-  device("A1", { customer_from_ax: true, outcome: "matched_id" }),
-  device("A2", { customer_from_ax: true, outcome: "ax_only" }),
+  device("A1", { customer_from_ax: true, outcome: "matched_id", customer_name: "ACME SA" }),
+  device("A2", { customer_from_ax: true, outcome: "ax_only", customer_name: "ACME SA" }),
   device("T1", { customer_from_ax: false, outcome: "unexplained" }),
 ];
 
@@ -63,6 +63,18 @@ test("the roll-up lists each customer row", async () => {
   expect(within(table).getByText("AX bills more")).toBeTruthy();
 });
 
+test("an AX customer shows its name, with the billing code in its own column", async () => {
+  customersApi();
+  openAt("/customers?period=2026-11&run=12");
+  await screen.findByText("C9");
+  const table = screen.getByRole("table", { name: "Customers" });
+  const header = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+  expect(header.slice(0, 2)).toEqual(["Customer", "AX code"]);
+  const [ax, td] = rowsOf(table).map((r) => within(r).getAllByRole("cell").map((c) => c.textContent));
+  expect(ax!.slice(0, 2)).toEqual(["ACME SA", "C1"]);
+  expect(td!.slice(0, 2)).toEqual(["C1", ""]);
+});
+
 test("the flag filter goes to the server", async () => {
   const asked = customersApi();
   openAt("/customers?period=2026-11&run=12");
@@ -72,21 +84,36 @@ test("the flag filter goes to the server", async () => {
 });
 
 test.each([
-  [0, ["A1", "A2"]],
-  [1, ["T1"]],
-])("row %i's drawer lists only its own side's devices, as many as the row counts", async (index, keys) => {
+  [0, "ACME SA (C1)", ["A1", "A2"]],
+  [1, "C1", ["T1"]],
+])("row %i's drawer lists only its own side's devices, as many as the row counts", async (index, title, keys) => {
   customersApi();
   openAt("/customers?period=2026-11&run=12");
   await screen.findByText("C9");
   const row = rowsOf(screen.getByRole("table", { name: "Customers" }))[index]!;
   fireEvent.click(within(row).getAllByRole("cell")[0]!);
-  const drawer = screen.getByRole("dialog", { name: "Customer C1" });
-  const list = await within(drawer).findByRole("table", { name: "Devices of C1" });
+  const drawer = screen.getByRole("dialog", { name: `Customer ${title}` });
+  const list = await within(drawer).findByRole("table", { name: `Devices of ${title}` });
   const shown = rowsOf(list).map((r) => within(r).getAllByRole("cell")[0]!.textContent);
   expect(shown).toEqual(keys);
   const counted = Object.values(ROWS[index]!.outcomes).reduce((a, b) => a + b, 0);
   expect(shown).toHaveLength(counted);
   expect(within(drawer).getByText(`${counted} device${counted === 1 ? "" : "s"}`)).toBeTruthy();
+});
+
+test.each([
+  [0, "ACME SA"],
+  [1, "C1"],
+])("row %i's devices name their customer, not just its code", async (index, name) => {
+  customersApi();
+  openAt("/customers?period=2026-11&run=12");
+  await screen.findByText("C9");
+  fireEvent.click(within(rowsOf(screen.getByRole("table", { name: "Customers" }))[index]!).getAllByRole("cell")[0]!);
+  const list = await screen.findByRole("table", { name: /^Devices of/ });
+  const header = within(list).getAllByRole("columnheader").map((h) => h.textContent);
+  const at = header.indexOf("Customer");
+  const shown = rowsOf(list).map((r) => within(r).getAllByRole("cell")[at]!.textContent);
+  expect(new Set(shown)).toEqual(new Set([name]));
 });
 
 test("the drawer links to Devices filtered to the customer", async () => {

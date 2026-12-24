@@ -1,10 +1,12 @@
 """Review cases (plan 4.4, phase-7 spec). A case is keyed by device or customer, not by run;
 publishing a month links each unexplained device to its live case, or opens one."""
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from sqlalchemy import delete, exists, func, insert, select
+from sqlalchemy import delete, exists, func, insert, select, tuple_
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -260,3 +262,85 @@ async def add_note(db: AsyncSession, case_id: int, body: str, author_id: int) ->
     await db.flush()
     await db.refresh(note)
     return note
+
+
+@dataclass(frozen=True, slots=True)
+class Context:
+    """What the files say about a case's subject, from one month's published run."""
+
+    period: date | None  # the month it comes from; None: no published run to read
+    device: DeviceResult | None  # a device case's row in that run
+    name: str | None  # 3DT company or AX customer name; a customer case's name
+    unit_name: str | None  # 3DT unit name or AX vehicle
+
+
+NO_CONTEXT = Context(None, None, None, None)
+
+
+async def _source_runs(
+    db: AsyncSession, cases: Sequence[ReviewCase]
+) -> dict[int, tuple[date, int]]:
+    """Each case's newest linked month and its run; a case with no month linked (opened by
+    hand) reads the published run of the month it was opened in, if there is one."""
+    ids = [c.id for c in cases]
+    newest = select(CasePeriod.case_id, CasePeriod.period, CasePeriod.run_id).where(
+        CasePeriod.case_id.in_(ids)
+    )
+    newest = newest.distinct(CasePeriod.case_id).order_by(
+        CasePeriod.case_id, CasePeriod.period.desc()
+    )
+    found = {i: (p, r) for i, p, r in (await db.execute(newest)).tuples()}
+    months = {c.opened_in_period for c in cases if c.id not in found}
+    if months:
+        published = select(ReconRun.period, ReconRun.id).where(
+            ReconRun.period.in_(months), ReconRun.status == "published"
+        )
+        runs = {p: r for p, r in (await db.execute(published)).tuples()}
+        for c in cases:
+            if c.id not in found and c.opened_in_period in runs:
+                found[c.id] = (c.opened_in_period, runs[c.opened_in_period])
+    return found
+
+
+async def contexts(db: AsyncSession, cases: Sequence[ReviewCase]) -> dict[int, Context]:
+    """Each case's Context, in a fixed number of queries whatever the number of cases."""
+    if not cases:
+        return {}
+    runs = await _source_runs(db, cases)
+    linked = [(c, runs[c.id][1]) for c in cases if c.id in runs]
+    devices = [(r, c.subject_key) for c, r in linked if c.subject_type == "device"]
+    customers = [(r, c.subject_key) for c, r in linked if c.subject_type == "customer"]
+    d = DeviceResult
+    rows: dict[tuple[int, str], DeviceResult] = {}
+    if devices:
+        query = select(d).where(tuple_(d.run_id, d.device_key).in_(devices))
+        rows = {(x.run_id, x.device_key): x for x in await db.scalars(query)}
+    names: dict[tuple[int, str], str] = {}
+    if customers:
+        query_ = (
+            select(d.run_id, d.customer_key, func.max(d.ax_billing_customer_name))
+            .where(tuple_(d.run_id, d.customer_key).in_(customers), d.customer_from_ax)
+            .group_by(d.run_id, d.customer_key)
+        )
+        names = {(r, k): n for r, k, n in (await db.execute(query_)).tuples() if n}
+    out: dict[int, Context] = {}
+    for c in cases:
+        if c.id not in runs:
+            out[c.id] = NO_CONTEXT
+            continue
+        period, run_id = runs[c.id]
+        if c.subject_type == "customer":
+            name = names.get((run_id, c.subject_key), c.subject_key)
+            out[c.id] = Context(period, None, name, None)
+            continue
+        row = rows.get((run_id, c.subject_key))
+        if row is None:
+            out[c.id] = Context(period, None, None, None)
+            continue
+        out[c.id] = Context(
+            period,
+            row,
+            row.td_company or row.ax_billing_customer_name,
+            row.td_unit_name or row.ax_vehicle,
+        )
+    return out

@@ -10,6 +10,10 @@ import type { Device } from "../devices/pages";
 import { buildRoute } from "../route";
 import type { Customer } from "./CustomersScreen";
 
+/** How a customer row is named: an AX customer by its name and billing code, else by its 3DT company. */
+export const customerLabel = (c: Customer) =>
+  c.customer_from_ax && c.customer_name !== c.customer_key ? `${c.customer_name} (${c.customer_key})` : c.customer_name;
+
 /** One customer row: its figures and its devices. A key can be listed twice (from AX and from the
  * invoice side), so only the devices on this row's side are kept, and the count matches the row. */
 export function CustomerDrawer({ customer: c, runId, period, onClose }: {
@@ -27,7 +31,7 @@ export function CustomerDrawer({ customer: c, runId, period, onClose }: {
   const devices = `#${buildRoute({ screen: "devices", period, run: runId, filters: { customer: c.customer_key } })}`;
 
   return (
-    <Drawer title={t("analysis.customer.title", { key: c.customer_key })} onClose={onClose}>
+    <Drawer title={t("analysis.customer.title", { key: customerLabel(c) })} onClose={onClose}>
       <dl className="figures">
         <div><dt>{t("analysis.col.fromAx")}</dt><dd>{t(c.customer_from_ax ? "common.yes" : "common.no")}</dd></div>
         <div><dt>{t("analysis.col.tdDevices")}</dt><dd>{c.td_devices}</dd></div>
@@ -40,7 +44,7 @@ export function CustomerDrawer({ customer: c, runId, period, onClose }: {
         <>
           <h3>{t("analysis.customer.devices", { count: rows!.length })}</h3>
           <SortableTable columns={deviceColumns(t)} rows={rows!} rowKey={(d) => d.device_key}
-            caption={t("analysis.customer.list", { key: c.customer_key })} />
+            caption={t("analysis.customer.list", { key: customerLabel(c) })} />
         </>
       )}
     </Drawer>

@@ -35,8 +35,8 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | U-18 | user | Reconciliation, overdue tab with filter | `#/reconciliation/overdue?period=2026-12` | An | type in Filter, pick a kind | filter box and kind select |
 | U-19 | user | Export dialog | `#/reconciliation/overdue?period=2026-11` | An | click Export | region choice |
 | U-20 | user | AI summary panel | `#/reconciliation/products?period=2026-11` | BM | AI on with a key (or capture the "key is missing" message) | the summary and the counts it was based on |
-| U-21 | user | Customers list | `#/customers?period=2026-11` | An | none | flag filter, a row |
-| U-22 | user | Customer drawer | `#/customers?period=2026-11` | An | click a row | "Open in Devices" |
+| U-21 | user | Customers list | `#/customers?period=2026-11` | An | none | flag filter, a row with the customer's name and AX code |
+| U-22 | user | Customer drawer | `#/customers?period=2026-11` | An | click an AX customer's row | title with name and code, "Open in Devices" |
 | U-23 | user | Devices grid, filtered | `#/devices?period=2026-11&outcome=unexplained` | An | open the link | filter bar |
 | U-24 | user | Device drawer | `#/devices?period=2026-11&outcome=unexplained` | An | click a row | 3DT, AX, unit listing sides and months |
 | U-25 | user | Trends | `#/trends` | An | at least two published months | chart and source table |
@@ -46,8 +46,8 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | U-29 | user | Widget settings | `#/dashboards/<id>` | An | click gear on a KPI card | KPI and filters |
 | U-30 | user | Share dialog | `#/dashboards/<id>` | An | click Share | person/role selector |
 | U-31 | user | Reload after a conflicting save | `#/dashboards/<id>` | An | save the same dashboard in two browsers | Reload prompt |
-| U-32 | user | Cases queue | `#/cases` | An | published month with unexplained devices | state, grouping by assignee |
-| U-33 | user | Case drawer | `#/cases/<id>` | An | open one case | months, notes, history, resolve control |
+| U-32 | user | Cases queue | `#/cases` | An | published month with unexplained devices | state, grouping by assignee, Company and Unit name |
+| U-33 | user | Case drawer | `#/cases/<id>` | An | open one case | company and unit, Where to fix it, the three file blocks, months, notes, history, resolve control |
 | U-34 | user | Resolve with a reason | `#/cases` | An | tick cases, choose resolve | resolution code list |
 | U-35 | user | Rules list | `#/rules` | BM | none | rule rows, version |
 | U-36 | user | Rule preview | `#/rules` | BM | change a rule, click Preview | devices-that-move table and the Save button now enabled |

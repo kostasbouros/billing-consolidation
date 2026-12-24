@@ -131,6 +131,8 @@ export function CasesScreen({ me }: { me: Me }) {
               <tr>
                 {works && <th scope="col"><span className="sr-only">{t("cases.pick")}</span></th>}
                 <th scope="col">{t("cases.subject")}</th>
+                <th scope="col">{t("cases.company")}</th>
+                <th scope="col">{t("cases.unitName")}</th>
                 <th scope="col">{t("cases.opened")}</th>
                 <th scope="col">{t("cases.months")}</th>
                 <th scope="col">{t("cases.state")}</th>
@@ -139,7 +141,7 @@ export function CasesScreen({ me }: { me: Me }) {
             </thead>
             {[...groups].map(([name, cases]) => (
               <tbody key={name}>
-                <tr><th scope="rowgroup" colSpan={works ? 6 : 5}>{name} ({cases.length})</th></tr>
+                <tr><th scope="rowgroup" colSpan={works ? 8 : 7}>{name} ({cases.length})</th></tr>
                 {cases.map((c) => (
                   <tr key={c.id}>
                     {works && (
@@ -151,6 +153,8 @@ export function CasesScreen({ me }: { me: Me }) {
                     <td>
                       <a href={`#/cases/${c.id}`}>{t(`cases.types.${c.subject_type}`)} {c.subject_key}</a>
                     </td>
+                    <td>{c.subject_name ?? ""}</td>
+                    <td>{c.unit_name ?? ""}</td>
                     <td>{month(c.opened_in_period)}</td>
                     <td>{c.periods.map(month).join(", ")}</td>
                     <td>{t(`cases.states.${c.state}`)}</td>

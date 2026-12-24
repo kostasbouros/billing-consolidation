@@ -134,7 +134,9 @@ async def _data(
         }
     if type_ == "device_list":
         found = await results.devices(db, run.id, f, after_id=None, limit=config["limit"])
-        return {"devices": [DeviceOut.of(d).model_dump(mode="json") for d in found]}
+        names = await results.customer_names(db, found)
+        devices = [DeviceOut.of(d, n) for d, n in zip(found, names, strict=True)]
+        return {"devices": [d.model_dump(mode="json") for d in devices]}
     return None
 
 

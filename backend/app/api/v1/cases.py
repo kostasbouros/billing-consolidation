@@ -16,9 +16,10 @@ from app.api import pages
 from app.api.deps import get_now, get_origin, get_sm
 from app.api.problems import Problem
 from app.api.v1.periods import PERIOD_PATTERN, first_day
+from app.api.v1.results import DeviceOut
 from app.auth.deps import require
 from app.auth.models import User
-from app.db import audit
+from app.db import audit, results
 from app.db import cases as repo
 from app.db.models import ReviewCase
 
@@ -47,10 +48,19 @@ class CaseOut(BaseModel):
     resolution_code: str | None
     periods: list[date]
     updated_at: datetime
+    subject_name: str | None = Field(
+        description="From the newest month's run: a device's 3DT company (else its AX customer);"
+        " a customer's AX name (else its key, the 3DT company). Null if no run names it"
+    )
+    unit_name: str | None = Field(description="A device's 3DT unit name, else its AX vehicle")
 
     @classmethod
-    def of(cls, c: ReviewCase, periods: list[date], assignee_name: str | None) -> "CaseOut":
+    def of(
+        cls, c: ReviewCase, periods: list[date], assignee_name: str | None, ctx: repo.Context
+    ) -> "CaseOut":
         return cls(
+            subject_name=ctx.name,
+            unit_name=ctx.unit_name,
             id=c.id,
             subject_type=c.subject_type,
             subject_key=c.subject_key,
@@ -88,6 +98,10 @@ class EventOut(BaseModel):
 
 
 class CaseDetail(CaseOut):
+    seen_in_period: date | None = Field(description="The month subject_name and device are from")
+    device: DeviceOut | None = Field(
+        description="A device case's row in that month's run, as the files described it"
+    )
     history: list[CasePeriodOut]
     notes: list[NoteOut]
     events: list[EventOut]
@@ -136,14 +150,23 @@ def _problem(exc: Exception) -> Problem:
 
 async def _out(db: AsyncSession, c: ReviewCase) -> CaseOut:
     periods = [p.period for p in await repo.case_periods(db, c.id)]
-    return CaseOut.of(c, periods, await repo.user_name(db, c.assignee_id))
+    ctx = (await repo.contexts(db, [c]))[c.id]
+    return CaseOut.of(c, periods, await repo.user_name(db, c.assignee_id), ctx)
 
 
 async def _detail(db: AsyncSession, c: ReviewCase) -> CaseDetail:
     history = await repo.case_periods(db, c.id)
-    base = CaseOut.of(c, [p.period for p in history], await repo.user_name(db, c.assignee_id))
+    ctx = (await repo.contexts(db, [c]))[c.id]
+    name = await repo.user_name(db, c.assignee_id)
+    device = None
+    if ctx.device is not None:
+        (customer,) = await results.customer_names(db, [ctx.device])
+        device = DeviceOut.of(ctx.device, customer)
+    base = CaseOut.of(c, [p.period for p in history], name, ctx)
     return CaseDetail(
         **base.model_dump(),
+        seen_in_period=ctx.period,
+        device=device,
         history=[
             CasePeriodOut(period=p.period, run_id=p.run_id, outcome=p.outcome) for p in history
         ],
@@ -201,7 +224,8 @@ async def list_cases(
             limit=limit,
         )
         names = {i: await repo.user_name(db, i) for i in {c.assignee_id for c, _ in rows} if i}
-    items = [CaseOut.of(c, p, names.get(c.assignee_id or 0)) for c, p in rows]
+        ctx = await repo.contexts(db, [c for c, _ in rows])
+    items = [CaseOut.of(c, p, names.get(c.assignee_id or 0), ctx[c.id]) for c, p in rows]
     return pages.page(items, rows[-1][0].id if rows else None, limit)
 
 

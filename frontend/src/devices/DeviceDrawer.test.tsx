@@ -29,6 +29,12 @@ test("the 3DT side and the AX side sit in their own columns", async () => {
   await screen.findByText("November 2026");
 });
 
+test("the drawer names the device's customer with its code", () => {
+  fakeApi({ "GET /api/v1/devices/DEV1/history": { status: 200, body: HISTORY } });
+  render(<DeviceDrawer device={{ ...D, customer_from_ax: true, customer_key: "C1", customer_name: "Acme SA" }} onClose={() => {}} />);
+  expect(screen.getByText(/Customer: Acme SA \(C1\)/)).toBeTruthy();
+});
+
 test("the history lists months newest first", async () => {
   const api = fakeApi({ "GET /api/v1/devices/DEV1/history": { status: 200, body: HISTORY } });
   render(<DeviceDrawer device={D} onClose={() => {}} />);
