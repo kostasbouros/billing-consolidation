@@ -18,7 +18,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.batches import setting
-from app.db.engine_inputs import ax_from_batches, invoice_from_batch, units_from_batch
+from app.db.engine_inputs import ax_from_batches, invoices_from_batches, units_from_batches
 from app.db.imports import copy_rows
 from app.db.jobs import Handler, PermanentJobError
 from app.db.mappings import customer_map
@@ -56,11 +56,11 @@ async def reconcile_run(
 ) -> tuple[Reconciliation, UnitListing, dict[str, Any]]:
     """The engine's result, the unit listing it used and the run's period_kpi values. Given
     rules replace the run's rule set (the rules preview); nothing is written."""
-    if run.unit_batch_id is None:
+    if not run.unit_batch_ids:
         raise PermanentJobError(f"run {run.id} has no unit listing")
-    invoices = [await invoice_from_batch(db, b) for b in run.td_batch_ids]
+    invoices = await invoices_from_batches(db, list(run.td_batch_ids))
     ax = await ax_from_batches(db, list(run.ax_batch_ids))
-    units = await units_from_batch(db, run.unit_batch_id)
+    units = await units_from_batches(db, list(run.unit_batch_ids))
     if rules is None:
         _, rules = await load_rule_set(db, rule_set_id=run.rule_set_id)
     period = Period(run.period.year, run.period.month)
@@ -171,17 +171,19 @@ async def _overdue_rows(
 ) -> list[dict[str, Any]]:
     if not result.billing_flags:
         return []
-    # The staged line each flag came from; the earliest-loaded copy, as engine_inputs keeps.
+    # The staged line each flag came from; the newest file's copy, as engine_inputs keeps. Two
+    # files may have different lines on the same row, so the agreement is part of the key.
+    a = AxAgreementLine
     rows = await db.execute(
-        select(AxAgreementLine.id, AxAgreementLine.ax_entity, AxAgreementLine.source_row)
-        .where(AxAgreementLine.batch_id.in_(run.ax_batch_ids))
-        .order_by(AxAgreementLine.batch_id.desc(), AxAgreementLine.id.desc())
+        select(a.id, a.ax_entity, a.source_row, a.agreement, a.line_no)
+        .where(a.batch_id.in_(run.ax_batch_ids))
+        .order_by(a.batch_id, a.id)
     )
-    line_id = {(entity, row): line for line, entity, row in rows}
+    line_id = {tuple(key): line for line, *key in rows}
     return [
         {
             "run_id": run.id,
-            "ax_line_id": line_id.get((f.ax_entity, f.source_row)),
+            "ax_line_id": line_id.get((f.ax_entity, f.source_row, f.agreement, f.line_no)),
             "ax_entity": f.ax_entity,
             "agreement": f.agreement,
             "line_no": f.line_no,

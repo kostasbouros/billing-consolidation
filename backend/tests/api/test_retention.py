@@ -102,6 +102,21 @@ def test_a_unit_listing_a_newer_run_still_uses_is_kept(portal: Portal) -> None:
     assert portal.query("SELECT id FROM staging.import_batch") == [(unit_batch,)]
 
 
+def test_every_unit_listing_a_newer_run_still_uses_is_kept(portal: Portal) -> None:
+    _published_month(portal)
+    ((unit_batch,),) = portal.query(
+        "SELECT id FROM staging.import_batch WHERE source_type = 'unit_listing'"
+    )
+    portal.query("INSERT INTO core.period (period) VALUES ('2027-01-01') RETURNING id")
+    portal.query(
+        "INSERT INTO recon.recon_run (period, unit_batch_ids, engine_version, status) "
+        "VALUES ('2027-01-01', ARRAY[:b]::bigint[], 'test', 'succeeded') RETURNING id",
+        b=unit_batch,
+    )
+    assert _purge(portal, PURGED_ON)["batches"] == 2
+    assert portal.query("SELECT id FROM staging.import_batch") == [(unit_batch,)]
+
+
 def test_purging_twice_does_nothing_the_second_time(portal: Portal) -> None:
     _published_month(portal)
     _purge(portal, PURGED_ON)

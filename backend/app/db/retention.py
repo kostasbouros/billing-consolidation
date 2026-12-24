@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, union, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db import audit, batches, marks
@@ -60,8 +60,11 @@ async def purge(
     async with sm.begin() as db:
         before = cutoff(now, months=await _months(db))
         run_ids = list(await db.scalars(select(ReconRun.id).where(ReconRun.period < before)))
-        in_use = select(ReconRun.unit_batch_id).where(
-            ReconRun.period >= before, ReconRun.unit_batch_id.is_not(None)
+        in_use = union(
+            select(ReconRun.unit_batch_id).where(
+                ReconRun.period >= before, ReconRun.unit_batch_id.is_not(None)
+            ),
+            select(func.unnest(ReconRun.unit_batch_ids)).where(ReconRun.period >= before),
         )
         doomed = list(
             await db.execute(

@@ -78,8 +78,12 @@ class ReconRun(IdTimestamps, Base):
     status: Mapped[str] = mapped_column(Text, server_default=text("'queued'"))
     td_batch_ids: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default=text("'{}'"))
     ax_batch_ids: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default=text("'{}'"))
+    # The newest of unit_batch_ids.
     unit_batch_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("staging.import_batch.id"), index=True
+    )
+    unit_batch_ids: Mapped[list[int]] = mapped_column(
+        ARRAY(BigInteger), server_default=text("'{}'")
     )
     rule_set_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("core.rule_set.id"))
     engine_version: Mapped[str] = mapped_column(Text)

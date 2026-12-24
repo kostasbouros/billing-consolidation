@@ -52,7 +52,8 @@ class RunOut(BaseModel):
     status: str
     td_batch_ids: list[int]
     ax_batch_ids: list[int]
-    unit_batch_id: int | None
+    unit_batch_id: int | None = Field(description="The newest of unit_batch_ids")
+    unit_batch_ids: list[int]
     rule_set_id: int | None
     engine_version: str
     started_by: int | None
@@ -74,6 +75,7 @@ class RunOut(BaseModel):
             td_batch_ids=list(r.td_batch_ids),
             ax_batch_ids=list(r.ax_batch_ids),
             unit_batch_id=r.unit_batch_id,
+            unit_batch_ids=list(r.unit_batch_ids),
             rule_set_id=r.rule_set_id,
             engine_version=r.engine_version,
             started_by=r.started_by,
@@ -117,7 +119,8 @@ async def _create(
         period=day,
         td_batch_ids=inputs.td_batch_ids,
         ax_batch_ids=inputs.ax_batch_ids,
-        unit_batch_id=inputs.unit_batch_id,
+        unit_batch_id=inputs.unit_batch_ids[0],
+        unit_batch_ids=inputs.unit_batch_ids,
         rule_set_id=rule_set_id,
         engine_version=ENGINE_VERSION,
         started_by=user.id,

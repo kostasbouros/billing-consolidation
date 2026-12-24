@@ -18,7 +18,7 @@ IN_PROGRESS = ("queued", "running")
 class Inputs:
     td_batch_ids: list[int]
     ax_batch_ids: list[int]
-    unit_batch_id: int | None
+    unit_batch_ids: list[int]  # the newest report first
 
     @property
     def missing(self) -> list[str]:
@@ -28,14 +28,14 @@ class Inputs:
             for name, present in (
                 ("invoice_3dt", bool(self.td_batch_ids)),
                 ("ax", bool(self.ax_batch_ids)),
-                ("unit_listing", self.unit_batch_id is not None),
+                ("unit_listing", bool(self.unit_batch_ids)),
             )
             if not present
         ]
 
 
 async def ready_inputs(db: AsyncSession, period: date) -> Inputs:
-    """Every ready invoice and AX batch of the month, and its newest ready unit listing."""
+    """Every ready batch of the month; app.db.engine_inputs puts their rows together."""
     rows = await db.execute(
         select(ImportBatch.id, ImportBatch.source_type)
         .where(ImportBatch.period == period, ImportBatch.status == "ready")
@@ -44,11 +44,10 @@ async def ready_inputs(db: AsyncSession, period: date) -> Inputs:
     by_source: dict[str | None, list[int]] = {}
     for batch_id, source in rows:
         by_source.setdefault(source, []).append(batch_id)
-    units = by_source.get("unit_listing", [])
     return Inputs(
         sorted(by_source.get("invoice_3dt", [])),
         sorted(by_source.get("ax", [])),
-        units[0] if units else None,
+        by_source.get("unit_listing", []),
     )
 
 

@@ -16,12 +16,18 @@ OCTOBER = [("AAA111", "X"), ("BBB222", "X"), ("CCC333", "Y")]
 NOVEMBER = [("BBB222", "Y"), ("CCC333", "Y"), ("DDD444", "Z"), ("EEE555", "Z"), (None, "Z")]
 
 
-def _invoice(folder: Path, sheet: str, lines: Sequence[tuple[str | None, str]]) -> Path:
+def _invoice(
+    folder: Path,
+    sheet: str,
+    lines: Sequence[tuple[str | None, str]],
+    number: str = "1",
+    name: str | None = None,
+) -> Path:
     rows: list[list[object]] = [list(INVOICE_HEADER)]
     for imei, company in lines:
-        values = {"Invoice": "1", "IMEI": imei, "Company": company, "Service Name": "Google"}
+        values = {"Invoice": number, "IMEI": imei, "Company": company, "Service Name": "Google"}
         rows.append([values.get(h) for h in INVOICE_HEADER])
-    name = sheet.replace(" ", "_") + ".xlsx"
+    name = name or sheet.replace(" ", "_") + ".xlsx"
     return write_xlsx(folder / name, {sheet: rows})
 
 
@@ -145,3 +151,29 @@ def test_supersede_needs_a_ready_batch_and_a_newer_one_of_the_same_source(
         same = c.post(f"/api/v1/imports/{invoice}/supersede", json={"by": invoice})
         assert same.status_code == 409
         assert c.post(f"/api/v1/imports/{invoice}/supersede", json={"by": 999}).status_code == 404
+
+
+def test_an_invoice_is_compared_with_last_months_of_the_same_reseller(
+    portal: Portal, tmp_path: Path
+) -> None:
+    _open(portal, "2026-10")
+    _open(portal, "2026-11")
+    with portal.client("billing_manager") as c:
+        big, small = (
+            _load(c, portal, _invoice(tmp_path, "October 2026", lines, n, f"{n}.xlsx"), "2026-10")
+            for n, lines in (("1", OCTOBER), ("2", [("FFF666", "W"), ("GGG777", "W")]))
+        )
+        assert all(c.post(f"/api/v1/imports/{i}/confirm").status_code == 200 for i in (big, small))
+        path = _invoice(tmp_path, "November 2026", [("GGG777", " w"), ("HHH888", "W")], "3")
+        same = _load(c, portal, path, "2026-11")
+        path = _invoice(tmp_path, "November 2026", [("JJJ999", "V")], "4", "new.xlsx")
+        unknown = _load(c, portal, path, "2026-11")
+        previous = c.get(f"/api/v1/imports/{same}/preview").json()["previous"]
+        assert c.get(f"/api/v1/imports/{unknown}/preview").json()["previous"] is None
+    assert previous == {
+        "period": "2026-10",
+        "batch_ids": [small],
+        "new_devices": 1,
+        "removed_devices": 1,
+        "new_companies": 0,
+    }
