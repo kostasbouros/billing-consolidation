@@ -136,7 +136,13 @@ After recovery, run `SELECT pg_wal_replay_resume();` and then the drill.
   KPIs stay for the trend chart. Each purge writes a `retention.purge` row to the audit log with
   the counts. It also deletes finished folder-import and retention jobs older than 30 days (the
   folder import adds one every 5 minutes); summary and export jobs stay.
+- **Removing files and months:** an Administrator or Billing manager can do this on Imports, at
+  once and for good (audited as `import.remove` and `period.delete`). The only way back is a backup:
+  restore the newest dump from before the removal, or a point in time (section 5). Backups and the
+  folder import's `processed/` folder keep their copies of a removed file. Delete those by hand if
+  the file had to go for data protection reasons; backups go by themselves after `KEEP_DAYS`.
 - **Speed:** the load test (`uv run pytest -m load tests/api -s`) loads twelve months at the real
   files' size, about 17,700 invoice devices a month. On the development machine (2026-12-23), each
   month's three files imported in 29 to 46 s (target 60 s). Each run took 6 to 9 s (target 2 min),
-  and the trend chart answered in 0.15 s or less, with no slowdown as the months added up.
+  and the trend chart answered in 0.15 s or less, with no slowdown as the months added up. Removing a
+  month took 1.9 s and a file 1.8 s (2026-12-24, about 25,000 units a month).

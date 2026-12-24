@@ -21,7 +21,7 @@ For the billing team. Button and menu names are quoted in English. The portal op
 
 ## 3.3 Every month
 
-Roles: a Billing manager does every step. An Analyst uploads to a month a Billing manager has opened, starts runs, works cases, maps companies and exports, but cannot open a month, confirm a file, publish or lock. Locking (step 9) is done through the API for now.
+Roles: a Billing manager does every step. An Analyst uploads to a month a Billing manager has opened, starts runs, works cases, maps companies and exports, but cannot open or delete a month, confirm or remove a file, publish or lock. Locking (step 9) is done through the API for now.
 
 ### Step 1. Get the files
 
@@ -34,13 +34,27 @@ Collect the 3DTracking invoice, the AX agreements export (with every sheet) and 
 3. For a CSV, choose its AX business line (41 monitoring, 49 subscriptions), or leave "Not an AX file". ![Files chosen, ready to send](img/U-08-files-ready-to-send.jpg)
 4. Watch each file go through its stages until it shows *Ready for review*. ![Files waiting to be read](img/U-09a-waiting-to-be-read.jpg) ![Files ready for review](img/U-09b-ready-for-review.jpg)
 
+**If a file shows *Needs columns*,** the portal does not recognise its headings. Tell it which column holds what:
+
+1. Choose **Match columns** beside the file. ![A file that needs its columns matched](img/U-49-needs-columns.jpg)
+2. Check **This file is a** and **Headings are in row**. The portal fills in what it can.
+3. For each needed item, choose the column of your file. Beside it you see how sure the portal is (*same name*, *saved match* or *please check*), how many rows are filled and up to three example values. ![Match columns](img/U-50-match-columns.jpg)
+4. Read any warning, for example that a Device ID column is mostly empty. A warning does not stop you: you may know better.
+5. If the file does not give the report's date, enter it in Athens time.
+6. Choose **Load file**. It stays off until every needed column is chosen, and one column cannot be used twice.
+
+The portal remembers the match. A later file with the same headings loads by itself. Items under **Optional** may stay empty: they load as blank.
+
+If no column holds a device number, the file cannot be used here. A list of customer invoices is refused for that reason: export the AX agreements instead.
+
 If a file was already imported, you get "was already imported". Find the first import under **The month's files**, on the Imports screen of the month it was sent to. ![A file that was already imported](img/U-11-already-imported.jpg)
 
 ### Step 3. Review and confirm each file
 
 1. Open the file from the month's list. ![Import preview](img/U-10-import-preview.jpg)
 2. Compare the row counts with last month and read the issues. A warning is information. An error means the file was refused, and the message says why.
-3. **Confirm** it. If the month already has a confirmed file of that source, the button reads "Confirm and replace import #N". ![Confirm and replace](img/U-12-confirm-and-replace.jpg)
+3. If the file was read with matched columns, the page says whose match was used and from when. If a column is wrong, choose **Change columns**, correct it and load the file again. This also corrects the remembered match. ![The review of a file whose columns were matched](img/U-51-matched-review.jpg)
+4. **Confirm** it. If the month already has a confirmed file of that source, the button reads "Confirm and replace import #N". ![Confirm and replace](img/U-12-confirm-and-replace.jpg)
 
 Administrators and Billing managers can also download an uploaded original from the month's import history ("Download" and the file's name). The file holds personal data: keep it on company storage and delete it when you are done.
 
@@ -116,6 +130,8 @@ An Imports screen that is already open keeps showing the old state: reload the p
 2. Tick cases to assign them, or to resolve them with a reason, up to 500 at once. If one of them cannot make the change, nothing is changed. ![Resolving a case: choose a reason](img/U-34a-resolve-reason.jpg) ![Case resolved, with a note](img/U-34b-case-resolved.jpg)
 3. Click a case for its drawer. Under the title are the device's company and unit name. **Where to fix it** says which file is most likely wrong: a company that is an AX customer but has no AX line with this serial (add or correct the line in AX, or check the IMEI in 3DT after a swap); a company that is not an AX customer (check **Mappings**, or set the customer up in AX); and an inactive unit or one missing from the unit listing (check it in 3DT). Below it, the 3DT invoice, AX and unit listing blocks show what each file said in that month, the same as on Devices. A customer case is titled with the customer's name and code. Then come the months, notes and history. Add a note (type it, then **Add note**), choose an **Assignee**, or change the **State** and choose **Save**. To resolve, choose *Resolved* as the State (or *Approved exception*, for a device you accept as it is), then a **Reason**: Billed in AX, Not billable, Terminated, Duplicate or Other. **Save** stays off until a reason is chosen. ![Case details](img/U-33-case-details.jpg)
 
+If a month's results were removed (section 3.12), its cases stay with their notes and show *Waiting for new data*. When the month is published again, a device that is still unexplained keeps its case, a case nobody worked on and no longer needed goes, and a case someone worked on stays open for you to close. ![A case waiting for new data](img/U-54-case-waiting.jpg)
+
 Auditors see the queue and drawer but have no work controls. ![Auditor's menu](img/U-39-auditor-menu.jpg)
 
 ## 3.6 Dashboards
@@ -176,6 +192,12 @@ You can read months, runs, cases, rules, mappings, roles and the audit log, and 
 | `<file>`: larger than N MB | The file is over the upload limit | Ask an Administrator about the `upload_max_mb` setting |
 | `<file>` was already imported | The same file is already in use | Find the first import under **The month's files**, in the month it was sent to |
 | `<a>` is the same file as `<b>` | Two identical files in one upload | Upload one |
+| Needs columns | The portal does not recognise the file's headings | Choose **Match columns** (step 2) |
+| Not found in the file: ... | Needed columns are missing or have other names | Match them by hand, or export the file again with them |
+| This is a list of customer invoices. It has no device column, ... | The wrong report was exported | Export the AX agreements and send that file |
+| Only an import that waits for columns or review can be matched | The file is already confirmed | Remove it and upload it again, or upload a corrected file and replace it |
+| Period YYYY-MM is locked; an Administrator must unlock it first | You tried to remove a file or delete a locked month | Ask an Administrator to unlock it |
+| An import, A run or An export of this month is still at work. Wait for it, then try again | Something is being read, run or exported | Wait a minute, then try again |
 | No ready import of YYYY-MM for: ... | A source is missing or not confirmed | Upload or confirm it |
 | A run of YYYY-MM is already queued or running | One run per month at a time | Wait for it to finish |
 | The run has no results; it is queued/running/failed | Results are not ready | Wait, or run again if it failed |
@@ -198,3 +220,34 @@ You can read months, runs, cases, rules, mappings, roles and the audit log, and 
 | The change was not saved. Try again. | A save failed | Try again |
 
 The server's wording for the 404 "not found" responses is generic ("not found"), so a run you cannot see looks the same as one that does not exist.
+
+## 3.12 Remove a file or delete a month
+
+For a Billing manager or Administrator. Both are done on **Imports**, at once, and **cannot be undone**.
+
+**Remove a file**
+
+1. Find it under **The month's files** and choose **Remove**.
+2. Read what will go. A run is built from its files, so every run that used the file goes with it. If one was published, the month has no results until you run and publish it again.
+3. Choose **Remove**, or **Cancel**. ![The question before a file is removed](img/U-52-remove-file.jpg)
+
+You can upload the same file again later. If the removed file had replaced an older one, the older one does not come back by itself: upload it again.
+
+**Delete a month**
+
+1. Choose the month, then **Delete month** beside it.
+2. Read what will go: files, runs, exported files and the month's figures on Trends.
+3. Type the month as shown, for example `2026-11`, then choose **Delete**. ![The question before a month is deleted](img/U-53-delete-month.jpg)
+
+| | Remove a file | Delete a month |
+|---|---|---|
+| The file and its rows | gone | all gone |
+| Runs that used it, their results and exports | gone | all gone |
+| The month's trend figures and AI summary | gone if its published run goes | gone |
+| Review cases, notes and history | stay | stay |
+| Products and statuses set by hand | stay | stay |
+| Mappings, rules, dashboards, audit log | stay | stay |
+
+**What is not deleted:** the nightly backups, files people have already downloaded, and the folder import's own `processed/` folder. The audit log keeps the file's name.
+
+**When it is refused:** the month is locked (an Administrator must unlock it first), or an import, a run or an export is still at work.

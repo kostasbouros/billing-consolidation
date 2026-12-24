@@ -62,6 +62,12 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | U-45 | user | Management dashboard | `#/dashboards/<id>?period=2026-12` | Op | two published months | the ready-made menu, the change from the previous month |
 | U-46 | user | The list behind a card | `#/devices?period=2026-12&list=silent_unexplained` | Op | click Unexplained and silent, then Download Excel | the list's buttons and the file link |
 | U-47 | user | Connections dashboard | `#/dashboards/<id>?period=2026-11` | Op | agreements for December 2025 to November 2026 | the three tables; 1280 × 1200 |
+| U-49 | user | A file that needs columns | `#/imports?period=2026-10` | BM | upload a unit listing with renamed headings | Needs columns and Match columns |
+| U-50 | user | Match columns | `#/imports?period=2026-10` | BM | click Match columns | the needed columns, how sure, examples |
+| U-51 | user | Review of a matched file | `#/imports?period=2026-10` | BM | choose the columns, Load file | who matched the columns, Change columns |
+| U-52 | user | Remove a file | `#/imports?period=2026-11` | BM | published month, click Remove on the unit listing | what will go, Remove and Cancel |
+| U-53 | user | Delete a month | `#/imports?period=2026-11` | BM | click Delete month | what will go, the box to type the month |
+| U-54 | user | A case waiting for new data | `#/cases` | BM | remove the unit listing of a published month, open a case | Waiting for new data |
 | F-01 | features | Month cycle (diagram, not a screenshot) | n/a | n/a | draw | n/a |
 | F-02 | features | Dashboard with all seven widget types | `#/dashboards/<id>` | BM | build one dashboard with each type | the seven widgets |
 | F-03 | features | Click-through from a KPI card to Devices | `#/dashboards` | BM | click a KPI | same filters and same count |

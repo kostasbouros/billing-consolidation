@@ -8,7 +8,7 @@ described in [the README's web app section](../README.md#the-web-app).
 | Role | Can |
 |---|---|
 | Administrator | everything, including users, roles, settings and the audit log; signs in with an authenticator app |
-| Billing manager | opens months, imports and confirms files, runs, publishes and locks months, works cases, marks devices, edits rules and mappings, exports |
+| Billing manager | opens and deletes months, imports, confirms and removes files, runs, publishes and locks months, works cases, marks devices, edits rules and mappings, exports |
 | Analyst | imports files, starts runs, exports, works cases, marks devices, edits mappings, builds dashboards |
 | Viewer | reads published months, builds their own dashboards and sees those shared with them |
 | Auditor | reads months, runs, cases, rules, mappings and the audit log; changes nothing |
@@ -18,10 +18,12 @@ described in [the README's web app section](../README.md#the-web-app).
 1. **Get the three files:** the 3DTracking invoice, the AX agreements export (with every sheet)
    and the unit listing. Save an `.xls` as `.xlsx` first.
 2. **Imports:** open the month, then drop the three files on it. Wait until each one shows
-   *Ready for review*.
+   *Ready for review*. If one shows *Needs columns*, choose *Match columns* and say which column
+   holds each item; the portal remembers it for the next file with the same headings.
 3. **Review each file:** check the row counts against last month and read the issues. A
    warning is information; an error means the file was refused, and it says why. Confirm the
-   file. If you need to swap a file, upload the new one and choose *Confirm and replace*.
+   file. If you need to swap a file, upload the new one and choose *Confirm and replace*. If the
+   wrong columns were matched, choose *Change columns* before you confirm.
 4. **Start the run**, then open **Reconciliation** and check the headline numbers. If they look
    wrong, fix the inputs and run again. Only published runs count.
 5. **Publish** and confirm. The month's unexplained devices then become cases, or join the cases already open
@@ -40,7 +42,13 @@ described in [the README's web app section](../README.md#the-web-app).
 
 - Files and rows that name people are deleted after 24 months, counted in whole months. The
   monthly headline numbers stay, so the trend chart keeps its history.
-- A file that was already imported is refused. A file that failed can be uploaded again.
+- A file that was already imported is refused. A file that failed or was removed can be uploaded
+  again.
+- A Billing manager or Administrator can **remove** a file or **delete a month** on Imports. The runs
+  that used the file go with it, and it can't be undone. Cases and their notes stay and show *Waiting
+  for new data* until the month is published again. A locked month must be unlocked first.
+- A list of customer invoices can't be used, because it has no device column. Export the AX
+  agreements instead.
 - Every change is in the audit log: who made it, when and from where. Note text and customer
   names are never copied there.
 - If you forget your password, ask an Administrator for a set-password link. The portal sends
