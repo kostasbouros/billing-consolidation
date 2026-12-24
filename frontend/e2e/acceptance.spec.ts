@@ -324,6 +324,23 @@ test("Phase 7: work a case, edit the rules with a preview, the mapping queue, wi
     await page.context().close();
   });
 
+  await test.step("an Analyst gives every unexplained device a product, and undoes it", async () => {
+    const page = await as(browser, users.analyst);
+    page.on("dialog", (d) => void d.accept());
+    await page.goto(`/#/devices?period=${PERIOD}&outcome=unexplained`);
+    await page.getByRole("button", { name: `Select all (${UNEXPLAINED})` }).click();
+    const bar = page.getByRole("group", { name: "Set by hand" });
+    await bar.getByLabel("Product").selectOption("WITH U CAR");
+    await expectAccessible(page, "Devices with devices ticked");
+    await bar.getByRole("button", { name: `Apply to ${UNEXPLAINED} devices` }).click();
+    await expect(page.getByText(`${UNEXPLAINED} devices changed.`)).toBeVisible();
+    await expect(page.getByRole("cell", { name: "WITH U CAR", exact: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByText("The change was undone.")).toBeVisible();
+    await expect(page.getByRole("cell", { name: "WITH U CAR", exact: true })).toHaveCount(0);
+    await page.context().close();
+  });
+
   await test.step("a Billing manager adds a rule, previews it on the month and saves version 2", async () => {
     const page = await as(browser, users.billing);
     await menu(page).getByRole("link", { name: "Rules & mappings" }).click();

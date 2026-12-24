@@ -98,6 +98,13 @@ An Imports screen that is already open keeps showing the old state: reload the p
 - **Reconciliation** ![Reconciliation, Products tab](img/U-17-reconciliation-products.jpg) has six tabs, each with its own address. Click a column header to sort. Type in **Filter** to keep matching rows. Active-units check and Overdue billing also filter by finding or kind. ![Reconciliation, Overdue billing tab](img/U-18-overdue-billing.jpg)
 - **Customers** ![Customers](img/U-21-customers.jpg): click a row for its figures and devices. **Open in Devices** shows them in the grid. ![Customer details](img/U-22-customer-details.jpg)
 - **Devices** ![Devices filtered to Unexplained](img/U-23-devices-unexplained.jpg): filters sit at the top. In Customer, Company, Product and Service, type any part of the name and press `Enter`; capitals and accents don't matter. A filter marked "(exact)" came from a link and matches the whole name. Click a row to see the 3DT invoice side, the AX side, the unit listing and the device's months. ![Device details](img/U-24-device-details.jpg) If the device has an open case, the drawer links to it.
+- **Mark many devices at once** (Administrator, Billing manager, Analyst), for example every device of one company that is in one file only:
+  1. On Devices, type the company and press `Enter`. Choose an **Outcome** too if you want only some of its devices.
+  2. Press **Select all**, or tick single devices.
+  3. Choose a **Product**, a **Status** or both, and add a note if it helps. "Leave as is" changes nothing; "Remove" clears it.
+  4. Press **Apply** and confirm. **Undo** appears next to the result, until you leave the page.
+
+  These are labels: the figures do not change. The mark stays with the device in later months, but new devices of the company are not marked. A status also resolves the devices' open cases; if a device is still unexplained when a later month is published, a new case opens. Find marked devices with the **Set by hand** filter.
 - **Trends** ![Trends with two months](img/U-26-trends-compare.jpg): KPIs by month, with the source named for each month. Under **Compare two months**, choose the **From** and **To** months. It lists **New unexplained** and **Resolved** devices, and a table of outcomes with **Before**, **After** and **Devices**. A device missing from one month shows as "Not in that run".
 - **AI summary** (if switched on): on Reconciliation, roles that start runs choose **Write summary** for a published month. It is written in the language the portal is showing, and it shows the counts it was based on. A summary written before the month was last published is marked as possibly out of date; write a new one. ![AI summary panel with no API key set](img/U-19-export-and-ai-summary.jpg)
 

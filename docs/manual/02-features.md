@@ -68,6 +68,7 @@ Results screens:
 - **Reconciliation:** six tabs: Products, Services, Unexplained, Active-units check, Overdue billing and Probable swaps. Click a header to sort. Type in Filter to keep matching rows.
 - **Customers:** one row per customer and side, largest gap first, with a flag filter. A drawer shows its figures and devices, and "Open in Devices" jumps to the device grid.
 - **Devices:** every device of the run; more rows load as you scroll. Filters are kept in the address; typed ones match any part of a name. A row opens a drawer with the 3DT invoice side, the AX side, the unit listing and the device's months.
+- **Set by hand:** on Devices, an Administrator, Billing manager or Analyst can tick devices, or select all that the filters find (up to 5,000), and give them a product, a status or both. These are labels: no figure changes and an unexplained device stays Unexplained. Products come from the confirmed AX files; if AX later names another product, AX counts and the drawer says so. A status also resolves the device's open case. The last change can be undone. Everyone who sees the device sees its product and status; the note and who set it are for those who can read cases. Two columns in the devices CSV and in the KPI lists carry them; the monthly workbook does not.
 - **Trends:** headline KPIs month by month, and a comparison of two months showing devices that moved between outcomes.
 
 The match percentage is matched devices (by identifier or by vehicle) on the 3DT side divided by all 3DT devices.
