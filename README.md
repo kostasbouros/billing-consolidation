@@ -52,7 +52,8 @@ curl -b jar -X POST $API/imports/1/confirm              # needs_review -> ready
 
 A CSV needs a little more at upload: an AX CSV its business line (`-F ax_entity=41` or `49`);
 an invoice CSV takes its month from `period`, and most of its `End Utc` dates must fall in it.
-A newer file for the same month replaces a confirmed one with
+A month may have several files of each kind; a run puts their rows together, and a row that is in
+two is taken from the newer file (ADR 0011). To leave a confirmed file out without removing it, use
 `POST /imports/{old}/supersede` and the body `{"by": <new id>}`.
 
 ### Files with other headings
@@ -90,8 +91,8 @@ curl -b jar -X DELETE $API/periods/2026-10              # delete the month
 
 ## Reconcile, publish and export (API)
 
-Once a month's three imports are confirmed (`ready`), start a run. It takes every ready invoice and
-AX import of the month and the newest ready unit listing, and the worker runs the engine on them.
+Once a month's three imports are confirmed (`ready`), start a run. It takes every ready invoice,
+AX import and unit listing of the month, and the worker runs the engine on them.
 Publish one run as the month's official one; lock the month when it is final.
 
 ```sh
@@ -334,8 +335,9 @@ audit rows but never change or delete them; migrations run as the owner.
 3. **Follow each file** through its stages: waiting to be read, being checked, ready for review or
    failed (with its issues).
 4. **Review** a file from the month's list: counts, rows per sheet, issues and the change from last
-   month. Confirm it; if the month already has a confirmed file of that source, the button replaces
-   it ("Confirm and replace import #7").
+   month. Confirm it, or use **Confirm all** for every file that is ready. A month can have
+   several files of each kind, for example one 3DT invoice per reseller: a row that is in two is taken from the newer
+   file, and all other rows are kept. A run uses only confirmed files.
 5. **Start run** once the three sources show Ready, then **Publish** the finished run. A locked month
    offers none of these and says why.
 

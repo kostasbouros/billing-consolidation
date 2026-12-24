@@ -15,14 +15,16 @@ described in [the README's web app section](../README.md#the-web-app).
 
 ## Every month
 
-1. **Get the three files:** the 3DTracking invoice, the AX agreements export (with every sheet)
-   and the unit listing. Save an `.xls` as `.xlsx` first.
-2. **Imports:** open the month, then drop the three files on it. Wait until each one shows
+1. **Get the files:** every 3DTracking invoice of the month (one per reseller), the AX
+   agreements export (with every sheet) and the unit listing. Save an `.xls` as `.xlsx` first.
+2. **Imports:** open the month, then drop all the files on it. Wait until each one shows
    *Ready for review*. If one shows *Needs columns*, choose *Match columns* and say which column
    holds each item; the portal remembers it for the next file with the same headings.
 3. **Review each file:** check the row counts against last month and read the issues. A
-   warning is information; an error means the file was refused, and it says why. Confirm the
-   file. If you need to swap a file, upload the new one and choose *Confirm and replace*. If the
+   warning is information; an error means the file was refused, and it says why. Confirm each
+   file, or all of them with *Confirm all*. A run uses only confirmed files, so check that none is
+   still waiting. A month can have several files of each kind: a row that is in two is taken from
+   the newer one, and the rest are kept. To take a file out completely, *Remove* it. If the
    wrong columns were matched, choose *Change columns* before you confirm.
 4. **Start the run**, then open **Reconciliation** and check the headline numbers. If they look
    wrong, fix the inputs and run again. Only published runs count.
