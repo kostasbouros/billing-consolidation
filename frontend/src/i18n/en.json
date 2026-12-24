@@ -724,6 +724,14 @@
       "already_filtered": "There is already a filter: {{dimension}}",
       "already_split": "Already split by this",
       "blank_and_value": "A filter has both a value and (blank)"
+    },
+    "picker": {
+      "search": "Search: {{name}}",
+      "clear": "Clear: {{name}}",
+      "gone": "not in this month",
+      "narrow": "The first 50. Type to find others.",
+      "none": "Nothing found",
+      "failed": "The values could not load."
     }
   },
   "analysis": {

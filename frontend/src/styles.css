@@ -332,6 +332,15 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 .widget-table.bars tbody th { width: 100%; overflow-wrap: anywhere; }
 .measure-foot { margin: 0.375rem 0; font-size: 0.8125rem; }
 .measure summary { color: var(--muted); font-size: 0.8125rem; cursor: pointer; }
+.value-picker { display: grid; gap: 0.25rem; font-size: 0.875rem; }
+.value-picker .row { flex-wrap: nowrap; }
+.value-picker .row > button:first-child { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.picker-list { padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; }
+.picker-list input { width: 100%; box-sizing: border-box; }
+.picker-list ul { max-height: 14rem; margin: 0.5rem 0 0; padding: 0; overflow: auto; list-style: none; }
+.picker-list li button { display: flex; justify-content: space-between; gap: 0.75rem; width: 100%; padding: 0.375rem 0.5rem; border: 0; background: none; color: var(--text); font-weight: normal; text-align: left; }
+.picker-list li button:hover { background: var(--bg); }
+.picker-list li span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .refreshing { height: 100%; opacity: 0.55; }
 .widget-sources { margin: 0.25rem 0; padding-left: 1.125rem; }
 .stacked-bar, .trend-chart { margin: 0; display: grid; gap: 0.5rem; }

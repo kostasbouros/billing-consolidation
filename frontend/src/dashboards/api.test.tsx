@@ -143,3 +143,48 @@ test("an answer to a retry is dropped once the widget's settings have changed", 
   expect(screen.getByText("k1=ok,k2=error")).toBeTruthy();
   expect(api.calls).toHaveLength(2);
 });
+
+function LiveProbe({ widgets }: { widgets: Widget[] }) {
+  const { results, refreshing, answered } = useWidgetData(12, widgets);
+  return <p>{widgets.map((w) => `${w.id}=${String(results?.[w.id]?.data?.value ?? "loading")}${refreshing(w.id) ? `(old ${String(answered(w.id)?.kpi)})` : ""}`).join(",")}</p>;
+}
+const URL12 = "POST /api/v1/runs/12/widget-data";
+const says = (...r: [string, number][]) => ({ status: 200, body: { results: r.map(([id, value]) => ({ id, status: "ok", data: { value } })) } });
+
+test("only a widget that changed is asked again, and its old answer stays until the new one", async () => {
+  const api = fakeApi({ [URL12]: says(["k1", 5], ["k2", 6]) });
+  const k2 = { ...KPI, id: "k2" };
+  const { rerender } = render(<LiveProbe widgets={[KPI, k2]} />);
+  await screen.findByText("k1=5,k2=6");
+  api.replies[URL12] = says(["k2", 7]);
+  rerender(<LiveProbe widgets={[KPI, { ...k2, config: { kpi: "unexplained" } }]} />);
+  expect(screen.getByText("k1=5,k2=6(old devices)")).toBeTruthy();
+  expect(await screen.findByText("k1=5,k2=7")).toBeTruthy();
+  expect(api.calls).toHaveLength(2);
+  expect(api.calls[1]!.body).toEqual({ widgets: [{ id: "k2", type: "kpi_card", version: 1, config: { kpi: "unexplained" } }] });
+});
+
+test("quick changes are asked once, for the last choice", async () => {
+  const api = fakeApi({ [URL12]: says(["k1", 5]) });
+  const { rerender } = render(<LiveProbe widgets={[KPI]} />);
+  await screen.findByText("k1=5");
+  for (const kpi of ["matched", "ax_only", "unexplained"]) rerender(<LiveProbe widgets={[{ ...KPI, config: { kpi } }]} />);
+  await vi.waitFor(() => expect(api.calls).toHaveLength(2));
+  await new Promise((r) => setTimeout(r, 350));
+  expect(api.calls).toHaveLength(2);
+  expect(api.calls[1]!.body).toMatchObject({ widgets: [{ config: { kpi: "unexplained" } }] });
+});
+
+test("a failed refresh fails that widget only; a measure's title is not asked about", async () => {
+  const api = fakeApi({ [URL12]: says(["k1", 5], ["m1", 6]) });
+  const m = { ...KPI, id: "m1", type: "measure", config: { measure: "devices", title: "A" } };
+  const { rerender } = render(<RetryProbe widgets={[KPI, m]} />);
+  await screen.findByText("k1=ok,m1=ok");
+  expect(api.calls[0]!.body).toMatchObject({ widgets: [{}, { config: { measure: "devices" } }] });
+  rerender(<RetryProbe widgets={[KPI, { ...m, config: { measure: "devices", title: "AB" } }]} />);
+  await new Promise((r) => setTimeout(r, 350));
+  expect(api.calls).toHaveLength(1);
+  api.replies[URL12] = { status: 500 };
+  rerender(<RetryProbe widgets={[KPI, { ...m, config: { measure: "matched" } }]} />);
+  expect(await screen.findByText("k1=ok,m1=error")).toBeTruthy();
+});
