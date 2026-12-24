@@ -8,6 +8,7 @@ import asyncio
 import os
 import uuid
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -40,20 +41,38 @@ def alembic_config(url: str) -> Config:
     return cfg
 
 
-@pytest.fixture
-def empty_db_url() -> Iterator[str]:
+@contextmanager
+def _database(template: str = "template1") -> Iterator[str]:
     name = f"test_{uuid.uuid4().hex[:12]}"
-    asyncio.run(_admin(f'CREATE DATABASE "{name}"'))
+    asyncio.run(_admin(f'CREATE DATABASE "{name}" TEMPLATE "{template}"'))
     try:
-        yield make_url(SERVER_URL).set(database=name).render_as_string(hide_password=False)
+        yield name
     finally:
         asyncio.run(_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
 
 
+def _url(name: str) -> str:
+    return make_url(SERVER_URL).set(database=name).render_as_string(hide_password=False)
+
+
 @pytest.fixture
-def db_url(empty_db_url: str) -> str:
-    command.upgrade(alembic_config(empty_db_url), "head")
-    return empty_db_url
+def empty_db_url() -> Iterator[str]:
+    with _database() as name:
+        yield _url(name)
+
+
+@pytest.fixture(scope="session")
+def migrated_db() -> Iterator[str]:
+    """A database with every migration applied, which db_url copies and no test may open."""
+    with _database() as name:
+        command.upgrade(alembic_config(_url(name)), "head")
+        yield name
+
+
+@pytest.fixture
+def db_url(migrated_db: str) -> Iterator[str]:
+    with _database(migrated_db) as name:
+        yield _url(name)
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

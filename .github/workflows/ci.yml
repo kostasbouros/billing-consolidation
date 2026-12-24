@@ -13,6 +13,11 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The database tests take about 15 minutes in one go. Each part has its own database server.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
     services:
       postgres:
         image: postgres:16-alpine
@@ -42,7 +47,9 @@ jobs:
       - run: uv run mypy
       # -m replaces the default in pyproject.toml, so it must exclude the load test too.
       - name: Tests (unit and database tiers)
-        run: uv run pytest -q tests -m "not real_data and not load"
+        run: |
+          find tests -name "test_*.py" | sort | awk 'NR % 3 == ${{ matrix.part }}' > part.txt
+          xargs uv run pytest -q -m "not real_data and not load" < part.txt
       - name: OpenAPI document is up to date
         run: uv run python -m app.export_openapi | diff -u ../frontend/openapi.json -
       - name: Dependency vulnerability scan
