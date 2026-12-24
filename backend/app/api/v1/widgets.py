@@ -21,7 +21,7 @@ from app.api.v1.trends import TrendPoint
 from app.auth.deps import require
 from app.auth.models import User
 from app.dashboards.catalogue import Filters, UnknownWidget, validate_widget
-from app.db import kpi_lists, results, trends, widgets
+from app.db import connections, kpi_lists, results, trends, widgets
 from app.db.models import ReconRun
 
 router = APIRouter(prefix="/runs", tags=["dashboards"])
@@ -122,6 +122,15 @@ async def _data(
             "sources": [_as_dict(s) for s in strip.sources],
             "finished_at": strip.finished_at and strip.finished_at.isoformat(),
             "published_at": strip.published_at and strip.published_at.isoformat(),
+        }
+    if type_ == "connections_by_product":
+        products, total = await connections.by_product(db, run)
+        return {"products": [_as_dict(p) for p in products], "total": _as_dict(total)}
+    if type_ in ("connections_b2b", "connections_b2c"):
+        months, year = await connections.by_month(db, run, b2c=type_ == "connections_b2c")
+        return {
+            "months": [_as_dict(m) | {"period": m.period.strftime("%Y-%m")} for m in months],
+            "year": _as_dict(year),
         }
     if type_ == "device_list":
         found = await results.devices(db, run.id, f, after_id=None, limit=config["limit"])

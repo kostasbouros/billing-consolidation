@@ -61,6 +61,7 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | U-44 | user | Implementation dashboard | `#/dashboards/<id>?period=2026-12` | Op | two published months | the ready-made menu, the change from the previous month |
 | U-45 | user | Management dashboard | `#/dashboards/<id>?period=2026-12` | Op | two published months | the ready-made menu, the change from the previous month |
 | U-46 | user | The list behind a card | `#/devices?period=2026-12&list=silent_unexplained` | Op | click Unexplained and silent, then Download Excel | the list's buttons and the file link |
+| U-47 | user | Connections dashboard | `#/dashboards/<id>?period=2026-11` | Op | agreements for December 2025 to November 2026 | the three tables; 1280 × 1200 |
 | F-01 | features | Month cycle (diagram, not a screenshot) | n/a | n/a | draw | n/a |
 | F-02 | features | Dashboard with all seven widget types | `#/dashboards/<id>` | BM | build one dashboard with each type | the seven widgets |
 | F-03 | features | Click-through from a KPI card to Devices | `#/dashboards` | BM | click a KPI | same filters and same count |

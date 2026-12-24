@@ -120,7 +120,7 @@ Every write needs the CSRF header (see "Sign-in and administration"); saves need
 
 ```sh
 CSRF="X-CSRF-Token: $(awk '$6 == "portal_csrf" {print $7}' jar)"
-curl -b jar $API/dashboard-widgets                   # the seven widget types, their config schemas and filters
+curl -b jar $API/dashboard-widgets                   # the ten widget types, their config schemas and filters
 curl -b jar $API/dashboards                          # own, shared and default, with kind and editable
 curl -b jar $API/dashboards/grantees                 # people (id and name) and roles to share with
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"name":"Fleet","layout":{"widgets":[

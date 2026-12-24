@@ -44,6 +44,9 @@ const START: Record<string, { w: number; h: number; config: Record<string, unkno
   kpi_card: { w: 2, h: 2, config: { kpi: "devices" } },
   top_customers_by_gap: { w: 5, h: 5, config: { n: 10 } },
   device_list: { w: 6, h: 5, config: { limit: 20 } },
+  connections_by_product: { w: 12, h: 10, config: {} },
+  connections_b2b: { w: 6, h: 11, config: {} },
+  connections_b2c: { w: 6, h: 11, config: {} },
 };
 
 /** A new widget at the bottom, with an id no other widget has. */

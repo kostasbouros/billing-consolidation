@@ -367,6 +367,9 @@
       "unexplained_matrix": "Unexplained devices",
       "import_status": "Imports of the month",
       "device_list": "Devices",
+      "connections_by_product": "Connections and subscriptions by product",
+      "connections_b2b": "B2B connections per month",
+      "connections_b2c": "B2C connections per month",
       "retired": "Widget no longer available",
       "invalid": "This widget's settings are not valid",
       "noData": "No data"
@@ -525,7 +528,26 @@
       "sales": "Sales",
       "support": "Support",
       "implementation": "Implementation",
-      "management": "Management"
+      "management": "Management",
+      "connections": "Connections"
+    },
+    "connections": {
+      "productNote": "A connection is a unique job number; a subscription is one agreement line. Every line of the agreements file counts.",
+      "connections_b2bNote": "Every product except WITH U CAR and WITH U MOTO.",
+      "connections_b2cNote": "WITH U CAR and WITH U MOTO.",
+      "td": "3DT devices",
+      "ax": "AX connections",
+      "difference": "AX − 3DT",
+      "subscriptions": "Subscriptions",
+      "sheet49": "Sheet 49",
+      "sheet41": "Sheet 41",
+      "noProduct": "No product",
+      "opening": "Opening",
+      "new": "New",
+      "disconnected": "Disconnected",
+      "closing": "Closing",
+      "churn": "Churn",
+      "missing": "—: that month, or the one before it, has no confirmed agreements file."
     }
   },
   "analysis": {

@@ -146,6 +146,7 @@ test("the dashboard screen in Greek has no English screen text, viewing, sharing
     at("k", "kpi_card", { kpi: "matched", filters: { region: "greece" } }, 0), at("b", "outcome_bar", {}, 3),
     at("t", "trend_12m", {}, 6), at("c", "top_customers_by_gap", { n: 10 }, 9), at("m", "unexplained_matrix", {}, 12),
     at("i", "import_status", {}, 15), at("d", "device_list", { limit: 20 }, 18), at("r", "old_thing", {}, 21),
+    at("p", "connections_by_product", {}, 24), at("q", "connections_b2b", {}, 27),
   ];
   const opt = (e?: string[]) => ({ anyOf: [e ? { enum: e, type: "string" } : { type: "string" }, { type: "null" }] });
   fakeApi({
@@ -173,6 +174,10 @@ test("the dashboard screen in Greek has no English screen text, viewing, sharing
       { id: "i", status: "ok", data: { sources: [{ source_type: "ax", ready: 1, needs_review: 0, warnings: 2 }], finished_at: null, published_at: null } },
       { id: "d", status: "ok", data: { devices: [{ device_key: "ABC123", outcome: "unexplained", customer_key: "542655552", ax_billing_customer_name: null }] } },
       { id: "r", status: "retired", data: null },
+      { id: "p", status: "ok", data: { products: [{ product: null, td: 3, ax: 1, subscriptions: 2, subscriptions_49: 1, subscriptions_41: 1 }],
+        total: { product: null, td: 3, ax: 1, subscriptions: 2, subscriptions_49: 1, subscriptions_41: 1 } } },
+      { id: "q", status: "ok", data: { months: [{ period: "2026-11", opening: null, new: null, disconnected: null, closing: 115, churn: null }],
+        year: { new: null, disconnected: null, churn: null } } },
     ] } },
   });
   initI18n("el");
@@ -180,7 +185,7 @@ test("the dashboard screen in Greek has no English screen text, viewing, sharing
   await screen.findByRole("heading", { level: 1, name: "Ο πίνακάς μου" });
   await screen.findByText("Πελάτης Α");
   const words = ["Edit", "Copy", "Share", "Delete", "Matched", "Unexplained", "Device", "Customer", "Region", "Greece",
-    "Month", "Share", "Gap", "Total", "previous", "points", "Ready", "warning", "published", "Widget", "Group"];
+    "Month", "Share", "Gap", "Total", "previous", "points", "Ready", "warning", "published", "Widget", "Group", "onnection", "ubscription", "Opening", "New", "Closing", "Churn", "Sheet"];
   const check = () => {
     for (const word of [...ENGLISH, ...words]) expect(shownText(), `"${word}" is still in English`).not.toContain(word);
   };

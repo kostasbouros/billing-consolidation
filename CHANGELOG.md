@@ -35,11 +35,12 @@
 
 ### Added
 
+- A ready-made dashboard, Connections: 3DT devices, AX connections (unique job numbers) and subscriptions (agreement lines) by product, and B2B and B2C connections per month with opening, new, disconnected, closing and churn. An earlier month counts as soon as its agreements file is confirmed; it needs no run. Run the seed (`python -m app.db.seed`) to add the dashboard; Docker Compose does it. No migration.
 - The language can be chosen on the sign-in, two-step, authenticator set-up and set-password screens, as well as in the account menu: Greek, English and any language an Administrator added. The choice is remembered in the browser.
 - Eight KPIs for sales, support, implementation and management, on four ready-made dashboards everyone can open and copy: match %, new and resolved unexplained, unexplained for 2+ months, unexplained and silent, overdue AX lines, customers with a gap, open and overdue cases, probable swaps. Each card opens the list it counts.
 - Copy and Excel download on those lists, and a role for it: Operations, a Viewer who may download them. Run `alembic upgrade head` (migration 0014) and then the seed, which adds the role and the dashboards; Docker Compose does both.
 
-- A manual in `docs/manual/` (draft 7): installation, features, user guide and administration, with screenshots taken on the anonymised test data. Its planning notes and verification report are in `docs/manual/_plan/`.
+- A manual in `docs/manual/` (draft 8): installation, features, user guide and administration, with screenshots taken on the anonymised test data. Its planning notes and verification report are in `docs/manual/_plan/`.
 - The production web server sends a Content-Security-Policy (`default-src 'self'`, no framing).
 - Phase 8 retention: a daily worker job deletes the months older than `retention_months` (a new setting, default 24): their runs, import batches with their lines, stored originals and exports, and closed cases last changed before that month. Each month's KPIs stay for the trend chart. Each purge is audited as `retention.purge`, with counts only.
 - Phase 8 operations: `deploy/compose.prod.yml` (nginx serving the built front end on 443 with `/api` proxied, WAL archiving, no other published port), `deploy/backup.sh` (nightly pg_dump, roles, uploads; weekly base backup), `deploy/restore_drill.sh` (restores into a throwaway Postgres and compares `python -m app.run_totals`, logging the result), a twelve-month load test (`pytest -m load`), `docs/deployment.md` and `docs/user-guide.md`.

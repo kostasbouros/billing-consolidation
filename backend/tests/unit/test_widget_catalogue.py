@@ -13,7 +13,7 @@ from app.dashboards.catalogue import (
 )
 
 
-def test_the_catalogue_has_the_seven_types() -> None:
+def test_the_catalogue_has_the_ten_types() -> None:
     assert set(WIDGETS) == {
         "kpi_card",
         "outcome_bar",
@@ -22,6 +22,9 @@ def test_the_catalogue_has_the_seven_types() -> None:
         "unexplained_matrix",
         "import_status",
         "device_list",
+        "connections_by_product",
+        "connections_b2b",
+        "connections_b2c",
     }
 
 

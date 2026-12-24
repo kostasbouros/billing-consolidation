@@ -91,6 +91,16 @@ class WidgetType:
     dimensions: tuple[str, ...]
 
 
+NOT_FILTERED = (
+    "trend_12m",
+    "import_status",
+    # app.db.connections
+    "connections_by_product",
+    "connections_b2b",
+    "connections_b2c",
+)
+
+
 def _types() -> dict[str, WidgetType]:
     filtered: dict[str, type[BaseModel]] = {
         "kpi_card": KpiCard,
@@ -100,7 +110,7 @@ def _types() -> dict[str, WidgetType]:
         "device_list": DeviceList,
     }
     out = {n: WidgetType(n, 1, model, DIMENSIONS) for n, model in filtered.items()}
-    out |= {n: WidgetType(n, 1, NoConfig, ()) for n in ("trend_12m", "import_status")}
+    out |= {n: WidgetType(n, 1, NoConfig, ()) for n in NOT_FILTERED}
     return out
 
 
@@ -179,5 +189,15 @@ TEAM_DASHBOARDS: dict[str, tuple[str, dict[str, Any]]] = {
     "management": (
         "Management",
         _team("match_pct", "new_unexplained", "customers_gap", "open_cases"),
+    ),
+    "connections": (
+        "Connections",
+        {
+            "widgets": [
+                _widget("by-product", "connections_by_product", {}, 0, 0, 12, 10),
+                _widget("b2b", "connections_b2b", {}, 0, 10, 6, 11),
+                _widget("b2c", "connections_b2c", {}, 6, 10, 6, 11),
+            ]
+        },
     ),
 }

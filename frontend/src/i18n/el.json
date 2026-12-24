@@ -367,6 +367,9 @@
       "unexplained_matrix": "Ανεξήγητες συσκευές",
       "import_status": "Εισαγωγές του μήνα",
       "device_list": "Συσκευές",
+      "connections_by_product": "Συνδέσεις και συνδρομές ανά προϊόν",
+      "connections_b2b": "Συνδέσεις B2B ανά μήνα",
+      "connections_b2c": "Συνδέσεις B2C ανά μήνα",
       "retired": "Το γραφικό στοιχείο δεν είναι πια διαθέσιμο",
       "invalid": "Οι ρυθμίσεις αυτού του γραφικού στοιχείου δεν είναι έγκυρες",
       "noData": "Χωρίς δεδομένα"
@@ -525,7 +528,26 @@
       "sales": "Πωλήσεις",
       "support": "Υποστήριξη",
       "implementation": "Υλοποίηση",
-      "management": "Διοίκηση"
+      "management": "Διοίκηση",
+      "connections": "Συνδέσεις"
+    },
+    "connections": {
+      "productNote": "Σύνδεση είναι ένα μοναδικό Job Number· συνδρομή είναι μία γραμμή συμφωνίας. Μετρούν όλες οι γραμμές του αρχείου συμφωνιών.",
+      "connections_b2bNote": "Όλα τα προϊόντα εκτός από WITH U CAR και WITH U MOTO.",
+      "connections_b2cNote": "WITH U CAR και WITH U MOTO.",
+      "td": "Συσκευές 3DT",
+      "ax": "Συνδέσεις AX",
+      "difference": "AX − 3DT",
+      "subscriptions": "Συνδρομές",
+      "sheet49": "Φύλλο 49",
+      "sheet41": "Φύλλο 41",
+      "noProduct": "Χωρίς προϊόν",
+      "opening": "Αρχή",
+      "new": "Νέες",
+      "disconnected": "Αποσυνδέσεις",
+      "closing": "Τέλος",
+      "churn": "Απώλεια",
+      "missing": "—: ο μήνας αυτός ή ο προηγούμενος δεν έχει επιβεβαιωμένο αρχείο συμφωνιών."
     }
   },
   "analysis": {
