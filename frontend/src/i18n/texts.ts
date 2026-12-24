@@ -17,7 +17,7 @@ const EN = flatten(en);
 const EL = flatten(el);
 
 export function placeholders(text: string): string[] {
-  return [...new Set([...text.matchAll(/\{\{\s*([^{}]*?)\s*\}\}/g)].map((m) => `{{${m[1]}}}`))].sort();
+  return [...new Set([...text.matchAll(/\{\{([^{}]*)\}\}/g)].map((m) => `{{${m[1]!.trim()}}}`))].sort();
 }
 
 export function samePlaceholders(a: string, b: string): boolean {

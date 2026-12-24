@@ -39,9 +39,9 @@ LANGUAGES: dict[str, str] = {
     "uk": "Ukrainian",
 }
 
-_PLACEHOLDER = re.compile(r"\{\{\s*([^{}]*?)\s*\}\}")
+_PLACEHOLDER = re.compile(r"\{\{([^{}]*)\}\}")
 
 
 def placeholders(text: str) -> set[str]:
     """The names in {{...}}: the values the screen puts into the text."""
-    return set(_PLACEHOLDER.findall(text))
+    return {name.strip() for name in _PLACEHOLDER.findall(text)}
