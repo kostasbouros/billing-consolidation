@@ -32,7 +32,7 @@ Fill in `.env`:
 | `COOKIE_SECURE` | `true` |
 | `BACKUP_DIR` | for example `/var/backups/portal` (Postgres archives its WAL to `BACKUP_DIR/wal`) |
 | `TLS_DIR` | the folder that holds `fullchain.pem` and `privkey.pem` (default `deploy/tls`) |
-| `ANTHROPIC_API_KEY` | a Claude Console API key, for the monthly AI summary (ADR 0007); `AI_SUMMARY_PROVIDER=` (empty) turns the summary off |
+| `ANTHROPIC_API_KEY` | a Claude Console API key, for the monthly AI summary (ADR 0007), screen translations (ADR 0008) and widgets proposed by the AI (ADR 0013); `AI_SUMMARY_PROVIDER=` (empty) turns all three off |
 
 Keep `TOTP_ENCRYPTION_KEY` somewhere safe outside the host as well. Without it, no Administrator
 can sign in after a restore.
@@ -152,3 +152,7 @@ After recovery, run `SELECT pg_wal_replay_resume();` and then the drill.
   `uv run pytest -m load tests/api/test_load_measures.py -s`). Turned off again, a widget made with it
   shows "Widget no longer available" and comes back when it is turned on. A widget over twelve such
   months answered in 0.8 s or less, with or without a split (targets 2 s and 1 s).
+- **Widgets proposed by the AI** (ADR 0013): on when both `DASHBOARD_BUILDER` and the AI are on. The
+  sentence a person types is sent to the provider and may name a customer, so the data owner should
+  agree to that first. Requests are deleted after 2 days, and backups keep them for as long as the
+  backup is kept. Each request costs money; a person can make 20 in 24 hours.

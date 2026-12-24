@@ -29,6 +29,11 @@ class FakeProvider:
     async def translate(self, request_json: str, language: str) -> list[dict[str, str]]:
         raise AssertionError("not a translation")
 
+    async def propose_widgets(
+        self, request_json: str, choices: str, schema: dict[str, Any]
+    ) -> dict[str, Any]:
+        raise AssertionError("not a proposal")
+
 
 def _on(portal: Portal) -> None:
     portal.app.dependency_overrides[get_summary_enabled] = lambda: True

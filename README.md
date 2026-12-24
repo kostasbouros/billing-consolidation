@@ -193,6 +193,19 @@ The type `measure` (ADR 0012) needs `DASHBOARD_BUILDER=true` on the server; unti
 answers `invalid` with a `reason`, for example `breakdown_not_allowed`. With `months` (3, 6, 12 or 24)
 each earlier month is counted from its published run; a month without one has `null`, not 0.
 
+With the AI on as well (`AI_SUMMARY_PROVIDER` and its key), it proposes widgets from a request in your own
+words (ADR 0013). The worker asks it; read the answer until `status` is `ready` or `failed`. Only the text
+is sent, and nothing is saved until you save a dashboard:
+
+```sh
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"run_id":12,"text":"unexplained devices of ALPHA for the last 6 months","lang":"en"}' $API/dashboard-proposals   # 202 {"id":5}
+curl -b jar $API/dashboard-proposals/5   # {"status":"ready","widgets":[{"type":"measure","config":{...},"names":[...],"why":"..."}],"refused":[],...}
+```
+
+A name with `"key":null` fits several values of the run (`options`), or none; choose one before you use the
+widget. A second request before the first is answered is a 409, and the 21st in 24 hours a 429.
+
 ## Cases, rules and mappings (API)
 
 Publishing a month opens a review case for each unexplained device, or adds the month to the case the
@@ -379,7 +392,8 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
    arrow resizes it. Then Save. If someone else saved first, your changes stay on screen until you
    choose Reload. **Undo** and **Redo** go through your changes, ⧉ duplicates a widget, and leaving
    with unsaved changes asks first. With `DASHBOARD_BUILDER=true`, **Add widget** opens a gallery and
-   the settings open in a panel beside the dashboard, which shows each change at once.
+   the settings open in a panel beside the dashboard, which shows each change at once. With the AI on
+   too, **Ask the AI** there proposes widgets from what you type.
 4. **New dashboard** starts an empty one and **Rename** renames your own. **Copy** any dashboard you can see, **Share** your own with a person or a role (they can view,
    not change it), **Delete** your own, or **Reset to the default** to drop your copy of it. Delete
    and Reset ask first.

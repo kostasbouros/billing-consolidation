@@ -9,6 +9,7 @@ from app.api.deps import get_sm
 from app.api.problems import Problem
 from app.auth.deps import require
 from app.db import batches
+from app.db.proposals import PROPOSAL_JOB
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -30,7 +31,8 @@ async def get_job(
 ) -> JobOut:
     async with sm() as db:
         job = await batches.get_job(db, job_id)
-    if job is None:
+    # A request for widgets is its author's own (GET /dashboard-proposals/{id}).
+    if job is None or job.kind == PROPOSAL_JOB:
         raise Problem(status.HTTP_404_NOT_FOUND, "Job not found")
     return JobOut(
         id=job.id,

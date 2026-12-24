@@ -52,6 +52,7 @@ const dimension = (key: string, values: string[] | null, can_be_blank: boolean) 
 /** GET /dashboard-measures with the builder on, cut down by hand. */
 export const REGISTRY = {
   enabled: true,
+  ai: false,
   measures: [measure("td_devices"), outcome("unexplained"), outcome("ax_only"), outcome("new_unexplained"), outcome("stuck_unexplained"),
     outcome("silent_unexplained"), alone("match_pct"), { ...alone("open_cases"), by_month: false }],
   dimensions: [

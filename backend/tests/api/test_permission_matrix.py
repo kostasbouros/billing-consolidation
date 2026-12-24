@@ -112,6 +112,9 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     # Dashboards (phase-6 spec): everyone reads; the Auditor cannot own, copy or share.
     ("GET", "/api/v1/dashboard-widgets"): EVERYONE,
     ("GET", "/api/v1/dashboard-measures"): EVERYONE,
+    # Asking the AI for widgets: everyone who may build a dashboard (owner's decision, ADR 0013).
+    ("POST", "/api/v1/dashboard-proposals"): OWNERS,
+    ("GET", "/api/v1/dashboard-proposals/{proposal_id}"): OWNERS,
     ("GET", "/api/v1/dashboards"): EVERYONE,
     ("POST", "/api/v1/dashboards"): OWNERS,
     # Ownership and sharing are checked in code: a dashboard the user can't see answers 404.

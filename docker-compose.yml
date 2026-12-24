@@ -20,7 +20,7 @@ x-backend: &backend
     PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:5173}
     # The dashboard builder (ADR 0012): widgets made from approved measures. true = on.
     DASHBOARD_BUILDER: ${DASHBOARD_BUILDER:-false}
-    # Monthly AI summary (ADR 0007): on with Claude. Only counts are sent. Until ANTHROPIC_API_KEY is
+    # AI (ADR 0007, 0008, 0013): on with Claude. The summary sends only counts. Until ANTHROPIC_API_KEY is
     # set, a request fails with that message on the Reconciliation screen. AI_SUMMARY_PROVIDER= turns it off.
     AI_SUMMARY_PROVIDER: ${AI_SUMMARY_PROVIDER-anthropic}
     AI_SUMMARY_MODEL: ${AI_SUMMARY_MODEL:-claude-opus-5-5}

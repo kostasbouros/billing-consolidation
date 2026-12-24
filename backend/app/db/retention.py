@@ -10,7 +10,8 @@ by hand before the cut-off go once their device is in no run any more.
 The audit log is never touched (append-only). Running it twice deletes nothing the second time.
 
 It also deletes finished jobs of the periodic kinds (the folder import adds one every 5 minutes)
-once they are JOB_DAYS old. They name nobody, so this is housekeeping and is not audited.
+once they are JOB_DAYS old, and requests to the AI for dashboard widgets, which may name a customer,
+after PROPOSAL_DAYS. This is housekeeping and is not audited.
 """
 
 import logging
@@ -24,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.db import audit, batches, marks
 from app.db.jobs import Handler
 from app.db.models import ImportBatch, Job, PeriodKpi, ReconRun, ReviewCase, ReviewCasePeriod
+from app.db.proposals import PROPOSAL_JOB
 from app.db.removal import (
     StoredFiles,
     delete_batches,
@@ -42,6 +44,8 @@ CLOSED_STATES = ("resolved", "approved_exception")
 # Periodic jobs only: a summary keeps its text in its job, an export names its file in one.
 PERIODIC_JOBS = (RETENTION_JOB, FOLDER_IMPORT_JOB)
 JOB_DAYS = 30
+# A request to the AI for widgets may name a customer, and nobody needs it after the answer.
+PROPOSAL_DAYS = 2
 
 
 def cutoff(now: datetime, *, months: int) -> date:
@@ -103,6 +107,13 @@ async def purge(
             .returning(Job.id)
         )
         job_count = len(old_jobs.all())
+        await db.execute(
+            delete(Job).where(
+                Job.kind == PROPOSAL_JOB,
+                Job.status != "running",  # one that was never answered goes too
+                Job.run_after < now - timedelta(days=PROPOSAL_DAYS),
+            )
+        )
         stored = await stored_count(db, files)
         counts = {
             "batches": len(batch_ids),

@@ -3170,6 +3170,10 @@
       },
       "MeasuresOut": {
         "properties": {
+          "ai": {
+            "title": "Ai",
+            "type": "boolean"
+          },
           "dimensions": {
             "items": {
               "$ref": "#/components/schemas/DimensionOut"
@@ -3191,6 +3195,7 @@
         },
         "required": [
           "enabled",
+          "ai",
           "measures",
           "dimensions"
         ],
@@ -3231,6 +3236,68 @@
           "to_outcome"
         ],
         "title": "MovedDeviceOut",
+        "type": "object"
+      },
+      "Name": {
+        "description": "A name of the request and the values of the run it can mean, most devices first.",
+        "properties": {
+          "dimension": {
+            "title": "Dimension",
+            "type": "string"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dimension",
+          "text",
+          "key",
+          "options",
+          "more"
+        ],
+        "title": "Name",
+        "type": "object"
+      },
+      "NotPossible": {
+        "properties": {
+          "what": {
+            "title": "What",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what",
+          "why"
+        ],
+        "title": "NotPossible",
         "type": "object"
       },
       "NoteIn": {
@@ -3294,6 +3361,29 @@
           "created_at"
         ],
         "title": "NoteOut",
+        "type": "object"
+      },
+      "Option": {
+        "properties": {
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "devices"
+        ],
+        "title": "Option",
         "type": "object"
       },
       "OverdueOut": {
@@ -3944,6 +4034,140 @@
         "title": "ProfileOut",
         "type": "object"
       },
+      "ProposalIn": {
+        "properties": {
+          "lang": {
+            "default": "el",
+            "description": "The language of the reasons it gives",
+            "title": "Lang",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          },
+          "text": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "text"
+        ],
+        "title": "ProposalIn",
+        "type": "object"
+      },
+      "ProposalOut": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "left_out": {
+            "default": 0,
+            "title": "Left Out",
+            "type": "integer"
+          },
+          "not_possible": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NotPossible"
+            },
+            "title": "Not Possible",
+            "type": "array"
+          },
+          "refused": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Refused"
+            },
+            "title": "Refused",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "widgets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProposedWidget"
+            },
+            "title": "Widgets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ProposalOut",
+        "type": "object"
+      },
+      "ProposalStarted": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ProposalStarted",
+        "type": "object"
+      },
+      "ProposedWidget": {
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "names": {
+            "items": {
+              "$ref": "#/components/schemas/Name"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "version",
+          "config",
+          "names",
+          "why"
+        ],
+        "title": "ProposedWidget",
+        "type": "object"
+      },
       "QueuedOut": {
         "properties": {
           "company": {
@@ -3984,6 +4208,60 @@
           "recovery_codes"
         ],
         "title": "RecoveryCodes",
+        "type": "object"
+      },
+      "Refused": {
+        "properties": {
+          "measure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measure"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "breakdown_not_allowed",
+                  "filter_not_allowed",
+                  "never_blank",
+                  "outcome_fixed_by_measure",
+                  "chart_needs_split",
+                  "chart_needs_no_split",
+                  "already_filtered",
+                  "blank_and_value",
+                  "months_not_allowed",
+                  "chart_needs_no_months",
+                  "months_split_needs_table"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "unknown_choice",
+                  "one_value_only"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Reason"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "measure",
+          "reason"
+        ],
+        "title": "Refused",
         "type": "object"
       },
       "RemovalOut": {
@@ -7314,6 +7592,135 @@
           }
         },
         "summary": "List Measures",
+        "tags": [
+          "dashboards"
+        ]
+      }
+    },
+    "/api/v1/dashboard-proposals": {
+      "post": {
+        "operationId": "ask_api_v1_dashboard_proposals_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Off, or the last request is not answered yet"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "The day's requests are used up"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "dashboards"
+        ]
+      }
+    },
+    "/api/v1/dashboard-proposals/{proposal_id}": {
+      "get": {
+        "operationId": "read_api_v1_dashboard_proposals__proposal_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read",
         "tags": [
           "dashboards"
         ]

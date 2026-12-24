@@ -100,6 +100,47 @@ test("a widget over several months opens each month's own devices", async ({ pag
   await expect(page.getByText(`${UNEXPLAINED} devices loaded`)).toBeVisible();
 });
 
+test("widgets proposed by the AI are checked, chosen and added", async ({ page }) => {
+  // The answer is a stand-in: the test stack has no AI, and a test never spends money.
+  await page.route("**/api/v1/dashboard-measures", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), ai: true } });
+  });
+  await page.route("**/api/v1/dashboard-proposals", (route) => route.fulfill({ status: 202, json: { id: 1 } }));
+  await page.route("**/api/v1/dashboard-proposals/1", (route) => route.fulfill({ json: {
+    status: "ready", error: null, left_out: 0,
+    widgets: [
+      { type: "measure", version: 1, config: { measure: "unexplained", break_down_by: "product", months: 6 }, names: [], why: "Unexplained devices by product, month by month." },
+      { type: "measure", version: 1, config: { measure: "unexplained" }, why: "The unexplained devices of ALPHA.",
+        names: [{ dimension: "customer", text: "ALPHA", key: null, more: false, options: [{ key: "A1", label: "ALPHA SA", devices: 3 }, { key: "A2", label: "ALPHA LTD", devices: 1 }] }] },
+    ],
+    refused: [{ type: "measure", measure: "open_cases", reason: "breakdown_not_allowed" }],
+    not_possible: [{ what: "Revenue of ALPHA", why: "The portal has no euro amounts." }],
+  } }));
+  await signIn(page, users.analyst);
+  await page.goto("/#/dashboards");
+  await page.getByRole("button", { name: "New dashboard" }).click();
+  await page.getByLabel("Name of the new dashboard").fill("Asked");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Asked" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await press(page, "Add widget");
+  await press(page, "Ask the AI");
+  await expect(page.getByLabel("What do you want to see?")).toBeFocused();
+  await page.keyboard.type("Unexplained devices of ALPHA for the last 6 months, and by product");
+  await expectAccessible(page, "asking the AI");
+  await press(page, "Ask");
+  await expect(page.getByRole("list", { name: "Proposed widgets" }).getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("checkbox", { name: "Unexplained", exact: true })).toBeDisabled();
+  await expectAccessible(page, "a proposal of the AI");
+  await press(page, "Add 1 widget to the dashboard");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Unexplained by product · Last 6 months" })
+    .getByRole("link", { name: `Total, November 2026: ${UNEXPLAINED}` })).toBeVisible();
+});
+
 test("a widget is dragged, resized by its corner, moved by the arrow keys, and opened with a click", async ({ page }) => {
   await signIn(page, users.analyst);
   await page.goto("/#/dashboards");

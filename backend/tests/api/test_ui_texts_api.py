@@ -46,6 +46,11 @@ class FakeAi:
             for t in request["texts"]
         ]
 
+    async def propose_widgets(
+        self, request_json: str, choices: str, schema: dict[str, Any]
+    ) -> dict[str, Any]:
+        raise AssertionError("not a proposal")
+
 
 @pytest.fixture
 def on(portal: Portal) -> Portal:

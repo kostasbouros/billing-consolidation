@@ -737,7 +737,9 @@
       "chart_needs_no_split": "Remove the split to show one number",
       "already_filtered": "There is already a filter for it",
       "already_split": "Already split by this",
-      "blank_and_value": "A filter has both a value and (blank)"
+      "blank_and_value": "A filter has both a value and (blank)",
+      "unknown_choice": "It is not one of the portal’s choices",
+      "one_value_only": "It can show only one value of each filter"
     },
     "picker": {
       "search": "Search: {{name}}",
@@ -773,6 +775,32 @@
       "own": "Build your own",
       "ready": "Ready-made",
       "others": "Other widgets"
+    },
+    "ask": {
+      "title": "Ask the AI",
+      "what": "What do you want to see?",
+      "example": "For example: unexplained devices of ALPHA for the last 6 months, and by product",
+      "notice": "The text you type is sent to the AI provider, customer names included if you type them. No data of the portal is sent. The AI only chooses among the portal’s own numbers and splits.",
+      "ask": "Ask",
+      "choosing": "Choosing widgets…",
+      "check": "Check the proposal, then add the widgets you want.",
+      "nothing": "No widget fits this request.",
+      "waiting": "Your last request is not answered yet. Try again in a moment.",
+      "limit": "You have used today’s 20 requests. Try again tomorrow, or build the widget yourself.",
+      "failed": "The AI could not be asked. Try again, or build the widget yourself.",
+      "noAnswer": "The AI did not answer: {{error}}",
+      "proposed": "Proposed widgets",
+      "add_one": "Add {{n}} widget to the dashboard",
+      "add_other": "Add {{n}} widgets to the dashboard",
+      "addNone": "Add to dashboard",
+      "which": "{{dimension}}: which one is “{{text}}”?",
+      "choose": "Choose…",
+      "notFound": "“{{text}}” was not found in this month. Choose a value to add this widget.",
+      "many": "“{{text}}” fits many values. Choose one to add this widget.",
+      "cannot": "Not possible",
+      "oneWidget": "One widget",
+      "leftOut_one": "{{n}} more widget was left out: 8 is the most for one request.",
+      "leftOut_other": "{{n}} more widgets were left out: 8 is the most for one request."
     }
   },
   "analysis": {
