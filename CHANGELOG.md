@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- One dashboard widget that fails or takes too long no longer takes the whole dashboard down. It says "This widget could not load." with a Retry button for that widget only; the others show their numbers. In the API, `POST /runs/{id}/widget-data` answers `"status": "error"` for it, with `error` as `timeout`, `query_failed` or `time_budget` (no widget is started after 20 seconds of one request).
 - A month can have several files of each kind, for example one 3DT invoice per reseller (ADR 0011). A newer file updates the rows it shares with an earlier one and adds the others. Before, the review offered only "Confirm and replace" once one file was confirmed, so a run saw just one invoice. "Confirm and replace" is gone from the screen; to take a file out, remove it. Runs have `unit_batch_ids` (migration 0018: run `alembic upgrade head`). **Months published with only one of their invoices are incomplete: confirm the others, run again and publish.**
 - An invoice's review compares it with last month's invoice of the same reseller (one they share a company with), not with all of them.
 - The default dashboard no longer cuts off its widgets. Migration 0013 makes them taller where the default was never edited; run `alembic upgrade head`.

@@ -174,7 +174,9 @@ curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
 A widget's count is the device grid's with the same filters (`/runs/{id}/devices` now also takes
 `service` and `business_line`). Widget data uses your own rights: a Viewer gets 404 for an unpublished run
 even on a dashboard shared by a Billing manager. A retired widget type answers `retired`, a bad config
-`invalid`, and the other widgets still answer.
+`invalid`, and one that fails or takes too long
+`{"id":"k1","status":"error","data":null,"error":"timeout"}` (or `query_failed`, `time_budget`); the
+other widgets still answer. Send only the failed widget again to retry it.
 
 ## Cases, rules and mappings (API)
 
@@ -351,7 +353,7 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
 
 1. **Open it** from the menu: "Dashboards" opens your default (your own copy of it once you save
    one); your own and shared dashboards are listed under it. The widgets show the month picked at the
-   top. A month with no published run says so.
+   top. A month with no published run says so. A widget that could not load has its own **Retry**.
 2. **Click through:** a KPI card, a bar segment, a customer row or a matrix row opens Devices with
    the same filters, so it shows the same count. "3DT invoiced devices", "Matched" and a vehicle match
    are not links: the device grid can't show the invoice side alone.

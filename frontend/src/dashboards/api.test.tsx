@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeApi } from "../testing/fakeApi";
 import { loadDashboard, saveDashboard, useWidgetData, type Widget } from "./api";
@@ -88,4 +88,58 @@ test("a run the user can't read (an unpublished one for a Viewer) reads as no ru
   fakeApi({ "POST /api/v1/runs/12/widget-data": { status: 404, body: { title: "Not found", status: 404 } } });
   render(<Probe run={12} widgets={[KPI]} />);
   expect(await screen.findByText("error: noRun")).toBeTruthy();
+});
+
+function RetryProbe({ widgets }: { widgets: Widget[] }) {
+  const { results, retry } = useWidgetData(12, widgets);
+  return (
+    <>
+      <p>{widgets.map((w) => `${w.id}=${results?.[w.id]?.status ?? "loading"}`).join(",")}</p>
+      <button type="button" onClick={() => retry("k2")}>again</button>
+    </>
+  );
+}
+const FAILED = { id: "k2", status: "error", error: "timeout", data: null };
+const both = { "POST /api/v1/runs/12/widget-data": {
+  status: 200, body: { results: [{ id: "k1", status: "ok", data: { value: 5 } }, FAILED] },
+} };
+
+test("retry asks for that widget only and keeps the others", async () => {
+  const api = fakeApi(both);
+  render(<RetryProbe widgets={[KPI, { ...KPI, id: "k2" }]} />);
+  await screen.findByText("k1=ok,k2=error");
+  api.replies["POST /api/v1/runs/12/widget-data"] = { status: 200, body: { results: [{ id: "k2", status: "ok", data: { value: 6 } }] } };
+  fireEvent.click(screen.getByRole("button", { name: "again" }));
+  expect(screen.getByText("k1=ok,k2=loading")).toBeTruthy();
+  expect(await screen.findByText("k1=ok,k2=ok")).toBeTruthy();
+  expect(api.calls).toHaveLength(2);
+  expect(api.calls[1]!.body).toEqual({ widgets: [{ id: "k2", type: "kpi_card", version: 1, config: { kpi: "devices" } }] });
+});
+
+test("a retry that gets no answer shows the error again", async () => {
+  const api = fakeApi(both);
+  render(<RetryProbe widgets={[KPI, { ...KPI, id: "k2" }]} />);
+  await screen.findByText("k1=ok,k2=error");
+  api.replies["POST /api/v1/runs/12/widget-data"] = { status: 500 };
+  fireEvent.click(screen.getByRole("button", { name: "again" }));
+  expect(await screen.findByText("k1=ok,k2=error")).toBeTruthy();
+});
+
+test("an answer to a retry is dropped once the widget's settings have changed", async () => {
+  const api = fakeApi(both);
+  const { rerender } = render(<RetryProbe widgets={[KPI, { ...KPI, id: "k2" }]} />);
+  await screen.findByText("k1=ok,k2=error");
+  let answer: ((r: Response) => void) | undefined;
+  const reply = globalThis.fetch;
+  vi.stubGlobal("fetch", () => new Promise<Response>((r) => { answer = r; }));
+  fireEvent.click(screen.getByRole("button", { name: "again" }));
+  await vi.waitFor(() => expect(answer).toBeDefined());
+  vi.stubGlobal("fetch", reply);
+  rerender(<RetryProbe widgets={[KPI, { ...KPI, id: "k2", config: { kpi: "unexplained" } }]} />);
+  await screen.findByText("k1=ok,k2=error");
+  answer!(new Response(JSON.stringify({ results: [{ id: "k2", status: "ok", data: { value: 6 } }] }),
+    { status: 200, headers: { "content-type": "application/json" } }));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(screen.getByText("k1=ok,k2=error")).toBeTruthy();
+  expect(api.calls).toHaveLength(2);
 });

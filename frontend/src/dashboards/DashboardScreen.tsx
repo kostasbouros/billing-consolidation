@@ -202,7 +202,8 @@ export function DashboardScreen({ me }: { me: Me }) {
                     setSettingsOf(null);
                   }} />
               ) : (
-                <WidgetView widget={w} result={data.results?.[w.id]} missing={data.error} period={route.period} run={route.run} permissions={me.permissions} />
+                <WidgetView widget={w} result={data.results?.[w.id]} missing={data.error} period={route.period} run={route.run} permissions={me.permissions}
+                  onRetry={() => data.retry(w.id)} />
               )}
             </>
           );

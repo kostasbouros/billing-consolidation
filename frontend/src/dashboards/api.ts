@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -48,15 +48,23 @@ export async function saveDashboard(
 export type WidgetDataError = "noRun" | "noResults" | "unreachable";
 
 /** Every widget's data for a run in one call. Asked again only when the run or a widget's type,
- * version or settings change, not when a widget is moved or resized. */
+ * version or settings change, not when a widget is moved or resized. `retry` asks again for one
+ * widget and leaves the others as they are. */
 export function useWidgetData(runId: number | undefined, widgets: Widget[]): {
-  results?: Record<string, WidgetResult>; error?: WidgetDataError;
+  results?: Record<string, WidgetResult>; error?: WidgetDataError; retry: (id: string) => void;
 } {
   const asked = useMemo(
     () => JSON.stringify(widgets.map(({ id, type, version, config }) => ({ id, type, version, config: config ?? {} }))),
     [widgets],
   );
   const [state, setState] = useState<{ results?: Record<string, WidgetResult>; error?: WidgetDataError }>({});
+  // What is on screen now: an answer to a retry of anything else is dropped.
+  const wanted = `${runId}|${asked}`;
+  const now = useRef<string | null>(wanted);
+  useEffect(() => {
+    now.current = wanted;
+    return () => { now.current = null; };
+  }, [wanted]);
 
   useEffect(() => {
     if (runId === undefined) {
@@ -81,5 +89,24 @@ export function useWidgetData(runId: number | undefined, widgets: Widget[]): {
     };
   }, [runId, asked]);
 
-  return state;
+  const retry = useCallback((id: string) => {
+    const widget = (JSON.parse(asked) as { id: string }[]).find((w) => w.id === id);
+    if (runId === undefined || !widget) return;
+    const put = (r?: WidgetResult) => {
+      if (now.current !== wanted) return;
+      setState((s) => {
+        const results = { ...s.results };
+        if (r) results[id] = r;
+        else delete results[id];
+        return { results };
+      });
+    };
+    const failed: WidgetResult = { id, status: "error", data: null };
+    put();
+    api.POST("/api/v1/runs/{run_id}/widget-data", {
+      params: { path: { run_id: runId } }, body: { widgets: [widget] as never },
+    }).then(({ data }) => put(data?.results[0] ?? failed), () => put(failed));
+  }, [runId, asked, wanted]);
+
+  return { ...state, retry };
 }

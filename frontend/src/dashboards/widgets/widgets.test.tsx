@@ -1,5 +1,5 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
 import type { Widget, WidgetResult } from "../api";
 import { WidgetView } from "./WidgetView";
 
@@ -119,6 +119,14 @@ test("a retired widget and an invalid one say so instead of breaking", () => {
   cleanup();
   show(w("kpi_card", { kpi: "active_not_billed", filters: { region: "greece" } }), { id: "w1", status: "invalid", data: null });
   expect(screen.getByText("This widget's settings are not valid")).toBeTruthy();
+});
+
+test("a widget that failed says so and can be tried again", () => {
+  const onRetry = vi.fn();
+  render(<WidgetView widget={w("outcome_bar")} result={{ id: "w1", status: "error", error: "timeout", data: null }} onRetry={onRetry} />);
+  expect(screen.getByText("This widget could not load.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Retry: Where the 3DT invoice lands" }));
+  expect(onRetry).toHaveBeenCalledOnce();
 });
 
 test("before its data arrives a widget says it is loading", () => {

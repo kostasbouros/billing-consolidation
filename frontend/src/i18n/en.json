@@ -494,6 +494,7 @@
       "connections_b2c": "B2C connections per month",
       "retired": "Widget no longer available",
       "invalid": "This widget's settings are not valid",
+      "failed": "This widget could not load.",
       "noData": "No data"
     },
     "kpi": {

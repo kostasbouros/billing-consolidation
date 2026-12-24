@@ -5560,6 +5560,22 @@
             ],
             "title": "Data"
           },
+          "error": {
+            "anyOf": [
+              {
+                "enum": [
+                  "timeout",
+                  "query_failed",
+                  "time_budget"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -5568,7 +5584,8 @@
             "enum": [
               "ok",
               "retired",
-              "invalid"
+              "invalid",
+              "error"
             ],
             "title": "Status",
             "type": "string"

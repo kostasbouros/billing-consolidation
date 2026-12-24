@@ -141,7 +141,7 @@ Auditors see the queue and drawer but have no work controls. ![Auditor's menu](i
 
 ## 3.6 Dashboards
 
-1. Open **Dashboards**. Your default opens; your own, shared and ready-made dashboards are listed in the menu under it. The widgets show the month chosen at the top. ![Default dashboard](img/U-05-viewer-default-dashboard.jpg)
+1. Open **Dashboards**. Your default opens; your own, shared and ready-made dashboards are listed in the menu under it. The widgets show the month chosen at the top. If one says "This widget could not load.", choose its **Retry**; the others are not affected. ![Default dashboard](img/U-05-viewer-default-dashboard.jpg)
 2. **Click through:** a KPI card, bar segment, customer row or matrix row opens Devices with the same filters. "3DT invoiced devices", "Matched" and a vehicle match are not links, because the device grid cannot show the invoice side alone.
 3. **Edit** your own dashboard, or the default (it saves as your own copy; an Administrator's save changes the default for everyone). Add a widget, drag or resize it, or use its buttons (arrows to move, ⇠ ⇢ ⇡ ⇣ to resize, ⚙ for the KPI and filters, ✕ to remove). Then **Save**. ![Dashboard in edit mode](img/U-28-dashboard-edit.jpg) ![Widget settings](img/U-29-widget-settings.jpg)
 4. If someone else saved first, your changes stay on screen until you choose **Reload**. ![Someone else saved the dashboard first](img/U-31-dashboard-conflict.jpg)

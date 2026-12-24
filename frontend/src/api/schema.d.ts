@@ -3320,13 +3320,15 @@ export interface components {
             data: {
                 [key: string]: unknown;
             } | null;
+            /** Error */
+            error?: ("timeout" | "query_failed" | "time_budget") | null;
             /** Id */
             id: string;
             /**
              * Status
              * @enum {string}
              */
-            status: "ok" | "retired" | "invalid";
+            status: "ok" | "retired" | "invalid" | "error";
         };
         /** WidgetTypeOut */
         WidgetTypeOut: {
