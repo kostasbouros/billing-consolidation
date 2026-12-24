@@ -50,3 +50,8 @@ def get_summary_enabled() -> bool:
     from app.config import get_settings
 
     return bool(get_settings().ai_summary_provider)
+
+
+def get_builder_enabled() -> bool:
+    """Whether dashboards may use the general 'measure' widget (DASHBOARD_BUILDER)."""
+    return get_settings().dashboard_builder

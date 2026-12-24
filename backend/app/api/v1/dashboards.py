@@ -13,11 +13,11 @@ from fastapi import APIRouter, Depends, Header, Response, status
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import get_origin, get_sm
+from app.api.deps import get_builder_enabled, get_origin, get_sm
 from app.api.problems import Problem
 from app.auth.deps import require
 from app.auth.models import User
-from app.dashboards.catalogue import UnknownWidget, validate_widget
+from app.dashboards.catalogue import MEASURE, UnknownWidget, validate_widget
 from app.db import audit
 from app.db import dashboards as repo
 from app.db.models import Dashboard, DashboardShare
@@ -29,6 +29,7 @@ Reader = Annotated[User, Depends(require("dashboards:read"))]
 Creator = Annotated[User, Depends(require("dashboards:create"))]
 Sharer = Annotated[User, Depends(require("dashboards:share"))]
 Origin = Annotated[audit.Origin, Depends(get_origin)]
+Builder = Annotated[bool, Depends(get_builder_enabled)]
 IfMatch = Annotated[str | None, Header()]
 NOT_FOUND = Problem(status.HTTP_404_NOT_FOUND, "No such dashboard")
 
@@ -44,12 +45,21 @@ class Widget(BaseModel):
     h: int = Field(ge=1, le=24)
 
     @model_validator(mode="after")
-    def _known_and_valid(self) -> Self:
+    def _valid(self) -> Self:
         try:
             validate_widget(self.type, self.version, self.config)
         except UnknownWidget:
-            raise ValueError(f"unknown widget type {self.type} v{self.version}") from None
+            pass  # a retired one may stay where it is: _only_known decides, with the stored layout
         return self
+
+    def known(self, builder: bool) -> bool:
+        if self.type == MEASURE and not builder:
+            return False
+        try:
+            validate_widget(self.type, self.version, self.config)
+        except UnknownWidget:
+            return False
+        return True
 
 
 class Layout(BaseModel):
@@ -60,6 +70,17 @@ class Layout(BaseModel):
         if len({w.id for w in self.widgets}) != len(self.widgets):
             raise ValueError("widget ids must be unique")
         return self
+
+
+def _only_known(layout: Layout, stored: dict[str, Any], builder: bool) -> None:
+    """Refuses a widget the portal no longer has, unless the dashboard already holds it with these
+    settings: one retired widget must not stop its owner from saving the rest."""
+    held = {w["id"]: (w["type"], w["version"], w["config"]) for w in stored.get("widgets", [])}
+    for w in layout.widgets:
+        if not w.known(builder) and held.get(w.id) != (w.type, w.version, w.config):
+            raise Problem(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown widget {w.type} v{w.version}"
+            )
 
 
 Name = Annotated[str, Field(min_length=1, max_length=100)]
@@ -153,8 +174,14 @@ async def list_grantees(sm: Sm, user: Sharer) -> GranteesOut:
 
 @router.post("", status_code=status.HTTP_201_CREATED, responses={422: {}})
 async def create_dashboard(
-    body: DashboardIn, sm: Sm, user: Creator, origin: Origin, response: Response
+    body: DashboardIn,
+    sm: Sm,
+    user: Creator,
+    origin: Origin,
+    builder: Builder,
+    response: Response,
 ) -> DashboardOut:
+    _only_known(body.layout, {}, builder)
     async with sm.begin() as db:
         d = Dashboard(owner_id=user.id, name=body.name, layout=body.layout.model_dump())
         db.add(d)
@@ -182,6 +209,7 @@ async def save_dashboard(
     sm: Sm,
     user: Reader,
     origin: Origin,
+    builder: Builder,
     response: Response,
     if_match: IfMatch = None,
 ) -> DashboardOut:
@@ -200,6 +228,8 @@ async def save_dashboard(
                 status.HTTP_412_PRECONDITION_FAILED,
                 "The dashboard was changed by someone else; reload it and try again",
             )
+        if body.layout is not None:
+            _only_known(body.layout, d.layout, builder)
         layout = body.layout.model_dump() if body.layout is not None else None
         if d.is_system_default and not repo.can_edit(user, d):
             if await repo.personal_copy(db, user) is not None:

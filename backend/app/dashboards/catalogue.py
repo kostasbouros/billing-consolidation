@@ -1,7 +1,8 @@
 """The widget catalogue (plan 6.6, 7.2; ADR 0006).
 
-A fixed set of widget types, each with a version and a config model. Filters are limited to the
-eight dimensions of ADR 0006 and take the same values as the device grid's query parameters.
+A fixed set of widget types, each with a version and a config model, and one general type,
+"measure", that shows any approved measure (ADR 0012, app.dashboards.measures). Filters are limited
+to the eight dimensions of ADR 0006 and take the same values as the device grid's query parameters.
 There are no user-defined measures. A stored widget whose type or version is not here is
 'retired': the page shows a placeholder instead of breaking.
 """
@@ -11,18 +12,21 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.dimensions import OutcomeName, Region, UnitStatus
-
-DIMENSIONS = (
-    "customer",
-    "company",
-    "product",
-    "service",
-    "region",
-    "business_line",
-    "unit_status",
-    "outcome",
+from app.dashboards.measures import (
+    DIMENSIONS as MEASURE_DIMENSIONS,
 )
+from app.dashboards.measures import (
+    MEASURES,
+    Chart,
+    Dimension,
+    Refusal,
+    Sort,
+    refusal,
+)
+from app.dimensions import BlankDimension, OutcomeName, Region, UnitStatus
+
+DIMENSIONS = tuple(MEASURE_DIMENSIONS)
+MEASURE = "measure"
 
 
 class _Strict(BaseModel):
@@ -83,6 +87,17 @@ class DeviceList(_Strict):
     filters: Filters = Filters()
 
 
+class MeasureConfig(_Strict):
+    measure: str
+    break_down_by: Dimension | None = None
+    filters: Filters = Filters()
+    blank: list[BlankDimension] = []
+    chart: Chart | None = None  # None: a number, or bars when there is a breakdown
+    sort: Sort = "value_desc"
+    limit: int = Field(10, ge=1, le=50)
+    title: str | None = Field(None, max_length=80)  # None: the web app writes one
+
+
 @dataclass(frozen=True, slots=True)
 class WidgetType:
     name: str
@@ -121,8 +136,31 @@ class UnknownWidget(Exception):  # noqa: N818 - reads as the condition, like Key
     """A widget type or version the catalogue does not have (retired or never existed)."""
 
 
+class RefusedWidget(ValueError):  # noqa: N818 - as UnknownWidget
+    """A combination of measure, breakdown, filters and chart that is not approved."""
+
+    def __init__(self, reason: Refusal) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _measure(config: dict[str, Any]) -> MeasureConfig:
+    m = MEASURES.get(str(config.get("measure")))
+    if m is None or m.status == "retired":
+        raise UnknownWidget("measure")
+    c = MeasureConfig.model_validate(config)
+    given = c.filters.model_dump(exclude_none=True)
+    reason = refusal(m, c.break_down_by, given, c.blank, c.chart)
+    if reason is not None:
+        raise RefusedWidget(reason)
+    return c
+
+
 def validate_widget(type_: str, version: int, config: dict[str, Any]) -> BaseModel:
-    """The config as its model; UnknownWidget or pydantic.ValidationError if it is not valid."""
+    """The config as its model. UnknownWidget, RefusedWidget or pydantic.ValidationError if it is
+    not valid."""
+    if type_ == MEASURE and version == 1:
+        return _measure(config)
     widget = WIDGETS.get(type_)
     if widget is None or widget.version != version:
         raise UnknownWidget(f"{type_} v{version}")

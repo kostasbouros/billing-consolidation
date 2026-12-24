@@ -534,6 +534,23 @@
       "worse": "worse",
       "same": "No change from the previous month"
     },
+    "measure": {
+      "devices": "Every device of the month, on the 3DT invoice or in AX.",
+      "td_devices": "Devices on the 3DT invoice.",
+      "matched": "Devices on the 3DT invoice that match an AX line by ID or by vehicle.",
+      "unexplained": "Devices on the 3DT invoice with no matching AX line and no rule that explains them.",
+      "ended_line_still_invoiced": "Devices 3DT still invoices although all their AX lines ended before the month.",
+      "ax_only": "Devices charged in AX that are not on the 3DT invoice.",
+      "new_unexplained": "Devices unexplained now that were not unexplained in the previous published month.",
+      "stuck_unexplained": "Devices unexplained both now and in the previous published month.",
+      "silent_unexplained": "Unexplained devices that have sent no data for longer than the set number of days.",
+      "probable_swaps": "Devices that look like a replacement of another device on the same vehicle.",
+      "match_pct": "Devices matched by ID or by vehicle, as a share of the devices on the 3DT invoice.",
+      "customers_gap": "Customers whose 3DT and AX devices do not agree.",
+      "overdue_lines": "AX lines whose next invoice was due before the month ended.",
+      "active_not_billed": "Active units of the unit listing that nobody is invoiced for.",
+      "open_cases": "Review cases that are open or under investigation today, whatever month is on screen."
+    },
     "outcome": {
       "matched_id": "Matched by ID",
       "matched_vehicle": "Matched by vehicle",

@@ -8,6 +8,7 @@ the catalogue no longer has answers 'retired'; a config that does not validate a
 
 import logging
 import time
+from dataclasses import replace
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
@@ -15,15 +16,22 @@ from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import get_now, get_sm
+from app.api.deps import get_builder_enabled, get_now, get_sm
 from app.api.problems import Problem
 from app.api.v1.results import DeviceOut
 from app.api.v1.runs import readable_run
 from app.api.v1.trends import TrendPoint
 from app.auth.deps import require
 from app.auth.models import User
-from app.dashboards.catalogue import Filters, UnknownWidget, validate_widget
-from app.db import connections, kpi_lists, results, trends, widgets
+from app.dashboards.catalogue import (
+    MEASURE,
+    Filters,
+    RefusedWidget,
+    UnknownWidget,
+    validate_widget,
+)
+from app.dashboards.measures import MEASURES, Refusal
+from app.db import connections, kpi_lists, measures, results, trends, widgets
 from app.db.models import ReconRun
 
 router = APIRouter(prefix="/runs", tags=["dashboards"])
@@ -55,6 +63,7 @@ class WidgetResult(BaseModel):
     status: Literal["ok", "retired", "invalid", "error"]
     data: dict[str, Any] | None
     error: WidgetError | None = None  # only sent with status 'error'
+    reason: Refusal | None = None  # only sent with 'invalid', for a widget made from a measure
 
 
 class WidgetDataOut(BaseModel):
@@ -72,6 +81,7 @@ async def widget_data(
     sm: Sm,
     user: Reader,
     now: Annotated[datetime, Depends(get_now)],
+    builder: Annotated[bool, Depends(get_builder_enabled)],
 ) -> WidgetDataOut:
     out = []
     started = _clock()
@@ -81,9 +91,14 @@ async def widget_data(
         raise Problem(status.HTTP_409_CONFLICT, f"The run has no results; it is {run.status}")
     for w in body.widgets:
         try:
+            if w.type == MEASURE and not builder:
+                raise UnknownWidget(w.type)
             config = validate_widget(w.type, w.version, w.config)
         except UnknownWidget:
             out.append(WidgetResult(id=w.id, status="retired", data=None))
+            continue
+        except RefusedWidget as exc:
+            out.append(WidgetResult(id=w.id, status="invalid", data=None, reason=exc.reason))
             continue
         except ValidationError:
             out.append(WidgetResult(id=w.id, status="invalid", data=None))
@@ -120,6 +135,14 @@ async def _data(
     db: AsyncSession, run: ReconRun, type_: str, config: dict[str, Any], today: date
 ) -> dict[str, Any] | None:
     f = _filter(config)
+    if type_ == MEASURE:
+        split = config["break_down_by"]
+        f = replace(f, blank=tuple(config["blank"]))
+        measure = MEASURES[config["measure"]]
+        got = await measures.data(
+            db, run, measure, f, split, config["sort"], config["limit"], today
+        )
+        return {**got, "chart": config["chart"] or ("bar" if split else "number")}
     if type_ == "kpi_card":
         name = config["kpi"]
         if name in kpi_lists.WITHOUT_FILTERS and f.clauses():

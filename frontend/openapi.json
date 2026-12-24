@@ -1710,6 +1710,44 @@
         "title": "DeviceOut",
         "type": "object"
       },
+      "DimensionOut": {
+        "properties": {
+          "can_be_blank": {
+            "title": "Can Be Blank",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "several": {
+            "title": "Several",
+            "type": "boolean"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values"
+          }
+        },
+        "required": [
+          "key",
+          "several",
+          "can_be_blank",
+          "values"
+        ],
+        "title": "DimensionOut",
+        "type": "object"
+      },
       "EventOut": {
         "properties": {
           "actor_id": {
@@ -1954,6 +1992,80 @@
           "sure"
         ],
         "title": "FieldOut",
+        "type": "object"
+      },
+      "FilterValue": {
+        "properties": {
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "devices"
+        ],
+        "title": "FilterValue",
+        "type": "object"
+      },
+      "FilterValuesIn": {
+        "properties": {
+          "dimension": {
+            "enum": [
+              "customer",
+              "company",
+              "product",
+              "service"
+            ],
+            "title": "Dimension",
+            "type": "string"
+          },
+          "search": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Search",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dimension"
+        ],
+        "title": "FilterValuesIn",
+        "type": "object"
+      },
+      "FilterValuesOut": {
+        "properties": {
+          "blank": {
+            "title": "Blank",
+            "type": "integer"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/FilterValue"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "values",
+          "more",
+          "blank"
+        ],
+        "title": "FilterValuesOut",
         "type": "object"
       },
       "FindingOut": {
@@ -2956,6 +3068,128 @@
           "mfa"
         ],
         "title": "Me",
+        "type": "object"
+      },
+      "MeasureOut": {
+        "properties": {
+          "as_of": {
+            "title": "As Of",
+            "type": "string"
+          },
+          "better": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Better"
+          },
+          "breakdowns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Breakdowns",
+            "type": "array"
+          },
+          "charts": {
+            "items": {
+              "enum": [
+                "number",
+                "bar",
+                "table"
+              ],
+              "type": "string"
+            },
+            "title": "Charts",
+            "type": "array"
+          },
+          "filters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Filters",
+            "type": "array"
+          },
+          "fixed_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Outcome"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "unit",
+          "fixed_outcome",
+          "breakdowns",
+          "filters",
+          "charts",
+          "better",
+          "as_of",
+          "status",
+          "replaced_by"
+        ],
+        "title": "MeasureOut",
+        "type": "object"
+      },
+      "MeasuresOut": {
+        "properties": {
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionOut"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "measures": {
+            "items": {
+              "$ref": "#/components/schemas/MeasureOut"
+            },
+            "title": "Measures",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "measures",
+          "dimensions"
+        ],
+        "title": "MeasuresOut",
         "type": "object"
       },
       "MovedDevice": {
@@ -5619,6 +5853,27 @@
             "title": "Id",
             "type": "string"
           },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "breakdown_not_allowed",
+                  "filter_not_allowed",
+                  "never_blank",
+                  "outcome_fixed_by_measure",
+                  "chart_needs_split",
+                  "chart_needs_no_split",
+                  "already_filtered",
+                  "blank_and_value"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "status": {
             "enum": [
               "ok",
@@ -7004,6 +7259,55 @@
         "summary": "List Unmapped",
         "tags": [
           "mappings"
+        ]
+      }
+    },
+    "/api/v1/dashboard-measures": {
+      "get": {
+        "operationId": "list_measures_api_v1_dashboard_measures_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasuresOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Measures",
+        "tags": [
+          "dashboards"
         ]
       }
     },
@@ -11196,6 +11500,70 @@
         "summary": "Start Export",
         "tags": [
           "exports"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/filter-values": {
+      "post": {
+        "operationId": "filter_values_api_v1_runs__run_id__filter_values_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilterValuesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterValuesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Filter Values",
+        "tags": [
+          "results"
         ]
       }
     },

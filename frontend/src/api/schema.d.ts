@@ -324,6 +324,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard-measures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Measures */
+        get: operations["list_measures_api_v1_dashboard_measures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard-widgets": {
         parameters: {
             query?: never;
@@ -1172,6 +1189,23 @@ export interface paths {
         put?: never;
         /** Start Export */
         post: operations["start_export_api_v1_runs__run_id__exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/filter-values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Filter Values */
+        post: operations["filter_values_api_v1_runs__run_id__filter_values_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2099,6 +2133,17 @@ export interface components {
             /** Unit Status */
             unit_status: string | null;
         };
+        /** DimensionOut */
+        DimensionOut: {
+            /** Can Be Blank */
+            can_be_blank: boolean;
+            /** Key */
+            key: string;
+            /** Several */
+            several: boolean;
+            /** Values */
+            values: string[] | null;
+        };
         /** EventOut */
         EventOut: {
             /** Actor Id */
@@ -2177,6 +2222,37 @@ export interface components {
             required: boolean;
             /** Sure */
             sure: ("same" | "saved" | "check") | null;
+        };
+        /** FilterValue */
+        FilterValue: {
+            /** Devices */
+            devices: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** FilterValuesIn */
+        FilterValuesIn: {
+            /**
+             * Dimension
+             * @enum {string}
+             */
+            dimension: "customer" | "company" | "product" | "service";
+            /**
+             * Search
+             * @default
+             */
+            search: string;
+        };
+        /** FilterValuesOut */
+        FilterValuesOut: {
+            /** Blank */
+            blank: number;
+            /** More */
+            more: boolean;
+            /** Values */
+            values: components["schemas"]["FilterValue"][];
         };
         /** FindingOut */
         FindingOut: {
@@ -2496,6 +2572,38 @@ export interface components {
             mfa: "ok" | "code_required" | "enrolment_required";
             /** Permissions */
             permissions: string[];
+        };
+        /** MeasureOut */
+        MeasureOut: {
+            /** As Of */
+            as_of: string;
+            /** Better */
+            better: string | null;
+            /** Breakdowns */
+            breakdowns: string[];
+            /** Charts */
+            charts: ("number" | "bar" | "table")[];
+            /** Filters */
+            filters: string[];
+            /** Fixed Outcome */
+            fixed_outcome: string | null;
+            /** Key */
+            key: string;
+            /** Replaced By */
+            replaced_by: string | null;
+            /** Status */
+            status: string;
+            /** Unit */
+            unit: string;
+        };
+        /** MeasuresOut */
+        MeasuresOut: {
+            /** Dimensions */
+            dimensions: components["schemas"]["DimensionOut"][];
+            /** Enabled */
+            enabled: boolean;
+            /** Measures */
+            measures: components["schemas"]["MeasureOut"][];
         };
         /** MovedDevice */
         MovedDevice: {
@@ -3331,6 +3439,8 @@ export interface components {
             error?: ("timeout" | "query_failed" | "time_budget") | null;
             /** Id */
             id: string;
+            /** Reason */
+            reason?: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value") | null;
             /**
              * Status
              * @enum {string}
@@ -4161,6 +4271,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_QueuedOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_measures_api_v1_dashboard_measures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeasuresOut"];
                 };
             };
             /** @description Validation Error */
@@ -6604,6 +6745,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    filter_values_api_v1_runs__run_id__filter_values_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilterValuesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilterValuesOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
