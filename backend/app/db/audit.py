@@ -54,6 +54,7 @@ ALLOWED: dict[str, frozenset[str]] = {
             "runs",
             "exports",
             "cases",
+            "matched_columns",  # how many a person chose (ADR 0010)
         }
     ),
     "run": frozenset(

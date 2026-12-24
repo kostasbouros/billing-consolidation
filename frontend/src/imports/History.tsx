@@ -7,10 +7,12 @@ import { Removal } from "./Removal";
 import type { Batch, Issue } from "./useBatch";
 
 /** The month's files, newest first, with their issues on demand. */
-export function History({ batches, canDownload, onReview, onRemoved }: {
+export function History({ batches, canDownload, onReview, onMatch, onRemoved }: {
   batches: Batch[] | "failed" | null;
   canDownload: boolean;
   onReview: (batchId: number) => void;
+  /** Given to those who may match a file's columns. */
+  onMatch?: (batchId: number) => void;
   /** Given to those who may remove a file: called once it is gone. */
   onRemoved?: (batch: Batch) => void;
 }) {
@@ -35,16 +37,16 @@ export function History({ batches, canDownload, onReview, onRemoved }: {
         {batches.map((b) => (
           <BatchRow key={b.id} b={b} count={count} open={open === b.id} canDownload={canDownload}
             onToggle={() => setOpen(open === b.id ? null : b.id)} onReview={() => onReview(b.id)}
-            onRemoved={onRemoved && (() => onRemoved(b))} />
+            onMatch={onMatch && (() => onMatch(b.id))} onRemoved={onRemoved && (() => onRemoved(b))} />
         ))}
       </tbody>
     </table></TableBox>
   );
 }
 
-function BatchRow({ b, count, open, canDownload, onToggle, onReview, onRemoved }: {
+function BatchRow({ b, count, open, canDownload, onToggle, onReview, onMatch, onRemoved }: {
   b: Batch; count: (n: number | null) => string; open: boolean; canDownload: boolean;
-  onToggle: () => void; onReview: () => void; onRemoved?: () => void;
+  onToggle: () => void; onReview: () => void; onMatch?: () => void; onRemoved?: () => void;
 }) {
   const { t } = useTranslation();
   const [removing, setRemoving] = useState(false);
@@ -63,6 +65,11 @@ function BatchRow({ b, count, open, canDownload, onToggle, onReview, onRemoved }
           {b.status === "needs_review" && (
             <button type="button" className="link" aria-label={t("imports.history.reviewOf", { name })} onClick={onReview}>
               {t("imports.history.review")}
+            </button>
+          )}
+          {b.status === "needs_mapping" && onMatch && (
+            <button type="button" className="link" aria-label={t("imports.history.matchOf", { name })} onClick={onMatch}>
+              {t("imports.history.match")}
             </button>
           )}
           <button type="button" className="link" aria-expanded={open} aria-label={t("imports.history.issuesOf", { name })}

@@ -17,7 +17,7 @@ const file = (id: number, name: string) => ({
   id, period: "2026-10", status: "ready", source_type: "unit_listing", original_filename: name, size_bytes: 1,
   sha256: "s", ax_entity: null, sheet_names: null, header_row: null, detected_period: null, snapshot_at: null,
   row_count: 100, rejected_count: 0, uploaded_by: 1, uploaded_at: "2026-11-01T08:00:00Z", confirmed_by: null,
-  confirmed_at: null, superseded_by: null,
+  confirmed_at: null, superseded_by: null, column_match: null,
 });
 const USED = { files: 1, runs: 2, exports: 1, cases: 34, unpublished: ["2026-10"], trends: ["2026-10"] };
 const UNUSED = { files: 1, runs: 0, exports: 0, cases: 0, unpublished: [], trends: [] };
@@ -134,7 +134,7 @@ test("deleting the only month leaves an empty screen that still says what happen
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   expect(await screen.findByText("No month is open yet")).toBeTruthy();
   expect(screen.getByText("October 2026 was deleted.")).toBeTruthy();
-  expect(screen.queryByText("The month's files")).toBeNull();
+  await waitFor(() => expect(screen.queryByText("The month's files")).toBeNull());
 });
 
 test("someone who may not remove sees neither button", async () => {

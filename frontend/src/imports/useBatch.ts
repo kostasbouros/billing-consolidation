@@ -10,10 +10,10 @@ export type Issue = components["schemas"]["IssueOut"];
  * could not be reached (asked again). */
 export type BatchError = "gone" | "signedOut" | "unreachable";
 
-export const SETTLED = ["needs_review", "ready", "failed", "superseded"];
+export const SETTLED = ["needs_mapping", "needs_review", "ready", "failed", "superseded"];
 
-/** An import, asked again every `everyMs` until it settles; a failed one brings its first
- * issues. Stops when the component goes or the id changes. Requests never overlap: the next
+/** An import, asked again every `everyMs` until it settles; one that failed or needs its columns
+ * matched brings its first issues. Stops when the component goes or the id changes. Requests never overlap: the next
  * one is set up after the answer. */
 export function useBatch(id: number | null, everyMs = 2000): { batch?: Batch; issues?: Issue[]; error?: BatchError } {
   const [state, setState] = useState<{ batch?: Batch; issues?: Issue[]; error?: BatchError }>({});
@@ -34,7 +34,7 @@ export function useBatch(id: number | null, everyMs = 2000): { batch?: Batch; is
           setState((s) => ({ ...s, error: "unreachable" }));
         } else if (SETTLED.includes(data.status)) {
           let issues: Issue[] | undefined;
-          if (data.status === "failed") {
+          if (data.status === "failed" || data.status === "needs_mapping") {
             const answer = await api.GET("/api/v1/imports/{batch_id}/issues", {
               params: { path: { batch_id: id! }, query: { limit: 20 } },
             });

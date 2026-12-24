@@ -40,8 +40,8 @@ class MissingColumnsError(ImportFileError):
         self.found = found
         names = ", ".join(f"'{m}'" for m in missing)
         super().__init__(
-            f"{file_name}, sheet '{sheet}', header row {header_row}: missing column(s) {names}. "
-            f"Found: {', '.join(found)}",
+            # Not what was found: a sheet with no headings has data on that row.
+            f"{file_name}, sheet '{sheet}', header row {header_row}: missing column(s) {names}",
             code="missing_columns",
         )
 

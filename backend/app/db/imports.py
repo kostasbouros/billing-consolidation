@@ -1,6 +1,7 @@
 """The import job (plan 5, steps 2 to 5): detect, parse, check, then load into staging.
 
-The batch moves uploaded -> validating -> needs_review, or -> failed with an error issue.
+The batch moves uploaded -> validating -> needs_review; -> needs_mapping with an issue when a
+person must match its columns (ADR 0010), which reads it again; or -> failed with an issue.
 Rows, issues and the status change commit in one transaction, so a job that runs twice (a
 retry, or a worker that died) never loads a batch twice: the second run finds it already
 past validating and does nothing.
@@ -14,9 +15,10 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import insert, select
+from sqlalchemy import delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.db import matches
 from app.db.jobs import Handler, PermanentJobError
 from app.db.models import (
     AxAgreementLine,
@@ -29,17 +31,20 @@ from app.imports.ax import AxFile
 from app.imports.errors import ImportFileError, Issue
 from app.imports.invoice import InvoiceFile
 from app.imports.keys import device_key, vehicle_key
-from app.imports.parse import Parsed, parse_file
+from app.imports.match import Match
+from app.imports.parse import Parsed, Reading, read_file
 from app.imports.period_checks import ax_file_date_issues, check_invoice_period
-from app.imports.profiles import AX, INVOICE_3DT, UNIT_LISTING
+from app.imports.units import UnitListing
 from app.imports.workbook import sheet_names
 
 log = logging.getLogger("app.imports")
 
 IMPORT_JOB = "import_batch"
 UNKNOWN_SOURCE_MESSAGE = (
-    "{file}: not a 3DT invoice, AX agreements or unit listing; no known header row was found"
+    "{file}: not a 3DT invoice, AX agreements or unit listing as it stands; match its columns"
 )
+# Refusals a person can put right by matching the columns or giving what the file leaves out.
+MATCHABLE = ("unknown_source", "missing_columns", "snapshot_missing", "ax_entity_required")
 
 
 def stored_path(upload_dir: Path, sha256: str, original_filename: str) -> Path:
@@ -134,38 +139,44 @@ def _issue_rows(batch_id: int, issues: Sequence[Issue]) -> list[dict[str, Any]]:
     ]
 
 
-def _batch_values(parsed: Parsed, path: Path, issues: Sequence[Issue]) -> dict[str, Any]:
+def _batch_values(reading: Reading, path: Path, issues: Sequence[Issue]) -> dict[str, Any]:
+    parsed = reading.parsed
+    detected: date | None = None
     if isinstance(parsed, InvoiceFile):
         year, month = (int(p) for p in parsed.period.split("-"))
-        source, rows, header_row = INVOICE_3DT.source, len(parsed.lines), INVOICE_3DT.header_row
-        extra: dict[str, Any] = {"detected_period": date(year, month, 1)}
-    elif isinstance(parsed, AxFile):
-        source, rows, header_row = AX.source, len(parsed.lines), AX.header_row
-        extra = {}
-    else:
-        source, rows, header_row = UNIT_LISTING.source, len(parsed.units), UNIT_LISTING.header_row
-        extra = {"snapshot_at": parsed.snapshot_at}
+        detected = date(year, month, 1)
     return {
-        "source_type": source,
+        "source_type": reading.profile.source,
         "sheet_names": sheet_names(path),
-        "header_row": header_row,
-        "row_count": rows,
+        "header_row": reading.profile.header_row,
+        "row_count": len(parsed.units if isinstance(parsed, UnitListing) else parsed.lines),
         # Rows of the file not loaded: AX copies of a line already read from an earlier sheet.
         "rejected_count": sum(1 for i in issues if i.code == "ax_duplicate_line"),
+        "detected_period": detected,
+        "snapshot_at": parsed.snapshot_at if isinstance(parsed, UnitListing) else None,
         "status": "needs_review",
-        **extra,
     }
 
 
-def _parse_and_check(path: Path, batch: ImportBatch) -> tuple[Parsed, list[Issue]]:
+def _read_and_check(
+    path: Path, batch: ImportBatch, saved: Sequence[Match]
+) -> tuple[Reading, list[Issue]]:
     period = _period(batch.period)
-    parsed = parse_file(path, period=period, ax_entity=batch.ax_entity)
-    issues = list(parsed.issues)
+    by_person = batch.column_match is not None and batch.column_match["how"] == matches.PERSON
+    reading = read_file(
+        path,
+        period=period,
+        ax_entity=batch.ax_entity,
+        match=matches.to_match(batch.column_match) if by_person else None,
+        saved=saved,
+        report_date=matches.report_date(batch.column_match),
+    )
+    parsed, issues = reading.parsed, list(reading.parsed.issues)
     if isinstance(parsed, InvoiceFile):
         check_invoice_period(parsed.period, upload_period=period, file_name=batch.original_filename)
     elif isinstance(parsed, AxFile):
         issues += ax_file_date_issues(batch.original_filename, period=period)
-    return parsed, issues
+    return reading, issues
 
 
 async def _locked_batch(db: AsyncSession, batch_id: int) -> ImportBatch:
@@ -175,17 +186,30 @@ async def _locked_batch(db: AsyncSession, batch_id: int) -> ImportBatch:
     return batch
 
 
-async def _fail(
+async def _clear(db: AsyncSession, batch_id: int) -> None:
+    """Take out what an earlier reading of the file loaded; nobody has confirmed it."""
+    for model in (TdInvoiceLine, AxAgreementLine, UnitSnapshotRow, ImportIssue):
+        await db.execute(delete(model).where(model.batch_id == batch_id))
+
+
+async def _stop(
     sm: async_sessionmaker[AsyncSession], batch_id: int, file_name: str, exc: ImportFileError
-) -> None:
+) -> str:
+    """The file was not loaded: wait for a person to match its columns, or fail. Returns which."""
     # An unknown file's first row may be data, so its message names no cells.
     message = (
         UNKNOWN_SOURCE_MESSAGE.format(file=file_name) if exc.code == "unknown_source" else str(exc)
     )
     async with sm.begin() as db:
         batch = await _locked_batch(db, batch_id)
+        by_person = batch.column_match is not None and batch.column_match["how"] == matches.PERSON
+        await _clear(db, batch_id)
+        for name in ("source_type", "row_count", "rejected_count", "header_row", "sheet_names"):
+            setattr(batch, name, None)
         db.add(ImportIssue(batch_id=batch_id, severity="error", code=exc.code, message=message))
-        batch.status = "failed"
+        # After a person's match the cause may be the match, so they can change it.
+        batch.status = "needs_mapping" if by_person or exc.code in MATCHABLE else "failed"
+        return batch.status
 
 
 def import_handler(upload_dir: Path) -> Handler:
@@ -198,25 +222,30 @@ def import_handler(upload_dir: Path) -> Handler:
             if batch.status not in ("uploaded", "validating"):
                 return {"batch_id": batch_id, "status": batch.status}
             batch.status = "validating"
+            saved = [matches.as_match(m) for m in await matches.saved_matches(db)]
         path = stored_path(upload_dir, batch.sha256, batch.original_filename)
         try:
-            parsed, issues = await asyncio.to_thread(_parse_and_check, path, batch)
+            reading, issues = await asyncio.to_thread(_read_and_check, path, batch, saved)
         except ImportFileError as exc:
-            await _fail(sm, batch_id, batch.original_filename, exc)
-            log.warning("import: batch %s failed: %s", batch_id, exc.code)
+            status = await _stop(sm, batch_id, batch.original_filename, exc)
+            log.warning("import: batch %s is %s: %s", batch_id, status, exc.code)
+            if status == "needs_mapping":
+                return {"batch_id": batch_id, "status": status}
             raise PermanentJobError(f"batch {batch_id} failed: {exc.code}") from None
 
-        model, records = _records(batch_id, parsed)
-        values = _batch_values(parsed, path, issues)
+        model, records = _records(batch_id, reading.parsed)
+        values = _batch_values(reading, path, issues)
         async with sm.begin() as db:
             batch = await _locked_batch(db, batch_id)
             if batch.status != "validating":  # another run got here first
                 return {"batch_id": batch_id, "status": batch.status}
+            await _clear(db, batch_id)
             await copy_rows(db, model, records)
             if issues:
                 await db.execute(insert(ImportIssue), _issue_rows(batch_id, issues))
             for name, value in values.items():
                 setattr(batch, name, value)
+            batch.column_match = await matches.after_reading(db, batch, reading)
         log.info("import: batch %s loaded %s rows", batch_id, values["row_count"])
         return {"batch_id": batch_id, "status": "needs_review", "rows": values["row_count"]}
 

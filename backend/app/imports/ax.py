@@ -10,7 +10,7 @@ from dataclasses import astuple, dataclass
 from datetime import date
 
 from app.imports.errors import Issue
-from app.imports.profiles import AX
+from app.imports.profiles import AX, Profile
 from app.imports.table import read_sheet
 from app.imports.workbook import Sheet
 
@@ -63,12 +63,12 @@ class AxFile:
     issues: list[Issue]
 
 
-def parse_ax(sheets: Sequence[Sheet], *, file_name: str) -> AxFile:
+def parse_ax(sheets: Sequence[Sheet], *, file_name: str, profile: Profile = AX) -> AxFile:
     lines: list[AxLine] = []
     issues: list[Issue] = []
     first: dict[tuple[str, str], AxLine] = {}
     for sheet in sheets:
-        label = AX.sheet_labels.get(sheet.name)
+        label = profile.sheet_labels.get(sheet.name)
         if label is None:
             issues.append(
                 Issue(
@@ -78,7 +78,7 @@ def parse_ax(sheets: Sequence[Sheet], *, file_name: str) -> AxFile:
                     sheet=sheet.name,
                 )
             )
-        parsed, sheet_issues = read_sheet(AX, sheet, file_name=file_name)
+        parsed, sheet_issues = read_sheet(profile, sheet, file_name=file_name)
         issues += sheet_issues
         for row, values in parsed:
             line = AxLine(ax_entity=sheet.name, ax_entity_label=label, source_row=row, **values)

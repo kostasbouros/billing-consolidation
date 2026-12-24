@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from alembic import command
 from app.dashboards.catalogue import DEFAULT_LAYOUT
 from app.db.models import Base
+from app.imports.profiles import PROFILES, profile_to_json
 from tests.api.conftest import alembic_config
 
 # Plan section 4, plus core.job and core.idempotency_key (Phase 3 spec). Grows per migration.
@@ -160,3 +161,59 @@ def test_a_default_dashboard_an_administrator_changed_is_left_alone(empty_db_url
 
     command.upgrade(cfg, "head")
     assert asyncio.run(_default_layout(empty_db_url)) == edited
+
+
+async def _sql(url: str, *statements: str, **params: Any) -> list[Any]:
+    """Run the statements; the rows of the last one if it returns any."""
+    engine = create_async_engine(url)
+    async with engine.begin() as conn:
+        for statement in statements:
+            result = await conn.execute(text(statement), params)
+        rows = [tuple(r) for r in result] if result.returns_rows else []
+    await engine.dispose()
+    return rows
+
+
+def _definitions(url: str) -> dict[str, Any]:
+    query = "SELECT source_type, definition FROM core.import_profile"
+    return dict(asyncio.run(_sql(url, query)))
+
+
+def test_stored_import_profiles_learn_which_columns_are_required(empty_db_url: str) -> None:
+    """A database seeded before 0017 ends with the profiles the code has now."""
+    cfg = alembic_config(empty_db_url)
+    command.upgrade(cfg, "head")
+    now = {p.source: profile_to_json(p) for p in PROFILES}
+    for source, definition in now.items():
+        insert = (
+            "INSERT INTO core.import_profile (source_type, definition)"
+            " VALUES (:s, CAST(:d AS jsonb))"
+        )
+        asyncio.run(_sql(empty_db_url, insert, s=source, d=json.dumps(definition)))
+    command.downgrade(cfg, "0016")
+    old = _definitions(empty_db_url)
+    assert all("either" not in d for d in old.values())
+    assert all("required" not in c for d in old.values() for c in d["columns"])
+    command.upgrade(cfg, "head")
+    assert _definitions(empty_db_url) == now
+
+
+def test_undoing_0017_keeps_a_case_whose_month_was_deleted(empty_db_url: str) -> None:
+    cfg = alembic_config(empty_db_url)
+    command.upgrade(cfg, "head")
+    asyncio.run(
+        _sql(
+            empty_db_url,
+            "INSERT INTO core.review_case (subject_type, subject_key, opened_in_period)"
+            " VALUES ('device', 'D1', '2026-11-01')",
+            "INSERT INTO core.review_case_period (case_id, period, run_id, outcome)"
+            " SELECT id, '2026-11-01', NULL, 'unexplained' FROM core.review_case",
+        )
+    )
+    command.downgrade(cfg, "0016")
+    assert asyncio.run(_sql(empty_db_url, "SELECT subject_key FROM core.review_case")) == [("D1",)]
+    assert asyncio.run(_sql(empty_db_url, "SELECT CAST(period AS text) FROM core.period")) == [
+        ("2026-11-01",)
+    ]
+    assert asyncio.run(_sql(empty_db_url, "SELECT count(*) FROM core.review_case_period")) == [(0,)]
+    command.upgrade(cfg, "head")

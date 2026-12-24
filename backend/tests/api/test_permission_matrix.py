@@ -58,6 +58,8 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/imports/{batch_id}/download"): MANAGERS,  # the original holds personal data
     ("POST", "/api/v1/imports/{batch_id}/confirm"): MANAGERS,
     ("POST", "/api/v1/imports/{batch_id}/supersede"): MANAGERS,
+    ("GET", "/api/v1/imports/{batch_id}/columns"): PIPELINE,
+    ("POST", "/api/v1/imports/{batch_id}/columns"): PIPELINE,
     ("GET", "/api/v1/imports/{batch_id}/removal"): MANAGERS,
     ("DELETE", "/api/v1/imports/{batch_id}"): MANAGERS,
     ("GET", "/api/v1/import-profiles/{source_type}"): READ_IMPORTS,

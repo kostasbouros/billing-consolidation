@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from app.imports.errors import ImportFileError, Issue
-from app.imports.profiles import INVOICE_3DT
+from app.imports.profiles import INVOICE_3DT, Profile
 from app.imports.table import read_sheet
 from app.imports.workbook import Sheet
 
@@ -51,15 +51,34 @@ def period_from_sheet_name(name: str) -> str | None:
     return f"{int(parts[1]):04d}-{MONTHS[parts[0].lower()]:02d}"
 
 
-def parse_invoice(sheets: Sequence[Sheet], *, file_name: str) -> InvoiceFile:
+def parse_invoice(
+    sheets: Sequence[Sheet],
+    *,
+    file_name: str,
+    profile: Profile = INVOICE_3DT,
+    period: str | None = None,
+) -> InvoiceFile:
+    """period: the month chosen at upload, used when the sheet is not named after one."""
     sheet = sheets[0]
-    period = period_from_sheet_name(sheet.name)
+    named = period_from_sheet_name(sheet.name)
+    period = named or period
     if period is None:
         raise ImportFileError(
             f"{file_name}: sheet '{sheet.name}' is not a billing month like 'November 2026'",
             code="invoice_period_unreadable",
         )
-    parsed, issues = read_sheet(INVOICE_3DT, sheet, file_name=file_name)
+    parsed, issues = read_sheet(profile, sheet, file_name=file_name)
+    if named is None:
+        issues.insert(
+            0,
+            Issue(
+                "invoice_period_from_upload",
+                "warning",
+                f"Sheet '{sheet.name}' is not named after a month like 'November 2026'; "
+                f"the month chosen at upload, {period}, was used",
+                sheet=sheet.name,
+            ),
+        )
     issues += [
         Issue(
             "extra_sheet",

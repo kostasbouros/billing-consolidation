@@ -117,6 +117,16 @@
             ],
             "title": "Ax Entity"
           },
+          "column_match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ColumnMatchOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "confirmed_at": {
             "anyOf": [
               {
@@ -292,7 +302,8 @@
           "uploaded_at",
           "confirmed_by",
           "confirmed_at",
-          "superseded_by"
+          "superseded_by",
+          "column_match"
         ],
         "title": "BatchOut",
         "type": "object"
@@ -860,6 +871,185 @@
           "outcome"
         ],
         "title": "CasePeriodOut",
+        "type": "object"
+      },
+      "ColumnMatchOut": {
+        "description": "How the file's columns were matched, when not by their exact names.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whose match: the person of this file or of the saved one",
+            "title": "By"
+          },
+          "how": {
+            "enum": [
+              "similar",
+              "saved",
+              "person"
+            ],
+            "title": "How",
+            "type": "string"
+          }
+        },
+        "required": [
+          "how",
+          "by",
+          "at"
+        ],
+        "title": "ColumnMatchOut",
+        "type": "object"
+      },
+      "ColumnsIn": {
+        "properties": {
+          "ax_entity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "41 or 49; for an AX CSV",
+            "title": "Ax Entity"
+          },
+          "columns": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Field -> the file's heading",
+            "title": "Columns",
+            "type": "object"
+          },
+          "header_row": {
+            "maximum": 15.0,
+            "minimum": 1.0,
+            "title": "Header Row",
+            "type": "integer"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Athens time; for a unit listing that does not give it",
+            "title": "Report Date"
+          },
+          "source_type": {
+            "enum": [
+              "invoice_3dt",
+              "ax",
+              "unit_listing"
+            ],
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type",
+          "header_row",
+          "columns"
+        ],
+        "title": "ColumnsIn",
+        "type": "object"
+      },
+      "ColumnsOut": {
+        "properties": {
+          "ax_entity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ax Entity"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "header_row": {
+            "title": "Header Row",
+            "type": "integer"
+          },
+          "header_rows": {
+            "description": "Rows that may hold the headings: 1 to this",
+            "title": "Header Rows",
+            "type": "integer"
+          },
+          "headings": {
+            "items": {
+              "$ref": "#/components/schemas/HeadingOut"
+            },
+            "title": "Headings",
+            "type": "array"
+          },
+          "needs_ax_entity": {
+            "description": "As AX agreements, its business line must be given",
+            "title": "Needs Ax Entity",
+            "type": "boolean"
+          },
+          "needs_report_date": {
+            "description": "As a unit listing, its date must be given",
+            "title": "Needs Report Date",
+            "type": "boolean"
+          },
+          "source_type": {
+            "description": "The kind of file it looks like",
+            "enum": [
+              "invoice_3dt",
+              "ax",
+              "unit_listing"
+            ],
+            "title": "Source Type",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceFields"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "file_name",
+          "source_type",
+          "header_row",
+          "header_rows",
+          "needs_report_date",
+          "needs_ax_entity",
+          "ax_entity",
+          "headings",
+          "sources"
+        ],
+        "title": "ColumnsOut",
         "type": "object"
       },
       "CompareOut": {
@@ -1707,6 +1897,65 @@
         "title": "ExportStarted",
         "type": "object"
       },
+      "FieldOut": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "header": {
+            "description": "The column's usual name",
+            "title": "Header",
+            "type": "string"
+          },
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The file's column the portal suggests",
+            "title": "Heading"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "sure": {
+            "anyOf": [
+              {
+                "enum": [
+                  "same",
+                  "saved",
+                  "check"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sure"
+          }
+        },
+        "required": [
+          "field",
+          "header",
+          "kind",
+          "required",
+          "heading",
+          "sure"
+        ],
+        "title": "FieldOut",
+        "type": "object"
+      },
       "Filters": {
         "additionalProperties": false,
         "properties": {
@@ -1947,6 +2196,43 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HeadingOut": {
+        "properties": {
+          "examples": {
+            "description": "Up to 3 different values",
+            "items": {
+              "type": "string"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "filled": {
+            "description": "Rows with a value in this column",
+            "title": "Filled",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "warnings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Kind of field -> why these values do not look like it: empty, mostly_empty, repeated, not_dates, not_elapsed or not_numbers",
+            "title": "Warnings",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "filled",
+          "examples",
+          "warnings"
+        ],
+        "title": "HeadingOut",
         "type": "object"
       },
       "HistoryOut": {
@@ -4249,6 +4535,44 @@
           "granted_at"
         ],
         "title": "ShareOut",
+        "type": "object"
+      },
+      "SourceFields": {
+        "properties": {
+          "either": {
+            "description": "Of each group, at least one field is needed",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Either",
+            "type": "array"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "source_type": {
+            "enum": [
+              "invoice_3dt",
+              "ax",
+              "unit_listing"
+            ],
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type",
+          "fields",
+          "either"
+        ],
+        "title": "SourceFields",
         "type": "object"
       },
       "SourceTextIn": {
@@ -8140,6 +8464,155 @@
           }
         },
         "summary": "Get Import",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{batch_id}/columns": {
+      "get": {
+        "description": "The file's columns and what each could be. header_row: another row than the suggested.",
+        "operationId": "get_columns_api_v1_imports__batch_id__columns_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "header_row",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 15,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Header Row"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColumnsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Already confirmed or replaced, still being read, or a locked month"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Columns",
+        "tags": [
+          "imports"
+        ]
+      },
+      "post": {
+        "description": "Read the file again with these columns; its earlier, unconfirmed rows are replaced. The\nmatch is remembered for later files with the same headings.",
+        "operationId": "match_columns_api_v1_imports__batch_id__columns_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColumnsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Already confirmed or replaced, still being read, or a locked month"
+          },
+          "422": {
+            "description": "The match can't be used"
+          }
+        },
+        "summary": "Match Columns",
         "tags": [
           "imports"
         ]

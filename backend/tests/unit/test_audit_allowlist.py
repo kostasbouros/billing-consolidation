@@ -64,7 +64,8 @@ DERIVED: dict[str, set[str]] = {
     "recovery_code": set(),
     "period": {"files", "runs", "exports", "cases"},  # counts of a deleted month
     "login_attempt": set(),
-    "import_batch": {"runs", "exports", "cases"},  # counts of a removed file
+    # Counts of a removed file, and of the columns a person matched.
+    "import_batch": {"runs", "exports", "cases", "matched_columns"},
     "run": set(),
     "job": set(),
     "setting": set(),

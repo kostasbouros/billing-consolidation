@@ -37,11 +37,15 @@ def _check_unpacked(path: Path) -> None:
         )
 
 
-def read_workbook(path: Path) -> list[Sheet]:
+def read_workbook(path: Path, *, limit: int | None = None) -> list[Sheet]:
+    """Every sheet; at most limit rows of each."""
     _check_unpacked(path)
     wb = load_workbook(path, read_only=True, data_only=True)
     try:
-        return [Sheet(ws.title, [tuple(r) for r in ws.iter_rows(values_only=True)]) for ws in wb]
+        return [
+            Sheet(ws.title, [tuple(r) for r in ws.iter_rows(max_row=limit, values_only=True)])
+            for ws in wb
+        ]
     finally:
         wb.close()
 

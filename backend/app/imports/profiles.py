@@ -1,7 +1,8 @@
 """Import profiles: what each source file looks like.
 
 Shaped like the future `core.import_profile` row, so Phase 3 can seed the table from them.
-Every kept column is required: a renamed column stops the import with a clear error.
+A required column that is missing stops the import until a person matches it (ADR 0010); an
+optional one loads as blank, with a warning.
 Euro columns (cost, price, totals) are dropped until Phase 9 (ADR 0001).
 """
 
@@ -22,6 +23,20 @@ class Column:
     header: str
     field: str
     kind: Kind = "text"
+    required: bool = True
+    # The file's own heading, chosen by a person; NOT_LOADED leaves the field blank. None: header.
+    chosen: str | None = None
+
+    @property
+    def heading(self) -> str:
+        return self.chosen or self.header
+
+
+NOT_LOADED = ""
+
+
+def _optional(header: str, field: str, kind: Kind = "text") -> Column:
+    return Column(header, field, kind, required=False)
 
 
 @dataclass(frozen=True)
@@ -36,6 +51,8 @@ class Profile:
     # Sheet name -> label. A sheet not listed imports with its raw name and a warning.
     sheet_labels: dict[str, str] = field(default_factory=dict)
     all_sheets: bool = False
+    # Groups of optional fields of which a file must have at least one.
+    either: tuple[tuple[str, ...], ...] = ()
 
 
 INVOICE_3DT = Profile(
@@ -48,11 +65,11 @@ INVOICE_3DT = Profile(
         Column("IMEI", "imei", "key"),
         Column("Company", "company"),
         Column("Service Name", "service_name"),
-        Column("Hours (Month)", "hours_month", "number"),
-        Column("Active Hours", "active_hours", "number"),
-        Column("% Active Time", "active_time_pct", "number"),
-        Column("Start Utc", "start_utc", "datetime_utc"),
-        Column("End Utc", "end_utc", "datetime_utc"),
+        _optional("Hours (Month)", "hours_month", "number"),
+        _optional("Active Hours", "active_hours", "number"),
+        _optional("% Active Time", "active_time_pct", "number"),
+        _optional("Start Utc", "start_utc", "datetime_utc"),
+        _optional("End Utc", "end_utc", "datetime_utc"),
     ),
     dropped=frozenset(
         {
@@ -76,38 +93,38 @@ AX = Profile(
     header_row=1,
     signature=frozenset({"Συμφωνία", "Αρ.Γρ.", "SERIAL"}),
     columns=(
-        Column("Κωδ Σύμβασης", "contract_code"),
-        Column("Ομάδα Έργου", "project_group"),
-        Column("Έργο Κωδικός", "project_code"),
-        Column("Έργο Όνομα", "project_name"),
-        Column("Κωδ.Πελ.", "customer_code"),
+        _optional("Κωδ Σύμβασης", "contract_code"),
+        _optional("Ομάδα Έργου", "project_group"),
+        _optional("Έργο Κωδικός", "project_code"),
+        _optional("Έργο Όνομα", "project_name"),
+        _optional("Κωδ.Πελ.", "customer_code"),
         Column("Κωδ.Πελ.Τιμ.", "billing_customer_code"),
         Column("Πελάτης Τιμολόγησης", "billing_customer_name"),
         Column("Συμφωνία", "agreement"),
         Column("Αρ.Γρ.", "line_no"),
         Column("Job Number", "job_number"),
         # The file has two columns called Περιγραφή; table.header_names numbers repeats.
-        Column("Περιγραφή (1)", "vehicle_description"),
+        _optional("Περιγραφή (1)", "vehicle_description"),
         Column("Αριθμός οχήματος", "vehicle_plate"),
         Column("SERIAL", "serial", "key"),
-        Column("SIM", "sim", "key"),
-        Column("Πάροχος Δικτύου", "network_provider"),
-        Column("Υπηρεσία", "service"),
-        Column("Περιγραφή (2)", "service_description"),
+        _optional("SIM", "sim", "key"),
+        _optional("Πάροχος Δικτύου", "network_provider"),
+        _optional("Υπηρεσία", "service"),
+        _optional("Περιγραφή (2)", "service_description"),
         Column("Ιδιότητα Γρ.", "line_property"),
-        Column("Ποσότητα", "quantity", "number"),
+        _optional("Ποσότητα", "quantity", "number"),
         Column("Περ.Τιμ/σης", "billing_frequency"),
-        Column("Κωδ.Τελ.Τιμ.", "last_invoice_code"),
+        _optional("Κωδ.Τελ.Τιμ.", "last_invoice_code"),
         Column("Ημ.Τελ.Τιμ.", "last_invoice_date", "date"),
-        Column("Διακοπή", "suspended"),
-        Column("Αναβλήθηκε", "postponed"),
+        _optional("Διακοπή", "suspended"),
+        _optional("Αναβλήθηκε", "postponed"),
         Column("Έναρξη Υπηρεσίας", "service_start", "date"),
         Column("Λήξη Υπηρεσίας", "service_end", "date"),
-        Column("Διευθυντής", "manager"),
-        Column("STATUS", "status"),
-        Column("Γραμμή επιχ/σης", "business_line"),
+        _optional("Διευθυντής", "manager"),
+        _optional("STATUS", "status"),
+        _optional("Γραμμή επιχ/σης", "business_line"),
         Column("PRODUCT", "product"),
-        Column("Trans Type", "trans_type"),
+        _optional("Trans Type", "trans_type"),
     ),
     # Checked against the November 2026 header row (plan 1.2).
     dropped=frozenset(
@@ -140,19 +157,19 @@ UNIT_LISTING = Profile(
     columns=(
         Column("Company", "company"),
         Column("Unit Name", "unit_name"),
-        Column("Unit Group", "unit_group"),
+        _optional("Unit Group", "unit_group"),
         Column("Identifier", "identifier", "key"),
-        Column("Last data received", "last_data_received", "datetime_local"),
-        Column("Unit SIM", "unit_sim", "key"),
-        Column("Last Data Elapsed", "last_data_elapsed_days", "elapsed_days"),
-        Column("Tags", "tags"),
-        Column("Product Type", "product_type"),
-        Column("Make", "make"),
+        _optional("Last data received", "last_data_received", "datetime_local"),
+        _optional("Unit SIM", "unit_sim", "key"),
+        _optional("Last Data Elapsed", "last_data_elapsed_days", "elapsed_days"),
+        _optional("Tags", "tags"),
+        _optional("Product Type", "product_type"),
+        _optional("Make", "make"),
         Column("Product Info", "product_info"),
         Column("Status", "status"),
-        Column("Created Date", "created_date", "datetime_local"),
-        Column("Unit Model", "unit_model"),
-        Column("Date Allocated", "date_allocated", "datetime_local"),
+        _optional("Created Date", "created_date", "datetime_local"),
+        _optional("Unit Model", "unit_model"),
+        _optional("Date Allocated", "date_allocated", "datetime_local"),
     ),
     dropped=frozenset(
         {
@@ -174,6 +191,7 @@ UNIT_LISTING = Profile(
             "Tracker Type",
         }
     ),  # fmt: skip
+    either=(("last_data_elapsed_days", "last_data_received"),),
 )
 
 PROFILES: tuple[Profile, ...] = (INVOICE_3DT, AX, UNIT_LISTING)
@@ -185,21 +203,28 @@ def profile_to_json(profile: Profile) -> dict[str, Any]:
         "header_row": profile.header_row,
         "signature": sorted(profile.signature),
         "columns": [
-            {"header": c.header, "field": c.field, "kind": c.kind} for c in profile.columns
+            {"header": c.header, "field": c.field, "kind": c.kind, "required": c.required}
+            for c in profile.columns
         ],
         "dropped": sorted(profile.dropped),
         "sheet_labels": dict(profile.sheet_labels),
         "all_sheets": profile.all_sheets,
+        "either": [list(group) for group in profile.either],
     }
 
 
 def profile_from_json(source: Source, data: Mapping[str, Any]) -> Profile:
+    """A definition stored before `required` and `either` existed needs every column."""
     return Profile(
         source=source,
         header_row=int(data["header_row"]),
         signature=frozenset(data["signature"]),
-        columns=tuple(Column(c["header"], c["field"], c["kind"]) for c in data["columns"]),
+        columns=tuple(
+            Column(c["header"], c["field"], c["kind"], c.get("required", True))
+            for c in data["columns"]
+        ),
         dropped=frozenset(data["dropped"]),
         sheet_labels=dict(data["sheet_labels"]),
         all_sheets=bool(data["all_sheets"]),
+        either=tuple(tuple(group) for group in data.get("either", [])),
     )

@@ -409,6 +409,22 @@ textarea { font: inherit; font-size: 0.875rem; padding: 0.35rem 0.5rem; border: 
 .removal label { display: grid; gap: 0.25rem; justify-items: start; font-size: 0.875rem; }
 .removal input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
 .removed:empty { display: none; }
+.match { max-width: 60rem; margin-bottom: 1.5rem; }
+.match h2, .match p { margin: 0; }
+.match fieldset { display: grid; gap: 0.75rem; padding: 0.75rem 1rem 1rem; min-width: 0; }
+.match details > .match-row { margin-top: 0.75rem; }
+.match summary { cursor: pointer; }
+.match-either { display: grid; gap: 0.75rem; }
+.match-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.25rem 1rem; align-items: end; }
+.match-row select { width: 100%; }
+.match-about { display: flex; flex-wrap: wrap; gap: 0.125rem 0.75rem; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.match-warning { color: var(--warn); flex-basis: 100%; }
+.sure { font-weight: 600; }
+.sure.same, .sure.saved, .sure.yours { color: var(--ok); }
+.sure.check { color: var(--warn); }
+.sure.needed { color: var(--bad); }
+.sure.notInFile { color: var(--muted); font-weight: 400; }
+@media (max-width: 40rem) { .match-row { grid-template-columns: minmax(0, 1fr); } }
 .confirm.ask { border-color: var(--accent); align-items: center; }
 .confirm.ask p { margin: 0; flex-basis: 100%; }
 

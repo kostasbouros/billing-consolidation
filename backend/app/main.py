@@ -12,6 +12,7 @@ from app.api.v1 import (
     device_marks,
     exports,
     health,
+    import_columns,
     imports,
     jobs,
     periods,
@@ -43,6 +44,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(periods.router, prefix="/api/v1")
     app.include_router(imports.router, prefix="/api/v1")
+    app.include_router(import_columns.router, prefix="/api/v1")
     app.include_router(removal.router, prefix="/api/v1")
     app.include_router(imports.profiles_router, prefix="/api/v1")
     app.include_router(jobs.router, prefix="/api/v1")

@@ -269,6 +269,7 @@
       "stage": {
         "uploaded": "Waiting to be read",
         "validating": "Being checked",
+        "needs_mapping": "Needs columns",
         "needs_review": "Ready for review",
         "ready": "Confirmed",
         "failed": "Failed",
@@ -330,7 +331,83 @@
       "review": "Review",
       "reviewOf": "Review {{name}}",
       "row": "row {{row}}",
-      "unknownSource": "Not known yet"
+      "unknownSource": "Not known yet",
+      "match": "Match columns",
+      "matchOf": "Match columns of {{name}}"
+    },
+    "match": {
+      "title": "Match columns: {{name}}",
+      "reading": "Reading {{name}}…",
+      "help": "Choose which column of the file holds each item. The match is remembered for later files with the same headings. If no column holds a device number, the file can't be used here: remove it and send the AX agreements, the 3DT invoice or the unit listing.",
+      "source": "This file is a",
+      "headerRow": "Headings are in row",
+      "reportDate": "Date and time of the report (Athens)",
+      "line": "Business line",
+      "choose": "Choose…",
+      "none": "Not in the file",
+      "required": "Required",
+      "either": "One of these two is needed:",
+      "optional": "Optional",
+      "optionalMissing_one": "Optional ({{count}} not found)",
+      "optionalMissing_other": "Optional ({{count}} not found)",
+      "filled_one": "{{n}} row filled",
+      "filled_other": "{{n}} rows filled",
+      "examples": "e.g. {{values}}",
+      "load": "Load file",
+      "change": "Change columns",
+      "by": {
+        "person": "Columns matched by {{name}} on {{at}}.",
+        "saved": "Read with the columns {{name}} matched on {{at}}."
+      },
+      "sure": {
+        "same": "same name",
+        "saved": "saved match",
+        "check": "please check",
+        "yours": "your choice",
+        "needed": "needed",
+        "notInFile": "left blank"
+      },
+      "warning": {
+        "empty": "This column is empty.",
+        "mostly_empty": "More than half of this column is empty; a device number is usually on most rows.",
+        "repeated": "The same few values repeat; a device number is usually different on each row.",
+        "not_dates": "Most of these values are not dates.",
+        "not_elapsed": "Most of these values do not look like \"595 days ago\".",
+        "not_numbers": "Most of these values are not numbers."
+      },
+      "field": {
+        "invoice_3dt": {
+          "invoice": "Invoice number",
+          "unit_name": "Unit name",
+          "imei": "Device ID",
+          "company": "Company",
+          "service_name": "Service"
+        },
+        "ax": {
+          "agreement": "Agreement",
+          "line_no": "Line number",
+          "serial": "Device ID",
+          "vehicle_plate": "Vehicle plate",
+          "billing_customer_code": "Billing customer code",
+          "billing_customer_name": "Billing customer",
+          "job_number": "Job number",
+          "line_property": "Charged or not",
+          "billing_frequency": "Billing frequency",
+          "last_invoice_date": "Last invoice date",
+          "service_start": "Service start",
+          "service_end": "Service end",
+          "product": "Product"
+        },
+        "unit_listing": {
+          "identifier": "Device ID",
+          "company": "Company",
+          "unit_name": "Unit name",
+          "status": "Unit status",
+          "product_info": "Product",
+          "last_data_elapsed_days": "Days since last data",
+          "last_data_received": "Last data received"
+        }
+      }
     },
     "removal": {
       "askFile": "Remove {{name}}?",
