@@ -8,7 +8,7 @@
     "typecheck": "tsc -b --noEmit && tsc -p e2e --noEmit",
     "test": "vitest run",
     "gen:api": "openapi-typescript openapi.json -o src/api/schema.d.ts",
-    "e2e": "playwright test acceptance",
+    "e2e": "playwright test acceptance remove-and-match",
     "e2e:scroll": "playwright test scroll"
   },
   "type": "module",
