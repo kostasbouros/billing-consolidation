@@ -43,18 +43,20 @@ export function TeamKpiCard({ widget, data, period, run, permissions = [] }: Vie
   );
 }
 
-function Change({ now, before, better, write, points }: {
-  now: number | null; before: number | null; better: string; write: (n: number) => string; points: boolean;
+/** The change from the previous published month, and whether it is for the better where the
+ * measure has a better direction. */
+export function Change({ now, before, better, write, points }: {
+  now: number | null; before: number | null; better: string | null; write: (n: number) => string; points: boolean;
 }) {
   const { t } = useTranslation();
   if (now === null || before === null) return <p className="muted">{t("dashboards.kpiCard.noChange")}</p>;
   const by = Math.round((now - before) * 100) / 100;
   if (by === 0) return <p className="muted">{t("dashboards.kpiCard.same")}</p>;
-  const verdict = by > 0 === (better === "higher") ? "better" : "worse";
+  const verdict = !better ? "" : by > 0 === (better === "higher") ? "better" : "worse";
   return (
     <p className={`change ${verdict}`}>
       {t(points ? "dashboards.kpiCard.teamPoints" : "dashboards.kpiCard.teamChange", { change: signed(by, write) })}
-      {" · "}<strong>{t(`dashboards.kpiCard.${verdict}`)}</strong>
+      {verdict && <>{" · "}<strong>{t(`dashboards.kpiCard.${verdict}`)}</strong></>}
     </p>
   );
 }

@@ -688,6 +688,42 @@
       "closing": "Closing",
       "churn": "Churn",
       "missing": "—: that month, or the one before it, has no confirmed agreements file."
+    },
+    "by": {
+      "customer": "by customer",
+      "company": "by company",
+      "product": "by product",
+      "service": "by service",
+      "region": "by region",
+      "business_line": "by business line",
+      "unit_status": "by unit status",
+      "outcome": "by outcome"
+    },
+    "measured": {
+      "blank": "(blank)",
+      "other": "Other",
+      "open_one": "View this device",
+      "open_other": "View these {{n}} devices",
+      "openList": "View the list",
+      "nothing": "No devices match",
+      "noEarlier": "No earlier published month",
+      "how": "How is this counted?",
+      "notShown_one": "{{n}} more value is not shown.",
+      "notShown_other": "{{n}} more values are not shown.",
+      "several": "A device can have several values, so the parts can add up to more than the total.",
+      "showMore": "Show up to 50 rows",
+      "updating": "Updating…"
+    },
+    "reason": {
+      "breakdown_not_allowed": "{{measure}} cannot be split",
+      "filter_not_allowed": "This number cannot use this filter",
+      "never_blank": "This filter has no blank values",
+      "outcome_fixed_by_measure": "{{measure}} already means one outcome",
+      "chart_needs_split": "Choose a split first",
+      "chart_needs_no_split": "Remove the split to show one number",
+      "already_filtered": "There is already a filter: {{dimension}}",
+      "already_split": "Already split by this",
+      "blank_and_value": "A filter has both a value and (blank)"
     }
   },
   "analysis": {

@@ -1,4 +1,4 @@
-import { buildRoute, DEVICE_LISTS, type DeviceList, type List, type Screen } from "../route";
+import { blanksOf, buildRoute, DEVICE_LISTS, type DeviceList, type List, type Screen } from "../route";
 import type { Widget } from "./api";
 
 /** KPIs whose count is the device grid's with the outcome filter added. */
@@ -76,6 +76,21 @@ export function kpiList(kpi: string): List | null {
 export function listHref(list: List, widget: Widget, period?: string, run?: number): string {
   const at = ELSEWHERE[list];
   return `#${buildRoute(at ? { ...at, period, run, list } : { screen: "devices", period, run, list, filters: own(widget) })}`;
+}
+
+/** What the link behind a measure's number lists, as the server sends it (app/db/measures.py). */
+export type Opens = { list: string | null; filters: Record<string, string>; blank: string[]; count: number | null };
+
+/** Its list is on another screen than Devices. */
+export const isElsewhere = (opens: Opens): boolean => !!opens.list && !!ELSEWHERE[opens.list as List];
+
+/** The rows a measure counts, or one part of them: `part` is a filter value, or a blank. */
+export function opensHref(opens: Opens, part: Record<string, string>, period?: string, run?: number): string {
+  const list = (opens.list ?? undefined) as List | undefined;
+  const at = list && ELSEWHERE[list];
+  if (at) return `#${buildRoute({ ...at, period, run, list })}`;
+  const blank = [...opens.blank, ...blanksOf(part)].join(",");
+  return drillHref({ ...opens.filters, ...part, blank }, period, run, list as DeviceList | undefined);
 }
 
 /** The Devices screen for these filters, in the same month and run. */
