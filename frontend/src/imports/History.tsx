@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import { formatDateTime, formatNumber } from "../i18n/format";
+import { issueText } from "./issueText";
 import { Removal } from "./Removal";
 import type { Batch, Issue } from "./useBatch";
 
@@ -25,7 +26,7 @@ export function History({ batches, canDownload, onReview, onMatch, onRemoved }: 
 
   const count = (n: number | null) => (n === null ? "–" : formatNumber(n));
   return (
-    <TableBox label={t("imports.history.title")}><table className="grid" aria-label={t("imports.history.title")}>
+    <TableBox label={t("imports.history.title")}><table className="grid files" aria-label={t("imports.history.title")}>
       <thead>
         <tr>
           <th>{t("imports.drop.file")}</th><th>{t("imports.history.source")}</th><th>{t("imports.history.stage")}</th>
@@ -147,7 +148,7 @@ function Issues({ batch }: { batch: Batch }) {
           {items.map((i) => (
             <tr key={i.id}>
               <td>{t(`imports.preview.severity.${i.severity}`)}</td><td><code>{i.code}</code></td>
-              <td>{i.message}</td><td>{where(i)}</td>
+              <td>{issueText(i, t)}</td><td>{where(i)}</td>
             </tr>
           ))}
         </tbody>

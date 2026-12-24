@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { issueText } from "./issueText";
 import { SETTLED, useBatch, type Batch, type BatchError, type Issue } from "./useBatch";
 
 /** An import's stage in words, with its detected source; one that was not loaded lists its issues.
@@ -22,7 +23,7 @@ export function BatchStage({ batch, issues, error, onMatch }: {
           onClick={() => onMatch(batch.id)}>{t("imports.history.match")}</button></>
       )}
       {(failed || batch.status === "needs_mapping") && issues && issues.length > 0 && (
-        <ul className="issues">{issues.map((i) => <li key={i.id}>{i.message}</li>)}</ul>
+        <ul className="issues">{issues.map((i) => <li key={i.id}>{issueText(i, t)}</li>)}</ul>
       )}
     </span>
   );

@@ -4,7 +4,8 @@ import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { formatNumber } from "../i18n/format";
-import type { Batch } from "./useBatch";
+import { issueText } from "./issueText";
+import type { Batch, Issue } from "./useBatch";
 
 type Page = components["schemas"]["ColumnsOut"];
 type Source = Page["source_type"];
@@ -25,7 +26,7 @@ export function MatchColumns({ batch, onSent, onCancel }: { batch: Batch; onSent
   const [chosen, setChosen] = useState<Choice>({});
   const [reportDate, setReportDate] = useState("");
   const [axEntity, setAxEntity] = useState("");
-  const [why, setWhy] = useState<string | null>(null);
+  const [why, setWhy] = useState<Issue | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const picked = useRef(false); // the person chose the kind of file; another row keeps it
@@ -60,7 +61,7 @@ export function MatchColumns({ batch, onSent, onCancel }: { batch: Batch; onSent
     if (batch.status !== "needs_mapping") return;
     let live = true;
     api.GET("/api/v1/imports/{batch_id}/issues", { params: { path: { batch_id: batch.id }, query: { limit: 1 } } })
-      .then(({ data }) => live && setWhy(data?.items[0]?.message ?? null), () => undefined);
+      .then(({ data }) => live && setWhy(data?.items[0] ?? null), () => undefined);
     return () => {
       live = false;
     };
@@ -122,7 +123,7 @@ export function MatchColumns({ batch, onSent, onCancel }: { batch: Batch; onSent
   return (
     <form className="panel match" aria-label={heading} onSubmit={(e) => void send(e)}>
       <h2 ref={title} tabIndex={-1}>{heading}</h2>
-      {why && <p>{why}</p>}
+      {why && <p>{issueText(why, t)}</p>}
       <p className="muted">{t("imports.match.help")}</p>
       <div className="row">
         <label>

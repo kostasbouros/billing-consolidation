@@ -74,7 +74,7 @@ const posted = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.me
 test("a file with unknown headings says it needs columns and why", async () => {
   await opened();
   expect(screen.getByRole("row", { name: /units\.xlsx .*Needs columns/ })).toBeTruthy();
-  expect(await screen.findByText("units.xlsx: match its columns")).toBeTruthy();
+  expect(await screen.findByText(/^Not a 3DT invoice, AX agreements or unit listing as it stands/)).toBeTruthy();
 });
 
 test("each required column shows the suggestion, how sure it is and examples; Load file waits for the last one", async () => {

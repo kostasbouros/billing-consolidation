@@ -331,9 +331,15 @@
       "review": "Review",
       "reviewOf": "Review {{name}}",
       "row": "row {{row}}",
-      "unknownSource": "Not known yet",
+      "unknownSource": "–",
       "match": "Match columns",
       "matchOf": "Match columns of {{name}}"
+    },
+    "issue": {
+      "unknown_source": "Not a 3DT invoice, AX agreements or unit listing as it stands; match its columns.",
+      "customer_invoices": "This is a list of customer invoices. It has no device column, so it can't be used here. Export the AX agreements instead and send that file.",
+      "snapshot_missing": "The rows above the headings don't give the report's date; match the columns and enter it.",
+      "missing_columns": "Not found in the file: {{names}}"
     },
     "match": {
       "title": "Match columns: {{name}}",
