@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import { formatDateTime, formatNumber } from "../i18n/format";
+import { Removal } from "./Removal";
 import type { Batch, Issue } from "./useBatch";
 
 /** The month's files, newest first, with their issues on demand. */
-export function History({ batches, canDownload, onReview }: {
+export function History({ batches, canDownload, onReview, onRemoved }: {
   batches: Batch[] | "failed" | null;
   canDownload: boolean;
   onReview: (batchId: number) => void;
+  /** Given to those who may remove a file: called once it is gone. */
+  onRemoved?: (batch: Batch) => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<number | null>(null);
@@ -31,18 +34,21 @@ export function History({ batches, canDownload, onReview }: {
       <tbody>
         {batches.map((b) => (
           <BatchRow key={b.id} b={b} count={count} open={open === b.id} canDownload={canDownload}
-            onToggle={() => setOpen(open === b.id ? null : b.id)} onReview={() => onReview(b.id)} />
+            onToggle={() => setOpen(open === b.id ? null : b.id)} onReview={() => onReview(b.id)}
+            onRemoved={onRemoved && (() => onRemoved(b))} />
         ))}
       </tbody>
     </table></TableBox>
   );
 }
 
-function BatchRow({ b, count, open, canDownload, onToggle, onReview }: {
+function BatchRow({ b, count, open, canDownload, onToggle, onReview, onRemoved }: {
   b: Batch; count: (n: number | null) => string; open: boolean; canDownload: boolean;
-  onToggle: () => void; onReview: () => void;
+  onToggle: () => void; onReview: () => void; onRemoved?: () => void;
 }) {
   const { t } = useTranslation();
+  const [removing, setRemoving] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   const name = b.original_filename;
   return (
     <>
@@ -68,8 +74,22 @@ function BatchRow({ b, count, open, canDownload, onToggle, onReview }: {
               {t("imports.history.download")}
             </a>
           )}
+          {onRemoved && (
+            <button type="button" className="link" ref={button} aria-expanded={removing}
+              aria-label={t("imports.history.removeOf", { name })} onClick={() => setRemoving(!removing)}>
+              {t("imports.removal.remove")}
+            </button>
+          )}
         </td>
       </tr>
+      {removing && onRemoved && (
+        <tr>
+          <td colSpan={7}>
+            <Removal target={{ file: { id: b.id, name } }} onRemoved={onRemoved}
+              onCancel={() => { setRemoving(false); button.current?.focus(); }} />
+          </td>
+        </tr>
+      )}
       {open && (
         <tr>
           <td colSpan={7}><Issues batch={b} /></td>

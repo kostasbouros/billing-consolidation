@@ -17,6 +17,11 @@ async def get_period(db: AsyncSession, day: date) -> Period | None:
     return await db.scalar(select(Period).where(Period.period == day))
 
 
+async def hold_period(db: AsyncSession, day: date) -> Period | None:
+    """The month, kept from being locked or deleted until the caller commits."""
+    return await db.scalar(select(Period).where(Period.period == day).with_for_update(read=True))
+
+
 async def open_period(db: AsyncSession, day: date) -> Period | None:
     """Open the period; None if it is already open."""
     period_id = await db.scalar(

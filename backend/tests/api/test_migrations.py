@@ -27,6 +27,7 @@ EXPECTED: dict[str, set[str]] = {
         "customer_alias",
         "rule_set",
         "rule",
+        "import_match",
         "import_profile",
         "invoice_region",
         "setting",

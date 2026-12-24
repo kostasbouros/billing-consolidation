@@ -115,6 +115,15 @@ def _periods() -> Any:
     )
 
 
+def _waiting() -> Any:
+    """The case's months whose run was removed and that have no new one yet (ADR 0009)."""
+    return (
+        select(func.array_agg(aggregate_order_by(CasePeriod.period, CasePeriod.period)))
+        .where(CasePeriod.case_id == ReviewCase.id, CasePeriod.run_id.is_(None))
+        .scalar_subquery()
+    )
+
+
 async def list_cases(
     db: AsyncSession,
     *,
@@ -127,8 +136,9 @@ async def list_cases(
     subject_key: str | None,
     after_id: int | None,
     limit: int,
-) -> list[tuple[ReviewCase, list[date]]]:
-    query = select(ReviewCase, _periods()).order_by(ReviewCase.id).limit(limit)
+) -> list[tuple[ReviewCase, list[date], list[date]]]:
+    """Each case with its months, and those of them that wait for new data."""
+    query = select(ReviewCase, _periods(), _waiting()).order_by(ReviewCase.id).limit(limit)
     if state is not None:
         query = query.where(ReviewCase.state == state)
     if only is not None:
@@ -147,7 +157,7 @@ async def list_cases(
         query = query.where(ReviewCase.subject_key == subject_key)
     if after_id is not None:
         query = query.where(ReviewCase.id > after_id)
-    return [(c, list(p or [])) for c, p in (await db.execute(query)).tuples()]
+    return [(c, list(p or []), list(w or [])) for c, p, w in (await db.execute(query)).tuples()]
 
 
 async def live_counts(db: AsyncSession, today: date) -> tuple[int, int]:
@@ -284,12 +294,12 @@ async def _source_runs(
     hand) reads the published run of the month it was opened in, if there is one."""
     ids = [c.id for c in cases]
     newest = select(CasePeriod.case_id, CasePeriod.period, CasePeriod.run_id).where(
-        CasePeriod.case_id.in_(ids)
+        CasePeriod.case_id.in_(ids), CasePeriod.run_id.is_not(None)
     )
     newest = newest.distinct(CasePeriod.case_id).order_by(
         CasePeriod.case_id, CasePeriod.period.desc()
     )
-    found = {i: (p, r) for i, p, r in (await db.execute(newest)).tuples()}
+    found = {i: (p, r) for i, p, r in (await db.execute(newest)).tuples() if r}
     months = {c.opened_in_period for c in cases if c.id not in found}
     if months:
         published = select(ReconRun.period, ReconRun.id).where(

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
@@ -6,6 +6,7 @@ import type { components } from "../api/schema";
 import type { Language } from "../i18n";
 import { formatPeriod } from "../i18n/format";
 import { useRoute } from "../route";
+import { Removal } from "./Removal";
 
 type Me = components["schemas"]["Me"];
 export type Month = components["schemas"]["PeriodOut"];
@@ -24,9 +25,11 @@ function athensMonth(): string {
 
 /** The month files are added to. Unlike the period picker it lists every opened month, run or
  * not; the default is the newest month that is not locked. */
-export function MonthBar({ me, onMonth, refresh = 0 }: {
+export function MonthBar({ me, onMonth, onDeleted, refresh = 0 }: {
   me: Me;
   onMonth: (month: Month | null) => void;
+  /** The month (YYYY-MM) that was just deleted. */
+  onDeleted?: (period: string) => void;
   /** Changed by the screen when the month may have changed on the server (locked meanwhile). */
   refresh?: number;
 }) {
@@ -37,6 +40,8 @@ export function MonthBar({ me, onMonth, refresh = 0 }: {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -85,6 +90,7 @@ export function MonthBar({ me, onMonth, refresh = 0 }: {
   const lang = i18n.language as Language;
   const suggestion = months[0] ? nextMonth(months[0].period) : athensMonth();
   return (
+    <>
     <div className="row monthbar">
       {months.length === 0 ? (
         <p className="muted">{t("imports.month.none")}</p>
@@ -102,6 +108,12 @@ export function MonthBar({ me, onMonth, refresh = 0 }: {
           </select>
         </label>
       )}
+      {chosen && me.permissions.includes("periods:delete") && (
+        <button type="button" className="secondary" ref={deleteButton} aria-expanded={deleting === chosen.period}
+          onClick={() => setDeleting(deleting === chosen.period ? null : chosen.period)}>
+          {t("imports.month.delete")}
+        </button>
+      )}
       {me.permissions.includes("periods:create") && (
         <form onSubmit={open} className="row">
           <label>
@@ -113,5 +125,11 @@ export function MonthBar({ me, onMonth, refresh = 0 }: {
       )}
       {error && <p role="alert" className="error">{error}</p>}
     </div>
+    {chosen && deleting === chosen.period && (
+      <Removal key={chosen.period} target={{ month: chosen.period }}
+        onRemoved={() => { setDeleting(null); onDeleted?.(chosen.period); void load(); }}
+        onCancel={() => { setDeleting(null); deleteButton.current?.focus(); }} />
+    )}
+    </>
   );
 }

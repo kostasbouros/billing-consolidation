@@ -156,7 +156,7 @@ export function CasesScreen({ me }: { me: Me }) {
                     <td>{c.subject_name ?? ""}</td>
                     <td>{c.unit_name ?? ""}</td>
                     <td>{month(c.opened_in_period)}</td>
-                    <td>{c.periods.map(month).join(", ")}</td>
+                    <td>{c.periods.map((p) => c.waiting.includes(p) ? t("cases.waitingMonth", { month: month(p) }) : month(p)).join(", ")}</td>
                     <td>{t(`cases.states.${c.state}`)}</td>
                     <td>{c.due_date ? formatDate(c.due_date) : ""}</td>
                   </tr>

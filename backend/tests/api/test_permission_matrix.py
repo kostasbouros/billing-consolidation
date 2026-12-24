@@ -44,6 +44,8 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/api/v1/periods"): MANAGERS,
     ("POST", "/api/v1/periods/{period}/lock"): MANAGERS,
     ("POST", "/api/v1/periods/{period}/unlock"): ADMIN,
+    ("GET", "/api/v1/periods/{period}/removal"): MANAGERS,
+    ("DELETE", "/api/v1/periods/{period}"): MANAGERS,
     # The AI summary: everyone reads it; who may start a run may ask for one (it costs money).
     ("GET", "/api/v1/periods/{period}/summary"): EVERYONE,
     ("POST", "/api/v1/periods/{period}/summary"): PIPELINE,
@@ -56,6 +58,8 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/imports/{batch_id}/download"): MANAGERS,  # the original holds personal data
     ("POST", "/api/v1/imports/{batch_id}/confirm"): MANAGERS,
     ("POST", "/api/v1/imports/{batch_id}/supersede"): MANAGERS,
+    ("GET", "/api/v1/imports/{batch_id}/removal"): MANAGERS,
+    ("DELETE", "/api/v1/imports/{batch_id}"): MANAGERS,
     ("GET", "/api/v1/import-profiles/{source_type}"): READ_IMPORTS,
     ("GET", "/api/v1/jobs/{job_id}"): READ_IMPORTS,
     # Runs and results: everyone with runs:read; the Viewer and Auditor see published runs only.

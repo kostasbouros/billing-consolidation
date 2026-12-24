@@ -25,6 +25,7 @@ from app.auth.models import User
 from app.db import audit, batches, jobs, periods, preview
 from app.db.imports import IMPORT_JOB, stored_path
 from app.db.models import IdempotencyKey, ImportBatch
+from app.db.removal import hold_stored_files
 from app.imports.profiles import AX, Source
 
 router = APIRouter(prefix="/imports", tags=["imports"])
@@ -101,7 +102,7 @@ async def record_upload(
     origin: audit.Origin,
 ) -> UploadResult:
     day = first_day(period)
-    row = await periods.get_period(db, day)
+    row = await periods.hold_period(db, day)
     if row is None:
         raise Problem(status.HTTP_409_CONFLICT, f"Period {period} is not open; open it first")
     if row.status == "locked":
@@ -113,6 +114,7 @@ async def record_upload(
                 status.HTTP_409_CONFLICT, f"{s.name} is the same file as {seen[s.sha256]}"
             )
         seen[s.sha256] = s.name
+    await hold_stored_files(db)
     existing = await batches.live_batches_by_sha(db, list(seen))
     for s in saved:
         if s.sha256 in existing:

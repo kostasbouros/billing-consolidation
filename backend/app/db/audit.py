@@ -26,7 +26,11 @@ ALLOWED: dict[str, frozenset[str]] = {
     "session": frozenset(_COMMON | {"user_id", "expires_at", "mfa_verified_at"}),
     "password_reset": frozenset(_COMMON | {"user_id", "expires_at", "used_at", "created_by"}),
     "recovery_code": frozenset(_COMMON | {"user_id", "used_at"}),
-    "period": frozenset(_COMMON | {"period", "status", "locked_by", "locked_at"}),
+    # files, runs, exports and cases: how many a removal took, or kept (ADR 0009).
+    "period": frozenset(
+        _COMMON
+        | {"period", "status", "locked_by", "locked_at", "files", "runs", "exports", "cases"}
+    ),
     # email_hash is the SHA-256 of the e-mail, never the address (decided 2026-12-22).
     "login_attempt": frozenset(_COMMON | {"email_hash", "at", "succeeded"}),
     "import_batch": frozenset(
@@ -47,6 +51,9 @@ ALLOWED: dict[str, frozenset[str]] = {
             "confirmed_by",
             "confirmed_at",
             "superseded_by",
+            "runs",
+            "exports",
+            "cases",
         }
     ),
     "run": frozenset(

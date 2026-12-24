@@ -192,5 +192,8 @@ def test_marks_go_when_their_device_is_in_no_run(portal: Portal, runs: tuple[int
     from tests.api.test_retention import PURGED_ON, _purge
 
     _mark(portal, ["D1", "D2"], product="SFM")  # D1 is in November only, which is purged
+    # A fresh mark stays: a month removed by hand may be about to be loaded again.
+    assert _purge(portal, PURGED_ON)["marks"] == 0
+    portal.query("UPDATE core.device_mark SET created_at = '2026-11-15' RETURNING id")
     assert _purge(portal, PURGED_ON)["marks"] == 1
     assert portal.query("SELECT device_key FROM core.device_mark") == [("D2",)]

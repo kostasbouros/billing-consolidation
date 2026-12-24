@@ -65,6 +65,12 @@ async def get_run(db: AsyncSession, run_id: int, *, published_only: bool) -> Rec
     return run
 
 
+async def hold(db: AsyncSession, run_id: int) -> bool:
+    """Keep the run from being removed until the caller commits. False if it is already gone."""
+    held = select(ReconRun.id).where(ReconRun.id == run_id).with_for_update(read=True)
+    return await db.scalar(held) is not None
+
+
 async def list_runs(
     db: AsyncSession,
     *,

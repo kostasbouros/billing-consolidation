@@ -5,6 +5,7 @@ device_key and vehicle_key (app.imports.keys). No euro columns before Phase 9 (A
 """
 
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -18,14 +19,22 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.models.base import Base, IdTimestamps
 from app.db.models.core import SOURCES, USER_FK, one_of
 
 SCHEMA = "staging"
-BATCH_STATUSES = ("uploaded", "validating", "needs_review", "ready", "failed", "superseded")
+BATCH_STATUSES = (
+    "uploaded",
+    "validating",
+    "needs_mapping",
+    "needs_review",
+    "ready",
+    "failed",
+    "superseded",
+)
 SEVERITIES = ("info", "warning", "error")
 
 
@@ -56,6 +65,8 @@ class ImportBatch(IdTimestamps, Base):
     ax_entity: Mapped[str | None] = mapped_column(Text)
     sheet_names: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     header_row: Mapped[int | None] = mapped_column(Integer)
+    # How the columns were matched, when not by their exact names (app.db.column_match).
+    column_match: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     detected_period: Mapped[date | None] = mapped_column(Date)
     snapshot_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     row_count: Mapped[int | None] = mapped_column(Integer)

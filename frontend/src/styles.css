@@ -403,6 +403,12 @@ input[type="checkbox"] { width: 1.125rem; height: 1.125rem; accent-color: var(--
 .toolbar input, .toolbar select { font: inherit; font-size: 0.875rem; }
 textarea { font: inherit; font-size: 0.875rem; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
 .unsaved { color: var(--warn); }
+.removal { display: grid; gap: 0.75rem; max-width: 48rem; margin-bottom: 1rem; white-space: normal; }
+.removal p, .removal ul { margin: 0; }
+.removal ul { padding-left: 1.125rem; }
+.removal label { display: grid; gap: 0.25rem; justify-items: start; font-size: 0.875rem; }
+.removal input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.removed:empty { display: none; }
 .confirm.ask { border-color: var(--accent); align-items: center; }
 .confirm.ask p { margin: 0; flex-basis: 100%; }
 

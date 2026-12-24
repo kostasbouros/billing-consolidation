@@ -563,6 +563,15 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "waiting": {
+            "description": "Those of its months whose results were removed and not published again",
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Waiting",
+            "type": "array"
           }
         },
         "required": [
@@ -576,6 +585,7 @@
           "due_date",
           "resolution_code",
           "periods",
+          "waiting",
           "updated_at",
           "subject_name",
           "unit_name",
@@ -725,6 +735,15 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "waiting": {
+            "description": "Those of its months whose results were removed and not published again",
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Waiting",
+            "type": "array"
           }
         },
         "required": [
@@ -738,6 +757,7 @@
           "due_date",
           "resolution_code",
           "periods",
+          "waiting",
           "updated_at",
           "subject_name",
           "unit_name"
@@ -822,8 +842,16 @@
             "type": "string"
           },
           "run_id": {
-            "title": "Run Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: the run was removed; waiting for new data",
+            "title": "Run Id"
           }
         },
         "required": [
@@ -3392,6 +3420,54 @@
           "recovery_codes"
         ],
         "title": "RecoveryCodes",
+        "type": "object"
+      },
+      "RemovalOut": {
+        "properties": {
+          "cases": {
+            "description": "Review cases that stay, waiting for the month's new data",
+            "title": "Cases",
+            "type": "integer"
+          },
+          "exports": {
+            "title": "Exports",
+            "type": "integer"
+          },
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "runs": {
+            "description": "Runs that used the file, or all of the month's",
+            "title": "Runs",
+            "type": "integer"
+          },
+          "trends": {
+            "description": "Months whose figures leave the trend chart",
+            "items": {
+              "type": "string"
+            },
+            "title": "Trends",
+            "type": "array"
+          },
+          "unpublished": {
+            "description": "Months left with no published results",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unpublished",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files",
+          "runs",
+          "exports",
+          "cases",
+          "unpublished",
+          "trends"
+        ],
+        "title": "RemovalOut",
         "type": "object"
       },
       "ResetLinkOut": {
@@ -7946,6 +8022,69 @@
       }
     },
     "/api/v1/imports/{batch_id}": {
+      "delete": {
+        "description": "Remove a file, its rows, and every run that used it. This can't be undone.",
+        "operationId": "remove_import_api_v1_imports__batch_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "A month it touches is locked, or an import, run or export is at work"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Import",
+        "tags": [
+          "removal"
+        ]
+      },
       "get": {
         "operationId": "get_import_api_v1_imports__batch_id__get",
         "parameters": [
@@ -8279,6 +8418,70 @@
         ]
       }
     },
+    "/api/v1/imports/{batch_id}/removal": {
+      "get": {
+        "operationId": "import_removal_api_v1_imports__batch_id__removal_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "A month it touches is locked, or an import, run or export is at work"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Removal",
+        "tags": [
+          "removal"
+        ]
+      }
+    },
     "/api/v1/imports/{batch_id}/supersede": {
       "post": {
         "description": "Replace a ready batch by a newer one of the same source and period. Nothing is\ndeleted: the old batch keeps its rows, so earlier runs stay reproducible.",
@@ -8528,6 +8731,75 @@
         ]
       }
     },
+    "/api/v1/periods/{period}": {
+      "delete": {
+        "description": "Delete a month with its files, runs, exports and trend figures. This can't be undone.",
+        "operationId": "delete_period_api_v1_periods__period__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "examples": [
+                "2026-11"
+              ],
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "A month it touches is locked, or an import, run or export is at work"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Period",
+        "tags": [
+          "removal"
+        ]
+      }
+    },
     "/api/v1/periods/{period}/lock": {
       "post": {
         "description": "Lock a month with a published run: it then refuses uploads, confirm, supersede,\nnew runs and publishing until an Administrator unlocks it.",
@@ -8594,6 +8866,74 @@
         "summary": "Lock Period",
         "tags": [
           "periods"
+        ]
+      }
+    },
+    "/api/v1/periods/{period}/removal": {
+      "get": {
+        "operationId": "period_removal_api_v1_periods__period__removal_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "examples": [
+                "2026-11"
+              ],
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "A month it touches is locked, or an import, run or export is at work"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Period Removal",
+        "tags": [
+          "removal"
         ]
       }
     },

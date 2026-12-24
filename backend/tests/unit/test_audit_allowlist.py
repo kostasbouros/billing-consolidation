@@ -62,9 +62,9 @@ DERIVED: dict[str, set[str]] = {
     "session": set(),
     "password_reset": set(),
     "recovery_code": set(),
-    "period": set(),
+    "period": {"files", "runs", "exports", "cases"},  # counts of a deleted month
     "login_attempt": set(),
-    "import_batch": set(),
+    "import_batch": {"runs", "exports", "cases"},  # counts of a removed file
     "run": set(),
     "job": set(),
     "setting": set(),
@@ -86,7 +86,8 @@ NEVER: dict[str, set[str]] = {
     "recovery_code": {"code_hash"},
     "period": set(),
     "login_attempt": {"ip"},  # already on the audit row itself
-    "import_batch": {"sheet_names", "header_row"},  # parser detail, not a change anyone makes
+    # Parser detail, not a change anyone makes; column_match names the file's headings.
+    "import_batch": {"sheet_names", "header_row", "column_match"},
     # totals: a large KPI blob kept on the run; integrity_failures may name devices.
     "run": {"totals", "integrity_failures"},
     # Worker state; last_error and result may hold file paths or row data.

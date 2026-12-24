@@ -659,7 +659,11 @@ export interface paths {
         get: operations["get_import_api_v1_imports__batch_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Remove Import
+         * @description Remove a file, its rows, and every run that used it. This can't be undone.
+         */
+        delete: operations["remove_import_api_v1_imports__batch_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -733,6 +737,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/{batch_id}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Import Removal */
+        get: operations["import_removal_api_v1_imports__batch_id__removal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/{batch_id}/supersede": {
         parameters: {
             query?: never;
@@ -789,6 +810,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/periods/{period}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Period
+         * @description Delete a month with its files, runs, exports and trend figures. This can't be undone.
+         */
+        delete: operations["delete_period_api_v1_periods__period__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/periods/{period}/lock": {
         parameters: {
             query?: never;
@@ -804,6 +845,23 @@ export interface paths {
          *     new runs and publishing until an Administrator unlocks it.
          */
         post: operations["lock_period_api_v1_periods__period__lock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periods/{period}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Period Removal */
+        get: operations["period_removal_api_v1_periods__period__removal_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1656,6 +1714,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Waiting
+             * @description Those of its months whose results were removed and not published again
+             */
+            waiting: string[];
         };
         /** CaseIn */
         CaseIn: {
@@ -1712,6 +1775,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Waiting
+             * @description Those of its months whose results were removed and not published again
+             */
+            waiting: string[];
         };
         /**
          * CasePatch
@@ -1736,8 +1804,11 @@ export interface components {
              * Format: date
              */
             period: string;
-            /** Run Id */
-            run_id: number;
+            /**
+             * Run Id
+             * @description Null: the run was removed; waiting for new data
+             */
+            run_id: number | null;
         };
         /** CompareOut */
         CompareOut: {
@@ -2507,6 +2578,33 @@ export interface components {
         RecoveryCodes: {
             /** Recovery Codes */
             recovery_codes: string[];
+        };
+        /** RemovalOut */
+        RemovalOut: {
+            /**
+             * Cases
+             * @description Review cases that stay, waiting for the month's new data
+             */
+            cases: number;
+            /** Exports */
+            exports: number;
+            /** Files */
+            files: number;
+            /**
+             * Runs
+             * @description Runs that used the file, or all of the month's
+             */
+            runs: number;
+            /**
+             * Trends
+             * @description Months whose figures leave the trend chart
+             */
+            trends: string[];
+            /**
+             * Unpublished
+             * @description Months left with no published results
+             */
+            unpublished: string[];
         };
         /** ResetLinkOut */
         ResetLinkOut: {
@@ -4870,6 +4968,53 @@ export interface operations {
             };
         };
     };
+    remove_import_api_v1_imports__batch_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A month it touches is locked, or an import, run or export is at work */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     confirm_import_api_v1_imports__batch_id__confirm_post: {
         parameters: {
             query?: never;
@@ -5029,6 +5174,53 @@ export interface operations {
                 content?: never;
             };
             /** @description Not loaded yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_removal_api_v1_imports__batch_id__removal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A month it touches is locked, or an import, run or export is at work */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5210,6 +5402,53 @@ export interface operations {
             };
         };
     };
+    delete_period_api_v1_periods__period__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A month it touches is locked, or an import, run or export is at work */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     lock_period_api_v1_periods__period__lock_post: {
         parameters: {
             query?: never;
@@ -5240,6 +5479,53 @@ export interface operations {
                 content?: never;
             };
             /** @description No published run */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    period_removal_api_v1_periods__period__removal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A month it touches is locked, or an import, run or export is at work */
             409: {
                 headers: {
                     [name: string]: unknown;
