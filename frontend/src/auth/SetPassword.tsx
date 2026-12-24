@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import { useTranslation } from "react-i18next";
+import { LanguagePicker } from "../i18n/LanguagePicker";
 
 export const SET_PASSWORD_PATH = "/set-password";
 
@@ -52,6 +53,7 @@ export function SetPassword() {
   if (done) {
     return (
       <main className="signin">
+        <LanguagePicker className="signin-lang" />
         <section className="signin-card">
           <h1>{t("auth.setPassword.title")}</h1>
           <p>{t("auth.setPassword.done")}</p>
@@ -63,6 +65,7 @@ export function SetPassword() {
 
   return (
     <main className="signin">
+      <LanguagePicker className="signin-lang" />
       <form onSubmit={submit} className="signin-card">
         <h1>{t("auth.setPassword.title")}</h1>
         {token === null ? (

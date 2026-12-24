@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import { useTranslation } from "react-i18next";
 import { tooManyAttempts } from "./messages";
+import { LanguagePicker } from "../i18n/LanguagePicker";
 
 /** The second sign-in step for an enrolled administrator: a TOTP or a recovery code. */
 export function SecondStep({ onDone, onSignOut }: { onDone: () => Promise<void>; onSignOut: () => void }) {
@@ -32,6 +33,7 @@ export function SecondStep({ onDone, onSignOut }: { onDone: () => Promise<void>;
 
   return (
     <main className="signin">
+      <LanguagePicker className="signin-lang" />
       <form onSubmit={submit} className="signin-card">
         <h1>{t("auth.second.title")}</h1>
         <p className="muted">{t("auth.second.hint")}</p>

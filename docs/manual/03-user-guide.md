@@ -6,7 +6,7 @@ For the billing team. Button and menu names are quoted in English. The portal op
 
 1. Open the portal address and enter your e-mail and password. ![Sign-in page](img/A-01-sign-in.jpg)
 2. **Administrators** are then asked for a code from their authenticator app, or one recovery code.
-3. **Language and theme:** open the account menu (your name, top right) to choose Greek, English or a language your Administrator added, and the system, light or dark theme. Both choices are remembered in this browser. ![The portal in Greek](img/U-03-greek.jpg) The same menu has **Sign out**. ![Account menu](img/U-02-account-menu.jpg)
+3. **Language and theme:** open the account menu (your name, top right) to choose Greek, English or a language your Administrator added, and the system, light or dark theme. Both choices are remembered in this browser. The language can also be chosen at the top right of the sign-in page. ![The portal in Greek](img/U-03-greek.jpg) The same menu has **Sign out**. ![Account menu](img/U-02-account-menu.jpg)
 4. **Forgotten or changed password:** the screens have no change-password option. Ask an Administrator for a set-password link. The portal sends no e-mail. The link works once and for 24 hours. ![Set-password page](img/U-01-set-password.jpg)
 5. **Too many wrong passwords:** after 5 wrong tries in 15 minutes the account refuses every sign-in, with the same answer as a wrong password. After 20 failures from one address you see "Too many attempts. Try again in N minutes." Both lift by themselves as the failures age out. ![Wrong password (a locked account gives the same answer)](img/U-40-wrong-password.jpg)
 6. **Session length:** a session lasts 8 hours from sign-in, however much you use it. Then sign in again.

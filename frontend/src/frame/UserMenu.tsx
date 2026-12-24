@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
-import { languageName, languages, setLanguage } from "../i18n";
+import { LanguagePicker } from "../i18n/LanguagePicker";
 import { THEMES, applyTheme, storedTheme, type Theme } from "./theme";
 
 type Me = components["schemas"]["Me"];
 
 export function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [theme, setTheme] = useState<Theme>(storedTheme);
 
   // So does a click anywhere else on the page.
@@ -33,13 +33,7 @@ export function UserMenu({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
       <summary>{me.display_name}</summary>
       <div className="usermenu-body">
         <p className="muted">{me.email}</p>
-        <label>
-          {t("frame.user.language")}
-          <select value={i18n.language} onChange={(e) => setLanguage(e.target.value)}>
-            {/* Each named in itself, so it can be found whatever the current one is. */}
-            {languages().map((l) => <option key={l} value={l} lang={l}>{languageName(l)}</option>)}
-          </select>
-        </label>
+        <LanguagePicker />
         <label>
           {t("frame.user.theme")}
           <select value={theme} onChange={(e) => {
