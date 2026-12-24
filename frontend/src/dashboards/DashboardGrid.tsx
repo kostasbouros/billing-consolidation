@@ -39,7 +39,7 @@ export function DashboardGrid({ widgets, editing, onChange, render, label }: {
     return (
       <div ref={containerRef} className="dashboard-stack">
         {list.map((w) => (
-          <section key={w.id} className={w.type === "kpi_card" ? "widget kpi" : "widget"} aria-label={label(w)} tabIndex={0}>{render(w)}</section>
+          <section key={w.id} id={`widget-${w.id}`} className={w.type === "kpi_card" ? "widget kpi" : "widget"} aria-label={label(w)} tabIndex={0}>{render(w)}</section>
         ))}
       </div>
     );
@@ -59,7 +59,7 @@ export function DashboardGrid({ widgets, editing, onChange, render, label }: {
         }}
         onLayoutChange={placed}>
         {list.map((w) => (
-          <section key={w.id} className="widget" aria-label={label(w)} tabIndex={0}>{render(w)}</section>
+          <section key={w.id} id={`widget-${w.id}`} className="widget" aria-label={label(w)} tabIndex={0}>{render(w)}</section>
         ))}
       </ReactGridLayout>
     </div>

@@ -4,8 +4,8 @@ export type Step = { dx?: number; dy?: number; dw?: number; dh?: number };
 
 /** A widget's own controls in edit mode: everything dragging and resizing do, by button, so the
  * layout can be changed with the keyboard. Each button names its widget. */
-export function EditTools({ name, onStep, onSettings, onRemove }: {
-  name: string; onStep: (step: Step) => void; onSettings?: () => void; onRemove: () => void;
+export function EditTools({ name, onStep, onSettings, settingsId, onDuplicate, onRemove }: {
+  name: string; onStep: (step: Step) => void; onSettings?: () => void; settingsId?: string; onDuplicate: () => void; onRemove: () => void;
 }) {
   const { t } = useTranslation();
   const buttons: [string, string, Step][] = [
@@ -21,7 +21,8 @@ export function EditTools({ name, onStep, onSettings, onRemove }: {
         <button key={key} type="button" aria-label={t(`dashboards.edit.${key}`, { name })} title={t(`dashboards.edit.${key}`, { name })}
           onClick={() => onStep(step)}>{glyph}</button>
       ))}
-      {onSettings && <button type="button" aria-label={t("dashboards.edit.settingsOf", { name })} onClick={onSettings}>⚙</button>}
+      {onSettings && <button type="button" id={settingsId} aria-label={t("dashboards.edit.settingsOf", { name })} onClick={onSettings}>⚙</button>}
+      <button type="button" aria-label={t("dashboards.edit.duplicate", { name })} title={t("dashboards.edit.duplicate", { name })} onClick={onDuplicate}>⧉</button>
       <button type="button" aria-label={t("dashboards.edit.remove", { name })} onClick={onRemove}>✕</button>
     </div>
   );

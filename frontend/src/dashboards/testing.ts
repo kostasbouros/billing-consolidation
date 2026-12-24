@@ -40,3 +40,23 @@ export function dashboards(hash: string) {
     "POST /api/v1/runs/13/widget-data": { status: 200, body: { results: [{ id: "k1", status: "ok", data: { value: 40, previous: 34 } }] } },
   });
 }
+
+const measure = (key: string, extra: Record<string, unknown> = {}) => ({
+  key, unit: "device", fixed_outcome: null, breakdowns: DIMS, filters: DIMS, charts: ["number", "bar", "table"],
+  better: null, as_of: "run", status: "active", replaced_by: null, ...extra,
+});
+const NOT_OUTCOME = DIMS.filter((d) => d !== "outcome");
+const outcome = (key: string) => measure(key, { fixed_outcome: key, breakdowns: NOT_OUTCOME, filters: NOT_OUTCOME });
+const alone = (key: string) => measure(key, { breakdowns: [], filters: [], charts: ["number"] });
+const dimension = (key: string, values: string[] | null, can_be_blank: boolean) => ({ key, several: false, can_be_blank, values });
+/** GET /dashboard-measures with the builder on, cut down by hand. */
+export const REGISTRY = {
+  enabled: true,
+  measures: [measure("td_devices"), outcome("unexplained"), outcome("ax_only"), outcome("new_unexplained"), outcome("stuck_unexplained"),
+    outcome("silent_unexplained"), alone("match_pct"), alone("open_cases")],
+  dimensions: [
+    dimension("customer", null, false), dimension("company", null, true), dimension("product", null, true), dimension("service", null, true),
+    dimension("region", ["greece", "international"], true), dimension("business_line", ["41", "49"], true),
+    dimension("unit_status", ["Active", "Inactive", "not_in_listing"], false), dimension("outcome", ["matched_id", "unexplained", "ax_only"], false),
+  ],
+};

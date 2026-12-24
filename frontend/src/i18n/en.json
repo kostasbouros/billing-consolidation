@@ -614,7 +614,8 @@
       "notFound": "Dashboard not found",
       "noRun": "No published run for this month",
       "noResults": "This month's run has no results",
-      "unreachable": "Cannot reach the API, try again"
+      "unreachable": "Cannot reach the API, try again",
+      "empty": "This dashboard has no widgets yet."
     },
     "edit": {
       "edit": "Edit",
@@ -635,7 +636,11 @@
       "remove": "Remove {{name}}",
       "kpi": "KPI",
       "count": "How many",
-      "any": "Any"
+      "any": "Any",
+      "undo": "Undo",
+      "redo": "Redo",
+      "duplicate": "Duplicate {{name}}",
+      "unsaved": "You have unsaved changes. Leave without saving them?"
     },
     "actions": {
       "copy": "Copy",
@@ -649,7 +654,12 @@
       "reset": "Reset to the default",
       "resetAsk": "Reset to the default?",
       "resetWhat": "Your changes to the default dashboard are dropped.",
-      "resetShort": "Reset"
+      "resetShort": "Reset",
+      "new": "New dashboard",
+      "newName": "Name of the new dashboard",
+      "create": "Create",
+      "rename": "Rename",
+      "renameLabel": "New name"
     },
     "share": {
       "title": "Share {{name}}",
@@ -721,7 +731,7 @@
       "outcome_fixed_by_measure": "{{measure}} already means one outcome",
       "chart_needs_split": "Choose a split first",
       "chart_needs_no_split": "Remove the split to show one number",
-      "already_filtered": "There is already a filter: {{dimension}}",
+      "already_filtered": "There is already a filter for it",
       "already_split": "Already split by this",
       "blank_and_value": "A filter has both a value and (blank)"
     },
@@ -732,6 +742,31 @@
       "narrow": "The first 50. Type to find others.",
       "none": "Nothing found",
       "failed": "The values could not load."
+    },
+    "panel": {
+      "count": "What to count",
+      "split": "Split by",
+      "noSplit": "No split",
+      "filter": "Filter",
+      "show": "Show as",
+      "auto": "Automatic",
+      "number": "Number",
+      "bar": "Bars",
+      "table": "Table",
+      "more": "More",
+      "title": "Title",
+      "sort": "Order",
+      "value_desc": "Largest first",
+      "value_asc": "Smallest first",
+      "label": "By name",
+      "rows": "Rows",
+      "live": "Changes show on the dashboard at once. Save keeps them."
+    },
+    "gallery": {
+      "add": "Add widget",
+      "own": "Build your own",
+      "ready": "Ready-made",
+      "others": "Other widgets"
     }
   },
   "analysis": {

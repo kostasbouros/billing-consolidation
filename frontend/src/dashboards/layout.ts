@@ -40,7 +40,7 @@ export function resize(widgets: Widget[], id: string, dw: number, dh: number): W
 }
 
 /** Starting size and settings of a new widget of each type. */
-const START: Record<string, { w: number; h: number; config: Record<string, unknown> }> = {
+export const START: Record<string, { w: number; h: number; config: Record<string, unknown> }> = {
   kpi_card: { w: 2, h: 2, config: { kpi: "devices" } },
   top_customers_by_gap: { w: 5, h: 5, config: { n: 10 } },
   device_list: { w: 6, h: 5, config: { limit: 20 } },
@@ -53,10 +53,35 @@ const START: Record<string, { w: number; h: number; config: Record<string, unkno
 export function add(widgets: Widget[], type: string, version: number): Widget[] {
   const start = START[type] ?? { w: 6, h: 4, config: {} };
   const bottom = widgets.reduce((lowest, w) => Math.max(lowest, w.y + w.h), 0);
+  return [...widgets, { id: freshId(widgets, type), type, version, config: start.config, x: 0, y: bottom, w: start.w, h: start.h }];
+}
+
+function freshId(widgets: Widget[], type: string): string {
   const taken = new Set(widgets.map((w) => w.id));
   let n = widgets.length + 1;
   while (taken.has(`${type}-${n}`)) n += 1;
-  return [...widgets, { id: `${type}-${n}`, type, version, config: start.config, x: 0, y: bottom, w: start.w, h: start.h }];
+  return `${type}-${n}`;
+}
+
+/** A new widget, last in the list, in the first free space it fits, reading order. */
+export function place(widgets: Widget[], start: Pick<Widget, "type" | "version" | "config" | "w" | "h">): Widget[] {
+  const free = (x: number, y: number) => !widgets.some((o) =>
+    x < o.x + o.w && o.x < x + start.w && y < o.y + o.h && o.y < y + start.h);
+  let x = 0;
+  let y = 0;
+  while (!free(x, y)) {
+    x += 1;
+    if (x + start.w > COLS) {
+      x = 0;
+      y += 1;
+    }
+  }
+  return [...widgets, { ...start, id: freshId(widgets, start.type), x, y }];
+}
+
+export function duplicate(widgets: Widget[], id: string): Widget[] {
+  const from = widgets.find((w) => w.id === id);
+  return from ? place(widgets, from) : widgets;
 }
 
 export function remove(widgets: Widget[], id: string): Widget[] {

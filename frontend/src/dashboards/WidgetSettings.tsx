@@ -2,12 +2,14 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { Widget, WidgetType } from "./api";
 import { settingsShape } from "./schema";
+import { ValuePicker, isLooked } from "./ValuePicker";
 import { valueName } from "./widgets/common";
 
 /** A widget's settings, offered as the catalogue allows: its KPI, how many rows, and a value for
- * each filter (fixed values as a list, the rest typed). Empty filters are left out. */
-export function WidgetSettings({ widget, type, name, onApply, onCancel }: {
-  widget: Widget; type: WidgetType; name: string; onApply: (config: Record<string, unknown>) => void; onCancel: () => void;
+ * each filter (fixed values as a list, the rest typed, or with `picker` picked from the run). Empty
+ * filters are left out. */
+export function WidgetSettings({ widget, type, name, picker = false, run, onApply, onCancel }: {
+  picker?: boolean; run?: number; widget: Widget; type: WidgetType; name: string; onApply: (config: Record<string, unknown>) => void; onCancel: () => void;
 }) {
   const { t } = useTranslation();
   const shape = settingsShape(type);
@@ -45,7 +47,10 @@ export function WidgetSettings({ widget, type, name, onApply, onCancel }: {
           <input type="number" min={shape.count.min} max={shape.count.max} value={count} onChange={(e) => setCount(e.target.value)} />
         </label>
       )}
-      {shape.filters.map(({ dimension, values }) => (
+      {shape.filters.map(({ dimension, values }) => picker && isLooked(dimension) ? (
+        <ValuePicker key={dimension} dimension={dimension} run={run} value={filters[dimension] || null} blank={false}
+          onPick={(v) => setFilters({ ...filters, [dimension]: v ?? "" })} />
+      ) : (
         <label key={dimension}>{t(`dashboards.dimension.${dimension}`)}
           {values ? (
             <select value={filters[dimension] ?? ""} onChange={(e) => setFilters({ ...filters, [dimension]: e.target.value })}>

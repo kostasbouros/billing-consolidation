@@ -39,13 +39,10 @@ export function WidgetView({ widget, result, missing, period, run, permissions, 
   const View = VIEWS[widget.type];
   if (!View || result?.status === "retired") return <p className="muted">{t("dashboards.widget.retired")}</p>;
   if (result?.status === "invalid") {
-    const { measure, break_down_by: split } = (widget.config ?? {}) as Record<string, string | undefined>;
     return (
       <>
         <h3>{widgetName(t, widget)}</h3>
-        <p className="error">{result.reason ? t(`dashboards.reason.${result.reason}`, {
-          measure: t(`dashboards.kpi.${measure}`), dimension: split ? t(`dashboards.dimension.${split}`) : "",
-        }) : t("dashboards.widget.invalid")}</p>
+        <p className="error">{result.reason ? t(`dashboards.reason.${result.reason}`, { measure: t(`dashboards.kpi.${String(widget.config?.measure)}`) }) : t("dashboards.widget.invalid")}</p>
       </>
     );
   }

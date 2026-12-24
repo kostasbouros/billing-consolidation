@@ -1,17 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { useRoute } from "../route";
+import { Drawer } from "../analysis/Drawer";
+import { useLeaveGuard } from "../leaveGuard";
+import { parseRoute, useRoute } from "../route";
 import { loadDashboard, saveDashboard, useWidgetData, type Loaded, type Widget, type WidgetType } from "./api";
 import { DashboardActions } from "./DashboardActions";
 import { DashboardGrid } from "./DashboardGrid";
+import { useDraft } from "./draft";
 import { dashboardsChanged } from "./events";
 import { ShareDialog } from "./ShareDialog";
 import { EditTools, type Step } from "./EditTools";
-import { add, move, remove, resize } from "./layout";
+import { Gallery, type Start } from "./Gallery";
+import { add, duplicate, move, place, remove, resize } from "./layout";
+import { useRegistry } from "./registry";
+import { SettingsPanel } from "./SettingsPanel";
 import { WidgetSettings } from "./WidgetSettings";
 import { widgetName } from "./widgets/common";
+import { MOST_ROWS } from "./widgets/MeasureWidget";
 import { dashboardName } from "./names";
 import { WidgetView } from "./widgets/WidgetView";
 
@@ -34,7 +41,10 @@ export function DashboardScreen({ me }: { me: Me }) {
   const named = idIn(route.rest);
   const [defaultId, setDefaultId] = useState<number | "none" | "unreachable" | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [draft, setDraft] = useState<Widget[] | null>(null); // null: not editing
+  const edit = useDraft();
+  const draft = edit.widgets; // null: not editing
+  const [gallery, setGallery] = useState(false);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set()); // widgets asked for every row
   const [catalogue, setCatalogue] = useState<WidgetType[]>([]);
   const [adding, setAdding] = useState("");
   const [settingsOf, setSettingsOf] = useState<string | null>(null);
@@ -64,7 +74,10 @@ export function DashboardScreen({ me }: { me: Me }) {
     if (typeof id !== "number") return;
     let live = true;
     setLoaded(null);
-    setDraft(null);
+    edit.stop();
+    setSettingsOf(null);
+    setGallery(false);
+    setExpanded(new Set());
     setProblem(null);
     setSharing(false);
     void loadDashboard(id).then((answer) => live && setLoaded(answer));
@@ -83,9 +96,24 @@ export function DashboardScreen({ me }: { me: Me }) {
     };
   }, [editable, catalogue.length]);
 
-  const saved = loaded?.ok ? loaded.dashboard.layout.widgets : [];
+  const registry = useRegistry(editable);
+  const saved = useMemo(() => (loaded?.ok ? loaded.dashboard.layout.widgets : []), [loaded]);
   const widgets = draft ?? saved;
-  const data = useWidgetData(route.run, widgets);
+  const asked = useMemo(
+    () => widgets.map((w) => (expanded.has(w.id) ? { ...w, config: { ...w.config, limit: MOST_ROWS } } : w)), [widgets, expanded],
+  );
+  const data = useWidgetData(route.run, asked);
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved);
+  // Another month or run of the same dashboard keeps the changes, so it does not ask.
+  const sameDashboard = useCallback((hash: string) => {
+    const to = parseRoute(hash);
+    return to.screen === "dashboards" && to.rest === route.rest;
+  }, [route.rest]);
+  useLeaveGuard(dirty, t("dashboards.edit.unsaved"), sameDashboard);
+  // A widget just added or opened is brought into view.
+  useEffect(() => {
+    if (settingsOf) document.getElementById(`widget-${settingsOf}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [settingsOf]);
 
   if (!may("dashboards:read")) {
     return <section><h1>{t("admin.noAccess")}</h1><p>{t("admin.noAccessWhy")}</p></section>;
@@ -100,13 +128,12 @@ export function DashboardScreen({ me }: { me: Me }) {
   const dashboard = { ...loaded.dashboard, name: dashboardName(t, loaded.dashboard) };
 
   function startEditing() {
-    setDraft(saved);
+    edit.start(saved);
     setProblem(null);
   }
 
   function step(widgetId: string, s: Step) {
-    setDraft((d) => {
-      if (!d) return d;
+    edit.change((d) => {
       const moved = s.dx || s.dy ? move(d, widgetId, s.dx ?? 0, s.dy ?? 0) : d;
       return s.dw || s.dh ? resize(moved, widgetId, s.dw ?? 0, s.dh ?? 0) : moved;
     });
@@ -123,8 +150,7 @@ export function DashboardScreen({ me }: { me: Me }) {
       setProblem(answer.status === 412 ? { stale: true } : { stale: false, message: answer.message || t("common.unreachable") });
       return;
     }
-    setDraft(null);
-    setSettingsOf(null);
+    done();
     if (answer.dashboard.id !== dashboard.id) {
       go({ rest: `/${answer.dashboard.id}` }); // the user's own copy of the default
       dashboardsChanged();
@@ -135,33 +161,65 @@ export function DashboardScreen({ me }: { me: Me }) {
     const answer = await loadDashboard(dashboard.id);
     if (shown.current !== dashboard.id) return;
     setLoaded(answer);
-    setDraft(null);
-    setSettingsOf(null);
+    done();
     setProblem(null);
+  }
+
+  function done() {
+    edit.stop();
+    setSettingsOf(null);
+    setGallery(false);
   }
 
   function cancel() {
-    setDraft(null);
-    setSettingsOf(null);
+    done();
     setProblem(null);
   }
 
+  function addFrom(start: Start) {
+    const next = place(draft ?? [], start);
+    edit.change(() => next);
+    setGallery(false);
+    setSettingsOf(next.at(-1)!.id);
+  }
+
+  /** Closes the settings and gives focus back to the button of the widget they were of. */
+  function closeSettings() {
+    const id = `settings-${settingsOf}`;
+    setSettingsOf(null);
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
+
+  const open = draft?.find((w) => w.id === settingsOf);
   const typeOf = (w: Widget) => catalogue.find((c) => c.name === w.type && c.version === w.version);
 
+  function configure(id: string, config: Record<string, unknown>, tag?: string) {
+    edit.change((d) => d.map((x) => (x.id === id ? { ...x, config } : x)), tag);
+  }
+
+  /** The widget with the settings its answer on screen was for, so that an old number never stands
+   * under a new name. A title is the reader's own, and shows at once. */
+  function shownAs(w: Widget): Widget {
+    const answered = data.answered(w.id);
+    return answered ? { ...w, config: w.type === "measure" ? { ...answered, title: w.config?.title } : answered } : w;
+  }
+
   return (
-    <section className="dashboard">
+    <section className={gallery || (registry && open) ? "dashboard with-side" : "dashboard"}>
       <div className="dashboard-head">
         <h1>{dashboard.name}</h1>
         {draft === null ? (
           <>
             {dashboard.editable && <button type="button" onClick={startEditing}>{t("dashboards.edit.edit")}</button>}
-            <DashboardActions dashboard={dashboard} meId={me.id} permissions={me.permissions}
+            <DashboardActions key={dashboard.id} dashboard={dashboard} etag={loaded.etag} meId={me.id} permissions={me.permissions}
               onShare={() => setSharing(true)}
               onCopied={(copy) => { go({ rest: `/${copy}` }); dashboardsChanged(); }}
+              onRenamed={(now) => { setLoaded(now); dashboardsChanged(); }}
               onGone={() => { go({ rest: "" }); setListed((n) => n + 1); dashboardsChanged(); }} />
           </>
         ) : (
           <div className="row edit-bar">
+            {registry ? <button type="button" onClick={() => { setSettingsOf(null); setGallery(true); }}>{t("dashboards.gallery.add")}</button> : <>
             <label>{t("dashboards.edit.toAdd")}
               <select value={adding || catalogue[0]?.name || ""} onChange={(e) => setAdding(e.target.value)}>
                 {catalogue.map((c) => <option key={c.name} value={c.name}>{t(`dashboards.widget.${c.name}`)}</option>)}
@@ -169,8 +227,11 @@ export function DashboardScreen({ me }: { me: Me }) {
             </label>
             <button type="button" disabled={!catalogue.length} onClick={() => {
               const type = catalogue.find((c) => c.name === (adding || catalogue[0]?.name));
-              if (type) setDraft((d) => add(d ?? [], type.name, type.version));
+              if (type) edit.change((d) => add(d, type.name, type.version));
             }}>{t("dashboards.edit.add")}</button>
+            </>}
+            <button type="button" className="secondary" disabled={!edit.canUndo} onClick={edit.undo}>{t("dashboards.edit.undo")}</button>
+            <button type="button" className="secondary" disabled={!edit.canRedo} onClick={edit.redo}>{t("dashboards.edit.redo")}</button>
             <button type="button" onClick={() => void save()} disabled={saving}>{t("common.save")}</button>
             <button type="button" className="secondary" onClick={cancel}>{t("common.cancel")}</button>
           </div>
@@ -185,29 +246,43 @@ export function DashboardScreen({ me }: { me: Me }) {
         </div>
       )}
       {data.error && <p className={data.error === "unreachable" ? "error" : "muted"}>{t(`dashboards.screen.${data.error}`)}</p>}
-      <DashboardGrid widgets={widgets} editing={draft !== null} onChange={setDraft} label={(w) => widgetName(t, w)}
+      <DashboardGrid widgets={widgets} editing={draft !== null} onChange={(next) => edit.change(() => next)} label={(w) => widgetName(t, w)}
         render={(w) => {
           const name = widgetName(t, w);
           const type = typeOf(w);
           return (
             <>
               {draft !== null && (
-                <EditTools name={name} onStep={(s) => step(w.id, s)} onRemove={() => setDraft((d) => d && remove(d, w.id))}
-                  onSettings={type ? () => setSettingsOf(w.id) : undefined} />
+                <EditTools name={name} onStep={(s) => step(w.id, s)} onRemove={() => edit.change((d) => remove(d, w.id))}
+                  onDuplicate={() => edit.change((d) => duplicate(d, w.id))} settingsId={`settings-${w.id}`}
+                  onSettings={type || (registry && w.type === "measure") ? () => { setGallery(false); setSettingsOf(w.id); } : undefined} />
               )}
-              {draft !== null && settingsOf === w.id && type ? (
+              {!registry && draft !== null && settingsOf === w.id && type ? (
                 <WidgetSettings widget={w} type={type} name={name} onCancel={() => setSettingsOf(null)}
                   onApply={(config) => {
-                    setDraft((d) => d && d.map((x) => (x.id === w.id ? { ...x, config } : x)));
+                    configure(w.id, config);
                     setSettingsOf(null);
                   }} />
               ) : (
-                <WidgetView widget={w} result={data.results?.[w.id]} missing={data.error} period={route.period} run={route.run} permissions={me.permissions}
+                <WidgetView widget={shownAs(w)} refreshing={data.refreshing(w.id)}
+                  onMore={() => setExpanded((s) => new Set(s).add(w.id))} result={data.results?.[w.id]} missing={data.error} period={route.period} run={route.run} permissions={me.permissions}
                   onRetry={() => data.retry(w.id)} />
               )}
             </>
           );
         }} />
+      {widgets.length === 0 && <p className="muted">{t("dashboards.screen.empty")}</p>}
+      {registry && gallery && <Gallery registry={registry} catalogue={catalogue} onAdd={addFrom} onClose={() => setGallery(false)} />}
+      {registry && open && (
+        <Drawer key={open.id} side title={t("dashboards.edit.settingsOf", { name: widgetName(t, open) })} onClose={closeSettings}>
+          {open.type === "measure" ? (
+            <SettingsPanel widget={open} registry={registry} run={route.run} onChange={(config, tag) => configure(open.id, config, tag)} />
+          ) : typeOf(open) && (
+            <WidgetSettings widget={open} type={typeOf(open)!} name={widgetName(t, open)} picker run={route.run} onCancel={closeSettings}
+              onApply={(config) => { configure(open.id, config); closeSettings(); }} />
+          )}
+        </Drawer>
+      )}
     </section>
   );
 }
