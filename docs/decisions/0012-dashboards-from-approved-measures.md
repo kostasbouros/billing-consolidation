@@ -1,6 +1,6 @@
 # 0012. Dashboards from approved measures instead of a fixed widget catalogue
 
-- Status: proposed
+- Status: accepted (2026-12-24: the owner accepted it as written)
 - Date: 2026-12-24
 
 ## Context
@@ -57,7 +57,7 @@ dashboard that already holds one can still be saved. Its key is never used again
 
 **Kept from ADR 0006:** no formulas written by users, a widget's number equals the grid's, data is
 always read with the viewer's rights, and the rules on ownership, copies and sharing. This record
-replaces only the "fixed catalogue" part. When it is accepted, 0006 is marked as partly superseded.
+replaces only the "fixed catalogue" part, and 0006 is marked as partly superseded.
 
 ## Consequences
 - Users build new views without a release. A new measure is still a reviewed change.

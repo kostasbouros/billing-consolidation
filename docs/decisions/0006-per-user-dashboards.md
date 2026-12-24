@@ -1,6 +1,6 @@
 # 0006. Per-user dashboards from a fixed widget catalogue
 
-- Status: accepted
+- Status: accepted; the "fixed catalogue" part is superseded by [0012](0012-dashboards-from-approved-measures.md)
 - Date: 2026-12-20
 
 ## Context
