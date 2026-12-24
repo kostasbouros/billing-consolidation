@@ -149,6 +149,7 @@ def test_roles_get_the_phase_7_permissions_of_plan_6_5(db_url: str) -> None:
         "users:manage",
         "periods:unlock",
         "settings:edit",
+        "texts:edit",
         "audit:read",
         "dashboards:edit_default",
     }

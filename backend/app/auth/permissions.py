@@ -21,6 +21,7 @@ PERMISSIONS: dict[str, str] = {
     "roles:read": "See roles and the permission catalogue",
     "settings:read": "See thresholds and settings",
     "settings:edit": "Change thresholds and settings",
+    "texts:edit": "Translate and correct the texts on the screens",
     "audit:read": "Read the audit log",
     "dashboards:read": "See dashboards shared with you and the default dashboard",
     "dashboards:create": "Create, save and copy your own dashboards",

@@ -115,6 +115,7 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
             "runs:read",
             "settings:edit",
             "settings:read",
+            "texts:edit",
             "users:manage",
         ]
 

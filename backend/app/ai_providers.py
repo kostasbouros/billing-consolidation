@@ -1,12 +1,14 @@
-"""Language-model providers for the monthly summary (Phase 10 spec, ADR 0007). Off by default.
+"""Language-model providers. Off by default.
 
-A provider turns the month's facts (counts only, app.db.summary) into a short text. It is
-chosen by AI_SUMMARY_PROVIDER; unset or empty means the feature is off. Today there is one,
-"anthropic" (Claude, through the official SDK, approved 2026-12-23). Another provider is one
-more class with the same summarize() method, plus a line in get_provider().
+A provider turns the month's facts (counts only, app.db.summary; ADR 0007) into a short text, and
+translates the texts of the screens (app.db.ui_texts; ADR 0008). It is chosen by
+AI_SUMMARY_PROVIDER; unset or empty means both are off. Today there is one, "anthropic" (Claude,
+through the official SDK, approved 2026-12-23). Another provider is one more class with the same
+two methods, plus a line in get_provider().
 """
 
 import importlib
+import json
 from typing import Any, Protocol
 
 from app.config import Settings
@@ -23,11 +25,59 @@ SYSTEM = (
 )
 LANGUAGES = {"el": "Greek", "en": "English"}
 
+TRANSLATE = (
+    "You translate the screen texts of a web application into {language}. The application is the "
+    "Billing Consolidation Portal of G4S Mobility: its billing team compares the invoice of the "
+    "vehicle-tracking supplier 3DTracking (3DT) with the customers' agreement lines in the "
+    "accounting system AX, device by device, month by month. A device is a tracking unit in a "
+    "vehicle. "
+    "The input is JSON. `texts` lists what to translate: `key` says where the text stands on the "
+    "screen, `en` and `el` are the English and Greek versions, which mean the same. `known` holds "
+    "texts already translated: use the same words for the same things. "
+    "Answer with one entry per text, with its key unchanged. "
+    "Write what a native speaker expects on a business screen: short, plain, polite, no longer "
+    "than the English where possible; a button says what it does. "
+    "Copy every placeholder in double braces, such as {{{{count}}}}, exactly as it is. Keep the "
+    "names 3DT, 3DTracking, AX, G4S, IMEI and SIM. "
+    "A key ending in _zero, _one, _two, _few, _many or _other is that plural form (Unicode CLDR) "
+    "in {language}; {{{{count}}}} or {{{{n}}}} is the number. "
+    "Leave `question` empty when the meaning is clear, which is nearly always. Only when the text "
+    "has two meanings that need different words, and the key, the Greek and the other texts do "
+    "not settle it, leave `text` empty and ask one short question in plain English, for a reader "
+    "who is not technical, naming the two meanings."
+)
+TRANSLATE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "texts": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "key": {"type": "string"},
+                    "text": {"type": "string"},
+                    "question": {"type": "string"},
+                },
+                "required": ["key", "text", "question"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["texts"],
+    "additionalProperties": False,
+}
+# A batch of screen texts is a longer answer than a summary.
+TRANSLATE_TIMEOUT_S = 300.0
+
 
 class Provider(Protocol):
     model: str
 
     async def summarize(self, facts_json: str, lang: str) -> str: ...
+
+    async def translate(self, request_json: str, language: str) -> list[dict[str, str]]:
+        """The translated texts, each {key, text, question}; an empty text has a question."""
+        ...
 
 
 class AnthropicProvider:
@@ -40,20 +90,46 @@ class AnthropicProvider:
         self._client = self._sdk.AsyncAnthropic(timeout=timeout_s, max_retries=2)
 
     async def summarize(self, facts_json: str, lang: str) -> str:
+        response = await self._ask(
+            max_tokens=4000,
+            system=SYSTEM.format(language=LANGUAGES[lang]),
+            messages=[{"role": "user", "content": facts_json}],
+            output_config={"effort": "medium"},
+        )
+        text = _text(response)
+        if not text:
+            raise PermanentJobError(f"no text in the response ({response.stop_reason})")
+        return text
+
+    async def translate(self, request_json: str, language: str) -> list[dict[str, str]]:
+        response = await self._ask(
+            max_tokens=16000,
+            system=TRANSLATE.format(language=language),
+            messages=[{"role": "user", "content": request_json}],
+            output_config={
+                "effort": "medium",
+                "format": {"type": "json_schema", "schema": TRANSLATE_SCHEMA},
+            },
+            timeout=TRANSLATE_TIMEOUT_S,
+        )
+        if response.stop_reason != "end_turn":
+            # Cut short, or not in the agreed form: asking again can succeed.
+            raise RuntimeError(f"incomplete answer ({response.stop_reason})")
+        texts: list[dict[str, str]] = json.loads(_text(response))["texts"]
+        return texts
+
+    async def _ask(self, **request: Any) -> Any:
         sdk, client = self._sdk, self._client
         if not (client.api_key or client.auth_token or client.credentials):
             # The SDK would raise a bare TypeError on each of the job's attempts.
             raise PermanentJobError("no Anthropic API key is set (ANTHROPIC_API_KEY)")
         try:
-            response = await self._client.beta.messages.create(
+            response = await client.beta.messages.create(
                 model=self.model,
-                max_tokens=4000,
-                system=SYSTEM.format(language=LANGUAGES[lang]),
-                messages=[{"role": "user", "content": facts_json}],
-                output_config={"effort": "medium"},
                 # On a policy decline the API re-runs the request on a fallback model.
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
+                **request,
             )
         except (
             sdk.BadRequestError,
@@ -64,15 +140,16 @@ class AnthropicProvider:
             # Retrying cannot help; the job fails with the error type and status only.
             raise PermanentJobError(f"{type(exc).__name__} ({exc.status_code})") from None
         if response.stop_reason == "refusal":
-            raise PermanentJobError("the model declined to write the summary")
-        text = "".join(b.text for b in response.content if b.type == "text").strip()
-        if not text:
-            raise PermanentJobError(f"no text in the response ({response.stop_reason})")
-        return text
+            raise PermanentJobError("the model declined to answer")
+        return response
+
+
+def _text(response: Any) -> str:
+    return "".join(b.text for b in response.content if b.type == "text").strip()
 
 
 def get_provider(settings: Settings) -> Provider | None:
-    """The configured provider, or None when the summary is off."""
+    """The configured provider, or None when AI is off on this server."""
     if not settings.ai_summary_provider:
         return None
     if settings.ai_summary_provider == "anthropic":

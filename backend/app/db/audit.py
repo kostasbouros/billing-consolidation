@@ -106,6 +106,9 @@ ALLOWED: dict[str, frozenset[str]] = {
     "customer_alias": frozenset(
         _COMMON | {"source", "customer_id", "match_type", "confirmed_by", "confirmed", "cleared"}
     ),
+    "ui_language": frozenset(_COMMON | {"code", "enabled"}),
+    # translate: how many texts were sent to the AI.
+    "ui_text": frozenset(_COMMON | {"lang", "key", "text", "source", "translate"}),
     # Counts only: what the retention job deleted, and the first month it kept.
     "retention": frozenset({"batches", "runs", "cases", "files", "before"}),
 }

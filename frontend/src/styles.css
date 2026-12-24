@@ -424,3 +424,13 @@ textarea { font: inherit; font-size: 0.875rem; padding: 0.35rem 0.5rem; border: 
   .tabs { overflow-x: auto; }
   .tabs a { white-space: nowrap; }
 }
+
+/* Administration > Translations */
+.translations .panel { max-width: 48rem; margin-bottom: 1rem; }
+.translations .panel p, .tr-editor p { margin: 0; }
+.translations .row { align-items: center; }
+.tr-progress progress { width: 10rem; max-width: 100%; vertical-align: middle; accent-color: var(--accent); }
+.tr-editor { display: grid; gap: 0.5rem; max-width: 46rem; }
+.panel .tr-editor { padding-top: 0.875rem; border-top: 1px solid var(--border); }
+.tr-editor textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.toolbar label.check { display: flex; align-items: center; gap: 0.4rem; }

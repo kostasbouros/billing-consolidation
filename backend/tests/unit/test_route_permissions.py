@@ -17,6 +17,8 @@ PUBLIC = {
     ("GET", "/api/v1/health"),
     ("GET", "/api/v1/health/ready"),
     ("POST", "/api/v1/auth/login"),
+    # The sign-in page is translated too.
+    ("GET", "/api/v1/ui-texts"),
     # Proved by a one-time token in the body, not by a session.
     ("POST", "/api/v1/auth/password/reset"),
     # Clears the cookie even when the session has already expired; reveals nothing.
