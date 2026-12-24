@@ -9,6 +9,7 @@ import { valueName } from "../dashboards/widgets/common";
 import type { Language } from "../i18n";
 import { formatNumber, formatPeriod } from "../i18n/format";
 import { useRoute } from "../route";
+import { matchedOf } from "./matched";
 
 type Point = components["schemas"]["TrendPoint"];
 type Compare = components["schemas"]["CompareOut"];
@@ -79,7 +80,7 @@ function Over({ points }: { points: Point[] }) {
     [t("analysis.trends.matchPct"), (p) => n(p.match_pct, 1)],
     [t("analysis.col.tdDevices"), (p) => n(p.td_units)],
     [t("analysis.col.axDevices"), (p) => n(p.ax_units)],
-    [t("analysis.trends.matched"), (p) => n(p.matched)],
+    [t("analysis.trends.matched"), (p) => n(matchedOf(p))],
     [t("analysis.trends.tdOnly"), (p) => n(p.td_only)],
     [t("analysis.trends.axOnly"), (p) => n(p.ax_only)],
     [t("dashboards.outcome.ended_line_still_invoiced"), (p) => n(p.ended_line_still_invoiced)],

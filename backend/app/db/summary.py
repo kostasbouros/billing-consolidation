@@ -34,11 +34,18 @@ def _previous(day: date) -> date:
 def _kpis(row: PeriodKpi | None) -> dict[str, Any] | None:
     if row is None:
         return None
-    out = {}
+    out: dict[str, Any] = {}
     for column in row.__mapper__.column_attrs:
         value = getattr(row, column.key)
         if column.key not in KPI_SKIP and value is not None:
             out[column.key] = float(value) if isinstance(value, Decimal) else value
+    # The columns keep the old file's meaning, where matched is by ID only. The dashboard's is by
+    # ID or vehicle, so that is what is sent as matched, or nothing if the month lacks one of them.
+    by_id, by_vehicle = out.pop("matched", None), out.pop("name_matched", None)
+    if by_id is not None:
+        out["matched_by_id"] = by_id
+        if by_vehicle is not None:
+            out["matched"] = by_id + by_vehicle
     return out
 
 

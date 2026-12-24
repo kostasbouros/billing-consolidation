@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     totp_issuer: str = "Billing Consolidation Portal"
     # Shared folder the worker imports from every few minutes (app.folder_import); unset = off.
     import_watch_dir: Path | None = None
+    # The dashboard builder: widgets made from approved measures (ADR 0012). Off until its speed
+    # is proven on full-size months.
+    dashboard_builder: bool = False
     # Monthly AI summary (app.ai_providers): "anthropic", or unset = off. The provider reads its
     # own credentials from the environment (ANTHROPIC_API_KEY).
     ai_summary_provider: str | None = None

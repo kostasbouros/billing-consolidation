@@ -7,7 +7,7 @@ const GROUPS = ["company_in_ax", "company_not_in_ax"] as const;
 const STATUSES = ["Active", "Inactive", "not_in_listing"] as const;
 
 /** Unexplained devices by unit status (rows) and whether their company is in AX (columns). A row
- * links to Devices; a cell doesn't, because the company group is not a grid filter. */
+ * and each count above zero link to Devices. */
 export function UnexplainedMatrix({ widget, data, period, run }: ViewProps) {
   const { t } = useTranslation();
   const drill = useDrill(widget, period, run);
@@ -32,7 +32,14 @@ export function UnexplainedMatrix({ widget, data, period, run }: ViewProps) {
             {statuses.map((s) => (
               <tr key={s}>
                 <th scope="row"><MaybeLink href={drill({ unit_status: s })}>{t(`dashboards.unit_status.${s}`)}</MaybeLink></th>
-                {GROUPS.map((g) => <td key={g} className="num">{formatNumber(n(s, g))}</td>)}
+                {GROUPS.map((g) => (
+                  <td key={g} className="num">
+                    <MaybeLink href={n(s, g) > 0 ? drill({ unit_status: s, unexplained_group: g }) : null}
+                      label={`${t(`dashboards.unit_status.${s}`)}, ${t(`dashboards.matrix.${g}`)}: ${formatNumber(n(s, g))}`}>
+                      {formatNumber(n(s, g))}
+                    </MaybeLink>
+                  </td>
+                ))}
                 <td className="num">{formatNumber(cells.filter((c) => c.unit_status === s).reduce((sum, c) => sum + c.devices, 0))}</td>
               </tr>
             ))}

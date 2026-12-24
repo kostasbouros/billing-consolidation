@@ -1,3 +1,4 @@
+import { verticalCompactor } from "react-grid-layout/core";
 import type { Widget } from "./api";
 
 /** The dashboard grid has 12 columns; rows grow downwards without limit. */
@@ -28,6 +29,9 @@ export function move(widgets: Widget[], id: string, dx: number, dy: number): Wid
     ? others.filter((w) => w.y > me.y).sort((a, b) => a.y - b.y)[0]
     : others.filter((w) => w.y < me.y).sort((a, b) => b.y - a.y)[0];
   if (!neighbour) return out;
+  // Another widget holds the lower one down: it stays, and only this one goes, to just under it.
+  const held = out.some((w) => w.id !== id && w.id !== neighbour.id && sharesColumns(w, neighbour) && w.y < neighbour.y && w.y + w.h > me.y);
+  if (dy > 0 && held) return change(out, id, (w) => ({ ...w, y: neighbour.y + neighbour.h }));
   const [upper, lower] = dy > 0 ? [me, neighbour] : [neighbour, me];
   // The lower one moves up to where the upper one was; the upper one goes just under it.
   const places = new Map([[lower.id, upper.y], [upper.id, upper.y + lower.h]]);
@@ -39,8 +43,15 @@ export function resize(widgets: Widget[], id: string, dw: number, dh: number): W
   return change(widgets, id, (w) => ({ ...w, w: clamp(w.w + dw, 1, COLS - w.x), h: Math.max(1, w.h + dh) }));
 }
 
+/** The places the grid draws: no gaps above a widget and no overlaps. */
+export function pack(widgets: Widget[]): Widget[] {
+  const packed = verticalCompactor.compact(widgets.map((w) => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h })), COLS);
+  const at = new Map(packed.map((l) => [l.i, l.y]));
+  return widgets.map((w) => ({ ...w, y: at.get(w.id) ?? w.y }));
+}
+
 /** Starting size and settings of a new widget of each type. */
-const START: Record<string, { w: number; h: number; config: Record<string, unknown> }> = {
+export const START: Record<string, { w: number; h: number; config: Record<string, unknown> }> = {
   kpi_card: { w: 2, h: 2, config: { kpi: "devices" } },
   top_customers_by_gap: { w: 5, h: 5, config: { n: 10 } },
   device_list: { w: 6, h: 5, config: { limit: 20 } },
@@ -53,10 +64,35 @@ const START: Record<string, { w: number; h: number; config: Record<string, unkno
 export function add(widgets: Widget[], type: string, version: number): Widget[] {
   const start = START[type] ?? { w: 6, h: 4, config: {} };
   const bottom = widgets.reduce((lowest, w) => Math.max(lowest, w.y + w.h), 0);
+  return [...widgets, { id: freshId(widgets, type), type, version, config: start.config, x: 0, y: bottom, w: start.w, h: start.h }];
+}
+
+function freshId(widgets: Widget[], type: string): string {
   const taken = new Set(widgets.map((w) => w.id));
   let n = widgets.length + 1;
   while (taken.has(`${type}-${n}`)) n += 1;
-  return [...widgets, { id: `${type}-${n}`, type, version, config: start.config, x: 0, y: bottom, w: start.w, h: start.h }];
+  return `${type}-${n}`;
+}
+
+/** A new widget, last in the list, in the first free space it fits, reading order. */
+export function place(widgets: Widget[], start: Pick<Widget, "type" | "version" | "config" | "w" | "h">): Widget[] {
+  const free = (x: number, y: number) => !widgets.some((o) =>
+    x < o.x + o.w && o.x < x + start.w && y < o.y + o.h && o.y < y + start.h);
+  let x = 0;
+  let y = 0;
+  while (!free(x, y)) {
+    x += 1;
+    if (x + start.w > COLS) {
+      x = 0;
+      y += 1;
+    }
+  }
+  return [...widgets, { ...start, id: freshId(widgets, start.type), x, y }];
+}
+
+export function duplicate(widgets: Widget[], id: string): Widget[] {
+  const from = widgets.find((w) => w.id === id);
+  return from ? place(widgets, from) : widgets;
 }
 
 export function remove(widgets: Widget[], id: string): Widget[] {

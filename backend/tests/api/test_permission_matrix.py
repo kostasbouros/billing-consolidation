@@ -111,6 +111,7 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("PUT", "/api/v1/ui-languages/{lang}/texts"): ADMIN,
     # Dashboards (phase-6 spec): everyone reads; the Auditor cannot own, copy or share.
     ("GET", "/api/v1/dashboard-widgets"): EVERYONE,
+    ("GET", "/api/v1/dashboard-measures"): EVERYONE,
     ("GET", "/api/v1/dashboards"): EVERYONE,
     ("POST", "/api/v1/dashboards"): OWNERS,
     # Ownership and sharing are checked in code: a dashboard the user can't see answers 404.
@@ -125,6 +126,7 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("DELETE", "/api/v1/dashboards/{dashboard_id}/shares/{share_id}"): OWNERS,
     # Widget data reads the run with the viewer's own rights (runs:read).
     ("POST", "/api/v1/runs/{run_id}/widget-data"): EVERYONE,
+    ("POST", "/api/v1/runs/{run_id}/filter-values"): EVERYONE,
     # Review cases (phase-7 spec).
     ("GET", "/api/v1/cases"): REVIEW_READ,
     ("POST", "/api/v1/cases"): CASE_WORKERS,

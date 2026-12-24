@@ -1,7 +1,7 @@
 import { verticalCompactor } from "react-grid-layout/core";
 import { expect, test } from "vitest";
 import type { Widget } from "./api";
-import { add, move, ordered, remove, resize } from "./layout";
+import { add, move, ordered, pack, remove, resize } from "./layout";
 
 const at = (id: string, x: number, y: number, w = 2, h = 2): Widget => ({ id, type: "kpi_card", version: 1, config: { kpi: "devices" }, x, y, w, h });
 const A = at("a", 0, 0);
@@ -74,4 +74,15 @@ test("only a widget that shares columns counts as above or below", () => {
 test("nothing above or below: up and down change nothing", () => {
   expect(move([A], "a", 0, -1)).toEqual([A]);
   expect(move([A], "a", 0, 1)).toEqual([A]);
+});
+
+test("a card moved down past a wide widget leaves the other cards of its row where they are", () => {
+  const at = (id: string, x: number, y: number, w: number, h: number): Widget => ({ id, type: "kpi_card", version: 1, config: {}, x, y, w, h });
+  const row = [at("a", 0, 0, 2, 2), at("b", 2, 0, 2, 2), at("bar", 0, 2, 12, 4)];
+  expect(move(row, "b", 0, 1).map((w) => [w.id, w.y])).toEqual([["a", 0], ["b", 6], ["bar", 2]]);
+});
+
+test("pack closes gaps and moves overlapping widgets apart, and keeps the list's order", () => {
+  expect(pack([at("low", 0, 5, 2, 2), at("grown", 4, 0, 2, 4), at("under", 4, 2, 2, 2)]).map((w) => [w.id, w.y]))
+    .toEqual([["low", 0], ["grown", 0], ["under", 4]]);
 });

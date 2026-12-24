@@ -147,3 +147,39 @@ test("a refused share shows the server's words", async () => {
   fireEvent.click(within(panel).getByRole("button", { name: "Add" }));
   expect((await within(panel).findByRole("alert")).textContent).toBe("Already shared with them");
 });
+
+test("a new dashboard is made empty, by name, and opens", async () => {
+  const api = dashboards("/dashboards/7?period=2026-11&run=12");
+  const made = board(11, { name: "Mine", layout: { widgets: [] } });
+  api.replies["POST /api/v1/dashboards"] = { status: 201, body: made, headers: { ETag: '"n11"' } };
+  api.replies["GET /api/v1/dashboards/11"] = { status: 200, body: made, headers: { ETag: '"n11"' } };
+  render(<DashboardScreen me={ANALYST} />);
+  fireEvent.click(await screen.findByRole("button", { name: "New dashboard" }));
+  const name = screen.getByLabelText("Name of the new dashboard") as HTMLInputElement;
+  expect([name.maxLength, name.required]).toEqual([100, true]);
+  fireEvent.change(name, { target: { value: " Mine " } });
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Mine" })).toBeTruthy();
+  expect(screen.getByText("This dashboard has no widgets yet.")).toBeTruthy();
+  expect(seen(api, "POST", "/api/v1/dashboards")[0]!.body).toEqual({ name: "Mine", layout: { widgets: [] } });
+});
+
+test("the owner renames a dashboard with its version tag; no one else is offered it", async () => {
+  const api = dashboards("/dashboards/7?period=2026-11&run=12");
+  api.replies["PATCH /api/v1/dashboards/7"] = { status: 200, body: board(7, { name: "Weekly" }), headers: { ETag: '"b8"' } };
+  render(<DashboardScreen me={ANALYST} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Rename" }));
+  const name = screen.getByLabelText("New name") as HTMLInputElement;
+  expect([name.value, name.maxLength]).toEqual(["Board 7", 100]);
+  fireEvent.change(name, { target: { value: "Weekly" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Weekly" })).toBeTruthy();
+  const i = api.calls.findIndex((c) => c.method === "PATCH");
+  expect(api.calls[i]!.body).toEqual({ name: "Weekly" });
+  expect(api.headers[i]!.get("If-Match")).toBe('"b7"');
+  cleanup();
+  api.replies["GET /api/v1/dashboards/7"] = { status: 200, body: SHARED, headers: { ETag: '"b7"' } };
+  render(<DashboardScreen me={VIEWER} />);
+  await screen.findByRole("button", { name: "Copy" });
+  expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
+});

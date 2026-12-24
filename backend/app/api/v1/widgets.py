@@ -3,9 +3,12 @@
 Computed with the viewer's permissions: the run is read through readable_run, so a Viewer or
 Auditor gets 404 for an unpublished run whoever shared the dashboard. A widget type or version
 the catalogue no longer has answers 'retired'; a config that does not validate answers
-'invalid'; neither stops the other widgets.
+'invalid'; one whose query fails or takes too long answers 'error'. None stops the other widgets.
 """
 
+import logging
+import time
+from dataclasses import replace
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
@@ -13,21 +16,35 @@ from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.deps import get_now, get_sm
+from app.api.deps import get_builder_enabled, get_now, get_sm
 from app.api.problems import Problem
 from app.api.v1.results import DeviceOut
 from app.api.v1.runs import readable_run
 from app.api.v1.trends import TrendPoint
 from app.auth.deps import require
 from app.auth.models import User
-from app.dashboards.catalogue import Filters, UnknownWidget, validate_widget
-from app.db import connections, kpi_lists, results, trends, widgets
+from app.dashboards.catalogue import (
+    MEASURE,
+    Filters,
+    RefusedWidget,
+    UnknownWidget,
+    validate_widget,
+)
+from app.dashboards.measures import MEASURES, Refusal
+from app.db import connections, kpi_lists, measures, results, trends, widgets
 from app.db.models import ReconRun
 
 router = APIRouter(prefix="/runs", tags=["dashboards"])
 
 Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
 Reader = Annotated[User, Depends(require("runs:read"))]
+WidgetError = Literal["timeout", "query_failed", "time_budget"]
+
+log = logging.getLogger("app.widgets")
+# No widget is started after this many seconds of one request: 50 widgets at the 5 s query limit
+# would otherwise outlast the web server's 120 s (frontend/nginx.conf).
+BUDGET_S = 20.0
+_clock = time.monotonic
 
 
 class WidgetIn(BaseModel):
@@ -43,40 +60,71 @@ class WidgetDataIn(BaseModel):
 
 class WidgetResult(BaseModel):
     id: str
-    status: Literal["ok", "retired", "invalid"]
+    status: Literal["ok", "retired", "invalid", "error"]
     data: dict[str, Any] | None
+    error: WidgetError | None = None  # only sent with status 'error'
+    reason: Refusal | None = None  # only sent with 'invalid', for a widget made from a measure
 
 
 class WidgetDataOut(BaseModel):
     results: list[WidgetResult]
 
 
-@router.post("/{run_id}/widget-data", responses={404: {}, 409: {}, 422: {}})
+@router.post(
+    "/{run_id}/widget-data",
+    responses={404: {}, 409: {}, 422: {}},
+    response_model_exclude_unset=True,
+)
 async def widget_data(
     run_id: int,
     body: WidgetDataIn,
     sm: Sm,
     user: Reader,
     now: Annotated[datetime, Depends(get_now)],
+    builder: Annotated[bool, Depends(get_builder_enabled)],
 ) -> WidgetDataOut:
     out = []
+    started = _clock()
     async with sm() as db:
         run = await readable_run(db, run_id, user)
-        if run.totals is None:  # as GET /runs/{id}/kpis: no results is not a row of zeros
-            raise Problem(status.HTTP_409_CONFLICT, f"The run has no results; it is {run.status}")
-        for w in body.widgets:
-            try:
-                config = validate_widget(w.type, w.version, w.config)
-            except UnknownWidget:
-                out.append(WidgetResult(id=w.id, status="retired", data=None))
-                continue
-            except ValidationError:
-                out.append(WidgetResult(id=w.id, status="invalid", data=None))
-                continue
-            data = await _data(db, run, w.type, config.model_dump(), now.date())
-            answer: Literal["ok", "invalid"] = "invalid" if data is None else "ok"
-            out.append(WidgetResult(id=w.id, status=answer, data=data))
+    if run.totals is None:  # as GET /runs/{id}/kpis: no results is not a row of zeros
+        raise Problem(status.HTTP_409_CONFLICT, f"The run has no results; it is {run.status}")
+    for w in body.widgets:
+        try:
+            if w.type == MEASURE and not builder:
+                raise UnknownWidget(w.type)
+            config = validate_widget(w.type, w.version, w.config)
+        except UnknownWidget:
+            out.append(WidgetResult(id=w.id, status="retired", data=None))
+            continue
+        except RefusedWidget as exc:
+            out.append(WidgetResult(id=w.id, status="invalid", data=None, reason=exc.reason))
+            continue
+        except ValidationError:
+            out.append(WidgetResult(id=w.id, status="invalid", data=None))
+            continue
+        begun = _clock()
+        if begun - started >= BUDGET_S:
+            out.append(_failed(w, "time_budget", 0))
+            continue
+        try:
+            # A session of its own: a query past its time limit costs the whole connection, not
+            # only its savepoint, so the next widget must not share it.
+            async with sm() as db:
+                data = await _data(db, run, w.type, config.model_dump(), now.date())
+        except Exception as exc:  # whatever went wrong, the other widgets still answer
+            code: WidgetError = "timeout" if isinstance(exc, TimeoutError) else "query_failed"
+            out.append(_failed(w, code, _clock() - begun, type(exc).__name__))
+            continue
+        answer: Literal["ok", "invalid"] = "invalid" if data is None else "ok"
+        out.append(WidgetResult(id=w.id, status=answer, data=data))
     return WidgetDataOut(results=out)
+
+
+def _failed(w: WidgetIn, code: WidgetError, seconds: float, why: str = "-") -> WidgetResult:
+    """Logged without the settings or the error's own text: both can name a customer."""
+    log.warning("widget %s: %s after %.1f s (%s)", w.type, code, seconds, why)
+    return WidgetResult(id=w.id, status="error", data=None, error=code)
 
 
 def _filter(config: dict[str, Any]) -> results.DeviceFilter:
@@ -87,6 +135,14 @@ async def _data(
     db: AsyncSession, run: ReconRun, type_: str, config: dict[str, Any], today: date
 ) -> dict[str, Any] | None:
     f = _filter(config)
+    if type_ == MEASURE:
+        split = config["break_down_by"]
+        f = replace(f, blank=tuple(config["blank"]))
+        measure = MEASURES[config["measure"]]
+        got = await measures.data(
+            db, run, measure, f, split, config["sort"], config["limit"], today
+        )
+        return {**got, "chart": config["chart"] or ("bar" if split else "number")}
     if type_ == "kpi_card":
         name = config["kpi"]
         if name in kpi_lists.WITHOUT_FILTERS and f.clauses():

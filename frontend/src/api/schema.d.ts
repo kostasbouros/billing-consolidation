@@ -324,6 +324,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard-measures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Measures */
+        get: operations["list_measures_api_v1_dashboard_measures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard-widgets": {
         parameters: {
             query?: never;
@@ -1172,6 +1189,23 @@ export interface paths {
         put?: never;
         /** Start Export */
         post: operations["start_export_api_v1_runs__run_id__exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/filter-values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Filter Values */
+        post: operations["filter_values_api_v1_runs__run_id__filter_values_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2099,6 +2133,17 @@ export interface components {
             /** Unit Status */
             unit_status: string | null;
         };
+        /** DimensionOut */
+        DimensionOut: {
+            /** Can Be Blank */
+            can_be_blank: boolean;
+            /** Key */
+            key: string;
+            /** Several */
+            several: boolean;
+            /** Values */
+            values: string[] | null;
+        };
         /** EventOut */
         EventOut: {
             /** Actor Id */
@@ -2178,24 +2223,36 @@ export interface components {
             /** Sure */
             sure: ("same" | "saved" | "check") | null;
         };
-        /** Filters */
-        Filters: {
-            /** Business Line */
-            business_line?: string | null;
-            /** Company */
-            company?: string | null;
-            /** Customer */
-            customer?: string | null;
-            /** Outcome */
-            outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | null;
-            /** Product */
-            product?: string | null;
-            /** Region */
-            region?: ("greece" | "international") | null;
-            /** Service */
-            service?: string | null;
-            /** Unit Status */
-            unit_status?: ("Active" | "Inactive" | "not_in_listing") | null;
+        /** FilterValue */
+        FilterValue: {
+            /** Devices */
+            devices: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** FilterValuesIn */
+        FilterValuesIn: {
+            /**
+             * Dimension
+             * @enum {string}
+             */
+            dimension: "customer" | "company" | "product" | "service";
+            /**
+             * Search
+             * @default
+             */
+            search: string;
+        };
+        /** FilterValuesOut */
+        FilterValuesOut: {
+            /** Blank */
+            blank: number;
+            /** More */
+            more: boolean;
+            /** Values */
+            values: components["schemas"]["FilterValue"][];
         };
         /** FindingOut */
         FindingOut: {
@@ -2391,9 +2448,35 @@ export interface components {
          */
         ListExportIn: {
             /** @default {} */
-            filters: components["schemas"]["Filters"];
+            filters: components["schemas"]["ListFilters"];
             /** List */
-            list: ("unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | ("customers_gap" | "overdue_lines" | "active_not_billed");
+            list: ("invoiced" | "matched" | "unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | ("customers_gap" | "overdue_lines" | "active_not_billed");
+        };
+        /**
+         * ListFilters
+         * @description The widgets' filters and the two only the device grid has.
+         */
+        ListFilters: {
+            /** Blank */
+            blank?: ("company" | "product" | "service" | "region" | "business_line")[] | null;
+            /** Business Line */
+            business_line?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Customer */
+            customer?: string | null;
+            /** Outcome */
+            outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | null;
+            /** Product */
+            product?: string | null;
+            /** Region */
+            region?: ("greece" | "international") | null;
+            /** Service */
+            service?: string | null;
+            /** Unexplained Group */
+            unexplained_group?: ("company_in_ax" | "company_not_in_ax") | null;
+            /** Unit Status */
+            unit_status?: ("Active" | "Inactive" | "not_in_listing") | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -2489,6 +2572,38 @@ export interface components {
             mfa: "ok" | "code_required" | "enrolment_required";
             /** Permissions */
             permissions: string[];
+        };
+        /** MeasureOut */
+        MeasureOut: {
+            /** As Of */
+            as_of: string;
+            /** Better */
+            better: string | null;
+            /** Breakdowns */
+            breakdowns: string[];
+            /** Charts */
+            charts: ("number" | "bar" | "table")[];
+            /** Filters */
+            filters: string[];
+            /** Fixed Outcome */
+            fixed_outcome: string | null;
+            /** Key */
+            key: string;
+            /** Replaced By */
+            replaced_by: string | null;
+            /** Status */
+            status: string;
+            /** Unit */
+            unit: string;
+        };
+        /** MeasuresOut */
+        MeasuresOut: {
+            /** Dimensions */
+            dimensions: components["schemas"]["DimensionOut"][];
+            /** Enabled */
+            enabled: boolean;
+            /** Measures */
+            measures: components["schemas"]["MeasureOut"][];
         };
         /** MovedDevice */
         MovedDevice: {
@@ -3320,13 +3435,17 @@ export interface components {
             data: {
                 [key: string]: unknown;
             } | null;
+            /** Error */
+            error?: ("timeout" | "query_failed" | "time_budget") | null;
             /** Id */
             id: string;
+            /** Reason */
+            reason?: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value") | null;
             /**
              * Status
              * @enum {string}
              */
-            status: "ok" | "retired" | "invalid";
+            status: "ok" | "retired" | "invalid" | "error";
         };
         /** WidgetTypeOut */
         WidgetTypeOut: {
@@ -4152,6 +4271,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_QueuedOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_measures_api_v1_dashboard_measures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeasuresOut"];
                 };
             };
             /** @description Validation Error */
@@ -6459,8 +6609,11 @@ export interface operations {
                 service?: string | null;
                 /** @description AX sheet, e.g. 41 or 49 */
                 business_line?: string | null;
-                /** @description A team KPI's list; resolved_unexplained: last month's rows */
-                list?: ("unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | null;
+                unexplained_group?: ("company_in_ax" | "company_not_in_ax") | null;
+                /** @description Only devices with no value for it; may repeat */
+                blank?: ("company" | "product" | "service" | "region" | "business_line")[] | null;
+                /** @description A KPI card's list; resolved_unexplained: last month's rows */
+                list?: ("invoiced" | "matched" | "unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -6491,14 +6644,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
@@ -6594,6 +6745,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    filter_values_api_v1_runs__run_id__filter_values_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilterValuesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilterValuesOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

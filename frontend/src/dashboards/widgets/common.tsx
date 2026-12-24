@@ -2,23 +2,21 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { DIMENSIONS } from "../../route";
 import type { Widget } from "../api";
-import { drillFilters, drillHref } from "../drill";
+import { widgetHref } from "../drill";
 
 /** What every widget view gets: the widget, its data, and the month and run it was asked for. */
-export type ViewProps = { widget: Widget; data: Record<string, unknown>; period?: string; run?: number; permissions?: string[] };
+export type ViewProps = { widget: Widget; data: Record<string, unknown>; period?: string; run?: number; permissions?: string[];
+  /** Asks for as many rows as the server gives; only the general widget offers it. */ onMore?: () => void };
 
 /** A link to Devices for this widget (or one of its parts), or null when the grid can't show the
  * same count. */
 export function useDrill(widget: Widget, period?: string, run?: number) {
-  return (extra: Record<string, string> = {}): string | null => {
-    const filters = drillFilters(widget, extra);
-    return filters === null ? null : drillHref(filters, period, run);
-  };
+  return (extra: Record<string, string> = {}) => widgetHref(widget, extra, period, run);
 }
 
-/** A label that is a link where there is one. */
-export function MaybeLink({ href, children }: { href: string | null; children: ReactNode }) {
-  return href ? <a href={href}>{children}</a> : <>{children}</>;
+/** A label that is a link where there is one; `label` names a link whose text is only a number. */
+export function MaybeLink({ href, label, children }: { href: string | null; label?: string; children: ReactNode }) {
+  return href ? <a href={href} aria-label={label}>{children}</a> : <>{children}</>;
 }
 
 /** "+3" / "−3" / "0", with a real minus sign. */
@@ -35,6 +33,8 @@ export function FilterLine({ widget }: { widget: Widget }) {
     const v = filters[k];
     return typeof v === "string" && v !== "" ? [`${t(`dashboards.dimension.${k}`)} ${valueName(t, k, v)}`] : [];
   });
+  const blank = (widget.config?.blank ?? []) as string[];
+  parts.push(...blank.map((b) => `${t(`dashboards.dimension.${b}`)} ${t("dashboards.measured.blank")}`));
   return parts.length ? <p className="muted widget-filters">{parts.join(" · ")}</p> : null;
 }
 
@@ -46,7 +46,12 @@ export function valueName(t: (key: string) => string, dimension: string, value: 
   return value;
 }
 
-/** What a widget is called on screen: a KPI card by its KPI, the rest by their type. */
+/** What a widget is called on screen: a KPI card by its KPI, a measure by its own title or by what
+ * it counts and splits by, the rest by their type. */
 export function widgetName(t: (key: string) => string, widget: Widget): string {
+  if (widget.type === "measure") {
+    const { title, measure, break_down_by: split } = (widget.config ?? {}) as Record<string, string | null | undefined>;
+    return title?.trim() || `${t(`dashboards.kpi.${measure}`)}${split ? ` ${t(`dashboards.by.${split}`)}` : ""}`;
+  }
   return widget.type === "kpi_card" ? t(`dashboards.kpi.${String(widget.config?.kpi)}`) : t(`dashboards.widget.${widget.type}`);
 }

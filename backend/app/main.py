@@ -7,10 +7,12 @@ from app.api.v1 import (
     cases,
     compare,
     customer_aliases,
+    dashboard_measures,
     dashboard_widgets,
     dashboards,
     device_marks,
     exports,
+    filter_values,
     health,
     import_columns,
     imports,
@@ -57,8 +59,10 @@ def create_app() -> FastAPI:
     app.include_router(audit_log.router, prefix="/api/v1")
     app.include_router(roles.router, prefix="/api/v1")
     app.include_router(settings.router, prefix="/api/v1")
+    app.include_router(dashboard_measures.router, prefix="/api/v1")
     app.include_router(dashboard_widgets.router, prefix="/api/v1")
     app.include_router(dashboards.router, prefix="/api/v1")
+    app.include_router(filter_values.router, prefix="/api/v1")
     app.include_router(widgets.router, prefix="/api/v1")
     app.include_router(cases.router, prefix="/api/v1")
     app.include_router(device_marks.router, prefix="/api/v1")

@@ -2,16 +2,19 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
-import type { Dashboard } from "./api";
+import { saveDashboard, type Dashboard, type Loaded } from "./api";
 
-type Asking = "copy" | "delete" | "reset" | null;
+/** The longest name the server takes. */
+const NAME_MAX = 100;
 
-/** Copy (anyone who may create dashboards), Delete (the owner, not a default), Reset (the user's
+type Asking = "new" | "rename" | "copy" | "delete" | "reset" | null;
+
+/** New and Copy (anyone who may create dashboards), Rename and Delete (the owner, not a default), Reset (the user's
  * own copy of the default) and Share (the owner of an own dashboard who may share). Delete and
  * Reset ask in the page first. */
-export function DashboardActions({ dashboard, meId, permissions, onCopied, onGone, onShare }: {
-  dashboard: Dashboard; meId: number; permissions: string[];
-  onCopied: (id: number) => void; onGone: () => void; onShare: () => void;
+export function DashboardActions({ dashboard, etag, meId, permissions, onCopied, onRenamed, onGone, onShare }: {
+  dashboard: Dashboard; etag: string; meId: number; permissions: string[];
+  onCopied: (id: number) => void; onRenamed: (now: Loaded) => void; onGone: () => void; onShare: () => void;
 }) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState<Asking>(null);
@@ -44,11 +47,33 @@ export function DashboardActions({ dashboard, meId, permissions, onCopied, onGon
     }, (id) => id !== undefined && onCopied(id));
   }
 
+  function create(e: FormEvent) {
+    e.preventDefault();
+    void call(async () => {
+      const { data, error: err } = await api.POST("/api/v1/dashboards", { body: { name: name.trim(), layout: { widgets: [] } } });
+      return { ok: !!data, error: err, id: data?.id };
+    }, (id) => id !== undefined && onCopied(id));
+  }
+
+  async function rename(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const answer = await saveDashboard(dashboard.id, etag, { name: name.trim() });
+    if (answer.ok) {
+      setAsking(null);
+      onRenamed(answer);
+    } else setError(answer.status === 412 ? t("dashboards.edit.stale") : answer.message || t("common.unreachable"));
+  }
+
   return (
     <div className="dashboard-actions">
       <div className="row">
         {may("dashboards:create") && (
-          <button type="button" className="secondary" onClick={() => { setName(t("dashboards.actions.copyName", { name: dashboard.name })); setAsking("copy"); }}>
+          <button type="button" className="secondary" onClick={() => { setName(""); setAsking("new"); }}>{t("dashboards.actions.new")}</button>
+        )}
+        {own && <button type="button" className="secondary" onClick={() => { setName(dashboard.name); setAsking("rename"); }}>{t("dashboards.actions.rename")}</button>}
+        {may("dashboards:create") && (
+          <button type="button" className="secondary" onClick={() => { setName(t("dashboards.actions.copyName", { name: dashboard.name }).slice(0, NAME_MAX)); setAsking("copy"); }}>
             {t("dashboards.actions.copy")}
           </button>
         )}
@@ -56,10 +81,19 @@ export function DashboardActions({ dashboard, meId, permissions, onCopied, onGon
         {own && <button type="button" className="secondary" onClick={() => setAsking("delete")}>{t("dashboards.actions.delete")}</button>}
         {myDefault && <button type="button" className="secondary" onClick={() => setAsking("reset")}>{t("dashboards.actions.reset")}</button>}
       </div>
+      {(asking === "new" || asking === "rename") && (
+        <form className="row" onSubmit={asking === "new" ? create : (e) => void rename(e)}>
+          <label>{t(asking === "new" ? "dashboards.actions.newName" : "dashboards.actions.renameLabel")}
+            <input value={name} maxLength={NAME_MAX} required pattern=".*\S.*" autoFocus onChange={(e) => setName(e.target.value)} />
+          </label>
+          <button type="submit">{t(asking === "new" ? "dashboards.actions.create" : "common.save")}</button>
+          <button type="button" className="secondary" onClick={() => setAsking(null)}>{t("common.cancel")}</button>
+        </form>
+      )}
       {asking === "copy" && (
         <form className="row" onSubmit={copy}>
           <label>{t("dashboards.actions.copyNameLabel")}
-            <input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
+            <input value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} />
           </label>
           <button type="submit">{t("dashboards.actions.makeCopy")}</button>
           <button type="button" className="secondary" onClick={() => setAsking(null)}>{t("common.cancel")}</button>

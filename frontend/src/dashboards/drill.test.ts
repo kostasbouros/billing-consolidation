@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Widget } from "./api";
-import { drillFilters, drillHref } from "./drill";
+import { drillFilters, drillHref, widgetHref } from "./drill";
 
 const w = (type: string, config: Record<string, unknown> = {}): Widget =>
   ({ id: "w", type, version: 1, config, x: 0, y: 0, w: 2, h: 2 });
@@ -16,17 +16,18 @@ test("the all-devices KPI opens the grid with just its filters", () => {
   expect(drillFilters(w("kpi_card", { kpi: "devices", filters: { customer: "542655552" } }))).toEqual({ customer: "542655552" });
 });
 
-test("KPIs the grid can't reproduce are not links", () => {
-  // The grid has no invoice-side filter, and active units are not devices of the run.
-  for (const kpi of ["td_devices", "matched", "active_not_billed"]) {
-    expect(drillFilters(w("kpi_card", { kpi })), kpi).toBeNull();
-  }
+test("the invoice-side KPIs open their own lists, with the widget's filters", () => {
+  const at = (kpi: string) => widgetHref(w("kpi_card", { kpi, filters: { region: "greece" } }), {}, "2026-11", 12);
+  expect(at("td_devices")).toBe("#/devices?period=2026-11&run=12&list=invoiced&region=greece");
+  expect(at("matched")).toBe("#/devices?period=2026-11&run=12&list=matched&region=greece");
 });
 
-test("a bar segment adds its outcome, except a vehicle match (both sides in the grid: 8 + 7)", () => {
+test("a bar segment adds its outcome; a vehicle match also takes the invoice side only (8 of 8 + 7)", () => {
   expect(drillFilters(w("outcome_bar", { filters: { company: "PKEA_BBP" } }), { outcome: "matched_id" }))
     .toEqual({ company: "PKEA_BBP", outcome: "matched_id" });
-  expect(drillFilters(w("outcome_bar"), { outcome: "matched_vehicle" })).toBeNull();
+  expect(widgetHref(w("outcome_bar", { filters: { company: "PKEA_BBP" } }), { outcome: "matched_vehicle" }, "2026-11", 12))
+    .toBe("#/devices?period=2026-11&run=12&list=invoiced&company=PKEA_BBP&outcome=matched_vehicle");
+  expect(widgetHref(w("outcome_bar", { filters: { outcome: "unexplained" } }), { outcome: "matched_vehicle" })).toBeNull();
 });
 
 test("a widget filtered on one outcome doesn't link a different one", () => {

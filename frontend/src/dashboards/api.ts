@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -47,39 +47,106 @@ export async function saveDashboard(
 
 export type WidgetDataError = "noRun" | "noResults" | "unreachable";
 
-/** Every widget's data for a run in one call. Asked again only when the run or a widget's type,
- * version or settings change, not when a widget is moved or resized. */
+/** What is asked about a widget: not its place, nor the title someone gave a measure. */
+type Asked = Pick<Widget, "id" | "type" | "version"> & { config: Record<string, unknown> };
+function askedOf({ id, type, version, config }: Widget): Asked {
+  const about: Record<string, unknown> = { ...config };
+  if (type === "measure") delete about.title;
+  return { id, type, version, config: about };
+}
+
+type Answered = { key: string; config: Record<string, unknown>; result: WidgetResult };
+type State = { run?: number; held: Record<string, Answered>; error?: WidgetDataError };
+/** How long to wait after a change, so that typing or trying choices asks once. */
+const SETTLE_MS = 300;
+
+/** Every widget's data for a run in one call. After that, only a widget whose type, version or
+ * settings changed is asked again; until its answer comes, the old one stays and `refreshing` says
+ * so, with the settings it answered in `answered`. An answer to an earlier choice is dropped.
+ * `retry` asks again for one widget. */
 export function useWidgetData(runId: number | undefined, widgets: Widget[]): {
-  results?: Record<string, WidgetResult>; error?: WidgetDataError;
+  results?: Record<string, WidgetResult>; error?: WidgetDataError; retry: (id: string) => void;
+  refreshing: (id: string) => boolean; answered: (id: string) => Record<string, unknown> | undefined;
 } {
-  const asked = useMemo(
-    () => JSON.stringify(widgets.map(({ id, type, version, config }) => ({ id, type, version, config: config ?? {} }))),
-    [widgets],
-  );
-  const [state, setState] = useState<{ results?: Record<string, WidgetResult>; error?: WidgetDataError }>({});
+  const asked = useMemo(() => JSON.stringify(widgets.map(askedOf)), [widgets]);
+  const [state, setState] = useState<State>({ held: {} });
+  const last = useRef(state);
+  function put(next: State) {
+    last.current = next;
+    setState(next);
+  }
+  // What is on screen now: an answer to a retry of anything else is dropped.
+  const wanted = `${runId}|${asked}`;
+  const now = useRef<string | null>(wanted);
+  useEffect(() => {
+    now.current = wanted;
+    return () => { now.current = null; };
+  }, [wanted]);
+
+  const hold = useCallback((of: Asked[], results: WidgetResult[]) => {
+    const held = { ...last.current.held };
+    for (const w of of) {
+      const result = results.find((r) => r.id === w.id) ?? { id: w.id, status: "error" as const, data: null };
+      held[w.id] = { key: JSON.stringify(w), config: w.config, result };
+    }
+    return held;
+  }, []);
 
   useEffect(() => {
     if (runId === undefined) {
-      setState({ error: "noRun" });
+      put({ held: {}, error: "noRun" });
       return;
     }
+    const first = last.current.run !== runId || !!last.current.error;
+    if (first) put({ run: runId, held: {} });
+    const list = (JSON.parse(asked) as Asked[]).filter((w) => last.current.held[w.id]?.key !== JSON.stringify(w));
+    if (list.length === 0) return;
     let live = true;
-    setState({});
-    api.POST("/api/v1/runs/{run_id}/widget-data", {
-      params: { path: { run_id: runId } },
-      body: { widgets: JSON.parse(asked) },
+    const failed = (error: WidgetDataError) => {
+      if (!live) return;
+      // One widget's refresh that fails must not take the others' numbers away.
+      if (error === "unreachable" && !first) put({ run: runId, held: hold(list, []) });
+      else put({ run: runId, held: {}, error });
+    };
+    const ask = () => api.POST("/api/v1/runs/{run_id}/widget-data", {
+      params: { path: { run_id: runId } }, body: { widgets: list },
     }).then(
       ({ data, response }) => {
-        if (!live) return;
-        if (data) setState({ results: Object.fromEntries(data.results.map((r) => [r.id, r])) });
-        else setState({ error: response.status === 409 ? "noResults" : response.status === 404 ? "noRun" : "unreachable" });
+        if (data) {
+          if (live) put({ run: runId, held: hold(list, data.results) });
+        } else failed(response.status === 409 ? "noResults" : response.status === 404 ? "noRun" : "unreachable");
       },
-      () => live && setState({ error: "unreachable" }),
+      () => failed("unreachable"),
     );
+    const wait = first ? undefined : setTimeout(() => void ask(), SETTLE_MS);
+    if (first) void ask();
     return () => {
       live = false;
+      clearTimeout(wait);
     };
-  }, [runId, asked]);
+  }, [runId, asked, hold]);
 
-  return state;
+  const retry = useCallback((id: string) => {
+    const widget = (JSON.parse(asked) as Asked[]).find((w) => w.id === id);
+    if (runId === undefined || !widget) return;
+    const others = { ...last.current.held };
+    delete others[id];
+    put({ run: runId, held: others });
+    const done = (results: WidgetResult[]) => now.current === wanted && put({ run: runId, held: hold([widget], results) });
+    api.POST("/api/v1/runs/{run_id}/widget-data", {
+      params: { path: { run_id: runId } }, body: { widgets: [widget] },
+    }).then(({ data }) => done(data?.results ?? []), () => done([]));
+  }, [runId, asked, wanted, hold]);
+
+  const { held, error } = state;
+  const results = useMemo(() => {
+    const all = Object.entries(held);
+    return all.length ? Object.fromEntries(all.map(([id, h]) => [id, h.result])) : undefined;
+  }, [held]);
+  const keys = useMemo(() => new Map((JSON.parse(asked) as Asked[]).map((w) => [w.id, JSON.stringify(w)])), [asked]);
+  return {
+    results, error, retry,
+    refreshing: (id) => held[id] !== undefined && held[id].key !== keys.get(id),
+    answered: (id) => held[id]?.config,
+  };
 }

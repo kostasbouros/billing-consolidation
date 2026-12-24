@@ -1,5 +1,5 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
 import type { Widget, WidgetResult } from "../api";
 import { WidgetView } from "./WidgetView";
 
@@ -32,13 +32,14 @@ test("the matched card shows the match rate and its change in points", () => {
   expect(screen.getByText("+5 from the previous month (+1,63 points)")).toBeTruthy();
 });
 
-test("a KPI the grid can reproduce links to Devices with the widget's filters; one it can't is plain", () => {
+test("a KPI card links to Devices with the widget's filters, or to the list it counts", () => {
   show(w("kpi_card", { kpi: "unexplained", filters: { region: "greece" } }), ok({ value: 34, previous: null }));
   expect(screen.getByRole("link", { name: /Unexplained/ }).getAttribute("href"))
     .toBe("#/devices?period=2026-11&run=12&region=greece&outcome=unexplained");
   cleanup();
   show(w("kpi_card", { kpi: "td_devices" }), ok({ value: 169, previous: null }));
-  expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.getByRole("link", { name: "3DT invoiced devices" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&list=invoiced");
 });
 
 test("a card's filters are named under its title", () => {
@@ -46,13 +47,13 @@ test("a card's filters are named under its title", () => {
   expect(screen.getByText("Customer 542655552 · Region Greece")).toBeTruthy();
 });
 
-test("the outcome bar labels each outcome and links all but a vehicle match", () => {
+test("the outcome bar labels each outcome and links each to its devices", () => {
   show(w("outcome_bar"), ok({ segments: { matched_id: 97, matched_vehicle: 8, unexplained: 34 } }));
   const table = screen.getByRole("table", { name: "Where the 3DT invoice lands" });
   expect(within(table).getByRole("link", { name: "Matched by ID" }).getAttribute("href"))
     .toBe("#/devices?period=2026-11&run=12&outcome=matched_id");
-  expect(within(table).getByText("Matched by vehicle")).toBeTruthy();
-  expect(within(table).queryByRole("link", { name: "Matched by vehicle" })).toBeNull();
+  expect(within(table).getByRole("link", { name: "Matched by vehicle" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&list=invoiced&outcome=matched_vehicle");
 });
 
 test("the trend shows matched and 3DT-only devices by month", () => {
@@ -61,6 +62,15 @@ test("the trend shows matched and 3DT-only devices by month", () => {
   ] }));
   const table = screen.getByRole("table", { name: "The last 12 months" });
   expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Month", "Matched", "3DT only"]);
+});
+
+test("matched on the trend is by ID or vehicle, as on the card; without a vehicle figure it is a gap", () => {
+  show(w("trend_12m"), ok({ points: [
+    { period: "2026-10", matched: 90, name_matched: null, td_only: 12 },
+    { period: "2026-11", matched: 97, name_matched: 8, td_only: 34 },
+  ] }));
+  const rows = within(screen.getByRole("table", { name: "The last 12 months" })).getAllByRole("row").slice(1);
+  expect(rows.map((r) => r.children[1]!.textContent)).toEqual(["–", "105"]);
 });
 
 test("top customers list name, devices on each side and the gap, each row a link", () => {
@@ -91,6 +101,15 @@ test("the unexplained matrix puts unit status in rows and company in or out of A
     .toBe("#/devices?period=2026-11&run=12&unit_status=not_in_listing&outcome=unexplained");
 });
 
+test("each count of the unexplained matrix opens its own devices; a zero does not", () => {
+  show(w("unexplained_matrix", { filters: { region: "greece" } }), ok({ rows: [
+    { unexplained_group: "company_in_ax", unit_status: "Active", devices: 5 },
+  ] }));
+  expect(screen.getByRole("link", { name: "Active, Company in AX: 5" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&region=greece&unit_status=Active&outcome=unexplained&unexplained_group=company_in_ax");
+  expect(screen.queryByRole("link", { name: /Company not in AX/ })).toBeNull();
+});
+
 test("the import status lists the three sources", () => {
   show(w("import_status"), ok({ sources: [
     { source_type: "invoice_3dt", ready: 1, needs_review: 0, warnings: 2 },
@@ -119,6 +138,14 @@ test("a retired widget and an invalid one say so instead of breaking", () => {
   cleanup();
   show(w("kpi_card", { kpi: "active_not_billed", filters: { region: "greece" } }), { id: "w1", status: "invalid", data: null });
   expect(screen.getByText("This widget's settings are not valid")).toBeTruthy();
+});
+
+test("a widget that failed says so and can be tried again", () => {
+  const onRetry = vi.fn();
+  render(<WidgetView widget={w("outcome_bar")} result={{ id: "w1", status: "error", error: "timeout", data: null }} onRetry={onRetry} />);
+  expect(screen.getByText("This widget could not load.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Retry: Where the 3DT invoice lands" }));
+  expect(onRetry).toHaveBeenCalledOnce();
 });
 
 test("before its data arrives a widget says it is loading", () => {

@@ -68,6 +68,15 @@ test("one place per month in the chart and the table, with a gap where match % i
   expect(within(table).getAllByRole("row")[1]!.textContent).toContain("–");
 });
 
+test("matched is by ID or vehicle, as on the dashboard card, and unknown without a vehicle figure", async () => {
+  open({ "GET /api/v1/trends": { status: 200, body: [
+    point("2026-10", null, { matched: 90 }), point("2026-11", 12, { matched: 97, name_matched: 8 }),
+  ] } });
+  const table = await screen.findByRole("table", { name: "KPIs by month" });
+  const at = within(table).getAllByRole("columnheader").findIndex((h) => h.textContent === "Matched");
+  expect(within(table).getAllByRole("row").slice(1).map((r) => r.children[at]!.textContent)).toEqual(["–", "105"]);
+});
+
 test("the comparison lists newly unexplained and resolved customers of the fixture pair", async () => {
   const api = open();
   const fresh = await screen.findByRole("list", { name: "New unexplained" });
