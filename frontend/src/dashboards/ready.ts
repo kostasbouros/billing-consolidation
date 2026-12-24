@@ -1,8 +1,8 @@
 /** The ready-made widgets of the gallery, each a measure with its settings and size (ADR 0012). */
 type Ready = { config: Record<string, unknown>; w: number; h: number };
 
-const NUMBER = { w: 3, h: 4 };
-const PARTS = { w: 6, h: 8 };
+export const NUMBER = { w: 3, h: 4 };
+export const PARTS = { w: 6, h: 8 };
 
 export const READY: Ready[] = [
   { config: { measure: "unexplained" }, ...NUMBER },
@@ -15,6 +15,8 @@ export const READY: Ready[] = [
   { config: { measure: "ax_only", break_down_by: "business_line" }, ...PARTS },
   { config: { measure: "silent_unexplained", break_down_by: "company", chart: "table" }, ...PARTS },
   { config: { measure: "open_cases" }, ...NUMBER },
+  { config: { measure: "unexplained", months: 12 }, ...PARTS },
+  { config: { measure: "unexplained", break_down_by: "product", months: 6 }, ...PARTS },
 ];
 
 /** Where "Build your own" starts; roomy enough for a split. */

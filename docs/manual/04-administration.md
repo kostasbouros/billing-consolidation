@@ -116,10 +116,10 @@ Values come from `.env`; `.env.example` lists the names an installer sets. The l
 | `PUBLIC_BASE_URL` | http://localhost:5173 | Base of set-password links |
 | `DATABASE_ROLE` | portal_app (Docker) | Role the app uses; may add audit rows but never change them |
 | `UPLOAD_DIR` | /srv/uploads | Originals by SHA-256, and exports |
-| `AI_SUMMARY_PROVIDER` | anthropic in Docker; empty = off | Turns the AI on or off: the monthly summary and automatic translation |
-| `ANTHROPIC_API_KEY` | empty | Needed for summaries and automatic translation |
+| `AI_SUMMARY_PROVIDER` | anthropic in Docker; empty = off | Turns the AI on or off: the monthly summary, automatic translation and **Ask the AI** for widgets |
+| `ANTHROPIC_API_KEY` | empty | Needed for summaries, automatic translation and **Ask the AI** |
 | `AI_SUMMARY_MODEL` | claude-opus-5-5 | Model used |
-| `DASHBOARD_BUILDER` | false | Lets people build widgets from the approved measures (section 2.6) |
+| `DASHBOARD_BUILDER` | false | Lets people build widgets from the approved measures (section 2.6). With the AI on, also **Ask the AI**, which sends what a person types to the provider |
 | `IMPORT_WATCH_DIR` | unset (off) | Folder the worker imports from |
 | `BACKUP_DIR` | /var/backups/portal | Backups and WAL archive |
 | `TLS_DIR` | deploy/tls | Folder with the certificate and key |
@@ -172,7 +172,7 @@ Files older than `KEEP_DAYS` (35) are deleted. A failing step stops the script a
   {"at": "2026-12-23T12:34:51.139356+00:00", "level": "INFO", "logger": "app.runs", "message": "run 2: succeeded, 184 devices, integrity ok"}
   INFO:     127.0.0.1:56860 - "GET /api/v1/health/ready HTTP/1.1" 200 OK
   ```
-- **Retention:** the worker purges every day with no cron entry; see Part 2, section 2.10. It also removes finished folder-import and retention jobs older than 30 days.
+- **Retention:** the worker purges every day with no cron entry; see Part 2, section 2.10. It also removes finished folder-import and retention jobs older than 30 days, and requests to the AI for widgets older than 2 days.
 - **Speed (development machine, 2026-12-23):** a month's three files import in 29–46 s (target 60 s); a run takes 6–9 s (target 2 min).
 
 ## 4.9 Sign-in lockout
@@ -189,6 +189,7 @@ Failures are counted over `lockout_window_minutes` (15). After `lockout_max_emai
 | Upload refused as too large | Over `upload_max_mb` | Raise the setting (nginx allows 510 MB) |
 | `migrate` stops with "Name or service not known"; API, worker and web never start | `POSTGRES_PASSWORD` contains `@` or another URL character | Use letters and digits only. If the database already exists, also change the password inside Postgres to match (`ALTER ROLE ... PASSWORD`), or recreate the volume if its data is disposable |
 | Summary panel: "The last attempt failed: PermanentJobError: no Anthropic API key is set (ANTHROPIC_API_KEY)" | `ANTHROPIC_API_KEY` empty | Set it, then `docker compose up -d --build` |
+| **Ask the AI** is not offered under Add widget | The builder or the AI is off | Set `DASHBOARD_BUILDER=true` and `AI_SUMMARY_PROVIDER=anthropic`, then `docker compose up -d --build` |
 | AI summary, or the Translations page, shows "off on this server" | `AI_SUMMARY_PROVIDER` empty | Set it to `anthropic` |
 | Someone removed the wrong file or month | Removing cannot be undone | Upload the files again and run the month. If they are lost, restore a backup from before the removal (4.7) |
 | A file had to go for data protection reasons | Copies remain in backups, in downloads and in the folder import's `processed/` folder | Delete those by hand; nightly backups are deleted by age |

@@ -123,3 +123,48 @@ test("in Greek the title and the words are Greek", () => {
   expect(screen.getByText("Προϊόν (κενό)")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Δείτε αυτές τις 34 συσκευές" })).toBeTruthy();
 });
+
+const MONTHS = [
+  { period: "2026-09", run_id: 9, value: 22, count: 22 },
+  { period: "2026-10", run_id: null, value: null, count: null },
+  { period: "2026-11", run_id: 12, value: 34, count: 34 },
+];
+const cells = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((r) =>
+  [within(r).getByRole("rowheader").textContent, ...within(r).getAllByRole("cell").map((c) => c.textContent)]);
+
+test.each(["bar", "table"])("by month as a %s, each month opens its own run; one without a run is a dash", (chart) => {
+  show({ measure: "unexplained", months: 3 }, ok({ chart, months: MONTHS, table: [] }));
+  const table = screen.getByRole("table", { name: "Unexplained · Last 3 months" });
+  expect(cells(table)).toEqual([["September 2026", "22"], ["October 2026", "—"], ["November 2026", "34"]]);
+  expect(within(table).getByRole("link", { name: "September 2026" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-09&run=9&outcome=unexplained");
+  expect(within(table).queryByRole("link", { name: "October 2026" })).toBeNull();
+  expect(screen.getByText(/Files not yet run and published are not included/).textContent).toContain("— means no published run");
+});
+
+test("match % by month is in percent and opens the devices not matched", () => {
+  show({ measure: "match_pct", months: 3 }, ok({ chart: "bar", table: [], opens: { list: "unmatched", filters: {}, blank: [], count: 64 },
+    months: [{ period: "2026-09", run_id: 9, value: 70, count: 45 }, { period: "2026-11", run_id: 12, value: 62.13, count: 64 }] }));
+  expect(cells(screen.getByRole("table"))).toEqual([["September 2026", "70,00%"], ["November 2026", "62,13%"]]);
+  expect(screen.getByRole("link", { name: "September 2026" }).getAttribute("href")).toBe("#/devices?period=2026-09&run=9&list=unmatched");
+});
+
+test("months with a split: values down, months across, a total, and each figure opens its devices", () => {
+  show({ ...SPLIT, months: 3 }, ok({ chart: "table", months: MONTHS, rows_not_shown: 2, table: [
+    { key: "FMC130", label: "FMC130", kind: "value", counts: [0, null, 20] },
+    { key: null, label: null, kind: "blank", counts: [3, null, 3] },
+    { key: null, label: null, kind: "other", counts: [19, null, 11] },
+  ] }));
+  const table = screen.getByRole("table", { name: "Unexplained by product · Last 3 months" });
+  expect(cells(table)).toEqual([
+    ["FMC130", "0", "—", "20"], ["(blank)", "3", "—", "3"], ["Other", "19", "—", "11"], ["Total", "22", "—", "34"],
+  ]);
+  expect(within(table).getByRole("columnheader", { name: "September 2026" })).toBeTruthy();
+  expect(within(table).getByRole("link", { name: "FMC130, November 2026: 20" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&product=FMC130&outcome=unexplained");
+  expect(within(table).getByRole("link", { name: "(blank), September 2026: 3" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-09&run=9&outcome=unexplained&blank=product");
+  expect(within(table).getByRole("link", { name: "Total, September 2026: 22" })).toBeTruthy();
+  expect(within(table).getAllByRole("link")).toHaveLength(5); // no zero, no dash, no Other
+  expect(screen.getByText(/2 more values are not shown/)).toBeTruthy();
+});

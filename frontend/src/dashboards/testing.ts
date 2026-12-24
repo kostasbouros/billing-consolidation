@@ -43,7 +43,7 @@ export function dashboards(hash: string) {
 
 const measure = (key: string, extra: Record<string, unknown> = {}) => ({
   key, unit: "device", fixed_outcome: null, breakdowns: DIMS, filters: DIMS, charts: ["number", "bar", "table"],
-  better: null, as_of: "run", status: "active", replaced_by: null, ...extra,
+  better: null, by_month: true, as_of: "run", status: "active", replaced_by: null, ...extra,
 });
 const NOT_OUTCOME = DIMS.filter((d) => d !== "outcome");
 const outcome = (key: string) => measure(key, { fixed_outcome: key, breakdowns: NOT_OUTCOME, filters: NOT_OUTCOME });
@@ -52,8 +52,9 @@ const dimension = (key: string, values: string[] | null, can_be_blank: boolean) 
 /** GET /dashboard-measures with the builder on, cut down by hand. */
 export const REGISTRY = {
   enabled: true,
+  ai: false,
   measures: [measure("td_devices"), outcome("unexplained"), outcome("ax_only"), outcome("new_unexplained"), outcome("stuck_unexplained"),
-    outcome("silent_unexplained"), alone("match_pct"), alone("open_cases")],
+    outcome("silent_unexplained"), alone("match_pct"), { ...alone("open_cases"), by_month: false }],
   dimensions: [
     dimension("customer", null, false), dimension("company", null, true), dimension("product", null, true), dimension("service", null, true),
     dimension("region", ["greece", "international"], true), dimension("business_line", ["41", "49"], true),

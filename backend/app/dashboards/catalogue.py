@@ -92,7 +92,10 @@ class MeasureConfig(_Strict):
     break_down_by: Dimension | None = None
     filters: Filters = Filters()
     blank: list[BlankDimension] = []
-    chart: Chart | None = None  # None: a number, or bars when there is a breakdown
+    # Up to the month on screen, one figure for each. None: that month only.
+    months: Literal[3, 6, 12, 24] | None = None
+    # None: a number; bars for a breakdown or months; a table for both.
+    chart: Chart | None = None
     sort: Sort = "value_desc"
     limit: int = Field(10, ge=1, le=50)
     title: str | None = Field(None, max_length=80)  # None: the web app writes one
@@ -150,7 +153,7 @@ def _measure(config: dict[str, Any]) -> MeasureConfig:
         raise UnknownWidget("measure")
     c = MeasureConfig.model_validate(config)
     given = c.filters.model_dump(exclude_none=True)
-    reason = refusal(m, c.break_down_by, given, c.blank, c.chart)
+    reason = refusal(m, c.break_down_by, given, c.blank, c.chart, c.months)
     if reason is not None:
         raise RefusedWidget(reason)
     return c

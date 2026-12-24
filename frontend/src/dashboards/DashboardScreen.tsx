@@ -188,6 +188,12 @@ export function DashboardScreen({ me }: { me: Me }) {
     setSettingsOf(next.at(-1)!.id);
   }
 
+  /** Several at once are one step for undo. */
+  function addAll(starts: Start[]) {
+    change((d) => starts.reduce((all, start) => place(all, start), d));
+    setGallery(false);
+  }
+
   /** Closes the settings and gives focus back to the button of the widget they were of. */
   function closeSettings() {
     const id = `settings-${settingsOf}`;
@@ -276,7 +282,8 @@ export function DashboardScreen({ me }: { me: Me }) {
           );
         }} />
       {widgets.length === 0 && <p className="muted">{t("dashboards.screen.empty")}</p>}
-      {registry && gallery && <Gallery registry={registry} catalogue={catalogue} onAdd={addFrom} onClose={() => setGallery(false)} />}
+      {registry && gallery && <Gallery registry={registry} catalogue={catalogue} run={route.run}
+        onAdd={addFrom} onAddAll={addAll} onClose={() => setGallery(false)} />}
       {open && (
         <Drawer key={open.id} side title={t("dashboards.edit.settingsOf", { name: widgetName(t, open) })} onClose={closeSettings}>
           {open.type === "measure" ? registry && (

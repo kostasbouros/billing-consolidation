@@ -139,9 +139,13 @@ async def _data(
         split = config["break_down_by"]
         f = replace(f, blank=tuple(config["blank"]))
         measure = MEASURES[config["measure"]]
-        got = await measures.data(
-            db, run, measure, f, split, config["sort"], config["limit"], today
-        )
+        sort, limit, months = config["sort"], config["limit"], config["months"]
+        if months:
+            by_month = await measures.over_months(
+                db, run, measure, f, split, sort, limit, months, today
+            )
+            return {**by_month, "chart": config["chart"] or ("table" if split else "bar")}
+        got = await measures.data(db, run, measure, f, split, sort, limit, today)
         return {**got, "chart": config["chart"] or ("bar" if split else "number")}
     if type_ == "kpi_card":
         name = config["kpi"]

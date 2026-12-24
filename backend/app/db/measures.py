@@ -44,6 +44,32 @@ class Data(TypedDict):
     note: NotRequired[dict[str, Any]]  # figures a definition needs, such as the silent days
 
 
+class Month(TypedDict):
+    """One month of a measure. No run_id: the month has no published run."""
+
+    period: str
+    run_id: int | None
+    value: float | None
+    count: int | None  # how many rows its link lists, as Opens.count
+
+
+class MonthsRow(TypedDict):
+    key: str | None
+    label: str | None
+    kind: Literal["value", "blank", "other"]
+    counts: list[int | None]  # one for each month; None where the month has no value
+
+
+class MonthsData(TypedDict):
+    value: float | None  # the newest month's
+    better: str | None
+    months: list[Month]  # oldest first
+    table: list[MonthsRow]
+    rows_not_shown: int
+    parts_add_up: bool
+    opens: Opens  # for the newest month; another month's link has the same filters and its run
+
+
 async def selection(db: AsyncSession, run: ReconRun, m: Measure) -> Scope | None:
     """The device rows a measure counts, before any filter. None: there is no earlier published
     month to compare with."""
@@ -104,16 +130,20 @@ async def values(
     return [(k, k, n) for k, n in rows if k is not None]
 
 
+def _sort(found: list[tuple[str, str, int]], sort: str) -> None:
+    if sort == "label":
+        found.sort(key=lambda r: (r[1], r[0]))
+    else:
+        found.sort(key=lambda r: (r[2] if sort == "value_asc" else -r[2], r[1], r[0]))
+
+
 async def _split(
     db: AsyncSession, scope: Scope, f: DeviceFilter, split: str, sort: str, limit: int, total: int
 ) -> tuple[list[Row], int]:
     """The parts, the largest `limit` of them as asked, then the devices with no value and, where
     the parts add up, the rest as one row. Also how many values are not shown."""
     found = await values(db, scope, f, split)
-    if sort == "label":
-        found.sort(key=lambda r: (r[1], r[0]))
-    else:
-        found.sort(key=lambda r: (r[2] if sort == "value_asc" else -r[2], r[1], r[0]))
+    _sort(found, sort)
     shown, hidden = found[:limit], len(found[limit:])
     rows = [Row(key=k, label=label, kind="value", count=n) for k, label, n in shown]
     blank = 0
@@ -128,6 +158,134 @@ async def _split(
     return rows, hidden
 
 
+def _opens(m: Measure, f: DeviceFilter) -> Opens:
+    given = {k: getattr(f, k) for k in DIMENSIONS if getattr(f, k) is not None}
+    if m.fixed_outcome and m.list is None:
+        given["outcome"] = m.fixed_outcome
+    return Opens(list=m.list, filters=given, blank=tuple(f.blank), count=None)
+
+
+async def _months(db: AsyncSession, run: ReconRun, n: int) -> list[tuple[str, ReconRun | None]]:
+    """The n months up to the run's: the run itself and each earlier month's published run, from
+    the first month that has one. A month between them without a run has None."""
+
+    def back(k: int) -> date:
+        year, month = divmod(run.period.year * 12 + run.period.month - 1 - k, 12)
+        return date(year, month + 1, 1)
+
+    published = await db.scalars(
+        select(ReconRun).where(
+            ReconRun.status == "published",
+            ReconRun.period >= back(n - 1),
+            ReconRun.period < run.period,
+        )
+    )
+    runs = {r.period: r for r in published} | {run.period: run}
+    periods = [p for p in map(back, reversed(range(n))) if p >= min(runs)]
+    return [(p.strftime("%Y-%m"), runs.get(p)) for p in periods]
+
+
+async def over_months(
+    db: AsyncSession,
+    run: ReconRun,
+    m: Measure,
+    f: DeviceFilter,
+    split: str | None,
+    sort: str,
+    limit: int,
+    n: int,
+    today: date,
+) -> MonthsData:
+    """A measure for each of n months, and its parts. Every month is counted from its own run as
+    data() counts one, so it equals that month's widget and the list its link opens. There is no
+    total of the months: the same device is in several."""
+    months: list[Month] = []
+    scopes: list[Scope | None] = []
+    for period, r in await _months(db, run, n):
+        value: float | None = None
+        count: int | None = None
+        scope: Scope | None = None
+        if r is not None and m.family == "ratio":
+            got = await kpi_lists.number(db, r, m.key, f, today)
+            value, count = got["value"], got["unmatched"]
+        elif r is not None:
+            scope = await selection(db, r, m)
+            if scope is not None:
+                value = count = await count_devices(db, scope.run_id, f, *scope.clauses)
+        months.append(
+            Month(period=period, run_id=None if r is None else r.id, value=value, count=count)
+        )
+        scopes.append(scope)
+    opens = _opens(m, f)
+    opens["count"] = months[-1]["count"]
+    out = MonthsData(
+        value=months[-1]["value"],
+        better=m.better,
+        months=months,
+        table=[],
+        rows_not_shown=0,
+        parts_add_up=split is None or not DIMENSIONS[split].several,
+        opens=opens,
+    )
+    if split is not None:
+        totals = [month["count"] for month in months]
+        out["table"], out["rows_not_shown"] = await _table(
+            db, scopes, totals, f, split, sort, limit
+        )
+    return out
+
+
+async def _table(
+    db: AsyncSession,
+    scopes: list[Scope | None],
+    totals: list[int | None],
+    f: DeviceFilter,
+    split: str,
+    sort: str,
+    limit: int,
+) -> tuple[list[MonthsRow], int]:
+    """The parts of each month. The newest month chooses and orders the rows, as in its own
+    widget; values that only older months have come after them."""
+    order: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    each: list[dict[str, int] | None] = [None] * len(scopes)
+    for i in reversed(range(len(scopes))):
+        scope = scopes[i]
+        if scope is None:
+            continue
+        found = await values(db, scope, f, split)
+        _sort(found, sort)
+        each[i] = {k: n for k, _, n in found}
+        order += [(k, label) for k, label, _ in found if k not in seen]
+        seen |= {k for k, _, _ in found}
+    shown, hidden = order[:limit], len(order[limit:])
+    rows = [
+        MonthsRow(
+            key=k,
+            label=label,
+            kind="value",
+            counts=[None if parts is None else parts.get(k, 0) for parts in each],
+        )
+        for k, label in shown
+    ]
+    blank: list[int | None] = [None if parts is None else 0 for parts in each]
+    if DIMENSIONS[split].can_be_blank:
+        none = replace(f, blank=(*f.blank, split))
+        for i, scope in enumerate(scopes):
+            if scope is not None:
+                blank[i] = await count_devices(db, scope.run_id, none, *scope.clauses)
+        if any(blank):
+            rows.append(MonthsRow(key=None, label=None, kind="blank", counts=blank))
+    if hidden and not DIMENSIONS[split].several:
+        # With parts that add up, what is not shown is the total less the rows above it.
+        rest = [
+            None if total is None else total - sum(row["counts"][i] or 0 for row in rows)
+            for i, total in enumerate(totals)
+        ]
+        rows.append(MonthsRow(key=None, label=None, kind="other", counts=rest))
+    return rows, hidden
+
+
 async def data(
     db: AsyncSession,
     run: ReconRun,
@@ -139,9 +297,6 @@ async def data(
     today: date,
 ) -> Data:
     """A measure's number, last month's, its parts and the rows behind it."""
-    given = {k: getattr(f, k) for k in DIMENSIONS if getattr(f, k) is not None}
-    if m.fixed_outcome and m.list is None:
-        given["outcome"] = m.fixed_outcome
     out = Data(
         value=None,
         previous=None,
@@ -150,7 +305,7 @@ async def data(
         rows=[],
         rows_not_shown=0,
         parts_add_up=split is None or not DIMENSIONS[split].several,
-        opens=Opens(list=m.list, filters=given, blank=tuple(f.blank), count=None),
+        opens=_opens(m, f),
         as_of=m.as_of,
     )
     before = await kpi_lists.previous_published(db, run)

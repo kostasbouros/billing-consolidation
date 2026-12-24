@@ -72,7 +72,8 @@ def test_a_job_in_progress_finishes_before_the_worker_stops() -> None:
 
 
 @pytest.mark.parametrize(
-    ("provider", "ai"), [("", set()), ("anthropic", {"ai_summary", "ui_translate"})]
+    ("provider", "ai"),
+    [("", set()), ("anthropic", {"ai_summary", "ui_translate", "widget_proposal"})],
 )
 def test_the_worker_knows_the_import_run_and_export_jobs(
     monkeypatch: pytest.MonkeyPatch, provider: str, ai: set[str]

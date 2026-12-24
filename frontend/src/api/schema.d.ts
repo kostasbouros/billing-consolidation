@@ -341,6 +341,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask */
+        post: operations["ask_api_v1_dashboard_proposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard-proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_v1_dashboard_proposals__proposal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard-widgets": {
         parameters: {
             query?: never;
@@ -2581,6 +2615,8 @@ export interface components {
             better: string | null;
             /** Breakdowns */
             breakdowns: string[];
+            /** By Month */
+            by_month: boolean;
             /** Charts */
             charts: ("number" | "bar" | "table")[];
             /** Filters */
@@ -2598,6 +2634,8 @@ export interface components {
         };
         /** MeasuresOut */
         MeasuresOut: {
+            /** Ai */
+            ai: boolean;
             /** Dimensions */
             dimensions: components["schemas"]["DimensionOut"][];
             /** Enabled */
@@ -2619,6 +2657,29 @@ export interface components {
             /** To Outcome */
             to_outcome: string;
         };
+        /**
+         * Name
+         * @description A name of the request and the values of the run it can mean, most devices first.
+         */
+        Name: {
+            /** Dimension */
+            dimension: string;
+            /** Key */
+            key: string | null;
+            /** More */
+            more: boolean;
+            /** Options */
+            options: components["schemas"]["Option"][];
+            /** Text */
+            text: string;
+        };
+        /** NotPossible */
+        NotPossible: {
+            /** What */
+            what: string;
+            /** Why */
+            why: string;
+        };
         /** NoteIn */
         NoteIn: {
             /** Body */
@@ -2639,6 +2700,15 @@ export interface components {
             created_at: string;
             /** Id */
             id: number;
+        };
+        /** Option */
+        Option: {
+            /** Devices */
+            devices: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** OverdueOut */
         OverdueOut: {
@@ -2828,6 +2898,69 @@ export interface components {
             /** Source Type */
             source_type: string;
         };
+        /** ProposalIn */
+        ProposalIn: {
+            /**
+             * Lang
+             * @description The language of the reasons it gives
+             * @default el
+             */
+            lang: string;
+            /** Run Id */
+            run_id: number;
+            /** Text */
+            text: string;
+        };
+        /** ProposalOut */
+        ProposalOut: {
+            /** Error */
+            error?: string | null;
+            /**
+             * Left Out
+             * @default 0
+             */
+            left_out: number;
+            /**
+             * Not Possible
+             * @default []
+             */
+            not_possible: components["schemas"]["NotPossible"][];
+            /**
+             * Refused
+             * @default []
+             */
+            refused: components["schemas"]["Refused"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "ready" | "failed";
+            /**
+             * Widgets
+             * @default []
+             */
+            widgets: components["schemas"]["ProposedWidget"][];
+        };
+        /** ProposalStarted */
+        ProposalStarted: {
+            /** Id */
+            id: number;
+        };
+        /** ProposedWidget */
+        ProposedWidget: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Names */
+            names: components["schemas"]["Name"][];
+            /** Type */
+            type: string;
+            /** Version */
+            version: number;
+            /** Why */
+            why: string;
+        };
         /** QueuedOut */
         QueuedOut: {
             /** Company */
@@ -2841,6 +2974,15 @@ export interface components {
         RecoveryCodes: {
             /** Recovery Codes */
             recovery_codes: string[];
+        };
+        /** Refused */
+        Refused: {
+            /** Measure */
+            measure: string | null;
+            /** Reason */
+            reason: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value" | "months_not_allowed" | "chart_needs_no_months" | "months_split_needs_table") | ("unknown_choice" | "one_value_only");
+            /** Type */
+            type: string;
         };
         /** RemovalOut */
         RemovalOut: {
@@ -3440,7 +3582,7 @@ export interface components {
             /** Id */
             id: string;
             /** Reason */
-            reason?: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value") | null;
+            reason?: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value" | "months_not_allowed" | "chart_needs_no_months" | "months_split_needs_table") | null;
             /**
              * Status
              * @enum {string}
@@ -4303,6 +4445,102 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MeasuresOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_v1_dashboard_proposals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalStarted"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Off, or the last request is not answered yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The day's requests are used up */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read_api_v1_dashboard_proposals__proposal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

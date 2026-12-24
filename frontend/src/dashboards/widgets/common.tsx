@@ -50,8 +50,8 @@ export function valueName(t: (key: string) => string, dimension: string, value: 
  * it counts and splits by, the rest by their type. */
 export function widgetName(t: (key: string) => string, widget: Widget): string {
   if (widget.type === "measure") {
-    const { title, measure, break_down_by: split } = (widget.config ?? {}) as Record<string, string | null | undefined>;
-    return title?.trim() || `${t(`dashboards.kpi.${measure}`)}${split ? ` ${t(`dashboards.by.${split}`)}` : ""}`;
+    const { title, measure, break_down_by: split, months } = (widget.config ?? {}) as Record<string, string | null | undefined>;
+    return title?.trim() || `${t(`dashboards.kpi.${measure}`)}${split ? ` ${t(`dashboards.by.${split}`)}` : ""}${months ? ` · ${t(`dashboards.months.${months}`)}` : ""}`;
   }
   return widget.type === "kpi_card" ? t(`dashboards.kpi.${String(widget.config?.kpi)}`) : t(`dashboards.widget.${widget.type}`);
 }

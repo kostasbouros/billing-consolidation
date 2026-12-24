@@ -94,6 +94,21 @@ Where the administrator has turned the builder on (`DASHBOARD_BUILDER`), a widge
 - A device can have several services or business lines, so those parts can add up to more than the total; the widget says so.
 - **How is this counted?** under the number gives its definition.
 
+**Months** shows a number for the last 3, 6, 12 or 24 months instead of one: bars or a table, or, with a split, a table with the months across. Each figure opens that month's devices.
+
+- Every month is counted from its **published** run, so files that were uploaded but not run and published are not in it. A month without a published run shows a dash, never 0.
+- The months are not added up, because the same device is in several.
+
+**Ask the AI** proposes widgets from a request in your own words, where the administrator has turned on both the builder and the AI. ![A proposal of the AI](img/U-60-ask-ai.jpg)
+
+- It chooses only among the approved numbers, splits, filters and months, up to 8 widgets a time. It gives no figures: the portal counts them, as for any other widget.
+- The portal checks every proposed widget. What cannot be shown, such as euro amounts, is listed with the reason.
+- The text you type is sent to the AI provider, customer names included. No data of the portal is sent. The text is deleted after 2 days.
+- Each person can ask 20 times in 24 hours.
+- Customers with a gap, Overdue AX lines, Active units not billed and Open cases have no months.
+
+![Widgets over several months](img/U-59-months.jpg)
+
 ![A dashboard made with the builder](img/U-58-built-dashboard.jpg)
 
 ### Ready-made dashboards

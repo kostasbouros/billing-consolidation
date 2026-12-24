@@ -174,6 +174,9 @@ curl -b jar $API/dashboard-measures                  # the approved measures, wi
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"widgets":[{"id":"m1","type":"measure","version":1,"config":{"measure":"unexplained","break_down_by":"product"}}]}' \
      $API/runs/1/widget-data                        # value, rows (each with its count) and "opens": the grid's filters behind it
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"widgets":[{"id":"m2","type":"measure","version":1,"config":{"measure":"unexplained","break_down_by":"product","months":6}}]}' \
+     $API/runs/1/widget-data                        # months (period, run_id, value) and table: each product with a count for each month
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"dimension":"customer","search":"alpha"}' \
      $API/runs/1/filter-values                      # {"values":[{"key":"542655552","label":"...","devices":44}],"more":false,"blank":0}
 ```
@@ -187,7 +190,21 @@ other widgets still answer. Send only the failed widget again to retry it.
 
 The type `measure` (ADR 0012) needs `DASHBOARD_BUILDER=true` on the server; until then it answers
 `retired`, cannot be saved, and the web app keeps the older editor. A combination that is not allowed
-answers `invalid` with a `reason`, for example `breakdown_not_allowed`.
+answers `invalid` with a `reason`, for example `breakdown_not_allowed`. With `months` (3, 6, 12 or 24)
+each earlier month is counted from its published run; a month without one has `null`, not 0.
+
+With the AI on as well (`AI_SUMMARY_PROVIDER` and its key), it proposes widgets from a request in your own
+words (ADR 0013). The worker asks it; read the answer until `status` is `ready` or `failed`. Only the text
+is sent, and nothing is saved until you save a dashboard:
+
+```sh
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"run_id":12,"text":"unexplained devices of ALPHA for the last 6 months","lang":"en"}' $API/dashboard-proposals   # 202 {"id":5}
+curl -b jar $API/dashboard-proposals/5   # {"status":"ready","widgets":[{"type":"measure","config":{...},"names":[...],"why":"..."}],"refused":[],...}
+```
+
+A name with `"key":null` fits several values of the run (`options`), or none; choose one before you use the
+widget. A second request before the first is answered is a 409, and the 21st in 24 hours a 429.
 
 ## Cases, rules and mappings (API)
 
@@ -241,7 +258,7 @@ BACKUP_DIR=/var/backups/portal deploy/restore_drill.sh   # restores the newest d
 #   2026-12-23T01:07:14Z portal-...dump restore 2s passed: 1 published months identical
 uv run python -m app.run_totals                          # published runs' totals as JSON (backend; the drill compares these)
 uv run pytest -m load tests/api -s                       # twelve months at the real files' size, timed (backend, slow)
-uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of 10 and 50 measures on twelve months (backend, a minute)
+uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of measures, and widgets over twelve months (backend, two minutes)
 ```
 
 - **Retention:** the worker deletes, once a day, months older than `retention_months` (setting,
@@ -375,7 +392,8 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
    arrow resizes it. Then Save. If someone else saved first, your changes stay on screen until you
    choose Reload. **Undo** and **Redo** go through your changes, ⧉ duplicates a widget, and leaving
    with unsaved changes asks first. With `DASHBOARD_BUILDER=true`, **Add widget** opens a gallery and
-   the settings open in a panel beside the dashboard, which shows each change at once.
+   the settings open in a panel beside the dashboard, which shows each change at once. With the AI on
+   too, **Ask the AI** there proposes widgets from what you type.
 4. **New dashboard** starts an empty one and **Rename** renames your own. **Copy** any dashboard you can see, **Share** your own with a person or a role (they can view,
    not change it), **Delete** your own, or **Reset to the default** to drop your copy of it. Delete
    and Reset ask first.

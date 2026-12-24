@@ -206,6 +206,24 @@ unexplained device that is not in November at all. September then has 34 − 19 
 | Resolved | 6 routes + 1 that left the invoice | 7 |
 | Check | 22 − 7 + 19 = 34; 15 + 19 = 34 | |
 
+### Widgets by month (24 December 2026)
+
+The same September and November; October has no run. From the tables above, by hand: the device added to
+September is on the AX side, so it is not on the invoice.
+
+| Count | Working for September | September | October | November |
+|---|---|---:|---:|---:|
+| Unexplained | 34 − 19 + 6 + 1 | 22 | none | 34 |
+| 3DT invoiced devices | 169 − 19 | 150 | none | 169 |
+| of which matched_id / matched_vehicle | unchanged | 97 / 8 | none | 97 / 8 |
+| of which unexplained | 34 − 19 + 6 | 21 | none | 34 |
+| of which ended_line_still_invoiced | unchanged | 13 | none | 13 |
+| of which routes | all 6 became unexplained | 0 | none | 6 |
+| of which template / standby / once | unchanged | 3 / 6 / 2 | none | 3 / 6 / 2 |
+| Match % | 105 ÷ 150; 105 ÷ 169 | 70.00 | none | 62.13 |
+| not matched | 150 − 105; 169 − 105 | 45 | none | 64 |
+| New unexplained | September has no earlier month | none | none | 19 |
+
 ## Connections (24 December 2026)
 
 Definitions: `docs/superpowers/specs/2026-12-24-connections-dashboard-design.md`. Counted straight from

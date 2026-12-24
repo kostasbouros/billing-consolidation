@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Widget } from "./api";
-import { chartRefusal, filterRefusal, splitRefusal, tidy, type MeasureConfig, type Registry } from "./registry";
+import { MONTHS, chartRefusal, filterRefusal, monthsRefusal, splitRefusal, tidy, type MeasureConfig, type Registry } from "./registry";
 import { ValuePicker, isLooked } from "./ValuePicker";
 import { MOST_ROWS } from "./widgets/MeasureWidget";
 import { valueName, widgetName } from "./widgets/common";
@@ -47,6 +47,10 @@ export function SettingsPanel({ widget, registry, run, onChange }: {
       <Choice label={t("dashboards.panel.split")} value={config.break_down_by ?? ""} onChange={(v) => set({ break_down_by: v || null, chart: null })}>
         <option value="">{t("dashboards.panel.noSplit")}</option>
         {registry.dimensions.map((d) => option(d.key, dimension(d.key), splitRefusal(measure, config, d.key)))}
+      </Choice>
+      <Choice label={t("dashboards.panel.months")} value={String(config.months ?? "")} onChange={(v) => set({ months: Number(v) || null, chart: null })}>
+        <option value="">{t("dashboards.panel.thisMonth")}</option>
+        {MONTHS.map((n) => option(String(n), t(`dashboards.months.${n}`), monthsRefusal(measure)))}
       </Choice>
       <fieldset>
         <legend>{t("dashboards.panel.filter")}</legend>

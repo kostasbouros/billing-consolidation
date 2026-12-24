@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from app.api.deps import get_builder_enabled
+from app.api.deps import get_builder_enabled, get_summary_enabled
 from app.auth.deps import require
 from app.dashboards.measures import DIMENSIONS, MEASURES, Chart
 
@@ -20,6 +20,7 @@ class MeasureOut(BaseModel):
     breakdowns: tuple[str, ...]
     filters: tuple[str, ...]
     charts: tuple[Chart, ...]
+    by_month: bool  # can be shown for several months
     better: str | None
     as_of: str
     status: str
@@ -35,6 +36,7 @@ class DimensionOut(BaseModel):
 
 class MeasuresOut(BaseModel):
     enabled: bool  # false: the server does not take widgets made from measures yet
+    ai: bool  # true: POST /dashboard-proposals asks the AI for widgets
     measures: list[MeasureOut]
     dimensions: list[DimensionOut]
 
@@ -42,9 +44,11 @@ class MeasuresOut(BaseModel):
 @router.get("", dependencies=[Depends(require("dashboards:read"))])
 async def list_measures(
     enabled: Annotated[bool, Depends(get_builder_enabled)],
+    ai: Annotated[bool, Depends(get_summary_enabled)],
 ) -> MeasuresOut:
     return MeasuresOut(
         enabled=enabled,
+        ai=enabled and ai,
         measures=[MeasureOut.model_validate(m, from_attributes=True) for m in MEASURES.values()],
         dimensions=[
             DimensionOut.model_validate(d, from_attributes=True) for d in DIMENSIONS.values()
