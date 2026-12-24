@@ -20,6 +20,7 @@ class MeasureOut(BaseModel):
     breakdowns: tuple[str, ...]
     filters: tuple[str, ...]
     charts: tuple[Chart, ...]
+    by_month: bool  # can be shown for several months
     better: str | None
     as_of: str
     status: str

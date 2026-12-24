@@ -3094,6 +3094,10 @@
             "title": "Breakdowns",
             "type": "array"
           },
+          "by_month": {
+            "title": "By Month",
+            "type": "boolean"
+          },
           "charts": {
             "items": {
               "enum": [
@@ -3155,6 +3159,7 @@
           "breakdowns",
           "filters",
           "charts",
+          "by_month",
           "better",
           "as_of",
           "status",
@@ -5864,7 +5869,10 @@
                   "chart_needs_split",
                   "chart_needs_no_split",
                   "already_filtered",
-                  "blank_and_value"
+                  "blank_and_value",
+                  "months_not_allowed",
+                  "chart_needs_no_months",
+                  "months_split_needs_table"
                 ],
                 "type": "string"
               },

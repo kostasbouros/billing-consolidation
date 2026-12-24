@@ -94,6 +94,14 @@ Where the administrator has turned the builder on (`DASHBOARD_BUILDER`), a widge
 - A device can have several services or business lines, so those parts can add up to more than the total; the widget says so.
 - **How is this counted?** under the number gives its definition.
 
+**Months** shows a number for the last 3, 6, 12 or 24 months instead of one: bars or a table, or, with a split, a table with the months across. Each figure opens that month's devices.
+
+- Every month is counted from its **published** run, so files that were uploaded but not run and published are not in it. A month without a published run shows a dash, never 0.
+- The months are not added up, because the same device is in several.
+- Customers with a gap, Overdue AX lines, Active units not billed and Open cases have no months.
+
+![Widgets over several months](img/U-59-months.jpg)
+
 ![A dashboard made with the builder](img/U-58-built-dashboard.jpg)
 
 ### Ready-made dashboards

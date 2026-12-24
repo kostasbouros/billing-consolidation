@@ -174,6 +174,9 @@ curl -b jar $API/dashboard-measures                  # the approved measures, wi
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"widgets":[{"id":"m1","type":"measure","version":1,"config":{"measure":"unexplained","break_down_by":"product"}}]}' \
      $API/runs/1/widget-data                        # value, rows (each with its count) and "opens": the grid's filters behind it
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"widgets":[{"id":"m2","type":"measure","version":1,"config":{"measure":"unexplained","break_down_by":"product","months":6}}]}' \
+     $API/runs/1/widget-data                        # months (period, run_id, value) and table: each product with a count for each month
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"dimension":"customer","search":"alpha"}' \
      $API/runs/1/filter-values                      # {"values":[{"key":"542655552","label":"...","devices":44}],"more":false,"blank":0}
 ```
@@ -187,7 +190,8 @@ other widgets still answer. Send only the failed widget again to retry it.
 
 The type `measure` (ADR 0012) needs `DASHBOARD_BUILDER=true` on the server; until then it answers
 `retired`, cannot be saved, and the web app keeps the older editor. A combination that is not allowed
-answers `invalid` with a `reason`, for example `breakdown_not_allowed`.
+answers `invalid` with a `reason`, for example `breakdown_not_allowed`. With `months` (3, 6, 12 or 24)
+each earlier month is counted from its published run; a month without one has `null`, not 0.
 
 ## Cases, rules and mappings (API)
 
@@ -241,7 +245,7 @@ BACKUP_DIR=/var/backups/portal deploy/restore_drill.sh   # restores the newest d
 #   2026-12-23T01:07:14Z portal-...dump restore 2s passed: 1 published months identical
 uv run python -m app.run_totals                          # published runs' totals as JSON (backend; the drill compares these)
 uv run pytest -m load tests/api -s                       # twelve months at the real files' size, timed (backend, slow)
-uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of 10 and 50 measures on twelve months (backend, a minute)
+uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of measures, and widgets over twelve months (backend, two minutes)
 ```
 
 - **Retention:** the worker deletes, once a day, months older than `retention_months` (setting,

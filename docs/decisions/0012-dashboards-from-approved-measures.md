@@ -70,3 +70,19 @@ replaces only the "fixed catalogue" part, and 0006 is marked as partly supersede
 - An older version of the portal shows the new widget as no longer available, so the type stays behind a
   server switch until its speed is proven.
 - No migration and no new package. Euro figures stay out (ADR 0001).
+
+## Addendum (2026-12-24, months)
+- The owner approved showing a measure month by month, alone or with one breakdown: the last 3, 6, 12
+  or 24 months up to the month on screen. It is a setting of the `measure` widget (`months`), not a
+  ninth dimension, so it is neither a filter nor a value of the device grid.
+- The ten device measures take months with or without a breakdown, and `match_pct` without one.
+  `customers_gap`, `overdue_lines`, `active_not_billed` and `open_cases` do not: they need their own
+  approval.
+- The month on screen uses the run on screen; every other month its published run. Months before the
+  first published one are left out. A month between without one has no figure, which is not zero.
+- Each month is counted from its own run by the code that counts one month, so it equals that month's
+  widget and the list its link opens. There is no total of the months: a device is in several.
+- With a breakdown, the newest month chooses and orders the rows; values that only older months have
+  follow them. A customer whose key changed between months has two rows.
+- "Unexplained for 2+ months" now makes Postgres hash the earlier month's devices, because without
+  statistics on a new run's rows it compared every pair (up to 37 s for twelve months).

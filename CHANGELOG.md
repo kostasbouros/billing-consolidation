@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- "Unexplained for 2+ months" no longer takes seconds just after a run, before the database has gathered statistics on the new rows.
 - The name of a dashboard's copy stops at 100 characters, the most the server takes; a longer one was refused after you sent it.
 - One dashboard widget that fails or takes too long no longer takes the whole dashboard down. It says "This widget could not load." with a Retry button for that widget only; the others show their numbers. In the API, `POST /runs/{id}/widget-data` answers `"status": "error"` for it, with `error` as `timeout`, `query_failed` or `time_budget` (no widget is started after 20 seconds of one request).
 - A month can have several files of each kind, for example one 3DT invoice per reseller (ADR 0011). A newer file updates the rows it shares with an earlier one and adds the others. Before, the review offered only "Confirm and replace" once one file was confirmed, so a run saw just one invoice. "Confirm and replace" is gone from the screen; to take a file out, remove it. Runs have `unit_batch_ids` (migration 0018: run `alembic upgrade head`). **Months published with only one of their invoices are incomplete: confirm the others, run again and publish.**
@@ -47,6 +48,7 @@
 
 ### Added
 
+- Widgets by month (ADR 0012, addendum): in the dashboard builder, **Months** shows a number for the last 3, 6, 12 or 24 months, as bars or a table, and with a split as a table with the months across. Each figure opens that month's devices. Months are counted from their published runs; one without a run shows "—", never 0. Match % has months too; customers with a gap, overdue lines, active units not billed and open cases do not. API: `months` in the `measure` widget's settings, `by_month` in `GET /dashboard-measures`. No migration.
 - Dashboard builder (ADR 0012), off until the server sets `DASHBOARD_BUILDER=true`. **Add widget** opens a gallery with ten ready-made widgets, the older types and **Build your own**: pick one of 15 approved measures, split it, filter it and show it as a number, bars or a table, and see it on the dashboard before saving. Filter values are picked by name, not typed. A choice that is not possible says why. API: `GET /dashboard-measures`, the widget type `measure`, `POST /runs/{id}/filter-values` (README, "Dashboards (API)").
 - **New dashboard** and **Rename**; while editing, **Undo**, **Redo** (50 steps) and a button that duplicates a widget. Leaving a dashboard with unsaved changes asks first.
 - Devices opens more of the numbers on a dashboard. New filters: **With no value for** (company, product, service, region or business line) and **Unexplained: company** (in AX or not). Each count in the Unexplained devices table is now a link, and so are "3DT invoiced devices", "Matched" and the vehicle-match part of the bar, which open the devices on the 3DT invoice only. In the API, `GET /runs/{id}/devices` takes `list=invoiced`, `list=matched`, `blank=` (may repeat) and `unexplained_group=`; asking for a blank and a value of the same thing is a 422. The list download takes the same filters. No migration.

@@ -18,6 +18,11 @@ const answer = (config: Record<string, unknown>) => ({
   chart: config.chart ?? (config.break_down_by ? "bar" : "number"),
   rows: config.break_down_by ? [{ key: "FMC130", label: "FMC130", kind: "value", count: 34 }] : [],
   opens: { list: null, filters: {}, blank: [], count: 34 },
+  ...(config.months ? {
+    chart: config.chart ?? (config.break_down_by ? "table" : "bar"),
+    months: [{ period: "2026-11", run_id: 12, value: 34, count: 34 }],
+    table: config.break_down_by ? [{ key: "FMC130", label: "FMC130", kind: "value", counts: [34] }] : [],
+  } : {}),
 });
 
 /** The editor with the builder on. The API answers each widget it is asked about. */
@@ -62,13 +67,35 @@ test("a user builds 'Unexplained by product' and sees it before saving", async (
   ]);
 });
 
-test("the gallery has the ten ready-made widgets and the older types", async () => {
+test("a user shows 'Unexplained by product' for the last 6 months", async () => {
+  const api = await building([{ id: "m", type: "measure", version: 1, x: 0, y: 0, w: 4, h: 5,
+    config: { measure: "unexplained", break_down_by: "product", chart: "bar" } }]);
+  click("Settings of Unexplained by product");
+  choose("Months", "6");
+  expect(await screen.findByRole("table", { name: "Unexplained by product · Last 6 months" })).toBeTruthy();
+  const bars = options("Show as").find((o) => o.value === "bar")!;
+  expect([bars.disabled, bars.textContent]).toEqual([true, "Bars: Months with a split are shown as a table"]);
+  expect((await savedWidgets(api))[0]!.config).toEqual({ measure: "unexplained", break_down_by: "product", months: 6 });
+});
+
+test("a number that has no months says why, and changing to it drops them", async () => {
+  const api = await building([{ id: "m", type: "measure", version: 1, config: { measure: "unexplained", months: 12, chart: "bar" }, x: 0, y: 0, w: 4, h: 5 }]);
+  click("Settings of Unexplained · Last 12 months");
+  const number = options("Show as").find((o) => o.value === "number")!;
+  expect(number.textContent).toBe("Number: Choose this month only to show one number");
+  choose("What to count", "open_cases");
+  expect(options("Months").find((o) => o.value === "12")!.textContent).toBe("Last 12 months: Open cases cannot be shown by month");
+  expect((await savedWidgets(api))[0]!.config).toEqual({ measure: "open_cases" });
+});
+
+test("the gallery has the ready-made widgets and the older types", async () => {
   const api = await building();
   click("Add widget");
   const ready = await screen.findByRole("list", { name: "Ready-made" });
   expect(within(ready).getAllByRole("button").map((b) => b.textContent)).toEqual([
     "Unexplained", "Unexplained by product", "Unexplained by customer", "New unexplained", "Unexplained for 2+ months by customer",
     "Match %", "3DT invoiced devices by outcome", "AX only by business line", "Unexplained and silent by company", "Open cases",
+    "Unexplained · Last 12 months", "Unexplained by product · Last 6 months",
   ]);
   expect(within(screen.getByRole("list", { name: "Other widgets" })).getByRole("button", { name: "The last 12 months" })).toBeTruthy();
   click("Unexplained by customer", ready);

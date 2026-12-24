@@ -2,12 +2,14 @@ import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../i18n/format";
 import { isElsewhere, opensHref, type Opens } from "../drill";
 import { FilterLine, MaybeLink, valueName, widgetName, type ViewProps } from "./common";
+import { MeasureByMonth, type Month, type MonthsRow } from "./MeasureByMonth";
 import { Change } from "./TeamKpiCard";
 
 type Row = { key: string | null; label: string | null; kind: "value" | "blank" | "other"; count: number };
 type Data = {
   value: number | null; previous: number | null; previous_reason: string | null; better: string | null;
   chart: "number" | "bar" | "table"; rows: Row[]; rows_not_shown: number; parts_add_up: boolean; opens: Opens;
+  /** Only for a widget over several months, oldest first. */ months?: Month[]; table?: MonthsRow[];
 };
 
 /** The most rows the server gives (MeasureConfig.limit). */
@@ -17,7 +19,7 @@ export const MOST_ROWS = 50;
  * comes from the server; the links are the server's `opens` plus the part that was clicked. */
 export function MeasureWidget({ widget, data, period, run, permissions = [], onMore }: ViewProps) {
   const { t } = useTranslation();
-  const { value, previous, previous_reason, better, chart, rows, rows_not_shown, parts_add_up, opens } = data as Data;
+  const { value, previous, previous_reason, better, chart, rows = [], rows_not_shown, parts_add_up, opens, months, table = [] } = data as Data;
   const measure = String(widget.config?.measure);
   const split = widget.config?.break_down_by as string | null | undefined;
   const title = widgetName(t, widget);
@@ -30,6 +32,13 @@ export function MeasureWidget({ widget, data, period, run, permissions = [], onM
     <div className="kpi-card measure">
       <h3>{title}</h3>
       <FilterLine widget={widget} />
+      {months ? (
+        <>
+          <MeasureByMonth label={title} measure={measure} split={split} months={months} table={table} bars={chart === "bar"} opens={opens}
+            write={(n) => `${write(n)}${percent ? "%" : ""}`} />
+          <p className="muted">{t("dashboards.measured.monthsNote")}{months.some((m) => m.value === null) && ` ${t("dashboards.measured.noRun")}`}</p>
+        </>
+      ) : <>
       <p className="kpi-value num">{value === null ? "—" : `${write(value)}${percent ? "%" : ""}`}</p>
       {previous !== null ? <Change now={value} before={previous} better={better} write={write} points={percent} />
         : <p className="muted">{previous_reason === "as_of_today" ? t("dashboards.kpiCard.today") : `— · ${t("dashboards.measured.noEarlier")}`}</p>}
@@ -38,14 +47,15 @@ export function MeasureWidget({ widget, data, period, run, permissions = [], onM
           href={(r) => (r.kind === "other" ? null
             : opensHref(opens, r.kind === "blank" ? { blank: split } : { [split]: r.key ?? "" }, period, run))} />
       ))}
-      {split && (rows_not_shown > 0 || !parts_add_up) && rows.length > 0 && (
+      </>}
+      {split && (rows_not_shown > 0 || !parts_add_up) && rows.length + table.length > 0 && (
         <p className="muted">
           {[rows_not_shown > 0 && t("dashboards.measured.notShown", { count: rows_not_shown, n: formatNumber(rows_not_shown) }),
             !parts_add_up && t("dashboards.measured.several")].filter(Boolean).join(" ")}
         </p>
       )}
       <div className="row measure-foot">
-        {linked && <a href={all}>{isElsewhere(opens)
+        {linked && !months && <a href={all}>{isElsewhere(opens)
           ? t("dashboards.measured.openList") : t("dashboards.measured.open", { count: opens.count!, n: formatNumber(opens.count!) })}</a>}
         {rows_not_shown > 0 && onMore && Number(widget.config?.limit ?? 10) < MOST_ROWS && (
           <button type="button" className="secondary" onClick={onMore}>{t("dashboards.measured.showMore")}</button>

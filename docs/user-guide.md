@@ -13,6 +13,14 @@ described in [the README's web app section](../README.md#the-web-app).
 | Viewer | reads published months, builds their own dashboards and sees those shared with them |
 | Auditor | reads months, runs, cases, rules, mappings and the audit log; changes nothing |
 
+## Seeing several months at once
+
+- **Trends** has the headline numbers of every month and compares two months.
+- On your own dashboard, a widget made with the builder (if it is turned on) can show the last 3 to 24
+  months: **Edit → Add widget → Unexplained · Last 12 months**, or set **Months** on any widget. Pick
+  a customer or product under **Filter**, or split by it. A click on a figure opens that month's devices.
+- Only **published** months are counted, so publish each month you want to see.
+
 ## Every month
 
 1. **Get the files:** every 3DTracking invoice of the month (one per reseller), the AX

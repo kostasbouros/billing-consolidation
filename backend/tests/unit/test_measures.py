@@ -74,6 +74,30 @@ def test_a_combination_is_allowed_or_refused_with_its_reason(
     assert refusal(MEASURES[measure], split, filters, blank, chart) == code
 
 
+@pytest.mark.parametrize(
+    ("measure", "split", "chart", "code"),
+    [
+        ("unexplained", None, None, None),
+        ("unexplained", None, "bar", None),
+        ("unexplained", None, "table", None),
+        ("unexplained", None, "number", "chart_needs_no_months"),
+        ("unexplained", "product", None, None),
+        ("unexplained", "product", "table", None),
+        ("unexplained", "product", "bar", "months_split_needs_table"),
+        ("match_pct", None, "bar", None),
+        ("match_pct", "product", None, "breakdown_not_allowed"),
+        ("customers_gap", None, None, "months_not_allowed"),
+        ("overdue_lines", None, None, "months_not_allowed"),
+        ("active_not_billed", None, None, "months_not_allowed"),
+        ("open_cases", None, None, "months_not_allowed"),
+    ],
+)
+def test_months_are_for_device_numbers_and_match_percent(
+    measure: str, split: str | None, chart: str | None, code: str | None
+) -> None:
+    assert refusal(MEASURES[measure], split, {}, (), chart, months=12) == code
+
+
 @pytest.mark.parametrize("lang", ["el", "en"])
 def test_every_measure_has_a_name_and_a_definition(lang: str) -> None:
     texts = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))["dashboards"]

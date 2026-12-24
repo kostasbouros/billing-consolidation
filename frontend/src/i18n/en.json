@@ -702,7 +702,15 @@
       "unit_status": "by unit status",
       "outcome": "by outcome"
     },
+    "months": {
+      "3": "Last 3 months",
+      "6": "Last 6 months",
+      "12": "Last 12 months",
+      "24": "Last 24 months"
+    },
     "measured": {
+      "monthsNote": "Each month is counted from its published run. Files not yet run and published are not included.",
+      "noRun": "— means no published run, or nothing earlier to compare with.",
       "blank": "(blank)",
       "other": "Other",
       "open_one": "View this device",
@@ -718,6 +726,9 @@
       "updating": "Updating…"
     },
     "reason": {
+      "months_not_allowed": "{{measure}} cannot be shown by month",
+      "chart_needs_no_months": "Choose this month only to show one number",
+      "months_split_needs_table": "Months with a split are shown as a table",
       "breakdown_not_allowed": "{{measure}} cannot be split",
       "filter_not_allowed": "This number cannot use this filter",
       "never_blank": "This filter has no blank values",
@@ -737,6 +748,8 @@
       "failed": "The values could not load."
     },
     "panel": {
+      "months": "Months",
+      "thisMonth": "This month only",
       "count": "What to count",
       "split": "Split by",
       "noSplit": "No split",

@@ -15,6 +15,8 @@ export const READY: Ready[] = [
   { config: { measure: "ax_only", break_down_by: "business_line" }, ...PARTS },
   { config: { measure: "silent_unexplained", break_down_by: "company", chart: "table" }, ...PARTS },
   { config: { measure: "open_cases" }, ...NUMBER },
+  { config: { measure: "unexplained", months: 12 }, ...PARTS },
+  { config: { measure: "unexplained", break_down_by: "product", months: 6 }, ...PARTS },
 ];
 
 /** Where "Build your own" starts; roomy enough for a split. */

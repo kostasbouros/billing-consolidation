@@ -89,7 +89,10 @@ async def device_scope(db: AsyncSession, run: ReconRun, name: str) -> Scope | No
     if name == "new_unexplained":
         return Scope(run.id, (unexplained, d.device_key.not_in(_unexplained(before.id))))
     if name == "stuck_unexplained":
-        return Scope(run.id, (unexplained, d.device_key.in_(_unexplained(before.id))))
+        # IS TRUE: Postgres then reads the earlier month's devices once into a hash. As a plain IN
+        # it may compare every pair, seconds a month, until it has statistics on a new run's rows.
+        both = d.device_key.in_(_unexplained(before.id)).is_(True)
+        return Scope(run.id, (unexplained, both))
     if name == "resolved_unexplained":
         return Scope(before.id, (unexplained, d.device_key.not_in(_unexplained(run.id))))
     raise ValueError(f"no such device list: {name}")
@@ -127,9 +130,10 @@ async def _rows(db: AsyncSession, model: Any, *where: ColumnElement[bool]) -> in
     return int(await db.scalar(select(func.count()).select_from(model).where(*where)) or 0)
 
 
-async def _number(
+async def number(
     db: AsyncSession, run: ReconRun, name: str, f: DeviceFilter, today: date
 ) -> dict[str, Any]:
+    """A team KPI's number for one run, without the month before."""
     if name == "match_pct":
         td = await count_devices(db, run.id, f, DeviceResult.on_invoice.is_(True))
         unmatched = await _count(db, run, "unmatched", f) or 0
@@ -164,9 +168,9 @@ async def team_kpi(
     db: AsyncSession, run: ReconRun, name: str, f: DeviceFilter, today: date
 ) -> dict[str, Any]:
     """The card's data. Cases are as they stand today, so they have no earlier month."""
-    data = await _number(db, run, name, f, today)
+    data = await number(db, run, name, f, today)
     before = None if name == "open_cases" else await previous_published(db, run)
-    then = None if before is None else await _number(db, before, name, f, today)
+    then = None if before is None else await number(db, before, name, f, today)
     return {**data, "previous": then and then["value"], "better": BETTER[name]}
 
 

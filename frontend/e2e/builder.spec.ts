@@ -80,6 +80,26 @@ test("a user builds 'Unexplained by product' with the keyboard, saves it, and it
   await expect(page.getByText(`${UNEXPLAINED} devices loaded`)).toBeVisible();
 });
 
+test("a widget over several months opens each month's own devices", async ({ page }) => {
+  await signIn(page, users.analyst);
+  await page.goto("/#/dashboards");
+  await page.getByRole("button", { name: "New dashboard" }).click();
+  await page.getByLabel("Name of the new dashboard").fill("Months");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Months" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Add widget" }).click();
+  await page.getByRole("button", { name: "Unexplained by product · Last 6 months" }).click();
+  // Only November is published, so it is the only month.
+  const table = page.getByRole("table", { name: "Unexplained by product · Last 6 months" });
+  await expect(table.getByRole("columnheader")).toHaveCount(2);
+  await expectAccessible(page, "a widget over several months");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+  await table.getByRole("link", { name: `Total, November 2026: ${UNEXPLAINED}` }).click();
+  await expect(page.getByText(`${UNEXPLAINED} devices loaded`)).toBeVisible();
+});
+
 test("a widget is dragged, resized by its corner, moved by the arrow keys, and opened with a click", async ({ page }) => {
   await signIn(page, users.analyst);
   await page.goto("/#/dashboards");

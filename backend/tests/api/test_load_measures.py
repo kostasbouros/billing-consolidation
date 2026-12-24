@@ -7,10 +7,13 @@ Faster than importing twelve months (test_load_twelve_months.py), and the querie
 Local, no cost, about a minute: `uv run pytest -m load tests/api/test_load_measures.py -s`.
 """
 
+import asyncio
 import time
 from typing import Any
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.api.deps import get_builder_enabled
 from app.dashboards.measures import MEASURES
@@ -21,6 +24,8 @@ pytestmark = pytest.mark.load
 
 SCALE = 105
 TEN_S, FIFTY_S = 2.0, 20.0
+# One widget over twelve months, without and with a second split.
+MONTHS_S, MONTHS_SPLIT_S = 1.0, 2.0
 
 
 def _columns(portal: Portal, table: str) -> list[str]:
@@ -115,3 +120,41 @@ def test_dashboards_of_ten_and_fifty_measures_are_quick(portal: Portal) -> None:
     print(devices, spent, sorted(slowest, reverse=True)[:8])  # noqa: T201 - the timings
     assert spent[10] < TEN_S, spent
     assert spent[50] < FIFTY_S, spent
+
+
+async def _without_statistics(db_url: str) -> None:
+    """As the tables' owner; the app's own role may not."""
+    engine = create_async_engine(db_url)
+    async with engine.begin() as db:
+        await db.execute(text("ALTER TABLE recon.device_result SET (autovacuum_enabled = false)"))
+    await engine.dispose()
+
+
+def test_a_widget_over_twelve_months_is_quick(portal: Portal, db_url: str) -> None:
+    """Also before Postgres has gathered statistics on the new rows, as just after a run: then it
+    took "2+ months" for a list of one device and compared every pair, 37 s for twelve months."""
+    portal.app.dependency_overrides[get_builder_enabled] = lambda: True
+    asyncio.run(_without_statistics(db_url))
+    run_id = _twelve_months(portal)
+    timed: dict[str, float] = {}
+    with portal.client("analyst") as c:
+        for m in MEASURES.values():
+            if not m.by_month:
+                continue
+            for split in (None, *m.breakdowns):
+                config = {"measure": m.key, "months": 12}
+                config |= {"break_down_by": split} if split else {}
+                w = {"id": "w", "type": "measure", "version": 1, "config": config}
+                best = 1e9
+                for _ in range(2):
+                    started = time.perf_counter()
+                    answer = c.post(f"/api/v1/runs/{run_id}/widget-data", json={"widgets": [w]})
+                    best = min(best, time.perf_counter() - started)
+                    (result,) = answer.json()["results"]
+                    assert result["status"] == "ok", (config, result)
+                    assert len(result["data"]["months"]) == 12
+                timed[f"{m.key} by {split}"] = round(best, 2)
+    slowest = sorted(timed.items(), key=lambda r: -r[1])
+    print(slowest[:12])  # noqa: T201 - the timings
+    assert max(t for k, t in timed.items() if k.endswith("by None")) < MONTHS_S, slowest[:12]
+    assert max(timed.values()) < MONTHS_SPLIT_S, slowest[:12]

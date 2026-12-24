@@ -98,6 +98,16 @@ def test_an_unknown_type_or_version_is_unknown_widget(name: str, version: int) -
         validate_widget(name, version, {})
 
 
+def test_a_measure_takes_3_6_12_or_24_months_and_older_settings_have_none() -> None:
+    assert validate_widget("measure", 1, {"measure": "unexplained"}).model_dump()["months"] is None
+    for n in (3, 6, 12, 24):
+        config = {"measure": "unexplained", "months": n}
+        assert validate_widget("measure", 1, config).model_dump()["months"] == n
+    for bad in (0, 7, 36, "12"):
+        with pytest.raises(ValidationError):
+            validate_widget("measure", 1, {"measure": "unexplained", "months": bad})
+
+
 def test_the_default_layout_is_plan_7_2_and_validates() -> None:
     widgets = DEFAULT_LAYOUT["widgets"]
     for w in widgets:

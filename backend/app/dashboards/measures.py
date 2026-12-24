@@ -70,6 +70,11 @@ class Measure:
     replaced_by: str | None = None
 
     @property
+    def by_month(self) -> bool:
+        """Whether it can be shown for several months (ADR 0012, addendum of 2026-12-24)."""
+        return self.family != "single"
+
+    @property
     def charts(self) -> tuple[Chart, ...]:
         return ("number", "bar", "table") if self.breakdowns else ("number",)
 
@@ -121,6 +126,9 @@ Refusal = Literal[
     "chart_needs_no_split",
     "already_filtered",
     "blank_and_value",
+    "months_not_allowed",
+    "chart_needs_no_months",
+    "months_split_needs_table",
 ]
 
 
@@ -130,6 +138,7 @@ def refusal(
     filters: Mapping[str, str],
     blank: Collection[str],
     chart: str | None,
+    months: int | None = None,
 ) -> Refusal | None:
     """Why this combination is not offered, or None. The web app has a text for each reason."""
     used = {*filters, *blank}
@@ -145,6 +154,12 @@ def refusal(
         return "blank_and_value"
     if split in used:
         return "already_filtered"
+    if months is not None:
+        if not m.by_month:
+            return "months_not_allowed"
+        if chart == "number":
+            return "chart_needs_no_months"
+        return "months_split_needs_table" if split is not None and chart == "bar" else None
     if split is None and chart not in (None, "number"):
         return "chart_needs_split"
     if split is not None and chart == "number":

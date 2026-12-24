@@ -2581,6 +2581,8 @@ export interface components {
             better: string | null;
             /** Breakdowns */
             breakdowns: string[];
+            /** By Month */
+            by_month: boolean;
             /** Charts */
             charts: ("number" | "bar" | "table")[];
             /** Filters */
@@ -3440,7 +3442,7 @@ export interface components {
             /** Id */
             id: string;
             /** Reason */
-            reason?: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value") | null;
+            reason?: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value" | "months_not_allowed" | "chart_needs_no_months" | "months_split_needs_table") | null;
             /**
              * Status
              * @enum {string}

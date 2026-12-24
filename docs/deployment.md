@@ -150,4 +150,5 @@ After recovery, run `SELECT pg_wal_replay_resume();` and then the drill.
   0012); it is off by default. On twelve months of about 17,700 invoice devices, a dashboard of 10
   such widgets answered in 1.2 s (target 2 s) and one of 50 in 5.5 s (target 20 s) (development machine, 2026-12-24,
   `uv run pytest -m load tests/api/test_load_measures.py -s`). Turned off again, a widget made with it
-  shows "Widget no longer available" and comes back when it is turned on.
+  shows "Widget no longer available" and comes back when it is turned on. A widget over twelve such
+  months answered in 0.8 s or less, with or without a split (targets 2 s and 1 s).
