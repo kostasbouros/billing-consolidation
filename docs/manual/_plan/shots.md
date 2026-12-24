@@ -32,7 +32,7 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | U-15 | user | Locked month | `#/imports?period=2026-11` | BM | publish, then lock through the API | lock notice, disabled actions |
 | U-16 | user | Month picker with "not published" run | `#/reconciliation/products` | BM | have a finished unpublished run | picker list |
 | U-17 | user | Reconciliation, products tab | `#/reconciliation/products?period=2026-11` | An | published run | tab bar and table |
-| U-18 | user | Reconciliation, overdue tab with filter | `#/reconciliation/overdue?period=2026-11` | An | type in Filter, pick a kind | filter box and kind select |
+| U-18 | user | Reconciliation, overdue tab with filter | `#/reconciliation/overdue?period=2026-12` | An | type in Filter, pick a kind | filter box and kind select |
 | U-19 | user | Export dialog | `#/reconciliation/overdue?period=2026-11` | An | click Export | region choice |
 | U-20 | user | AI summary panel | `#/reconciliation/products?period=2026-11` | BM | AI on with a key (or capture the "key is missing" message) | the summary and the counts it was based on |
 | U-21 | user | Customers list | `#/customers?period=2026-11` | An | none | flag filter, a row |
