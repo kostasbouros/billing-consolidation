@@ -13,7 +13,7 @@ const ANALYST = { ...ME_ADMIN, permissions: ["runs:read", "runs:create"] };
 const VIEWER = { ...ME_ADMIN, permissions: ["runs:read"] };
 
 const run = (id: number, period: string, status: string) => ({
-  id, period, status, published_at: null, ax_batch_ids: [], td_batch_ids: [], unit_batch_id: null,
+  id, period, status, published_at: null, ax_batch_ids: [], td_batch_ids: [], unit_batch_id: null, unit_batch_ids: [],
   created_at: "2026-12-01T08:00:00Z", started_at: null, finished_at: null, started_by: null,
   published_by: null, engine_version: "1", rule_set_id: null, integrity_ok: true,
   integrity_failures: null, totals: null,

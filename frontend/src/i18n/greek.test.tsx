@@ -155,7 +155,7 @@ test("the dashboard screen in Greek has no English screen text, viewing, sharing
       "dashboards:create", "dashboards:share"] } },
     "GET /api/v1/dashboards": { status: 200, body: [{ id: 7, name: "Ο πίνακάς μου", kind: "own", owner_id: 3, editable: true }] },
     "GET /api/v1/runs": { status: 200, body: { items: [{ id: 12, period: "2026-11", status: "published",
-      published_at: "2026-12-05T08:00:00Z", ax_batch_ids: [], td_batch_ids: [], unit_batch_id: null, created_at: "2026-12-01T08:00:00Z",
+      published_at: "2026-12-05T08:00:00Z", ax_batch_ids: [], td_batch_ids: [], unit_batch_id: null, unit_batch_ids: [], created_at: "2026-12-01T08:00:00Z",
       started_at: null, finished_at: null, started_by: null, published_by: null, engine_version: "1", rule_set_id: null,
       integrity_ok: true, integrity_failures: null, totals: null }], next_cursor: null } },
     "GET /api/v1/dashboards/7": { status: 200, headers: { ETag: '"b7"' }, body: { id: 7, name: "Ο πίνακάς μου", kind: "own",
@@ -208,7 +208,7 @@ test("the dashboard screen in Greek has no English screen text, viewing, sharing
 
 test("the reconciliation, customers and devices screens in Greek have no English screen text", async () => {
   const run = { id: 12, period: "2026-11", status: "published", published_at: "2026-12-05T08:00:00Z", ax_batch_ids: [], td_batch_ids: [],
-    unit_batch_id: null, created_at: "2026-12-01T08:00:00Z", started_at: null, finished_at: null, started_by: null, published_by: null,
+    unit_batch_id: null, unit_batch_ids: [], created_at: "2026-12-01T08:00:00Z", started_at: null, finished_at: null, started_by: null, published_by: null,
     engine_version: "1", rule_set_id: null, integrity_ok: true, integrity_failures: null, totals: null };
   const dev = { device_key: "DEV1", outcome: "unexplained", on_invoice: true, on_ax: true, customer_key: "C1", customer_from_ax: false,
     td_services: ["S1"], ax_entities: ["41"], ax_products: ["P1"], probable_swap: true, td_region: "greece", td_company: "Εταιρεία Α",

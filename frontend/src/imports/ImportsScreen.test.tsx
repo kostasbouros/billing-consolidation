@@ -92,3 +92,46 @@ test("on a month change the previous month's files are not shown while the new o
   expect(within(screen.getByRole("list", { name: "Sources of the month" })).queryByText(/Ready/)).toBeNull();
   release();
 });
+
+const CONFIRMER = { ...ME_ADMIN, permissions: ["imports:read", "periods:read", "imports:confirm", "runs:read"] };
+const invoice = (id: number, status: string) => ({ ...batch(id, status), source_type: "invoice_3dt", original_filename: `invoice-${id}.xlsx` });
+const preview = { status: 200, body: {
+  rows_read: 1, rows_rejected: 0, unique_devices: 1, blank_key_rows: 0, rows_per_sheet: {}, issues_by_code: [], previous: null } };
+const files = (...items: unknown[]) => ({ status: 200, body: { items, next_cursor: null } });
+
+test("a second invoice of the month is confirmed beside the first, not in its place", async () => {
+  const api = month();
+  api.replies["GET /api/v1/imports"] = files(invoice(32, "needs_review"), invoice(31, "ready"));
+  api.replies["GET /api/v1/imports/32/preview"] = preview;
+  render(<ImportsScreen me={CONFIRMER} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Review invoice-32.xlsx" }));
+  expect(await screen.findByRole("button", { name: "Confirm" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /replace/ })).toBeNull();
+  expect(screen.getByText(/The month already has a confirmed file of this kind/)).toBeTruthy();
+});
+
+test("confirm all confirms every file that waits, and names one that was refused", async () => {
+  const api = month();
+  api.replies["GET /api/v1/imports"] = files(invoice(33, "needs_review"), invoice(32, "needs_review"), invoice(31, "ready"), batch(30, "failed"));
+  api.replies["POST /api/v1/imports/33/confirm"] = { status: 409, body: { title: "The period is locked", status: 409 } };
+  api.replies["POST /api/v1/imports/32/confirm"] = { status: 200, body: invoice(32, "ready") };
+  render(<ImportsScreen me={CONFIRMER} />);
+  expect(await screen.findByText("2 files wait to be confirmed. A run uses only confirmed files.")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Confirm all 2 files" }));
+  expect(await screen.findByText("1 file confirmed.")).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toBe("invoice-33.xlsx was not confirmed: The period is locked");
+  expect(api.calls.filter((c) => c.method === "POST").map((c) => c.path)).toEqual(["/api/v1/imports/33/confirm", "/api/v1/imports/32/confirm"]);
+});
+
+test.each([
+  ["one file only", CONFIRMER, "open", 1],
+  ["a locked month", CONFIRMER, "locked", 2],
+  ["someone who may not confirm", READER, "open", 2],
+])("no confirm all for %s", async (_, me, status, n) => {
+  const api = month(status);
+  api.replies["GET /api/v1/imports"] = files(...[33, 32].slice(0, n).map((id) => invoice(id, "needs_review")));
+  render(<ImportsScreen me={me} />);
+  await screen.findByRole("button", { name: "Review invoice-33.xlsx" });
+  expect(screen.queryByRole("button", { name: /Confirm all/ })).toBeNull();
+});

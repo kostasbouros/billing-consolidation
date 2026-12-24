@@ -74,29 +74,6 @@ test("a refused confirm shows the server's reason", async () => {
   expect(onChanged).not.toHaveBeenCalled();
 });
 
-test("with a confirmed file of the same source, the action replaces it first, then confirms", async () => {
-  const api = withPreview();
-  api.replies["POST /api/v1/imports/7/supersede"] = { status: 200, body: batch(7, "superseded") };
-  api.replies["POST /api/v1/imports/31/confirm"] = { status: 200, body: batch(31, "ready") };
-  const onChanged = vi.fn();
-  render(<Preview batch={batch(31, "needs_review")} ready={batch(7, "ready")} canConfirm onChanged={onChanged} />);
-  fireEvent.click(await screen.findByRole("button", { name: "Confirm and replace import #7" }));
-  await waitFor(() => expect(onChanged).toHaveBeenCalledOnce());
-  expect(api.calls.filter((c) => c.method === "POST").map((c) => [c.path, c.body])).toEqual([
-    ["/api/v1/imports/7/supersede", { by: 31 }],
-    ["/api/v1/imports/31/confirm", undefined],
-  ]);
-});
-
-test("a refused replace stops before confirming", async () => {
-  const api = withPreview();
-  api.replies["POST /api/v1/imports/7/supersede"] = { status: 409, body: { title: "The period is locked", status: 409 } };
-  render(<Preview batch={batch(31, "needs_review")} ready={batch(7, "ready")} canConfirm onChanged={vi.fn()} />);
-  fireEvent.click(await screen.findByRole("button", { name: "Confirm and replace import #7" }));
-  expect((await screen.findByRole("alert")).textContent).toBe("The period is locked");
-  expect(api.calls.some((c) => c.path.endsWith("/confirm"))).toBe(false);
-});
-
 test("without imports:confirm there is no button", async () => {
   withPreview();
   render(<Preview batch={batch(31, "needs_review")} canConfirm={false} onChanged={vi.fn()} />);
@@ -115,13 +92,13 @@ test("a refused confirm tells the screen to read the month again, and the review
   expect(onChanged).not.toHaveBeenCalled();
 });
 
-test("replaced but not confirmed: the screen reads the month again, so the old file is no longer offered", async () => {
+test("with a confirmed file of the same kind, it says that rows in both come from the newer one", async () => {
   const api = withPreview();
-  api.replies["POST /api/v1/imports/7/supersede"] = { status: 200, body: batch(7, "superseded") };
-  api.replies["POST /api/v1/imports/31/confirm"] = { status: 409, body: { title: "The period is locked", status: 409 } };
-  const onRefused = vi.fn();
-  render(<Preview batch={batch(31, "needs_review")} ready={batch(7, "ready")} canConfirm onChanged={vi.fn()} onRefused={onRefused} />);
-  fireEvent.click(await screen.findByRole("button", { name: "Confirm and replace import #7" }));
-  expect((await screen.findByRole("alert")).textContent).toBe("The period is locked");
-  expect(onRefused).toHaveBeenCalledOnce();
+  api.replies["POST /api/v1/imports/31/confirm"] = { status: 200, body: batch(31, "ready") };
+  const onChanged = vi.fn();
+  render(<Preview batch={batch(31, "needs_review")} joins canConfirm onChanged={onChanged} />);
+  expect(await screen.findByText(/A row that is in both is taken from the newer file/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(onChanged).toHaveBeenCalledOnce());
+  expect(api.calls.filter((c) => c.method === "POST").map((c) => c.path)).toEqual(["/api/v1/imports/31/confirm"]);
 });
