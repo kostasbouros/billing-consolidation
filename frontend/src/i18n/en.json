@@ -594,7 +594,8 @@
       "tdDevices": "3DT devices",
       "axDevices": "AX devices",
       "gap": "Gap",
-      "flag": "Flag"
+      "flag": "Flag",
+      "axProduct": "AX product"
     },
     "finding": {
       "g4s_internal": "G4S unit",
@@ -718,6 +719,38 @@
         "silent_unexplained": "Unexplained and silent",
         "probable_swaps": "Probable swaps"
       }
+    },
+    "mark": {
+      "title": "Set by hand",
+      "any": "Something set",
+      "none": "Nothing set",
+      "product": "Product",
+      "status": "Status",
+      "note": "Note (optional)",
+      "keep": "Leave as is",
+      "remove": "Remove",
+      "apply_one": "Apply to {{n}} device",
+      "apply_other": "Apply to {{n}} devices",
+      "selected_one": "{{n}} selected",
+      "selected_other": "{{n}} selected",
+      "all_one": "Select all ({{n}})",
+      "all_other": "Select all ({{n}})",
+      "clear": "Clear selection",
+      "tooMany": "Up to {{n}} devices at a time. Use the filters to show fewer.",
+      "ask_one": "Set this on {{n}} device?",
+      "ask_other": "Set this on {{n}} devices?",
+      "askCases": "Their open cases will be resolved with this reason.",
+      "labelOnly": "This is a label: the figures do not change.",
+      "done_one": "{{n}} device changed.",
+      "done_other": "{{n}} devices changed.",
+      "cases_one": "{{n}} case resolved.",
+      "cases_other": "{{n}} cases resolved.",
+      "undo": "Undo",
+      "undone": "The change was undone.",
+      "undoRefused": "It cannot be undone: some of these devices or their cases were changed since.",
+      "failed": "The change was not saved. Try again.",
+      "productsFailed": "The products could not be loaded. Reload the page.",
+      "differs": "AX has another product: {{ax}}. AX counts."
     }
   },
   "cases": {

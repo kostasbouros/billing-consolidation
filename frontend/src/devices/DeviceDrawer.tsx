@@ -6,6 +6,7 @@ import { Drawer } from "../analysis/Drawer";
 import { valueName } from "../dashboards/widgets/common";
 import type { Language } from "../i18n";
 import { formatDate, formatPeriod } from "../i18n/format";
+import { markText } from "./DeviceGrid";
 import type { Device } from "./pages";
 
 type History = components["schemas"]["HistoryOut"];
@@ -48,9 +49,27 @@ export function DeviceDrawer({ device: d, onClose }: { device: Device; onClose: 
         [t("analysis.device.sim"), d.sim],
         [t("analysis.device.created"), d.created_date ? formatDate(d.created_date) : null],
       ]} />
+      <DeviceMark device={d} />
       <DeviceHistory deviceKey={d.device_key} />
       <DeviceCase deviceKey={d.device_key} />
     </Drawer>
+  );
+}
+
+/** What a person set by hand, by whom, and whether AX says otherwise. */
+function DeviceMark({ device: d }: { device: Device }) {
+  const { t } = useTranslation();
+  const mark = d.mark;
+  if (!mark) return null;
+  const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toUpperCase() === b.replace(/\s+/g, " ").trim().toUpperCase();
+  const differs = mark.product && d.ax_products.length > 0 && !d.ax_products.some((p) => same(p, mark.product!));
+  return (
+    <section aria-label={t("analysis.mark.title")}>
+      <h3>{t("analysis.mark.title")}</h3>
+      <p>{markText(t, d)}{mark.by && ` · ${mark.by}`} · {formatDate(mark.at)}</p>
+      {mark.note && <p>{mark.note}</p>}
+      {differs && <p className="error">{t("analysis.mark.differs", { ax: d.ax_products.join(", ") })}</p>}
+    </section>
   );
 }
 

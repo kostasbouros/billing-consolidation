@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { valueName } from "../dashboards/widgets/common";
 import { OUTCOMES } from "../dashboards/widgets/OutcomeBar";
+import { CODES } from "../cases/CasesScreen";
 import { useRoute } from "../route";
 import { typedText, typedValue } from "./typed";
 
@@ -15,9 +16,12 @@ const CHOICES: Record<string, readonly string[]> = {
 const TYPED = ["customer", "company", "product", "service"] as const;
 
 /** The device filters, kept in the address: a choice applies at once, typed text on Enter. */
-export function FilterBar() {
+export function FilterBar({ products }: { /** The products set by hand on the loaded devices. */ products: string[] }) {
   const { t } = useTranslation();
   const [route, go] = useRoute();
+  const mark = route.filters.mark ?? "";
+  // The product being filtered by stays in the list while the devices load.
+  const named = [...new Set([...products, ...(mark.startsWith("product:") ? [mark.slice(8)] : [])])].sort();
   const set = (key: string, value: string) => go({ filters: { ...route.filters, [key]: value } });
 
   return (
@@ -32,6 +36,16 @@ export function FilterBar() {
         </label>
       ))}
       {TYPED.map((key) => <Typed key={key} name={key} value={route.filters[key] ?? ""} onApply={(v) => set(key, v)} />)}
+      <label>
+        {t("analysis.mark.title")}{" "}
+        <select value={mark} onChange={(e) => set("mark", e.target.value)}>
+          <option value="">{t("analysis.all")}</option>
+          <option value="any">{t("analysis.mark.any")}</option>
+          <option value="none">{t("analysis.mark.none")}</option>
+          {named.map((p) => <option key={p} value={`product:${p}`}>{p}</option>)}
+          {CODES.map((c) => <option key={c} value={`status:${c}`}>{t(`cases.codes.${c}`)}</option>)}
+        </select>
+      </label>
       <button type="button" className="secondary" onClick={() => go({ filters: {} })}>{t("analysis.devices.clear")}</button>
     </div>
   );

@@ -20,7 +20,7 @@ from openpyxl import Workbook
 from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.db import kpi_lists
+from app.db import kpi_lists, marks
 from app.db.batches import setting
 from app.db.jobs import Handler, PermanentJobError
 from app.db.models import (
@@ -70,6 +70,8 @@ DEVICE_COLUMNS = (
     "sim",
     "created_date",
 )
+# Set by hand (app.db.marks), after the run's own columns. The monthly workbook has none of them.
+MARK_COLUMNS = ("marked_product", "marked_status")
 CUSTOMER_COLUMNS = (
     "customer_key",
     "customer_from_ax",
@@ -142,7 +144,19 @@ async def _rows(
     else:
         model, columns = BillingOverdueLine, OVERDUE_COLUMNS
     rows = await db.scalars(select(model).where(model.run_id == run_id, *where).order_by(model.id))
+    if model is DeviceResult:
+        return (*columns, *MARK_COLUMNS), await _with_marks(db, list(rows))
     return columns, list(rows)
+
+
+async def _with_marks(db: AsyncSession, rows: list[Any]) -> list[Any]:
+    """The device rows, each with its MARK_COLUMNS as plain attributes for the writers."""
+    marked = await marks.current(db, [r.device_key for r in rows])
+    for r in rows:
+        mark = marked.get(r.device_key)
+        r.marked_product = mark.product if mark else None
+        r.marked_status = mark.status if mark else None
+    return rows
 
 
 FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
@@ -277,6 +291,7 @@ async def _list_book(db: AsyncSession, run: ReconRun, payload: dict[str, Any]) -
             for d in await kpi_lists.list_devices(db, run, name, exact, after_id=None, limit=None)
             if all(want in fold(TYPED[k](d)) for k, want in typed.items())
         ]
+        columns, rows = (*columns, *MARK_COLUMNS), await _with_marks(db, rows)
     cells = [[_list_cell(getattr(r, c)) for c in columns] for r in rows]
     return build_list(name, [_header(c) for c in columns], cells)
 

@@ -470,6 +470,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/device-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Devices */
+        post: operations["mark_devices_api_v1_device_marks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-marks/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mark Products
+         * @description The products to choose from: those in the confirmed AX files.
+         */
+        get: operations["mark_products_api_v1_device_marks_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-marks/{batch_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Marks */
+        post: operations["undo_marks_api_v1_device_marks__batch_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devices/{key}/history": {
         parameters: {
             query?: never;
@@ -1800,6 +1854,7 @@ export interface components {
             device_key: string;
             /** Last Data Days */
             last_data_days: number | null;
+            mark?: components["schemas"]["MarkOut"] | null;
             /** On Ax */
             on_ax: boolean;
             /** On Invoice */
@@ -2112,6 +2167,54 @@ export interface components {
             ax_billing_code: string | null;
             /** Company */
             company: string;
+        };
+        /**
+         * MarkIn
+         * @description Only the fields sent change; null clears one.
+         */
+        MarkIn: {
+            /** Device Keys */
+            device_keys: string[];
+            /** Note */
+            note?: string | null;
+            /** Product */
+            product?: string | null;
+            /** Status */
+            status?: ("billed_in_ax" | "not_billable" | "terminated" | "duplicate" | "other") | null;
+        };
+        /**
+         * MarkOut
+         * @description What a person set by hand: a label that changes no figure.
+         */
+        MarkOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string | null;
+            /**
+             * Note
+             * @description With cases:read only, as is by
+             */
+            note: string | null;
+            /** Product */
+            product: string | null;
+            /** Status */
+            status: string | null;
+        };
+        /** MarkedOut */
+        MarkedOut: {
+            /** Batch Id */
+            batch_id: number;
+            /**
+             * Cases
+             * @description Open cases this resolved
+             */
+            cases: number;
+            /** Devices */
+            devices: number;
         };
         /** Me */
         Me: {
@@ -2768,6 +2871,16 @@ export interface components {
                     [key: string]: string;
                 };
             };
+        };
+        /** UndoneOut */
+        UndoneOut: {
+            /**
+             * Cases
+             * @description Cases opened again
+             */
+            cases: number;
+            /** Devices */
+            devices: number;
         };
         /** UnexplainedOut */
         UnexplainedOut: {
@@ -4252,6 +4365,117 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_devices_api_v1_device_marks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedOut"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_products_api_v1_device_marks_products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_marks_api_v1_device_marks__batch_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UndoneOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

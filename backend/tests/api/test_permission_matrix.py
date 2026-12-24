@@ -126,6 +126,10 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("PATCH", "/api/v1/cases/{case_id}"): CASE_WORKERS,
     ("POST", "/api/v1/cases/{case_id}/notes"): CASE_WORKERS,
     ("POST", "/api/v1/cases/bulk"): CASE_WORKERS,
+    # Marks set by hand on many devices.
+    ("GET", "/api/v1/device-marks/products"): CASE_WORKERS,
+    ("POST", "/api/v1/device-marks"): CASE_WORKERS,
+    ("POST", "/api/v1/device-marks/{batch_id}/undo"): CASE_WORKERS,
     # Rules: plan 6.5, the Analyst reads but does not edit them.
     ("GET", "/api/v1/rules"): REVIEW_READ,
     ("GET", "/api/v1/rules/versions"): REVIEW_READ,

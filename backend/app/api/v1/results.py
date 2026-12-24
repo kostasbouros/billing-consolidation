@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal, get_args
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api import pages
@@ -15,7 +15,7 @@ from app.api.problems import Problem
 from app.api.v1.runs import readable_run
 from app.auth.deps import require
 from app.auth.models import User
-from app.db import kpi_lists, results
+from app.db import kpi_lists, marks, results
 from app.db.models import ActiveUnitFinding, BillingOverdueLine, CustomerResult, DeviceResult
 from app.dimensions import DeviceListName, OutcomeName, Region, UnitStatus
 
@@ -49,6 +49,16 @@ FindingName = Literal[
 FlagKind = Literal["overdue", "no_last_invoice_date", "unknown_frequency"]
 
 
+class MarkOut(BaseModel):
+    """What a person set by hand: a label that changes no figure."""
+
+    product: str | None
+    status: str | None
+    note: str | None = Field(description="With cases:read only, as is by")
+    by: str | None
+    at: datetime
+
+
 class DeviceOut(BaseModel):
     device_key: str
     outcome: str
@@ -75,10 +85,24 @@ class DeviceOut(BaseModel):
     unit_model: str | None
     sim: str | None
     created_date: datetime | None
+    mark: MarkOut | None = None
 
     @classmethod
     def of(cls, d: DeviceResult) -> "DeviceOut":
         return cls.model_validate(d, from_attributes=True)
+
+
+def _mark(m: marks.Mark | None, user: User) -> MarkOut | None:
+    if m is None:
+        return None
+    reads = "cases:read" in user.permissions
+    return MarkOut(
+        product=m.product,
+        status=m.status,
+        note=m.note if reads else None,
+        by=m.by if reads else None,
+        at=m.at,
+    )
 
 
 class CustomerOut(BaseModel):
@@ -202,7 +226,12 @@ async def run_devices(
             rows = await results.devices(db, run_id, f, after_id=after, limit=limit)
         else:
             rows = await kpi_lists.list_devices(db, run, kpi_list, f, after_id=after, limit=limit)
-    return pages.page([DeviceOut.of(d) for d in rows], rows[-1].id if rows else None, limit)
+        marked = await marks.current(db, [d.device_key for d in rows])
+    items = [
+        DeviceOut.of(d).model_copy(update={"mark": _mark(marked.get(d.device_key), user)})
+        for d in rows
+    ]
+    return pages.page(items, rows[-1].id if rows else None, limit)
 
 
 @router.get("/{run_id}/ended-lines", responses={404: {}})
