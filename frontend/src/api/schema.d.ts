@@ -1609,6 +1609,8 @@ export interface components {
             assignee_id: number | null;
             /** Assignee Name */
             assignee_name: string | null;
+            /** @description A device case's row in that month's run, as the files described it */
+            device: components["schemas"]["DeviceOut"] | null;
             /** Due Date */
             due_date: string | null;
             /** Events */
@@ -1628,12 +1630,27 @@ export interface components {
             periods: string[];
             /** Resolution Code */
             resolution_code: string | null;
+            /**
+             * Seen In Period
+             * @description The month subject_name and device are from
+             */
+            seen_in_period: string | null;
             /** State */
             state: string;
             /** Subject Key */
             subject_key: string;
+            /**
+             * Subject Name
+             * @description From the newest month's run: a device's 3DT company (else its AX customer); a customer's AX name (else its key, the 3DT company). Null if no run names it
+             */
+            subject_name: string | null;
             /** Subject Type */
             subject_type: string;
+            /**
+             * Unit Name
+             * @description A device's 3DT unit name, else its AX vehicle
+             */
+            unit_name: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -1678,8 +1695,18 @@ export interface components {
             state: string;
             /** Subject Key */
             subject_key: string;
+            /**
+             * Subject Name
+             * @description From the newest month's run: a device's 3DT company (else its AX customer); a customer's AX name (else its key, the 3DT company). Null if no run names it
+             */
+            subject_name: string | null;
             /** Subject Type */
             subject_type: string;
+            /**
+             * Unit Name
+             * @description A device's 3DT unit name, else its AX vehicle
+             */
+            unit_name: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -1758,6 +1785,11 @@ export interface components {
             customer_from_ax: boolean;
             /** Customer Key */
             customer_key: string;
+            /**
+             * Customer Name
+             * @description AX `Πελάτης Τιμολόγησης` when customer_from_ax, else the 3DT company
+             */
+            customer_name: string;
             /** Flag */
             flag: string;
             /** Gap */
@@ -1850,6 +1882,11 @@ export interface components {
             customer_from_ax: boolean;
             /** Customer Key */
             customer_key: string;
+            /**
+             * Customer Name
+             * @description As on Customers: the AX customer's billing name, else the 3DT company
+             */
+            customer_name: string;
             /** Device Key */
             device_key: string;
             /** Last Data Days */

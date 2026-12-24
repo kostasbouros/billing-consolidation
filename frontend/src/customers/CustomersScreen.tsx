@@ -24,7 +24,8 @@ function customersSpec(t: TFunction, runId: number, onOpen: (c: Customer) => voi
     caption: t("frame.nav.customers"),
     rowKey: (c) => `${c.customer_key}|${c.customer_from_ax}`,
     columns: [
-      { key: "customer", label: t("dashboards.dimension.customer"), value: (c) => c.customer_key },
+      { key: "customer", label: t("dashboards.dimension.customer"), value: (c) => c.customer_name },
+      { key: "ax_code", label: t("analysis.col.axCode"), value: (c) => (c.customer_from_ax ? c.customer_key : "") },
       { key: "from_ax", label: t("analysis.col.fromAx"), value: (c) => t(c.customer_from_ax ? "common.yes" : "common.no") },
       n("td", t("analysis.col.tdDevices"), (c) => c.td_devices),
       n("ax", t("analysis.col.axDevices"), (c) => c.ax_devices),

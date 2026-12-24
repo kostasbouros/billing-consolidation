@@ -3,7 +3,7 @@ import type { Device } from "./pages";
 
 /** A device row as the API sends it: every field, empty unless the test sets it. */
 export const device = (key: string, more: Partial<Device> = {}): Device => ({
-  device_key: key, outcome: "unexplained", on_invoice: true, on_ax: false, customer_key: "C1", customer_from_ax: false,
+  device_key: key, outcome: "unexplained", on_invoice: true, on_ax: false, customer_key: "C1", customer_from_ax: false, customer_name: "C1",
   td_services: [], ax_entities: [], ax_products: [], probable_swap: false,
   td_region: null, td_company: null, td_unit_name: null, td_invoice_no: null,
   ax_billing_customer_code: null, ax_billing_customer_name: null, ax_vehicle: null,

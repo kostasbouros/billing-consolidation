@@ -438,6 +438,17 @@
             ],
             "title": "Assignee Name"
           },
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A device case's row in that month's run, as the files described it"
+          },
           "due_date": {
             "anyOf": [
               {
@@ -499,6 +510,19 @@
             ],
             "title": "Resolution Code"
           },
+          "seen_in_period": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The month subject_name and device are from",
+            "title": "Seen In Period"
+          },
           "state": {
             "title": "State",
             "type": "string"
@@ -507,9 +531,33 @@
             "title": "Subject Key",
             "type": "string"
           },
+          "subject_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the newest month's run: a device's 3DT company (else its AX customer); a customer's AX name (else its key, the 3DT company). Null if no run names it",
+            "title": "Subject Name"
+          },
           "subject_type": {
             "title": "Subject Type",
             "type": "string"
+          },
+          "unit_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A device's 3DT unit name, else its AX vehicle",
+            "title": "Unit Name"
           },
           "updated_at": {
             "format": "date-time",
@@ -529,6 +577,10 @@
           "resolution_code",
           "periods",
           "updated_at",
+          "subject_name",
+          "unit_name",
+          "seen_in_period",
+          "device",
           "history",
           "notes",
           "events"
@@ -641,9 +693,33 @@
             "title": "Subject Key",
             "type": "string"
           },
+          "subject_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the newest month's run: a device's 3DT company (else its AX customer); a customer's AX name (else its key, the 3DT company). Null if no run names it",
+            "title": "Subject Name"
+          },
           "subject_type": {
             "title": "Subject Type",
             "type": "string"
+          },
+          "unit_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A device's 3DT unit name, else its AX vehicle",
+            "title": "Unit Name"
           },
           "updated_at": {
             "format": "date-time",
@@ -662,7 +738,9 @@
           "due_date",
           "resolution_code",
           "periods",
-          "updated_at"
+          "updated_at",
+          "subject_name",
+          "unit_name"
         ],
         "title": "CaseOut",
         "type": "object"
@@ -914,6 +992,11 @@
             "title": "Customer Key",
             "type": "string"
           },
+          "customer_name": {
+            "description": "AX `\u03a0\u03b5\u03bb\u03ac\u03c4\u03b7\u03c2 \u03a4\u03b9\u03bc\u03bf\u03bb\u03cc\u03b3\u03b7\u03c3\u03b7\u03c2` when customer_from_ax, else the 3DT company",
+            "title": "Customer Name",
+            "type": "string"
+          },
           "flag": {
             "title": "Flag",
             "type": "string"
@@ -937,6 +1020,7 @@
         "required": [
           "customer_key",
           "customer_from_ax",
+          "customer_name",
           "td_devices",
           "ax_devices",
           "outcomes",
@@ -1213,6 +1297,11 @@
             "title": "Customer Key",
             "type": "string"
           },
+          "customer_name": {
+            "description": "As on Customers: the AX customer's billing name, else the 3DT company",
+            "title": "Customer Name",
+            "type": "string"
+          },
           "device_key": {
             "title": "Device Key",
             "type": "string"
@@ -1379,6 +1468,7 @@
           "on_ax",
           "customer_key",
           "customer_from_ax",
+          "customer_name",
           "td_region",
           "td_company",
           "td_unit_name",

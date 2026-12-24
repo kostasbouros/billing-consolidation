@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { device } from "../devices/testing";
 import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
 import { CasesScreen } from "./CasesScreen";
 
@@ -14,12 +15,23 @@ const READER = { ...ME_ADMIN, id: 6, permissions: ["cases:read"] };
 const aCase = (id: number, key: string, more: object = {}) => ({
   id, subject_type: "device", subject_key: key, opened_in_period: "2026-11-01", state: "open",
   assignee_id: null, assignee_name: null, due_date: null, resolution_code: null,
-  periods: ["2026-11-01", "2026-12-01"], updated_at: "2026-12-20T10:00:00Z", ...more,
+  periods: ["2026-11-01", "2026-12-01"], updated_at: "2026-12-20T10:00:00Z", subject_name: null, unit_name: null, ...more,
 });
-const LIST = { items: [aCase(1, "D2"), aCase(2, "D3", { assignee_id: 9, assignee_name: "Maria" })], next_cursor: null };
+const LIST = {
+  items: [
+    aCase(1, "D2", { subject_name: "ACME FLEET", unit_name: "ABC-1234" }),
+    aCase(2, "D3", { assignee_id: 9, assignee_name: "Maria" }),
+  ],
+  next_cursor: null,
+};
 const GRANTEES = { users: [{ id: 9, display_name: "Maria" }], roles: [] };
 const DETAIL = {
-  ...aCase(1, "D2"),
+  ...aCase(1, "D2", { subject_name: "ACME FLEET", unit_name: "ABC-1234" }),
+  seen_in_period: "2026-12-01",
+  device: device("D2", {
+    td_company: "ACME FLEET", td_unit_name: "ABC-1234", td_invoice_no: "27032",
+    unexplained_group: "company_in_ax", unit_status: "Inactive",
+  }),
   history: [
     { period: "2026-11-01", run_id: 4, outcome: "unexplained" },
     { period: "2026-12-01", run_id: 7, outcome: "unexplained" },
@@ -44,6 +56,74 @@ test("open cases are grouped by assignee and list their months", async () => {
   expect(groups.map((g) => within(g).getAllByRole("row")[0]!.textContent)).toEqual(["Unassigned (1)", "Maria (1)"]);
   expect(within(table).getAllByText("November 2026, December 2026")).toHaveLength(2);
   expect(api.calls.find((c) => c.path === "/api/v1/cases")?.query).toContain("state=open");
+});
+
+test("the list names each case's company and unit, so a case can be found without opening it", async () => {
+  fakeApi({
+    "GET /api/v1/cases": { status: 200, body: LIST },
+    "GET /api/v1/dashboards/grantees": { status: 200, body: GRANTEES },
+  });
+  openAt("/cases");
+  const table = await screen.findByRole("table");
+  const header = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+  expect(header).toContain("Company");
+  expect(header).toContain("Unit name");
+  const d2 = within(table).getByRole("link", { name: "Device D2" }).closest("tr")!;
+  expect(within(d2).getByText("ACME FLEET")).toBeTruthy();
+  expect(within(d2).getByText("ABC-1234")).toBeTruthy();
+});
+
+test("a device case shows what each file said in its newest month, and where to fix it", async () => {
+  fakeApi({
+    "GET /api/v1/cases": { status: 200, body: LIST },
+    "GET /api/v1/dashboards/grantees": { status: 200, body: GRANTEES },
+    "GET /api/v1/cases/1": { status: 200, body: DETAIL },
+  });
+  openAt("/cases/1");
+  const drawer = await screen.findByRole("dialog", { name: "Device D2" });
+  expect(within(drawer).getByText("ACME FLEET · ABC-1234")).toBeTruthy();
+  expect(within(drawer).getByText("From the files of December 2026")).toBeTruthy();
+  const invoice = within(drawer).getByRole("region", { name: "3DT invoice" });
+  expect(within(invoice).getByText("27032")).toBeTruthy();
+  const fix = within(drawer).getByRole("region", { name: "Where to fix it" });
+  const advice = within(fix).getAllByRole("listitem").map((li) => li.textContent);
+  expect(advice).toHaveLength(2);
+  expect(advice[0]).toMatch(/no AX line carries this serial/);
+  expect(advice[1]).toMatch(/inactive/);
+});
+
+test("a device with no unit listing row is advised to be checked in 3DT", async () => {
+  fakeApi({
+    "GET /api/v1/cases": { status: 200, body: LIST },
+    "GET /api/v1/cases/1": { status: 200, body: { ...DETAIL, device: { ...DETAIL.device, unit_status: null } } },
+  });
+  openAt("/cases/1", READER);
+  const fix = await screen.findByRole("region", { name: "Where to fix it" });
+  const advice = within(fix).getAllByRole("listitem").map((li) => li.textContent);
+  expect(advice[1]).toMatch(/not in the unit listing/);
+});
+
+test("a device the newest month's run does not have says so", async () => {
+  fakeApi({
+    "GET /api/v1/cases": { status: 200, body: LIST },
+    "GET /api/v1/cases/1": { status: 200, body: { ...DETAIL, device: null } },
+  });
+  openAt("/cases/1", READER);
+  const drawer = await screen.findByRole("dialog", { name: "Device D2" });
+  expect(within(drawer).getByText("This device is not in the published run of December 2026.")).toBeTruthy();
+  expect(within(drawer).queryByRole("region", { name: "Where to fix it" })).toBeNull();
+});
+
+test("a customer case is titled with the customer's name", async () => {
+  fakeApi({
+    "GET /api/v1/cases": { status: 200, body: LIST },
+    "GET /api/v1/cases/1": {
+      status: 200,
+      body: { ...DETAIL, subject_type: "customer", subject_key: "C1", subject_name: "ACME SA", unit_name: null, device: null },
+    },
+  });
+  openAt("/cases/1", READER);
+  expect(await screen.findByRole("dialog", { name: "Customer ACME SA (C1)" })).toBeTruthy();
 });
 
 test("bulk resolve sends the picked cases with a reason, then reloads", async () => {

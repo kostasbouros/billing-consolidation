@@ -20,7 +20,7 @@ from openpyxl import Workbook
 from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.db import kpi_lists, marks
+from app.db import kpi_lists, marks, results
 from app.db.batches import setting
 from app.db.jobs import Handler, PermanentJobError
 from app.db.models import (
@@ -75,6 +75,7 @@ MARK_COLUMNS = ("marked_product", "marked_status")
 CUSTOMER_COLUMNS = (
     "customer_key",
     "customer_from_ax",
+    "customer_name",
     "td_devices",
     "ax_devices",
     "matched_id",
@@ -146,7 +147,16 @@ async def _rows(
     rows = await db.scalars(select(model).where(model.run_id == run_id, *where).order_by(model.id))
     if model is DeviceResult:
         return (*columns, *MARK_COLUMNS), await _with_marks(db, list(rows))
+    if model is CustomerResult:
+        return columns, await _with_names(db, run_id, list(rows))
     return columns, list(rows)
+
+
+async def _with_names(db: AsyncSession, run_id: int, rows: list[Any]) -> list[Any]:
+    """The customer rows, each with its customer_name as a plain attribute for the writers."""
+    for r, name in zip(rows, await results.customer_names(db, rows), strict=True):
+        r.customer_name = name
+    return rows
 
 
 async def _with_marks(db: AsyncSession, rows: list[Any]) -> list[Any]:
@@ -277,7 +287,8 @@ async def _list_book(db: AsyncSession, run: ReconRun, payload: dict[str, Any]) -
     name, filters = payload["list"], payload["filters"]
     columns: Sequence[str]
     if name == "customers_gap":
-        columns, rows = CUSTOMER_COLUMNS, list(await kpi_lists.other_rows(db, run, name))
+        rows = await _with_names(db, run.id, list(await kpi_lists.other_rows(db, run, name)))
+        columns = CUSTOMER_COLUMNS
     elif name == "overdue_lines":
         columns, rows = OVERDUE_COLUMNS, list(await kpi_lists.other_rows(db, run, name))
     elif name == "active_not_billed":

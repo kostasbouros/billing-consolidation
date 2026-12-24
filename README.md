@@ -67,7 +67,7 @@ curl -b jar -H 'Idempotency-Key: run-nov-1' -H 'Content-Type: application/json' 
 curl -b jar $API/runs/1                              # queued, running, succeeded or failed; totals; integrity_ok
 curl -b jar $API/runs/1/kpis                         # headline counts and the period_kpi values
 curl -b jar "$API/runs/1/devices?outcome=unexplained&unit_status=Active&limit=200"   # then &cursor=<next_cursor>
-curl -b jar $API/runs/1/customers                    # also /products /services /unexplained /active-findings /overdue /ended-lines
+curl -b jar $API/runs/1/customers                    # each row with customer_name (AX billing name, else the 3DT company); also /products /services /unexplained /active-findings /overdue /ended-lines
 curl -b jar -X POST $API/runs/1/publish              # needs integrity_ok; unpublishes the month's earlier run
 curl -b jar -X POST $API/periods/2026-11/lock        # needs a published run; refuses uploads, confirm, runs, publish
 curl -b jar -X POST $API/periods/2026-11/unlock      # Administrator only
@@ -151,8 +151,8 @@ Publishing the month again with another run replaces that month's links. Cases a
 Rules are edited by Administrators and Billing managers; mappings by Analysts too.
 
 ```sh
-curl -b jar "$API/cases?state=open&period=2026-11"   # the queue, with each case's months
-curl -b jar $API/cases/7                            # history (month, run, outcome), notes, state changes
+curl -b jar "$API/cases?state=open&period=2026-11"   # the queue, with each case's months, subject_name and unit_name
+curl -b jar $API/cases/7                            # the device as its newest month saw it (device, seen_in_period), history (month, run, outcome), notes, state changes
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -X PATCH \
      -d '{"state":"resolved","resolution_code":"billed_in_ax"}' $API/cases/7   # a reason is required
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"body":"Asked the reseller"}' $API/cases/7/notes
@@ -329,7 +329,8 @@ audit rows but never change or delete them; migrations run as the owner.
   matching rows; Active-units check and Overdue billing also filter by finding or kind on the
   server. **Export** (roles that may export) asks for the region, prepares the file and then offers
   the download.
-- **Customers:** one row per customer and side, with the flag filter. Click a row for its figures and
+- **Customers:** one row per customer and side, named from the file that names it (the AX billing
+  name, with the code under AX code, else the 3DT company), with the flag filter. Click a row for its figures and
   devices; "Open in Devices" shows them in the device grid.
 - **Devices:** every device of the run in one list; more load as you scroll. The filters at the top
   are kept in the address, so a dashboard's click-through lands here already filtered. Click a row

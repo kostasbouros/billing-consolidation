@@ -17,7 +17,7 @@ export function deviceColumns(t: (k: string) => string): Column<Device>[] {
   return [
     { key: "device", label: t("analysis.col.device"), value: (d) => d.device_key },
     { key: "outcome", label: t("dashboards.dimension.outcome"), value: (d) => valueName(t, "outcome", d.outcome) },
-    { key: "customer", label: t("dashboards.dimension.customer"), value: (d) => d.customer_key },
+    { key: "customer", label: t("dashboards.dimension.customer"), value: (d) => d.customer_name },
     { key: "company", label: t("dashboards.dimension.company"), value: (d) => d.td_company ?? null },
     { key: "unit", label: t("analysis.col.unitName"), value: (d) => d.td_unit_name ?? null },
     { key: "vehicle", label: t("analysis.col.vehicle"), value: (d) => d.ax_vehicle ?? null },

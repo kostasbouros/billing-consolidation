@@ -58,6 +58,7 @@ DEVICE_HEADER = [
 CUSTOMER_HEADER = [
     "customer_key",
     "customer_from_ax",
+    "customer_name",
     "td_devices",
     "ax_devices",
     "matched_id",
@@ -113,6 +114,12 @@ def test_csv_views_have_their_headers_and_rows(portal: Portal) -> None:
     assert {row[1] for row in unexplained[1:]} == {"unexplained"}
     assert customers[0] == CUSTOMER_HEADER
     assert len(customers) - 1 == 108
+    # Πελάτης Τιμολόγησης of billing code 542655552 in tests/fixtures/ax.xlsx (raw cells).
+    named = {(r[0], r[1]): r[2] for r in customers[1:]}
+    assert named[("542655552", "true")] == (
+        "TTOTHON ΒΑΨΒΧΝΜΖΓ & ΙΡΖΤΧΦΥΟΖΗΠ ΒΦΥΥΗΑΟΖΘΡΜΠ ΤΕΜΥΘΗΟΦΛΦΧ ΗΖ"
+    )
+    assert all(name == key for (key, ax), name in named.items() if ax == "false")
     assert findings[0] == FINDING_HEADER
     assert len(findings) - 1 == 9
     assert overdue == [OVERDUE_HEADER]

@@ -2,9 +2,9 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import ActiveUnitFinding, BillingOverdueLine, CustomerResult, DeviceResult
@@ -98,6 +98,37 @@ async def customers(
     elif flag is not None:
         where.append(CustomerResult.flag == flag)
     return await _page(db, CustomerResult, run_id, where, after_id, limit)
+
+
+class _Named(Protocol):
+    run_id: int
+    customer_key: str
+    customer_from_ax: bool
+
+
+async def customer_names(db: AsyncSession, rows: Sequence[_Named]) -> list[str]:
+    """Each customer or device row's customer name, from the file that names it: an AX
+    customer's `Πελάτης Τιμολόγησης` (from any of its devices' AX lines in the row's run; the
+    last name in sort order if lines disagree), else its key, which is already the 3DT company.
+    Falls back to the key. One query, whatever the number of rows."""
+    wanted = {(r.run_id, r.customer_key) for r in rows if r.customer_from_ax}
+    names: dict[tuple[int, str], str] = {}
+    if wanted:
+        d = DeviceResult
+        query = (
+            select(d.run_id, d.customer_key, func.max(d.ax_billing_customer_name))
+            .where(tuple_(d.run_id, d.customer_key).in_(wanted), d.customer_from_ax)
+            .where(d.ax_billing_customer_name.is_not(None))
+            .group_by(d.run_id, d.customer_key)
+        )
+        found = (await db.execute(query)).tuples()
+        names = {(r, k): n.strip() for r, k, n in found if n and n.strip()}
+    return [
+        names.get((r.run_id, r.customer_key), r.customer_key)
+        if r.customer_from_ax
+        else r.customer_key
+        for r in rows
+    ]
 
 
 async def active_findings(

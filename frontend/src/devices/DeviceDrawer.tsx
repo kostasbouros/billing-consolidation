@@ -17,7 +17,7 @@ export function DeviceDrawer({ device: d, onClose }: { device: Device; onClose: 
   return (
     <Drawer title={t("analysis.device.title", { key: d.device_key })} onClose={onClose}>
       <p>
-        {valueName(t, "outcome", d.outcome)} · {t("dashboards.dimension.customer")}: {d.customer_key}
+        {valueName(t, "outcome", d.outcome)} · {t("dashboards.dimension.customer")}: {d.customer_name === d.customer_key ? d.customer_key : `${d.customer_name} (${d.customer_key})`}
         {d.probable_swap && ` · ${t("analysis.device.swap")}`}
       </p>
       {d.review_reason && <p>{t("analysis.device.review")}: {d.review_reason}</p>}

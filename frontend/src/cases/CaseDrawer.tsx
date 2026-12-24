@@ -6,6 +6,8 @@ import { Drawer } from "../analysis/Drawer";
 import type { Language } from "../i18n";
 import { valueName } from "../dashboards/widgets/common";
 import { formatDateTime, formatPeriod } from "../i18n/format";
+import { DeviceFacts } from "../devices/DeviceDrawer";
+import type { Device } from "../devices/pages";
 import { CODES, STATES, type User } from "./CasesScreen";
 
 type Me = components["schemas"]["Me"];
@@ -59,8 +61,14 @@ export function CaseDrawer({ caseId, me, users, onChanged, onClose }: {
     );
   }
   const closing = state === "resolved" || state === "approved_exception";
+  const month = (day: string) => formatPeriod(day.slice(0, 7), i18n.language as Language);
+  const customer = detail.subject_type === "customer";
+  const named = customer && detail.subject_name && detail.subject_name !== detail.subject_key
+    ? `${detail.subject_name} (${detail.subject_key})` : detail.subject_key;
+  const about = customer ? "" : [detail.subject_name, detail.unit_name].filter(Boolean).join(" · ");
   return (
-    <Drawer title={`${t(`cases.types.${detail.subject_type}`)} ${detail.subject_key}`} onClose={onClose}>
+    <Drawer title={`${t(`cases.types.${detail.subject_type}`)} ${named}`} onClose={onClose}>
+      {about && <p>{about}</p>}
       <p>{t(`cases.states.${detail.state}`)}{detail.resolution_code && ` · ${t(`cases.codes.${detail.resolution_code}`)}`}</p>
       {error && <p className="error" role="alert">{error}</p>}
       {works && (
@@ -94,6 +102,7 @@ export function CaseDrawer({ caseId, me, users, onChanged, onClose }: {
           </label>
         </div>
       )}
+      {!customer && <CaseDevice device={detail.device ?? null} seenIn={detail.seen_in_period ? month(detail.seen_in_period) : null} />}
       <section aria-label={t("cases.months")}>
         <h3>{t("cases.months")}</h3>
         <ul>
@@ -136,5 +145,33 @@ export function CaseDrawer({ caseId, me, users, onChanged, onClose }: {
         </ul>
       </section>
     </Drawer>
+  );
+}
+
+/** Advice on where the gap can be put right, from the device's unexplained group and unit
+ * status as the newest month's run found them. */
+function fixes(d: Device): string[] {
+  const advice = [d.unexplained_group === "company_in_ax" || d.unexplained_group === "company_not_in_ax"
+    ? `cases.fix.${d.unexplained_group}` : "cases.fix.other"];
+  // No unit listing row: the run stores no status (the devices filter calls it not_in_listing).
+  if (d.unit_status === null) advice.push("cases.fix.not_in_listing");
+  else if (d.unit_status === "Inactive") advice.push("cases.fix.Inactive");
+  return advice;
+}
+
+/** A device case's device as the files described it in the case's newest month. */
+function CaseDevice({ device, seenIn }: { device: Device | null; seenIn: string | null }) {
+  const { t } = useTranslation();
+  if (!seenIn) return <p className="muted">{t("cases.noRun")}</p>;
+  if (!device) return <p className="muted">{t("cases.notInRun", { month: seenIn })}</p>;
+  return (
+    <>
+      <section aria-label={t("cases.fix.title")}>
+        <h3>{t("cases.fix.title")}</h3>
+        <ul>{fixes(device).map((k) => <li key={k}>{t(k)}</li>)}</ul>
+      </section>
+      <p className="muted">{t("cases.seenIn", { month: seenIn })}</p>
+      <DeviceFacts device={device} />
+    </>
   );
 }
