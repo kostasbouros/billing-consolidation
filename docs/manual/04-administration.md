@@ -45,8 +45,8 @@ The permission list:
 | Permission | Allows |
 |---|---|
 | users:manage | Manage users and their roles |
-| periods:read / create / lock / unlock | See, open, lock, reopen a month |
-| imports:read / create / confirm / download | See, upload, confirm or supersede, download an original file |
+| periods:read / create / lock / unlock / delete | See, open, lock, reopen, delete a month |
+| imports:read / create / confirm / download / delete | See, upload and match columns, confirm or supersede, download an original file, remove a file with the runs that used it |
 | profiles:read, jobs:read | See import profiles and background jobs |
 | runs:read / create / publish | See, start and publish runs (Viewer, Operations and Auditor: published only) |
 | exports:create | Export a run |
@@ -65,7 +65,7 @@ Role grants:
 | Role | Permissions |
 |---|---|
 | Administrator | all |
-| Billing manager | read set; periods create and lock; imports create, confirm, download; runs create and publish; exports; roles and settings read; rules edit; own dashboards; case and mapping work |
+| Billing manager | read set; periods create, lock and delete; imports create, confirm, download and delete; runs create and publish; exports; roles and settings read; rules edit; own dashboards; case and mapping work |
 | Analyst | read set; imports create; runs create; exports; own dashboards; case work; mapping edit; rules read |
 | Viewer | periods and runs read; own dashboards |
 | Operations | as Viewer, plus lists:export |
@@ -97,6 +97,7 @@ Each field shows its range ("From 5 to 1440"). A value outside it is stopped by 
 
 - A failed sign-in is recorded with no actor and only the SHA-256 of the e-mail.
 - Imports, runs, exports, retention purges (`retention.purge`) and folder imports (user agent `folder-import`) are recorded.
+- Removing a file is `import.remove`, with its name and how many runs and exports went with it. Deleting a month is `period.delete`. Matching columns by hand is `import.match`, with the kind of file and how many columns were chosen, not the headings or any value.
 - Marking devices by hand is `device.mark` and taking it back `device.mark_undo`: the product, the status and the number of devices and cases, not which devices.
 - It never holds IMEIs, note text, rule patterns or company names.
 
@@ -188,6 +189,9 @@ Failures are counted over `lockout_window_minutes` (15). After `lockout_max_emai
 | `migrate` stops with "Name or service not known"; API, worker and web never start | `POSTGRES_PASSWORD` contains `@` or another URL character | Use letters and digits only. If the database already exists, also change the password inside Postgres to match (`ALTER ROLE ... PASSWORD`), or recreate the volume if its data is disposable |
 | Summary panel: "The last attempt failed: PermanentJobError: no Anthropic API key is set (ANTHROPIC_API_KEY)" | `ANTHROPIC_API_KEY` empty | Set it, then `docker compose up -d --build` |
 | AI summary, or the Translations page, shows "off on this server" | `AI_SUMMARY_PROVIDER` empty | Set it to `anthropic` |
+| Someone removed the wrong file or month | Removing cannot be undone | Upload the files again and run the month. If they are lost, restore a backup from before the removal (4.7) |
+| A file had to go for data protection reasons | Copies remain in backups, in downloads and in the folder import's `processed/` folder | Delete those by hand; nightly backups are deleted by age |
+| A file keeps loading with the wrong columns | A saved match is wrong | Upload the file, choose **Change columns** on its review page and correct it. The saved match is replaced |
 | Set-password link says invalid or expired | Used once or older than 24 hours | Issue a new link |
 | Restore drill prints `FAILED` | Backup unreadable or totals differ | Same-day action; run `backup.sh` and rerun the drill |
 | A month will not accept changes | It is locked | An Administrator unlocks it through the API (`POST /api/v1/periods/<month>/unlock`; see Part 3, step 9); there is no button yet |

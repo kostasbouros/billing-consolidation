@@ -243,6 +243,7 @@
       "none": "No month is open yet",
       "open": "Open a month",
       "openButton": "Open",
+      "delete": "Delete month",
       "failed": "The months could not be loaded"
     },
     "drop": {
@@ -268,6 +269,7 @@
       "stage": {
         "uploaded": "Waiting to be read",
         "validating": "Being checked",
+        "needs_mapping": "Needs columns",
         "needs_review": "Ready for review",
         "ready": "Confirmed",
         "failed": "Failed",
@@ -325,10 +327,120 @@
       "issuesFailed": "The issues could not be loaded",
       "download": "Download",
       "downloadOf": "Download {{name}}",
+      "removeOf": "Remove {{name}}",
       "review": "Review",
       "reviewOf": "Review {{name}}",
       "row": "row {{row}}",
-      "unknownSource": "Not known yet"
+      "unknownSource": "–",
+      "match": "Match columns",
+      "matchOf": "Match columns of {{name}}"
+    },
+    "issue": {
+      "unknown_source": "Not a 3DT invoice, AX agreements or unit listing as it stands; match its columns.",
+      "customer_invoices": "This is a list of customer invoices. It has no device column, so it can't be used here. Export the AX agreements instead and send that file.",
+      "snapshot_missing": "The rows above the headings don't give the report's date; match the columns and enter it.",
+      "missing_columns": "Not found in the file: {{names}}"
+    },
+    "match": {
+      "title": "Match columns: {{name}}",
+      "reading": "Reading {{name}}…",
+      "help": "Choose which column of the file holds each item. The match is remembered for later files with the same headings. If no column holds a device number, the file can't be used here: remove it and send the AX agreements, the 3DT invoice or the unit listing.",
+      "source": "This file is a",
+      "headerRow": "Headings are in row",
+      "reportDate": "Date and time of the report (Athens)",
+      "line": "Business line",
+      "choose": "Choose…",
+      "none": "Not in the file",
+      "required": "Required",
+      "either": "One of these two is needed:",
+      "optional": "Optional",
+      "optionalMissing_one": "Optional ({{count}} not found)",
+      "optionalMissing_other": "Optional ({{count}} not found)",
+      "filled_one": "{{n}} row filled",
+      "filled_other": "{{n}} rows filled",
+      "examples": "e.g. {{values}}",
+      "load": "Load file",
+      "change": "Change columns",
+      "by": {
+        "person": "Columns matched by {{name}} on {{at}}.",
+        "saved": "Read with the columns {{name}} matched on {{at}}."
+      },
+      "sure": {
+        "same": "same name",
+        "saved": "saved match",
+        "check": "please check",
+        "yours": "your choice",
+        "needed": "needed",
+        "notInFile": "left blank"
+      },
+      "warning": {
+        "empty": "This column is empty.",
+        "mostly_empty": "More than half of this column is empty; a device number is usually on most rows.",
+        "repeated": "The same few values repeat; a device number is usually different on each row.",
+        "not_dates": "Most of these values are not dates.",
+        "not_elapsed": "Most of these values do not look like \"595 days ago\".",
+        "not_numbers": "Most of these values are not numbers."
+      },
+      "field": {
+        "invoice_3dt": {
+          "invoice": "Invoice number",
+          "unit_name": "Unit name",
+          "imei": "Device ID",
+          "company": "Company",
+          "service_name": "Service"
+        },
+        "ax": {
+          "agreement": "Agreement",
+          "line_no": "Line number",
+          "serial": "Device ID",
+          "vehicle_plate": "Vehicle plate",
+          "billing_customer_code": "Billing customer code",
+          "billing_customer_name": "Billing customer",
+          "job_number": "Job number",
+          "line_property": "Charged or not",
+          "billing_frequency": "Billing frequency",
+          "last_invoice_date": "Last invoice date",
+          "service_start": "Service start",
+          "service_end": "Service end",
+          "product": "Product"
+        },
+        "unit_listing": {
+          "identifier": "Device ID",
+          "company": "Company",
+          "unit_name": "Unit name",
+          "status": "Unit status",
+          "product_info": "Product",
+          "last_data_elapsed_days": "Days since last data",
+          "last_data_received": "Last data received"
+        }
+      }
+    },
+    "removal": {
+      "askFile": "Remove {{name}}?",
+      "askMonth": "Delete {{period}}?",
+      "unused": "No run used this file.",
+      "fileRuns_one": "This also removes {{count}} run that used it.",
+      "fileRuns_other": "This also removes {{count}} runs that used it.",
+      "fileExports_one": "{{count}} exported file is removed.",
+      "fileExports_other": "{{count}} exported files are removed.",
+      "monthGoes": "{{files}}, {{runs}} and {{exports}} are removed.",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "runs_one": "{{count}} run",
+      "runs_other": "{{count}} runs",
+      "exports_one": "{{count}} exported file",
+      "exports_other": "{{count}} exported files",
+      "trends": "The month's figures leave the trend chart.",
+      "unpublished": "{{period}} will have no published results until you run it again.",
+      "cases_one": "{{count}} review case stays and waits for new data.",
+      "cases_other": "{{count}} review cases stay and wait for new data.",
+      "noUndo": "This can't be undone.",
+      "type": "Type {{period}} to delete it",
+      "remove": "Remove",
+      "delete": "Delete",
+      "removed": "Removed",
+      "fileDone": "{{name}} was removed.",
+      "monthDone": "{{period}} was deleted."
     },
     "strip": {
       "sources": "Sources of the month",
@@ -768,6 +880,9 @@
     "seenIn": "From the files of {{month}}",
     "notInRun": "This device is not in the published run of {{month}}.",
     "noRun": "No published month describes this case yet.",
+    "waiting": "Waiting for new data",
+    "waitingMonth": "{{month}} (waiting for new data)",
+    "waitingWhy": "This month's results were removed. The case is updated when the month is published again.",
     "fix": {
       "title": "Where to fix it",
       "company_in_ax": "3DT invoices this device and its company is an AX customer, but no AX line carries this serial. Add or correct the agreement line in AX (SERIAL), or check the IMEI in 3DT if the unit was swapped.",

@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import type { Language } from "../i18n";
+import { formatPeriod } from "../i18n/format";
 import { FollowBatch } from "./BatchStage";
 import { Dropzone } from "./Dropzone";
 import { History } from "./History";
+import { MatchColumns } from "./MatchColumns";
 import { MonthBar, type Month } from "./MonthBar";
 import { Preview } from "./Preview";
 import { StatusStrip } from "./StatusStrip";
@@ -15,11 +18,16 @@ type Me = components["schemas"]["Me"];
 /** Plan 7.3: a month's files, from upload to a published run. The month's imports are loaded
  * once here and shared by the history, the preview and the status strip. */
 export function ImportsScreen({ me }: { me: Me }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [month, setMonth] = useState<Month | null>(null);
   const [batches, setBatches] = useState<Batch[] | "failed" | null>(null);
   const [reviewing, setReviewing] = useState<number | null>(null);
+  const [matching, setMatching] = useState<number | null>(null);
+  const [following, setFollowing] = useState<number | null>(null); // sent again with its columns matched
   const [version, setVersion] = useState(0);
+  const [removed, setRemoved] = useState<number[]>([]);
+  const [done, setDone] = useState<string | null>(null);
+  const notice = useRef<HTMLParagraphElement>(null);
   const may = (p: string) => me.permissions.includes(p);
   const period = month?.period;
 
@@ -28,6 +36,8 @@ export function ImportsScreen({ me }: { me: Me }) {
 
   useEffect(() => {
     setReviewing(null);
+    setMatching(null);
+    setFollowing(null);
     setBatches(null); // never the previous month's files under this month's name
   }, [period]);
 
@@ -43,6 +53,24 @@ export function ImportsScreen({ me }: { me: Me }) {
     };
   }, [period, version]);
 
+  /** The file was read again: open what it needs next. */
+  const readAgain = useCallback((b: Batch) => {
+    setFollowing(null);
+    if (b.status === "needs_mapping") setMatching(b.id);
+    else setReviewing(b.id);
+    reload();
+  }, [reload]);
+
+  useEffect(() => {
+    if (done) notice.current?.focus(); // the button that was pressed is gone
+  }, [done]);
+
+  function fileRemoved(b: Batch) {
+    setRemoved((old) => [...old, b.id]);
+    setDone(t("imports.removal.fileDone", { name: b.original_filename }));
+    reload();
+  }
+
   if (!may("imports:read")) {
     return (
       <>
@@ -54,24 +82,39 @@ export function ImportsScreen({ me }: { me: Me }) {
 
   const list = Array.isArray(batches) ? batches : [];
   const review = list.find((b) => b.id === reviewing && b.status === "needs_review");
+  const toMatch = list.find((b) => b.id === matching && ["needs_mapping", "needs_review"].includes(b.status));
+  const followed = list.find((b) => b.id === following);
+  const onMatch = may("imports:create") && month?.status !== "locked" ? setMatching : undefined;
   const replaces = review && list.find((b) => b.status === "ready" && b.source_type === review.source_type);
   return (
     <>
       <h1>{t("imports.title")}</h1>
-      <MonthBar me={me} onMonth={setMonth} refresh={version} />
+      <MonthBar me={me} onMonth={setMonth} refresh={version}
+        onDeleted={(p) => setDone(t("imports.removal.monthDone", { period: formatPeriod(p, i18n.language as Language) }))} />
+      <p role="status" ref={notice} tabIndex={-1} className="removed">{done}</p>
       {month && (
         <>
-          {may("runs:read") && <StatusStrip key={month.period} me={me} month={month} batches={list} onChanged={reload} />}
+          {may("runs:read") && <StatusStrip key={`${month.period}-${removed.length}`} me={me} month={month} batches={list} onChanged={reload} />}
           {may("imports:create") && (
             <Dropzone key={`drop-${month.period}`} period={month.period} locked={month.status === "locked"}
-              onUploaded={() => undefined} onRefused={reload} sent={(id) => <FollowBatch id={id} listed={list.find((b) => b.id === id)} onSettled={reload} />} />
+              onUploaded={() => undefined} onRefused={reload} sent={(id) => removed.includes(id) ? <span className="muted">{t("imports.removal.removed")}</span>
+                : <FollowBatch id={id} listed={list.find((b) => b.id === id)} onSettled={reload} onMatch={onMatch} />} />
           )}
-          {review && (
+          {followed && (
+            <p>{followed.original_filename}: <FollowBatch id={followed.id} onSettled={readAgain} /></p>
+          )}
+          {toMatch && !followed && onMatch && (
+            <MatchColumns key={`match-${toMatch.id}`} batch={toMatch} onCancel={() => setMatching(null)}
+              onSent={() => { setMatching(null); setReviewing(null); setFollowing(toMatch.id); }} />
+          )}
+          {review && !toMatch && !followed && (
             <Preview key={review.id} batch={review} ready={replaces} canConfirm={may("imports:confirm") && month.status !== "locked"}
+              onMatch={onMatch && (() => onMatch(review.id))}
               onChanged={() => { setReviewing(null); reload(); }} onRefused={reload} />
           )}
           <h2>{t("imports.history.title")}</h2>
-          <History batches={batches} canDownload={may("imports:download")} onReview={setReviewing} />
+          <History batches={batches} canDownload={may("imports:download")} onReview={(id) => { setMatching(null); setReviewing(id); }} onMatch={onMatch}
+            onRemoved={may("imports:delete") ? fileRemoved : undefined} />
         </>
       )}
     </>

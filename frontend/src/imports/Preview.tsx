@@ -5,17 +5,19 @@ import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import type { Language } from "../i18n";
-import { formatNumber, formatPeriod } from "../i18n/format";
+import { formatDateTime, formatNumber, formatPeriod } from "../i18n/format";
 import type { Batch } from "./useBatch";
 
 type PreviewOut = components["schemas"]["PreviewOut"];
 
 /** What a loaded file holds, before anyone relies on it, and the confirm step. With `ready` (a
  * confirmed import of the same source and month) confirming replaces that one first. */
-export function Preview({ batch, ready, canConfirm, onChanged, onRefused }: {
+export function Preview({ batch, ready, canConfirm, onMatch, onChanged, onRefused }: {
   batch: Batch;
   ready?: Batch;
   canConfirm: boolean;
+  /** Given to those who may match the file's columns again. */
+  onMatch?: () => void;
   onChanged: () => void;
   /** The server refused: the month may be locked, or a replace went through before the
    * confirm failed. The review stays open; the screen reads the month again. */
@@ -68,6 +70,7 @@ export function Preview({ batch, ready, canConfirm, onChanged, onRefused }: {
 
   const p = preview;
   const prev = p.previous;
+  const match = batch.column_match;
   const count = (label: string, n: number) => (
     <li><span className="muted">{t(`imports.preview.${label}`)}</span><strong>{formatNumber(n)}</strong></li>
   );
@@ -111,11 +114,17 @@ export function Preview({ batch, ready, canConfirm, onChanged, onRefused }: {
           </table></TableBox>
         )}
       </div>
-      {canConfirm && (
+      {match && match.how !== "similar" && match.at && (
+        <p>{t(`imports.match.by.${match.how}`, { name: match.by ?? "—", at: formatDateTime(match.at) })}</p>
+      )}
+      {(canConfirm || onMatch) && (
         <div className="row">
+          {canConfirm && (
           <button type="button" disabled={busy} onClick={() => void confirm()}>
             {ready ? t("imports.preview.confirmReplace", { id: ready.id }) : t("imports.preview.confirm")}
           </button>
+          )}
+          {onMatch && <button type="button" className="secondary" disabled={busy} onClick={onMatch}>{t("imports.match.change")}</button>}
         </div>
       )}
       {error && <p role="alert" className="error">{error}</p>}

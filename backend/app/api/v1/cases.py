@@ -21,7 +21,7 @@ from app.auth.deps import require
 from app.auth.models import User
 from app.db import audit, results
 from app.db import cases as repo
-from app.db.models import ReviewCase
+from app.db.models import ReviewCase, ReviewCasePeriod
 
 router = APIRouter(prefix="/cases", tags=["cases"])
 
@@ -47,6 +47,9 @@ class CaseOut(BaseModel):
     due_date: date | None
     resolution_code: str | None
     periods: list[date]
+    waiting: list[date] = Field(
+        description="Those of its months whose results were removed and not published again"
+    )
     updated_at: datetime
     subject_name: str | None = Field(
         description="From the newest month's run: a device's 3DT company (else its AX customer);"
@@ -56,7 +59,12 @@ class CaseOut(BaseModel):
 
     @classmethod
     def of(
-        cls, c: ReviewCase, periods: list[date], assignee_name: str | None, ctx: repo.Context
+        cls,
+        c: ReviewCase,
+        periods: list[date],
+        waiting: list[date],
+        assignee_name: str | None,
+        ctx: repo.Context,
     ) -> "CaseOut":
         return cls(
             subject_name=ctx.name,
@@ -71,13 +79,14 @@ class CaseOut(BaseModel):
             due_date=c.due_date,
             resolution_code=c.resolution_code,
             periods=periods,
+            waiting=waiting,
             updated_at=c.updated_at,
         )
 
 
 class CasePeriodOut(BaseModel):
     period: date
-    run_id: int
+    run_id: int | None = Field(description="Null: the run was removed; waiting for new data")
     outcome: str
 
 
@@ -148,10 +157,16 @@ def _problem(exc: Exception) -> Problem:
     return Problem(code, str(exc))
 
 
+def _months(history: list[ReviewCasePeriod]) -> tuple[list[date], list[date]]:
+    """The case's months, and those of them that wait for new data."""
+    return [p.period for p in history], [p.period for p in history if p.run_id is None]
+
+
 async def _out(db: AsyncSession, c: ReviewCase) -> CaseOut:
-    periods = [p.period for p in await repo.case_periods(db, c.id)]
+    history = await repo.case_periods(db, c.id)
     ctx = (await repo.contexts(db, [c]))[c.id]
-    return CaseOut.of(c, periods, await repo.user_name(db, c.assignee_id), ctx)
+    name = await repo.user_name(db, c.assignee_id)
+    return CaseOut.of(c, *_months(history), name, ctx)
 
 
 async def _detail(db: AsyncSession, c: ReviewCase) -> CaseDetail:
@@ -162,7 +177,7 @@ async def _detail(db: AsyncSession, c: ReviewCase) -> CaseDetail:
     if ctx.device is not None:
         (customer,) = await results.customer_names(db, [ctx.device])
         device = DeviceOut.of(ctx.device, customer)
-    base = CaseOut.of(c, [p.period for p in history], name, ctx)
+    base = CaseOut.of(c, *_months(history), name, ctx)
     return CaseDetail(
         **base.model_dump(),
         seen_in_period=ctx.period,
@@ -223,9 +238,9 @@ async def list_cases(
             after_id=pages.decode(cursor),
             limit=limit,
         )
-        names = {i: await repo.user_name(db, i) for i in {c.assignee_id for c, _ in rows} if i}
-        ctx = await repo.contexts(db, [c for c, _ in rows])
-    items = [CaseOut.of(c, p, names.get(c.assignee_id or 0), ctx[c.id]) for c, p in rows]
+        names = {i: await repo.user_name(db, i) for i in {c.assignee_id for c, *_ in rows} if i}
+        ctx = await repo.contexts(db, [c for c, *_ in rows])
+    items = [CaseOut.of(c, p, w, names.get(c.assignee_id or 0), ctx[c.id]) for c, p, w in rows]
     return pages.page(items, rows[-1][0].id if rows else None, limit)
 
 

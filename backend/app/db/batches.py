@@ -6,7 +6,15 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import IdempotencyKey, ImportBatch, ImportIssue, ImportProfile, Job, Setting
+from app.db.models import (
+    AppUser,
+    IdempotencyKey,
+    ImportBatch,
+    ImportIssue,
+    ImportProfile,
+    Job,
+    Setting,
+)
 
 
 async def setting(db: AsyncSession, key: str) -> Any:
@@ -82,6 +90,13 @@ async def get_job(db: AsyncSession, job_id: int) -> Job | None:
 
 async def get_profile(db: AsyncSession, source_type: str) -> ImportProfile | None:
     return await db.scalar(select(ImportProfile).where(ImportProfile.source_type == source_type))
+
+
+async def user_names(db: AsyncSession, ids: set[int]) -> dict[int, str]:
+    if not ids:
+        return {}
+    rows = await db.execute(select(AppUser.id, AppUser.display_name).where(AppUser.id.in_(ids)))
+    return {i: name for i, name in rows}
 
 
 async def lock_batch(db: AsyncSession, batch_id: int) -> ImportBatch | None:

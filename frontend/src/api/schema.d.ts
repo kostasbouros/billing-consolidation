@@ -659,6 +659,35 @@ export interface paths {
         get: operations["get_import_api_v1_imports__batch_id__get"];
         put?: never;
         post?: never;
+        /**
+         * Remove Import
+         * @description Remove a file, its rows, and every run that used it. This can't be undone.
+         */
+        delete: operations["remove_import_api_v1_imports__batch_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{batch_id}/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Columns
+         * @description The file's columns and what each could be. header_row: another row than the suggested.
+         */
+        get: operations["get_columns_api_v1_imports__batch_id__columns_get"];
+        put?: never;
+        /**
+         * Match Columns
+         * @description Read the file again with these columns; its earlier, unconfirmed rows are replaced. The
+         *     match is remembered for later files with the same headings.
+         */
+        post: operations["match_columns_api_v1_imports__batch_id__columns_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -733,6 +762,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/{batch_id}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Import Removal */
+        get: operations["import_removal_api_v1_imports__batch_id__removal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/{batch_id}/supersede": {
         parameters: {
             query?: never;
@@ -789,6 +835,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/periods/{period}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Period
+         * @description Delete a month with its files, runs, exports and trend figures. This can't be undone.
+         */
+        delete: operations["delete_period_api_v1_periods__period__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/periods/{period}/lock": {
         parameters: {
             query?: never;
@@ -804,6 +870,23 @@ export interface paths {
          *     new runs and publishing until an Administrator unlocks it.
          */
         post: operations["lock_period_api_v1_periods__period__lock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periods/{period}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Period Removal */
+        get: operations["period_removal_api_v1_periods__period__removal_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1529,6 +1612,7 @@ export interface components {
         BatchOut: {
             /** Ax Entity */
             ax_entity: string | null;
+            column_match: components["schemas"]["ColumnMatchOut"] | null;
             /** Confirmed At */
             confirmed_at: string | null;
             /** Confirmed By */
@@ -1656,6 +1740,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Waiting
+             * @description Those of its months whose results were removed and not published again
+             */
+            waiting: string[];
         };
         /** CaseIn */
         CaseIn: {
@@ -1712,6 +1801,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Waiting
+             * @description Those of its months whose results were removed and not published again
+             */
+            waiting: string[];
         };
         /**
          * CasePatch
@@ -1736,8 +1830,90 @@ export interface components {
              * Format: date
              */
             period: string;
-            /** Run Id */
-            run_id: number;
+            /**
+             * Run Id
+             * @description Null: the run was removed; waiting for new data
+             */
+            run_id: number | null;
+        };
+        /**
+         * ColumnMatchOut
+         * @description How the file's columns were matched, when not by their exact names.
+         */
+        ColumnMatchOut: {
+            /** At */
+            at: string | null;
+            /**
+             * By
+             * @description Whose match: the person of this file or of the saved one
+             */
+            by: string | null;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "similar" | "saved" | "person";
+        };
+        /** ColumnsIn */
+        ColumnsIn: {
+            /**
+             * Ax Entity
+             * @description 41 or 49; for an AX CSV
+             */
+            ax_entity?: string | null;
+            /**
+             * Columns
+             * @description Field -> the file's heading
+             */
+            columns: {
+                [key: string]: string;
+            };
+            /** Header Row */
+            header_row: number;
+            /**
+             * Report Date
+             * @description Athens time; for a unit listing that does not give it
+             */
+            report_date?: string | null;
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "invoice_3dt" | "ax" | "unit_listing";
+        };
+        /** ColumnsOut */
+        ColumnsOut: {
+            /** Ax Entity */
+            ax_entity: string | null;
+            /** File Name */
+            file_name: string;
+            /** Header Row */
+            header_row: number;
+            /**
+             * Header Rows
+             * @description Rows that may hold the headings: 1 to this
+             */
+            header_rows: number;
+            /** Headings */
+            headings: components["schemas"]["HeadingOut"][];
+            /**
+             * Needs Ax Entity
+             * @description As AX agreements, its business line must be given
+             */
+            needs_ax_entity: boolean;
+            /**
+             * Needs Report Date
+             * @description As a unit listing, its date must be given
+             */
+            needs_report_date: boolean;
+            /**
+             * Source Type
+             * @description The kind of file it looks like
+             * @enum {string}
+             */
+            source_type: "invoice_3dt" | "ax" | "unit_listing";
+            /** Sources */
+            sources: components["schemas"]["SourceFields"][];
         };
         /** CompareOut */
         CompareOut: {
@@ -1981,6 +2157,27 @@ export interface components {
             /** Export Id */
             export_id: number;
         };
+        /** FieldOut */
+        FieldOut: {
+            /** Field */
+            field: string;
+            /**
+             * Header
+             * @description The column's usual name
+             */
+            header: string;
+            /**
+             * Heading
+             * @description The file's column the portal suggests
+             */
+            heading: string | null;
+            /** Kind */
+            kind: string;
+            /** Required */
+            required: boolean;
+            /** Sure */
+            sure: ("same" | "saved" | "check") | null;
+        };
         /** Filters */
         Filters: {
             /** Business Line */
@@ -2038,6 +2235,28 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeadingOut */
+        HeadingOut: {
+            /**
+             * Examples
+             * @description Up to 3 different values
+             */
+            examples: string[];
+            /**
+             * Filled
+             * @description Rows with a value in this column
+             */
+            filled: number;
+            /** Name */
+            name: string;
+            /**
+             * Warnings
+             * @description Kind of field -> why these values do not look like it: empty, mostly_empty, repeated, not_dates, not_elapsed or not_numbers
+             */
+            warnings: {
+                [key: string]: string;
+            };
         };
         /** HistoryOut */
         HistoryOut: {
@@ -2508,6 +2727,33 @@ export interface components {
             /** Recovery Codes */
             recovery_codes: string[];
         };
+        /** RemovalOut */
+        RemovalOut: {
+            /**
+             * Cases
+             * @description Review cases that stay, waiting for the month's new data
+             */
+            cases: number;
+            /** Exports */
+            exports: number;
+            /** Files */
+            files: number;
+            /**
+             * Runs
+             * @description Runs that used the file, or all of the month's
+             */
+            runs: number;
+            /**
+             * Trends
+             * @description Months whose figures leave the trend chart
+             */
+            trends: string[];
+            /**
+             * Unpublished
+             * @description Months left with no published results
+             */
+            unpublished: string[];
+        };
         /** ResetLinkOut */
         ResetLinkOut: {
             /**
@@ -2750,6 +2996,21 @@ export interface components {
             grantee_user_id: number | null;
             /** Id */
             id: number;
+        };
+        /** SourceFields */
+        SourceFields: {
+            /**
+             * Either
+             * @description Of each group, at least one field is needed
+             */
+            either: string[][];
+            /** Fields */
+            fields: components["schemas"]["FieldOut"][];
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "invoice_3dt" | "ax" | "unit_listing";
         };
         /** SourceTextIn */
         SourceTextIn: {
@@ -4870,6 +5131,151 @@ export interface operations {
             };
         };
     };
+    remove_import_api_v1_imports__batch_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A month it touches is locked, or an import, run or export is at work */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_columns_api_v1_imports__batch_id__columns_get: {
+        parameters: {
+            query?: {
+                header_row?: number | null;
+            };
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColumnsOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already confirmed or replaced, still being read, or a locked month */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_columns_api_v1_imports__batch_id__columns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColumnsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already confirmed or replaced, still being read, or a locked month */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The match can't be used */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     confirm_import_api_v1_imports__batch_id__confirm_post: {
         parameters: {
             query?: never;
@@ -5029,6 +5435,53 @@ export interface operations {
                 content?: never;
             };
             /** @description Not loaded yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_removal_api_v1_imports__batch_id__removal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A month it touches is locked, or an import, run or export is at work */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5210,6 +5663,53 @@ export interface operations {
             };
         };
     };
+    delete_period_api_v1_periods__period__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A month it touches is locked, or an import, run or export is at work */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     lock_period_api_v1_periods__period__lock_post: {
         parameters: {
             query?: never;
@@ -5240,6 +5740,53 @@ export interface operations {
                 content?: never;
             };
             /** @description No published run */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    period_removal_api_v1_periods__period__removal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: string;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A month it touches is locked, or an import, run or export is at work */
             409: {
                 headers: {
                     [name: string]: unknown;

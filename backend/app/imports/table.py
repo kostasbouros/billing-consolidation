@@ -1,14 +1,15 @@
 """Shared by the three parsers: header check and cell conversion, driven by a Profile."""
 
 import re
+import unicodedata
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from datetime import UTC, date, datetime, tzinfo
 from typing import Any
 
 from app.imports.errors import Issue, MissingColumnsError
 from app.imports.keys import key_text
-from app.imports.profiles import Kind, Profile
+from app.imports.profiles import NOT_LOADED, Column, Kind, Profile
 from app.imports.workbook import Sheet
 
 DATE_FORMATS = ("%d/%m/%Y", "%Y-%m-%d", "%d.%m.%Y")
@@ -37,18 +38,62 @@ def header_names(cells: Sequence[object]) -> list[str | None]:
     return result
 
 
+def normalise(heading: str) -> str:
+    """A heading without case, accents or extra spaces."""
+    plain = unicodedata.normalize("NFD", " ".join(heading.split()).casefold())
+    return "".join(c for c in plain if not unicodedata.combining(c))
+
+
+def find(column: Column, names: Collection[str], *, similar: bool = True) -> str | None:
+    """The heading that holds the column: the chosen one, its own name, or the only one that
+    differs just by case, accents or spaces."""
+    if column.chosen == NOT_LOADED:
+        return None
+    if column.heading in names:
+        return column.heading
+    if column.header in names:  # an AX sheet that does not have the chosen heading
+        return column.header
+    wanted = normalise(column.header)
+    alike = [n for n in names if normalise(n) == wanted] if similar else []
+    return alike[0] if len(alike) == 1 else None
+
+
+def missing_required(profile: Profile, found: Collection[str]) -> list[str]:
+    """Headers a file must have and does not, given the fields it was found to hold."""
+    missing = [c.header for c in profile.columns if c.required and c.field not in found]
+    header = {c.field: c.header for c in profile.columns}
+    for group in profile.either:
+        if not any(f in found for f in group):
+            missing.append(" / ".join(header[f] for f in group))
+    return missing
+
+
 def check_header(
     profile: Profile, names: Sequence[str | None], *, file_name: str, sheet: str
 ) -> tuple[dict[str, int], list[Issue]]:
-    """Return header -> column position for the kept columns, plus unknown-column warnings."""
+    """Return header -> column position for the columns found, plus a warning for each optional
+    column that is missing and each column that is not known."""
     position = {n: i for i, n in enumerate(names) if n is not None}
-    kept = [c.header for c in profile.columns]
-    missing = [h for h in kept if h not in position]
+    found_at = {c.field: find(c, position) for c in profile.columns}
+    missing = missing_required(profile, {f for f, h in found_at.items() if h is not None})
     if missing:
         found = [n for n in names if n is not None]
         raise MissingColumnsError(file_name, sheet, profile.header_row, missing, found)
-    known = set(kept) | profile.dropped
     issues = [
+        Issue(
+            "column_missing",
+            "warning",
+            f"Column '{c.header}' was not found; it is left blank",
+            sheet=sheet,
+            row=profile.header_row,
+            column=c.header,
+        )
+        for c in profile.columns
+        if found_at[c.field] is None
+    ]
+    known = {h for h in found_at.values() if h is not None}
+    known |= {c.header for c in profile.columns} | profile.dropped
+    issues += [
         Issue(
             "unknown_column",
             "warning",
@@ -60,7 +105,8 @@ def check_header(
         for n in names
         if n is not None and n not in known
     ]
-    return {h: position[h] for h in kept}, issues
+    index = {c.header: found_at[c.field] for c in profile.columns}
+    return {c: position[h] for c, h in index.items() if h is not None}, issues
 
 
 def _parse_datetime(text: str, formats: Sequence[str]) -> datetime | None:
@@ -177,18 +223,18 @@ def read_rows(
             continue
         values: dict[str, Any] = {}
         for column in profile.columns:
-            pos = index[column.header]
-            raw = cells[pos] if pos < len(cells) else None
+            pos = index.get(column.header)
+            raw = cells[pos] if pos is not None and pos < len(cells) else None
             values[column.field], code = convert_cell(column.kind, raw, tz)
             if code is not None:
                 issues.append(
                     Issue(
                         code,
                         "warning",
-                        f"{column.header}: {ISSUE_TEXT[code]}",
+                        f"{column.heading}: {ISSUE_TEXT[code]}",
                         sheet=sheet,
                         row=row_no,
-                        column=column.header,
+                        column=column.heading,
                     )
                 )
         parsed.append((row_no, values))

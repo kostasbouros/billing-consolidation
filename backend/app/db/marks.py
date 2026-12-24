@@ -3,7 +3,7 @@ counts devices reads them. Marks are appended and a device's newest one counts."
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import delete as sql_delete
@@ -187,12 +187,13 @@ async def undo(db: AsyncSession, batch_id: int, actor_id: int) -> tuple[int, int
     return len(rows), len(cases)
 
 
-async def purge(db: AsyncSession) -> int:
-    """Delete the marks of devices that are in no run any more, and the changes left empty."""
+async def purge(db: AsyncSession, before: date) -> int:
+    """Delete the marks set before `before` on devices that are in no run any more, and the changes
+    left empty. A newer mark stays: its month may have been removed to be loaded again."""
     m = DeviceMark
     gone = await db.execute(
         sql_delete(m)
-        .where(~exists().where(DeviceResult.device_key == m.device_key))
+        .where(m.created_at < before, ~exists().where(DeviceResult.device_key == m.device_key))
         .returning(m.id)
     )
     count = len(gone.all())

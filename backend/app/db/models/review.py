@@ -42,7 +42,8 @@ class ReviewCase(IdTimestamps, Base):
 
     subject_type: Mapped[str] = mapped_column(Text)
     subject_key: Mapped[str] = mapped_column(Text)
-    opened_in_period: Mapped[date] = mapped_column(Date, ForeignKey("core.period.period"))
+    # No link to core.period: a case outlives a month that was deleted (ADR 0009).
+    opened_in_period: Mapped[date] = mapped_column(Date)
     state: Mapped[str] = mapped_column(Text, server_default=text("'open'"))
     assignee_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(USER_FK))
     due_date: Mapped[date | None] = mapped_column(Date)
@@ -79,7 +80,8 @@ class CaseEvent(IdTimestamps, Base):
 
 class ReviewCasePeriod(IdTimestamps, Base):
     """A month a case's subject was seen in: one row per case and month, from the month's
-    published run. Republishing a month replaces its rows."""
+    published run. Republishing a month replaces its rows. run_id is NULL once that run was removed:
+    the case waits for the month's new data (ADR 0009)."""
 
     __tablename__ = "review_case_period"
     __table_args__ = (UniqueConstraint("case_id", "period"), {"schema": SCHEMA})
@@ -87,9 +89,9 @@ class ReviewCasePeriod(IdTimestamps, Base):
     case_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey(CASE_FK, ondelete="CASCADE"), index=True
     )
-    period: Mapped[date] = mapped_column(Date, ForeignKey("core.period.period"), index=True)
-    run_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("recon.recon_run.id", ondelete="CASCADE")
+    period: Mapped[date] = mapped_column(Date, index=True)
+    run_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("recon.recon_run.id", ondelete="SET NULL"), index=True
     )
     outcome: Mapped[str] = mapped_column(Text)
 

@@ -79,7 +79,7 @@ class ReconRun(IdTimestamps, Base):
     td_batch_ids: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default=text("'{}'"))
     ax_batch_ids: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default=text("'{}'"))
     unit_batch_id: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("staging.import_batch.id")
+        BigInteger, ForeignKey("staging.import_batch.id"), index=True
     )
     rule_set_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("core.rule_set.id"))
     engine_version: Mapped[str] = mapped_column(Text)
@@ -185,7 +185,7 @@ class BillingOverdueLine(IdTimestamps, Base):
 
     run_id: Mapped[int] = _run_id()
     ax_line_id: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("staging.ax_agreement_line.id")
+        BigInteger, ForeignKey("staging.ax_agreement_line.id"), index=True
     )
     ax_entity: Mapped[str] = mapped_column(Text)
     agreement: Mapped[str | None] = mapped_column(Text)

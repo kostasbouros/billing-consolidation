@@ -13,7 +13,7 @@ const batch = (id: number, status: string, extra: Partial<Batch> = {}): Batch =>
   id, period: "2026-11", status, source_type: "invoice_3dt", original_filename: `invoice-${id}.xlsx`,
   size_bytes: 10, sha256: "s", ax_entity: null, sheet_names: null, header_row: null, detected_period: null,
   snapshot_at: null, row_count: 17776, rejected_count: 3, uploaded_by: 1, uploaded_at: "2026-12-01T08:05:00Z",
-  confirmed_by: null, confirmed_at: null, superseded_by: null, ...extra,
+  confirmed_by: null, confirmed_at: null, superseded_by: null, column_match: null, ...extra,
 });
 
 const issue = (id: number) => ({ id, severity: "warning", code: "blank_key", message: `Row ${id} has no IMEI`,

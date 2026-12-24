@@ -12,7 +12,7 @@ const batch = (status: string, extra: Record<string, unknown> = {}) => ({
   id: 31, period: "2026-11", status, source_type: status === "uploaded" ? null : "ax", original_filename: "ax.csv",
   size_bytes: 10, sha256: "s", ax_entity: null, sheet_names: null, header_row: null, detected_period: null,
   snapshot_at: null, row_count: null, rejected_count: null, uploaded_by: 1, uploaded_at: "2026-12-01T08:00:00Z",
-  confirmed_by: null, confirmed_at: null, superseded_by: null, ...extra,
+  confirmed_by: null, confirmed_at: null, superseded_by: null, column_match: null, ...extra,
 });
 
 /** Answers GET /imports/31 with the next status each time; the last one repeats. */

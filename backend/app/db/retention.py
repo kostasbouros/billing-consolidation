@@ -6,7 +6,7 @@ cascade), the import batches (their lines and issues cascade), the stored origin
 exports of those runs. A unit listing a newer run still uses is kept. period_kpi keeps its
 headline counts (they name nobody) with run_id cleared. Closed cases last changed before the
 cut-off go with their notes and events; live cases stay, as they are still being worked. Marks set
-by hand go once their device is in no run any more.
+by hand before the cut-off go once their device is in no run any more.
 The audit log is never touched (append-only). Running it twice deletes nothing the second time.
 
 It also deletes finished jobs of the periodic kinds (the folder import adds one every 5 minutes)
@@ -22,10 +22,17 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db import audit, batches, marks
-from app.db.exports import EXPORT_JOB, export_dir
-from app.db.imports import stored_path
 from app.db.jobs import Handler
-from app.db.models import ImportBatch, Job, PeriodKpi, ReconRun, ReviewCase
+from app.db.models import ImportBatch, Job, PeriodKpi, ReconRun, ReviewCase, ReviewCasePeriod
+from app.db.removal import (
+    StoredFiles,
+    delete_batches,
+    delete_runs,
+    delete_stored,
+    export_jobs,
+    export_names,
+    stored_count,
+)
 from app.folder_import import FOLDER_IMPORT_JOB
 
 log = logging.getLogger("app.retention")
@@ -64,30 +71,25 @@ async def purge(
             )
         )
         batch_ids = [b.id for b in doomed]
-        export_files = [
-            f"{j.payload['file']}.{j.payload['format']}"
-            for j in await db.scalars(select(Job).where(Job.kind == EXPORT_JOB))
-            if j.payload.get("run_id") in run_ids
-        ]
+        files = StoredFiles(
+            [(b.sha256, b.original_filename) for b in doomed],
+            export_names(await export_jobs(db, run_ids)),
+        )
         if run_ids:
             await db.execute(
                 update(PeriodKpi).where(PeriodKpi.run_id.in_(run_ids)).values(run_id=None)
             )
-            await db.execute(delete(ReconRun).where(ReconRun.id.in_(run_ids)))
-        if batch_ids:
-            await db.execute(
-                update(ImportBatch)
-                .where(ImportBatch.superseded_by.in_(batch_ids), ImportBatch.id.not_in(batch_ids))
-                .values(superseded_by=None)
-            )
-            await db.execute(delete(ImportBatch).where(ImportBatch.id.in_(batch_ids)))
+        # A run's case links outlive it when a file is removed by hand; here they go too.
+        await db.execute(delete(ReviewCasePeriod).where(ReviewCasePeriod.period < before))
+        await delete_runs(db, run_ids)
+        await delete_batches(db, batch_ids)
         cases = await db.execute(
             delete(ReviewCase)
             .where(ReviewCase.state.in_(CLOSED_STATES), ReviewCase.updated_at < before)
             .returning(ReviewCase.id)
         )
         case_count = len(cases.all())
-        mark_count = await marks.purge(db)
+        mark_count = await marks.purge(db, before)
         old_jobs = await db.execute(
             delete(Job)
             .where(
@@ -98,13 +100,7 @@ async def purge(
             .returning(Job.id)
         )
         job_count = len(old_jobs.all())
-        # A failed upload may share its bytes with a batch that stays.
-        kept_shas = set(await db.scalars(select(ImportBatch.sha256)))
-        files = [
-            stored_path(upload_dir, b.sha256, b.original_filename)
-            for b in doomed
-            if b.sha256 not in kept_shas
-        ] + [export_dir(upload_dir) / name for name in export_files]
+        stored = await stored_count(db, files)
         counts = {
             "batches": len(batch_ids),
             "runs": len(run_ids),
@@ -118,14 +114,10 @@ async def purge(
                 actor_id=None,
                 action="retention.purge",
                 entity="retention",
-                after={**counts, "files": len(files), "before": before.isoformat()},
+                after={**counts, "files": stored, "before": before.isoformat()},
             )
     # After the commit: a file deleted for a transaction that rolled back would be lost.
-    for path in files:
-        if path.exists():
-            path.chmod(0o600)  # stored read-only
-            path.unlink()
-            counts["files"] += 1
+    counts["files"] = await delete_stored(sm, upload_dir, files)
     log.info(
         "retention: purged months before %s: %s; %d old periodic jobs",
         before.isoformat(),

@@ -44,7 +44,7 @@ curl -c jar -H 'Content-Type: application/json' -d '{"email":"you@example.com","
 curl -b jar -H 'Content-Type: application/json' -d '{"period":"2026-11"}' $API/periods
 curl -b jar -F period=2026-11 -F files=@invoice.xlsx -F files=@ax.xlsx -F files=@units.xlsx \
      -H 'Idempotency-Key: nov-1' $API/imports          # 202, one batch and job per file
-curl -b jar $API/imports/1                              # status: uploaded, validating, needs_review or failed
+curl -b jar $API/imports/1                              # status: uploaded, validating, needs_mapping, needs_review or failed
 curl -b jar $API/imports/1/issues                       # what the checks found, by sheet, row and column
 curl -b jar $API/imports/1/preview                      # counts and the diff against last month
 curl -b jar -X POST $API/imports/1/confirm              # needs_review -> ready
@@ -54,6 +54,39 @@ A CSV needs a little more at upload: an AX CSV its business line (`-F ax_entity=
 an invoice CSV takes its month from `period`, and most of its `End Utc` dates must fall in it.
 A newer file for the same month replaces a confirmed one with
 `POST /imports/{old}/supersede` and the body `{"by": <new id>}`.
+
+### Files with other headings
+
+If the portal does not recognise a file's headings, the import stops at `needs_mapping`. Say which
+column holds what; the match is remembered for later files with the same headings
+([ADR 0010](docs/decisions/0010-matching-columns-by-hand.md)).
+
+```sh
+curl -b jar $API/imports/1/columns                      # the file's headings with 3 examples each, and what the portal suggests
+curl -b jar -H 'Content-Type: application/json' $API/imports/1/columns -d '{
+  "source_type": "unit_listing", "header_row": 4, "report_date": "2026-10-01T01:17:00",
+  "columns": {"identifier": "Device", "company": "Client", "unit_name": "Unit Name", "status": "State",
+              "product_info": "Product Info", "last_data_received": "Last data received"}}'   # 202, read again
+```
+
+Needed columns: for the invoice, Invoice, Unit Name, IMEI, Company and Service Name; for the unit
+listing, Identifier, Company, Unit Name, Status, Product Info, and Last Data Elapsed or Last data
+received; for AX, Συμφωνία, Αρ.Γρ., SERIAL, Αριθμός οχήματος, Κωδ.Πελ.Τιμ., Πελάτης Τιμολόγησης, Job
+Number, Ιδιότητα Γρ., Περ.Τιμ/σης, Ημ.Τελ.Τιμ., Έναρξη Υπηρεσίας, Λήξη Υπηρεσίας and PRODUCT. Any
+other missing column loads as blank with a warning.
+
+### Remove a file or a month
+
+This can't be undone. It also removes the runs that used the file, with their results and exports;
+review cases stay ([ADR 0009](docs/decisions/0009-removing-files-and-months.md)). A locked month, or
+one with work in progress, answers 409.
+
+```sh
+curl -b jar $API/imports/1/removal                      # what would go: files, runs, exports, months left unpublished, cases
+curl -b jar -X DELETE $API/imports/1                    # remove the file
+curl -b jar $API/periods/2026-10/removal                # the same for a month
+curl -b jar -X DELETE $API/periods/2026-10              # delete the month
+```
 
 ## Reconcile, publish and export (API)
 
@@ -306,6 +339,12 @@ audit rows but never change or delete them; migrations run as the owner.
 5. **Start run** once the three sources show Ready, then **Publish** the finished run. A locked month
    offers none of these and says why.
 
+**Needs columns:** choose **Match columns** and say which column of the file holds each item. The
+match is remembered. **Change columns** on the review page corrects it before you confirm.
+
+**Remove** beside a file and **Delete month** beside the month picker (Administrator and Billing
+manager) first say what will go, then remove it for good. Deleting a month asks you to type it.
+
 ### A dashboard
 
 1. **Open it** from the menu: "Dashboards" opens your default (your own copy of it once you save
@@ -361,12 +400,12 @@ with (never read from `.env` by the tests). Install the browser once with
 
 ```sh
 export ADMIN_EMAIL=... ADMIN_PASSWORD=...      # as given to docker compose
-npm run e2e          # the Phase 6 acceptance scenario, with axe on every screen
+npm run e2e          # the acceptance scenarios, matching columns and removing, with axe on every screen
 npm run e2e:scroll   # 18,000 devices from a stand-in API: the last one within 1 s of End
 ```
 
 - `npm run e2e` needs an empty database (`docker compose down -v` first): it opens 2026-11 and
-  imports the fixtures. It makes three users through the API (`e2e-billing@`, `e2e-analyst@`,
+  imports the fixtures; 2026-10 is opened and deleted by the removal test. It makes three users through the API (`e2e-billing@`, `e2e-analyst@`,
   `e2e-viewer@example.test`), and sets up the Administrator's authenticator, keeping its secret in
   `frontend/e2e/.state/` (git-ignored) for a second run on the same stack.
 - `E2E_BASE_URL` points the tests elsewhere (default `http://localhost:5173`).

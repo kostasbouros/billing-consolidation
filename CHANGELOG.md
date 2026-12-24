@@ -19,6 +19,11 @@
 
 ### Changed
 
+- An import needs only the columns that affect results (README, "Files with other headings"). A missing optional column loads as blank with the warning `column_missing`; before, the file was refused.
+- A unit listing's title may give its date as `01 Oct 2026 01:17` as well as `01/10/2026 01:17`. If "Last Data Elapsed" is blank, the days are worked out from the report date and "Last data received".
+- An invoice sheet not named like "November 2026" takes the month chosen at upload.
+- A file with unknown headings has the new status `needs_mapping` ("Needs columns") instead of `failed`.
+- `npm run e2e` also runs the browser test for matching and removing.
 - Customers opens with the largest gap first; zeros are muted; dates and months are written out.
 - Each outcome has its own colour, and the trend chart shows its scale and months.
 - The interface uses self-hosted Inter (it has Greek letters) and IBM Plex Mono.
@@ -35,6 +40,9 @@
 
 ### Added
 
+- Remove an imported file, or delete a whole month, on Imports (Administrator and Billing manager). The portal first says what will go: the runs that used the file, their results and exports, and the month's trend figures. Review cases, notes and marks stay, and a case shows "Waiting for new data" until the month is published again. It can't be undone, and a locked month refuses. API: `GET .../removal` and `DELETE` on `/imports/{id}` and `/periods/{period}`; permissions `imports:delete` and `periods:delete` (ADR 0009). Run `alembic upgrade head` (migration 0017) and then the seed; Docker Compose does both.
+- Match columns: a file whose headings the portal does not know shows "Needs columns", and anyone who may upload can say which column holds what. The match is remembered for later files with the same headings, and "Change columns" on the review page corrects it. API: `GET` and `POST /imports/{id}/columns`; an import's `column_match` says whose match was used (ADR 0010, migration 0017).
+- A list of customer invoices is recognised and refused with the reason: it has no device column, so export the AX agreements instead.
 - Customers show the customer's name, not just its ID: an AX customer's billing name from the AX agreements file (`Πελάτης Τιμολόγησης`), with the billing code in a new **AX code** column; any other customer's 3DT company. The drawer is titled with the name and code, and the Customer column of the device lists (Devices, the customer drawer) shows the name too, also for a device with no AX line of its own. The API's customer and device rows get `customer_name`, and the customers CSV and the "customers with a gap" list download get a `customer_name` column after `customer_from_ax`. No migration.
 - Cases show what the case is about. The list gets **Company** and **Unit name** columns. A device case's drawer shows the device as the files described it in the case's newest month (3DT invoice, AX and unit listing) and a **Where to fix it** line from its unexplained group and unit status; a customer case is titled with the customer's name. The API's cases get `subject_name` and `unit_name`, and a case's detail gets `seen_in_period` and `device`. No migration.
 - `backend/tests/fixtures/source_headers_2026-11.json`: the layout of the three November source files (sheets, header rows, each column's header, letter, value types and role), headers only, no data. Reference only.

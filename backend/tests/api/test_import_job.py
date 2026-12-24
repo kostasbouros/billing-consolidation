@@ -199,7 +199,7 @@ def test_running_the_job_twice_loads_the_rows_once(db_url: str, tmp_path: Path) 
     assert _run(db_url, work) == EXPECTED["invoice"]["data_rows"]
 
 
-def test_a_renamed_column_fails_the_batch_with_an_issue_naming_it(
+def test_a_renamed_column_waits_for_a_match_with_an_issue_naming_it(
     db_url: str, tmp_path: Path
 ) -> None:
     source = write_xlsx(
@@ -208,13 +208,11 @@ def test_a_renamed_column_fails_the_batch_with_an_issue_naming_it(
     )
 
     async def work(sm: async_sessionmaker[AsyncSession]) -> tuple[ImportBatch, list[ImportIssue]]:
-        batch_id = await _new_batch(sm, tmp_path / "store", source)
-        with pytest.raises(PermanentJobError):
-            await import_handler(tmp_path / "store")({"batch_id": batch_id}, sm)
+        batch_id = await _import(sm, tmp_path / "store", source)
         return await _batch(sm, batch_id), await _issues(sm, batch_id)
 
     batch, issues = _run(db_url, work)
-    assert batch.status == "failed"
+    assert batch.status == "needs_mapping"
     (issue,) = [i for i in issues if i.severity == "error"]
     assert issue.code == "missing_columns"
     assert "'Company'" in issue.message
@@ -244,9 +242,8 @@ def test_an_unknown_file_keeps_no_cell_text_in_its_issue(db_url: str, tmp_path: 
 
     async def work(sm: async_sessionmaker[AsyncSession]) -> list[ImportIssue]:
         batch_id = await _new_batch(sm, tmp_path / "store", source)
-        with pytest.raises(PermanentJobError) as caught:
-            await import_handler(tmp_path / "store")({"batch_id": batch_id}, sm)
-        assert "356938035643809" not in str(caught.value)
+        result = await import_handler(tmp_path / "store")({"batch_id": batch_id}, sm)
+        assert result == {"batch_id": batch_id, "status": "needs_mapping"}
         return await _issues(sm, batch_id)
 
     (issue,) = _run(db_url, work)

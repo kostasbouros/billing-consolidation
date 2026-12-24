@@ -24,8 +24,8 @@ Devices are matched on a key: the IMEI or serial number with spaces removed and 
 | Role | In short |
 |---|---|
 | Administrator | Everything, including users, settings and the audit log. Signs in with an authenticator app |
-| Billing manager | Opens months, imports, confirms, downloads original files, runs, publishes, locks, works cases, edits rules and mappings, exports; reads roles and settings |
-| Analyst | Uploads to an open month, starts runs, exports, works cases, edits mappings, reads rules, builds dashboards. Cannot open a month, confirm, publish or lock |
+| Billing manager | Opens and deletes months, imports, confirms, removes and downloads files, runs, publishes, locks, works cases, edits rules and mappings, exports; reads roles and settings |
+| Analyst | Uploads to an open month, matches columns, starts runs, exports, works cases, edits mappings, reads rules, builds dashboards. Cannot open or delete a month, confirm or remove a file, publish or lock |
 | Viewer | Reads published months and builds their own dashboards |
 | Operations | A Viewer who may also copy and download the lists behind the KPI cards. For sales, support, implementation and management |
 | Auditor | Reads months, runs, cases, rules, mappings, roles and the audit log. Changes nothing |
@@ -53,10 +53,13 @@ Viewer, Operations and Auditor see published runs only. An unpublished run is "n
 - **AX files:** read every sheet, and de-duplicate on agreement and line number. An AX CSV needs its business line at upload: 41 (monitoring) or 49 (subscriptions).
 - **Invoice CSV:** takes its month from the period you choose, and most of its `End Utc` dates must fall in it.
 - **Same file twice:** refused (matched by SHA-256, so renaming the file makes no difference).
-- **Stages:** waiting to be read, being checked, ready for review, or failed. A preview shows counts, rows per sheet, issues by sheet, row and column, and the change from last month.
+- **Stages:** waiting to be read, being checked, needs columns, ready for review, or failed. A preview shows counts, rows per sheet, issues by sheet, row and column, and the change from last month.
 - **Warnings and errors:** a warning is information; an error means the file was refused and says why.
+- **Other headings:** the portal needs only the columns that affect results. If it cannot find them, the file shows *Needs columns* and anyone who may upload can match them by hand (Part 3, step 2). The match is remembered for later files with the same headings. Columns with euro amounts or personal details the portal does not use are never offered.
+- **Customer invoices:** a list of customer invoices is refused, because it has no device column. The message asks for the AX agreements export instead.
+- **Removing:** Administrators and Billing managers can remove a file or delete a whole month. The runs that used it go too; review cases stay (Part 3, section 3.12).
 - **Replacing:** a newer file for a month that already has a confirmed file of that source replaces it with *Confirm and replace*.
-- **Locked months** refuse uploads, confirms, replacements, runs and publishing.
+- **Locked months** refuse uploads, column matching, confirms, replacements, removals, runs and publishing.
 - **Size limit:** setting `upload_max_mb`, default 50 MB.
 - **Original files:** Administrators and Billing managers can download an uploaded original from the month's import history. It holds personal data.
 
@@ -140,7 +143,7 @@ It holds three tables, counted from the AX agreements file. A **connection** is 
 
 ## 2.7 Review cases
 
-Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. A case is Open, Investigating, Resolved or Approved exception. Closing it, as resolved or as an approved exception, needs a reason: billed in AX, not billable, terminated, duplicate or other. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once). Each case shows its subject as the newest published month saw it: a device's 3DT company and unit name in the list, and in the drawer what the 3DT invoice, AX and the unit listing said, with a line on where to fix it (from the unexplained group and unit status). A customer case shows the customer's name. A case opened by hand reads the published run of the month it was opened in. Setting a status by hand on Devices also resolves the devices' open cases, up to 5,000 at once (section 2.5).
+Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. A case is Open, Investigating, Resolved or Approved exception. Closing it, as resolved or as an approved exception, needs a reason: billed in AX, not billable, terminated, duplicate or other. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once). Each case shows its subject as the newest published month saw it: a device's 3DT company and unit name in the list, and in the drawer what the 3DT invoice, AX and the unit listing said, with a line on where to fix it (from the unexplained group and unit status). A customer case shows the customer's name. A case opened by hand reads the published run of the month it was opened in. If a month's results are removed, its cases stay and show *Waiting for new data* until the month is published again. Setting a status by hand on Devices also resolves the devices' open cases, up to 5,000 at once (section 2.5).
 
 ## 2.8 Rules and mappings
 
@@ -154,6 +157,7 @@ Exports are built by the worker. You choose the region (Greece, the default; Int
 ## 2.10 What is kept, and the audit trail
 
 - **Retention:** once a day the worker deletes months older than `retention_months` (default 24): files, staging rows, runs, exports and closed cases. Marks set by hand go once their device is in no run any more. Headline KPIs stay, so trends keep their history. Open cases are kept. The audit log is untouched.
+- **Removing by hand:** a removed file or month is gone at once and cannot be brought back from the screens. Three places keep a copy: the nightly backups, until they are deleted by age; files people have already downloaded; and the folder import's own `processed/` folder. The audit log keeps the removed file's name.
 - **Audit log:** every change and sign-in is recorded with who, when, where from, and before and after. A change to many devices is one row with counts, not the devices. IMEIs, note text, rule patterns and company names are never copied into it. The app's database role may add audit rows but never change or delete them.
 - **Logs** are JSON lines on standard output and carry no IMEIs, SIMs, plates or customer names at INFO level or above.
 - **Not built:** euro figures (Phase 9) and Entra ID sign-in. Sign-in is by e-mail and password, plus an authenticator code for Administrators.

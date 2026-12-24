@@ -281,6 +281,10 @@ select.inline { margin-left: 0.75rem; }
 .counts strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .grid td.actions { white-space: nowrap; }
 .grid td.actions > * + * { margin-left: 0.5rem; }
+/* The month's files: a long name wraps, so that the actions stay in view. */
+.files td:first-child { overflow-wrap: anywhere; min-width: 7rem; }
+.files td.actions > * + * { margin-left: 0; }
+.files td.actions a { padding: 0.25rem 0.5rem; }
 h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 
 /* Dashboard screen (plan 7.2). Colours come from the theme variables, so dark mode follows. */
@@ -384,6 +388,9 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 /* Tables: a wide one scrolls inside its own box; a tall one keeps its header in view. */
 .table-box { position: relative; /* holds the screen-reader texts inside it */ overflow-x: auto; margin-bottom: 1.5rem; }
 .table-box > .grid { margin-bottom: 0; }
+/* A question inside a wide table stays in view, as wide as the box, however far it is scrolled. */
+.table-box:has(.removal) { container-type: inline-size; }
+.table-box .removal { position: sticky; left: 0.625rem; max-width: min(48rem, calc(100cqi - 1.25rem)); box-sizing: border-box; }
 .table-box.tall { max-height: calc(100vh - 8rem); min-height: 12rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
 .table-box.tall > .grid thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: inset 0 -1px 0 var(--border); }
 .table-box.tall > .grid tbody tr { scroll-margin-top: 4.5rem; }
@@ -403,6 +410,28 @@ input[type="checkbox"] { width: 1.125rem; height: 1.125rem; accent-color: var(--
 .toolbar input, .toolbar select { font: inherit; font-size: 0.875rem; }
 textarea { font: inherit; font-size: 0.875rem; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
 .unsaved { color: var(--warn); }
+.removal { display: grid; gap: 0.75rem; max-width: 48rem; margin-bottom: 1rem; white-space: normal; }
+.removal p, .removal ul { margin: 0; }
+.removal ul { padding-left: 1.125rem; }
+.removal label { display: grid; gap: 0.25rem; justify-items: start; font-size: 0.875rem; }
+.removal input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.removed:empty { display: none; }
+.match { max-width: 60rem; margin-bottom: 1.5rem; }
+.match h2, .match p { margin: 0; }
+.match fieldset { display: grid; gap: 0.75rem; padding: 0.75rem 1rem 1rem; min-width: 0; }
+.match details > .match-row { margin-top: 0.75rem; }
+.match summary { cursor: pointer; }
+.match-either { display: grid; gap: 0.75rem; }
+.match-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.25rem 1rem; align-items: end; }
+.match-row select { width: 100%; }
+.match-about { display: flex; flex-wrap: wrap; gap: 0.125rem 0.75rem; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.match-warning { color: var(--warn); flex-basis: 100%; }
+.sure { font-weight: 600; }
+.sure.same, .sure.saved, .sure.yours { color: var(--ok); }
+.sure.check { color: var(--warn); }
+.sure.needed { color: var(--bad); }
+.sure.notInFile { color: var(--muted); font-weight: 400; }
+@media (max-width: 40rem) { .match-row { grid-template-columns: minmax(0, 1fr); } }
 .confirm.ask { border-color: var(--accent); align-items: center; }
 .confirm.ask p { margin: 0; flex-basis: 100%; }
 

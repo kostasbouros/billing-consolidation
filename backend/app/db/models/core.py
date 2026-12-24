@@ -200,6 +200,20 @@ class ImportProfile(IdTimestamps, Base):
     schema_version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
 
 
+class ImportMatch(IdTimestamps, Base):
+    """Columns a person matched by hand, reused for later files with those headings (ADR 0010).
+    columns: field -> heading in the file. One per set of headings; headings only, no values."""
+
+    __tablename__ = "import_match"
+    __table_args__ = (one_of("source_type", SOURCES), {"schema": SCHEMA})
+
+    source_type: Mapped[str] = mapped_column(Text)
+    headings_key: Mapped[str] = mapped_column(Text, unique=True)
+    header_row: Mapped[int] = mapped_column(Integer)
+    columns: Mapped[dict[str, str]] = mapped_column(JSONB)
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(USER_FK))
+
+
 class InvoiceRegion(IdTimestamps, Base):
     """3DT invoice number -> region. Set on the first run that sees the invoice, then editable."""
 

@@ -8,11 +8,11 @@ import stat
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import IO, Annotated, Any
+from typing import IO, Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Header, Query, UploadFile, status
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -25,6 +25,7 @@ from app.auth.models import User
 from app.db import audit, batches, jobs, periods, preview
 from app.db.imports import IMPORT_JOB, stored_path
 from app.db.models import IdempotencyKey, ImportBatch
+from app.db.removal import hold_stored_files
 from app.imports.profiles import AX, Source
 
 router = APIRouter(prefix="/imports", tags=["imports"])
@@ -101,7 +102,7 @@ async def record_upload(
     origin: audit.Origin,
 ) -> UploadResult:
     day = first_day(period)
-    row = await periods.get_period(db, day)
+    row = await periods.hold_period(db, day)
     if row is None:
         raise Problem(status.HTTP_409_CONFLICT, f"Period {period} is not open; open it first")
     if row.status == "locked":
@@ -113,6 +114,7 @@ async def record_upload(
                 status.HTTP_409_CONFLICT, f"{s.name} is the same file as {seen[s.sha256]}"
             )
         seen[s.sha256] = s.name
+    await hold_stored_files(db)
     existing = await batches.live_batches_by_sha(db, list(seen))
     for s in saved:
         if s.sha256 in existing:
@@ -232,6 +234,14 @@ async def upload(
         discard_uploads(saved)
 
 
+class ColumnMatchOut(BaseModel):
+    """How the file's columns were matched, when not by their exact names."""
+
+    how: Literal["similar", "saved", "person"]
+    by: str | None = Field(description="Whose match: the person of this file or of the saved one")
+    at: datetime | None
+
+
 class BatchOut(BaseModel):
     id: int
     period: str
@@ -252,9 +262,11 @@ class BatchOut(BaseModel):
     confirmed_by: int | None
     confirmed_at: datetime | None
     superseded_by: int | None
+    column_match: ColumnMatchOut | None
 
     @classmethod
-    def of(cls, b: ImportBatch) -> "BatchOut":
+    def of(cls, b: ImportBatch, names: dict[int, str]) -> "BatchOut":
+        m = b.column_match
         return cls(
             id=b.id,
             period=b.period.strftime("%Y-%m"),
@@ -275,7 +287,16 @@ class BatchOut(BaseModel):
             confirmed_by=b.confirmed_by,
             confirmed_at=b.confirmed_at,
             superseded_by=b.superseded_by,
+            column_match=None
+            if m is None
+            else ColumnMatchOut(how=m["how"], by=names.get(m.get("by") or 0), at=m.get("at")),
         )
+
+
+async def batches_out(db: AsyncSession, rows: list[ImportBatch]) -> list[BatchOut]:
+    ids = {b.column_match["by"] for b in rows if b.column_match and b.column_match.get("by")}
+    names = await batches.user_names(db, ids)
+    return [BatchOut.of(b, names) for b in rows]
 
 
 class IssueOut(BaseModel):
@@ -317,13 +338,14 @@ async def list_imports(
             before_id=pages.decode(cursor),
             limit=limit,
         )
-    return pages.page([BatchOut.of(b) for b in rows], rows[-1].id if rows else None, limit)
+        items = await batches_out(db, rows)
+    return pages.page(items, rows[-1].id if rows else None, limit)
 
 
 @router.get("/{batch_id}", dependencies=[Depends(require("imports:read"))], responses={404: {}})
 async def get_import(batch_id: int, sm: Sm) -> BatchOut:
     async with sm() as db:
-        return BatchOut.of(await _batch_or_404(db, batch_id))
+        return (await batches_out(db, [await _batch_or_404(db, batch_id)]))[0]
 
 
 @router.get(
@@ -484,7 +506,7 @@ async def confirm_import(
             after=audit.snapshot(batch),
             origin=origin,
         )
-        return BatchOut.of(batch)
+        return (await batches_out(db, [batch]))[0]
 
 
 class SupersedeIn(BaseModel):
@@ -530,4 +552,4 @@ async def supersede_import(
             after=audit.snapshot(old),
             origin=origin,
         )
-        return BatchOut.of(old)
+        return (await batches_out(db, [old]))[0]

@@ -15,7 +15,7 @@ const READER = { ...ME_ADMIN, id: 6, permissions: ["cases:read"] };
 const aCase = (id: number, key: string, more: object = {}) => ({
   id, subject_type: "device", subject_key: key, opened_in_period: "2026-11-01", state: "open",
   assignee_id: null, assignee_name: null, due_date: null, resolution_code: null,
-  periods: ["2026-11-01", "2026-12-01"], updated_at: "2026-12-20T10:00:00Z", subject_name: null, unit_name: null, ...more,
+  periods: ["2026-11-01", "2026-12-01"], waiting: [], updated_at: "2026-12-20T10:00:00Z", subject_name: null, unit_name: null, ...more,
 });
 const LIST = {
   items: [
@@ -208,4 +208,18 @@ test("adding a note keeps a state and reason picked but not yet saved", async ()
   await waitFor(() => expect((within(drawer).getByLabelText("New note") as HTMLTextAreaElement).value).toBe(""));
   expect((within(drawer).getByLabelText("State") as HTMLSelectElement).value).toBe("resolved");
   expect((within(drawer).getByLabelText("Reason") as HTMLSelectElement).value).toBe("billed_in_ax");
+});
+
+test("a case whose month was removed waits for new data, in the list and in its drawer", async () => {
+  const waiting = { periods: ["2026-11-01"], waiting: ["2026-11-01"] };
+  fakeApi({
+    "GET /api/v1/cases": { status: 200, body: { items: [aCase(1, "D2", waiting)], next_cursor: null } },
+    "GET /api/v1/cases/1": { status: 200, body: { ...DETAIL, ...waiting, seen_in_period: null, device: null,
+      history: [{ period: "2026-11-01", run_id: null, outcome: "unexplained" }] } },
+    "GET /api/v1/dashboards/grantees": { status: 200, body: GRANTEES },
+  });
+  openAt("/cases/1");
+  expect(await screen.findByText("November 2026 (waiting for new data)")).toBeTruthy();
+  expect(await screen.findByText("November 2026: Waiting for new data")).toBeTruthy();
+  expect(screen.getByText(/The case is updated when the month is published again/)).toBeTruthy();
 });

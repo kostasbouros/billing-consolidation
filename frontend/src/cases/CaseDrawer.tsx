@@ -102,12 +102,13 @@ export function CaseDrawer({ caseId, me, users, onChanged, onClose }: {
           </label>
         </div>
       )}
-      {!customer && <CaseDevice device={detail.device ?? null} seenIn={detail.seen_in_period ? month(detail.seen_in_period) : null} />}
+      {!customer && <CaseDevice device={detail.device ?? null} seenIn={detail.seen_in_period ? month(detail.seen_in_period) : null}
+        waiting={detail.waiting.length > 0} />}
       <section aria-label={t("cases.months")}>
         <h3>{t("cases.months")}</h3>
         <ul>
           {detail.history.map((h) => (
-            <li key={h.period}>{formatPeriod(h.period.slice(0, 7), i18n.language as Language)}: {valueName(t, "outcome", h.outcome)}</li>
+            <li key={h.period}>{formatPeriod(h.period.slice(0, 7), i18n.language as Language)}: {h.run_id === null ? t("cases.waiting") : valueName(t, "outcome", h.outcome)}</li>
           ))}
         </ul>
       </section>
@@ -160,9 +161,9 @@ function fixes(d: Device): string[] {
 }
 
 /** A device case's device as the files described it in the case's newest month. */
-function CaseDevice({ device, seenIn }: { device: Device | null; seenIn: string | null }) {
+function CaseDevice({ device, seenIn, waiting }: { device: Device | null; seenIn: string | null; waiting: boolean }) {
   const { t } = useTranslation();
-  if (!seenIn) return <p className="muted">{t("cases.noRun")}</p>;
+  if (!seenIn) return <p className="muted">{t(waiting ? "cases.waitingWhy" : "cases.noRun")}</p>;
   if (!device) return <p className="muted">{t("cases.notInRun", { month: seenIn })}</p>;
   return (
     <>

@@ -21,7 +21,7 @@ from app.api.v1.runs import readable_run
 from app.auth.deps import require
 from app.auth.models import User
 from app.dashboards.catalogue import Filters
-from app.db import audit, batches, jobs
+from app.db import audit, batches, jobs, runs
 from app.db.exports import (
     EXPORT_JOB,
     HAS_RESULTS,
@@ -133,6 +133,9 @@ async def _start(
         run = await readable_run(db, run_id, user)
         if run.status not in HAS_RESULTS:
             raise Problem(status.HTTP_409_CONFLICT, f"The run has no results; it is {run.status}")
+        # Held until the job is saved, so the run can't be removed in between (app.db.removal).
+        if not await runs.hold(db, run_id):
+            raise Problem(status.HTTP_404_NOT_FOUND, "Run not found")
         job_id = await jobs.add_job(db, EXPORT_JOB, payload, now=now, created_by=user.id)
         job = await db.get(Job, job_id)
         await audit.record(
