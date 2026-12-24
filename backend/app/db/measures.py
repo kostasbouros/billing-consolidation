@@ -74,9 +74,23 @@ async def values(
         )
         return [(k, k, n) for k, n in rows]
     if split == "customer":
-        named = func.max(d.ax_billing_customer_name).filter(d.customer_from_ax)
+        # From any of its devices in the run: an unexplained one has no AX line to name it.
+        named = (
+            select(d.customer_key, func.max(d.ax_billing_customer_name).label("name"))
+            .where(d.run_id == scope.run_id, d.customer_from_ax)
+            .group_by(d.customer_key)
+            .subquery()
+        )
+        counted = (
+            select(d.customer_key, func.count().label("n"))
+            .where(*where)
+            .group_by(d.customer_key)
+            .subquery()
+        )
         found = await db.execute(
-            select(d.customer_key, named, func.count()).where(*where).group_by(d.customer_key)
+            select(counted.c.customer_key, named.c.name, counted.c.n).outerjoin(
+                named, named.c.customer_key == counted.c.customer_key
+            )
         )
         return [(k, (name or "").strip() or k, n) for k, name, n in found]
     key: Any = {

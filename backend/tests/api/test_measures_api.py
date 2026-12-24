@@ -153,3 +153,26 @@ def test_the_registry_is_published(portal: Portal) -> None:
     assert dims["service"]["several"] is True
     assert dims["region"]["values"] == ["greece", "international"]
     assert dims["product"]["values"] is None
+
+
+def test_a_customer_is_named_from_any_of_its_devices(portal: Portal, run_id: int) -> None:
+    # An unexplained device has no AX line of its own: its customer's name is on the others.
+    changed = portal.query(
+        "UPDATE recon.device_result SET ax_billing_customer_name = 'Ήλιος Μεταφορές' "
+        "WHERE run_id = :r AND customer_key = '542655552' "
+        "AND ax_billing_customer_name IS NOT NULL RETURNING outcome",
+        r=run_id,
+    )
+    assert changed
+
+    async def read() -> measures.Data:
+        async with portal.sm() as db:
+            run = await db.get(ReconRun, run_id)
+            assert run is not None
+            return await measures.data(
+                db, run, MEASURES["unexplained"], DeviceFilter(), "customer", "label", 50, TODAY
+            )
+
+    labels = {r["key"]: r["label"] for r in asyncio.run(read())["rows"]}
+    assert labels["542655552"] == "Ήλιος Μεταφορές"
+    assert labels["XKIAOOHMK"] == "XKIAOOHMK"  # not in AX: its 3DT company is its name
