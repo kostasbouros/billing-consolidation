@@ -148,6 +148,6 @@ After recovery, run `SELECT pg_wal_replay_resume();` and then the drill.
   month took 1.9 s and a file 1.8 s (2026-12-24, about 25,000 units a month).
 - **Dashboard builder:** `DASHBOARD_BUILDER=true` turns on widgets made from approved measures (ADR
   0012); it is off by default. On twelve months of about 17,700 invoice devices, a dashboard of 10
-  such widgets answered in 1.2 s and one of 50 in 5.5 s (development machine, 2026-12-24,
+  such widgets answered in 1.2 s (target 2 s) and one of 50 in 5.5 s (target 20 s) (development machine, 2026-12-24,
   `uv run pytest -m load tests/api/test_load_measures.py -s`). Turned off again, a widget made with it
   shows "Widget no longer available" and comes back when it is turned on.
