@@ -125,3 +125,40 @@ test("before its data arrives a widget says it is loading", () => {
   show(w("outcome_bar"));
   expect(screen.getByText("Loading…")).toBeTruthy();
 });
+
+const cells = (row: HTMLElement) => [...row.children].map((c) => c.textContent);
+
+test("connections by product show each side, the difference and the total", () => {
+  show(w("connections_by_product"), ok({
+    products: [
+      { product: "SAM", td: 1549, ax: 1400, subscriptions: 2197, subscriptions_49: 656, subscriptions_41: 1541 },
+      { product: null, td: 10, ax: 0, subscriptions: 0, subscriptions_49: 0, subscriptions_41: 0 },
+    ],
+    total: { product: null, td: 1559, ax: 1400, subscriptions: 2197, subscriptions_49: 656, subscriptions_41: 1541 },
+  }));
+  const rows = within(screen.getByRole("table", { name: "Connections and subscriptions by product" })).getAllByRole("row");
+  expect(rows.map(cells)).toEqual([
+    ["Product", "3DT devices", "AX connections", "AX − 3DT", "Subscriptions", "Sheet 49", "Sheet 41"],
+    ["SAM", "1.549", "1.400", "−149", "2.197", "656", "1.541"],
+    ["No product", "10", "0", "−10", "0", "0", "0"],
+    ["Total", "1.559", "1.400", "−159", "2.197", "656", "1.541"],
+  ]);
+});
+
+test("connections per month show dashes, not zeros, where there is nothing to compare, and say why", () => {
+  const october = { period: "2026-10", opening: null, new: null, disconnected: null, closing: 115, churn: null };
+  const november = { period: "2026-11", opening: 115, new: 2, disconnected: 0, closing: 117, churn: 0 };
+  const year = { new: 2, disconnected: 0, churn: 0 };
+  show(w("connections_b2b"), ok({ months: [october, november], year }));
+  const rows = within(screen.getByRole("table", { name: "B2B connections per month" })).getAllByRole("row");
+  expect(rows.slice(1).map(cells)).toEqual([
+    ["October 2026", "—", "—", "—", "115", "—"],
+    ["November 2026", "115", "2", "0", "117", "0,00%"],
+    ["Total", "", "2", "0", "", "0,00%"],
+  ]);
+  expect(screen.getByText(/has no confirmed agreements file/)).toBeTruthy();
+  cleanup();
+  show(w("connections_b2c"), ok({ months: [november], year }));
+  expect(screen.getByText("WITH U CAR and WITH U MOTO.")).toBeTruthy();
+  expect(screen.queryByText(/has no confirmed agreements file/)).toBeNull();
+});

@@ -74,15 +74,15 @@ The match percentage is matched devices (by identifier or by vehicle) on the 3DT
 
 ## 2.6 Dashboards
 
-Everyone sees the default dashboard and those shared with them or with their role. Administrator, Billing manager, Analyst, Viewer and Operations also create, copy and share their own; the Auditor only reads. There are seven widget types. A widget's number equals the device grid's with the same filters, and clicking a KPI card, bar segment, customer row or matrix row opens Devices with those filters. Saving the default creates your own copy; reset drops it. An Administrator is the exception: saving the default changes it for everyone. Saves are versioned: if someone else saved first, you are asked to reload.
+Everyone sees the default dashboard and those shared with them or with their role. Administrator, Billing manager, Analyst, Viewer and Operations also create, copy and share their own; the Auditor only reads. There are ten widget types. A widget's number equals the device grid's with the same filters, and clicking a KPI card, bar segment, customer row or matrix row opens Devices with those filters. Saving the default creates your own copy; reset drops it. An Administrator is the exception: saving the default changes it for everyone. Saves are versioned: if someone else saved first, you are asked to reload.
 
-![A dashboard with all seven widget types](img/F-02-seven-widgets.jpg)
+![A dashboard with the seven widget types it can hold besides the three connections tables](img/F-02-seven-widgets.jpg)
 
 ![The Unexplained card opens Devices with 32 devices, the card's number](img/F-03-kpi-to-devices.jpg)
 
 ### Ready-made dashboards
 
-Four **ready-made** dashboards, one per team, are in everyone's menu. Nobody can change, share or delete them. Every role except Auditor can use **Copy** to make a version of its own. The new cards can also be added to your own dashboards.
+Five **ready-made** dashboards, one per team and one for connections, are in everyone's menu. Nobody can change, share or delete them. Every role except Auditor can use **Copy** to make a version of its own. The new cards can also be added to your own dashboards.
 
 | Dashboard | Question it answers | Cards |
 |---|---|---|
@@ -117,6 +117,22 @@ Below its number a card shows the change from the previous published month, with
 - With one published month there is nothing to compare with, so the card shows a dash (—).
 - New unexplained and Unexplained for 2+ months are themselves a comparison of two months. Their change appears once three months are published.
 - Open cases always shows today's cases, whatever month is chosen at the top.
+
+### The Connections dashboard
+
+It holds three tables, counted from the AX agreements file. A **connection** is a unique Job Number. A **subscription** is one line of the file. Every line counts, charged or not, ended or not.
+
+| Table | What it shows |
+|---|---|
+| Connections and subscriptions by product | Devices on the 3DT invoice (by the unit listing's Product Info), AX connections, the difference, subscriptions, and how many of them are on sheets 49 and 41 |
+| B2B connections per month | January to the month on screen, for every product except WITH U CAR and WITH U MOTO |
+| B2C connections per month | The same for WITH U CAR and WITH U MOTO |
+
+- **New** is a Job Number that is in this month's file and not in the month before's. **Disconnected** is the reverse, so a connection that has ended counts until its Job Number leaves the file.
+- **Churn** is disconnected divided by closing. In the Total row it is the year's disconnected divided by the first opening.
+- To fill in an earlier month, open it, upload its AX agreements file and confirm it. It needs no invoice, unit listing or run. December of the year before is needed to compare January.
+- A dash (—) means that month, or the one before it, has no confirmed agreements file.
+- Euro figures, ACS, Public Projects and the reasons for disconnection are not shown, because the three imported files don't hold them.
 
 ## 2.7 Review cases
 

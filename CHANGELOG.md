@@ -35,6 +35,7 @@
 
 ### Added
 
+- A ready-made dashboard, Connections: 3DT devices, AX connections (unique job numbers) and subscriptions (agreement lines) by product, and B2B and B2C connections per month with opening, new, disconnected, closing and churn. An earlier month counts as soon as its agreements file is confirmed; it needs no run. Run the seed (`python -m app.db.seed`) to add the dashboard; Docker Compose does it. No migration.
 - The language can be chosen on the sign-in, two-step, authenticator set-up and set-password screens, as well as in the account menu: Greek, English and any language an Administrator added. The choice is remembered in the browser.
 - Eight KPIs for sales, support, implementation and management, on four ready-made dashboards everyone can open and copy: match %, new and resolved unexplained, unexplained for 2+ months, unexplained and silent, overdue AX lines, customers with a gap, open and overdue cases, probable swaps. Each card opens the list it counts.
 - Copy and Excel download on those lists, and a role for it: Operations, a Viewer who may download them. Run `alembic upgrade head` (migration 0014) and then the seed, which adds the role and the dashboards; Docker Compose does both.

@@ -205,3 +205,26 @@ unexplained device that is not in November at all. September then has 34 − 19 
 | Unexplained in both months | 34 − 19 | 15 |
 | Resolved | 6 routes + 1 that left the invoice | 7 |
 | Check | 22 − 7 + 19 = 34; 15 + 19 = 34 | |
+
+## Connections (24 December 2026)
+
+Definitions: `docs/superpowers/specs/2026-12-24-connections-dashboard-design.md`. Counted straight from
+the three workbooks with openpyxl, using no portal code: AX lines on both sheets, unique (Συμφωνία,
+Αρ.Γρ.); connections are unique Job Numbers; 3DT is unique IMEIs on the invoice by the Product Info of
+their first listing row. "No product" is 5 with a blank Product Info and 5 not in the listing.
+
+| Product | 3DT | Connections | Subscriptions | Sheet 49 | Sheet 41 |
+|---|---:|---:|---:|---:|---:|
+| CIT | 8 | 12 | 18 | 13 | 5 |
+| International Markets | 0 | 1 | 1 | 1 | 0 |
+| PEOPLE | 2 | 0 | 0 | 0 | 0 |
+| SAM | 13 | 9 | 14 | 4 | 10 |
+| SFM | 90 | 90 | 103 | 55 | 48 |
+| SSC | 7 | 1 | 1 | 1 | 0 |
+| SVT | 0 | 2 | 2 | 0 | 2 |
+| WITH U CAR | 10 | 9 | 23 | 7 | 16 |
+| WITH U MOTO | 29 | 22 | 71 | 22 | 49 |
+| No product | 10 | 0 | 0 | 0 | 0 |
+| Total | 169 | 146 | 233 | 103 | 130 |
+
+B2C (WITH U CAR + WITH U MOTO) is 9 + 22 = 31 connections; B2B is 146 - 31 = 115.

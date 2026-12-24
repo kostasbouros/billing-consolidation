@@ -288,11 +288,12 @@ TEAMS = {
     "support": ["silent_unexplained", "stuck_unexplained", "open_cases"],
     "implementation": ["probable_swaps", "new_unexplained", "active_not_billed"],
     "management": ["match_pct", "new_unexplained", "customers_gap", "open_cases"],
+    "connections": ["connections_by_product", "connections_b2b", "connections_b2c"],
 }
 
 
 @pytest.mark.parametrize("role", ROLES)
-def test_every_role_opens_the_four_dashboards_and_nobody_changes_them(
+def test_every_role_opens_the_ready_made_dashboards_and_nobody_changes_them(
     portal: Portal, role: str
 ) -> None:
     with portal.client(role) as c:
@@ -302,7 +303,9 @@ def test_every_role_opens_the_four_dashboards_and_nobody_changes_them(
             url = f"/api/v1/dashboards/{d['id']}"
             opened = c.get(url)
             layout = opened.json()["layout"]
-            assert [w["config"]["kpi"] for w in layout["widgets"]] == TEAMS[d["team"]]
+            assert [w["config"].get("kpi", w["type"]) for w in layout["widgets"]] == TEAMS[
+                d["team"]
+            ]
             assert d["editable"] is False
             etag = {"If-Match": opened.headers["etag"]}
             assert c.patch(url, json={"name": "Mine"}, headers=etag).status_code == 403

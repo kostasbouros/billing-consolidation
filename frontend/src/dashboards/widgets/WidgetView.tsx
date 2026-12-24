@@ -2,6 +2,8 @@ import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import type { Widget, WidgetDataError, WidgetResult } from "../api";
 import type { ViewProps } from "./common";
+import { ConnectionsByMonth } from "./ConnectionsByMonth";
+import { ConnectionsByProduct } from "./ConnectionsByProduct";
 import { DeviceList } from "./DeviceList";
 import { ImportStatus } from "./ImportStatus";
 import { KpiCard } from "./KpiCard";
@@ -18,6 +20,9 @@ const VIEWS: Record<string, ComponentType<ViewProps>> = {
   unexplained_matrix: UnexplainedMatrix,
   import_status: ImportStatus,
   device_list: DeviceList,
+  connections_by_product: ConnectionsByProduct,
+  connections_b2b: ConnectionsByMonth,
+  connections_b2c: ConnectionsByMonth,
 };
 
 /** One widget: its view with its data, or why there is none. A type this web app doesn't know

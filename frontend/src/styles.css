@@ -321,6 +321,7 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 }
 .widget-table thead th, .chart-legend thead th { color: var(--muted); font-size: 0.8125rem; }
 .widget-table .num, .chart-legend .num { text-align: right; }
+.widget-table tfoot th, .widget-table tfoot td { font-weight: 600; border-bottom: 0; }
 .widget-sources { margin: 0.25rem 0; padding-left: 1.125rem; }
 .stacked-bar, .trend-chart { margin: 0; display: grid; gap: 0.5rem; }
 .stacked-bar svg { border-radius: 4px; }

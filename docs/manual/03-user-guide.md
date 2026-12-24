@@ -116,7 +116,7 @@ Auditors see the queue and drawer but have no work controls. ![Auditor's menu](i
 3. **Edit** your own dashboard, or the default (it saves as your own copy; an Administrator's save changes the default for everyone). Add a widget, drag or resize it, or use its buttons (arrows to move, ⇠ ⇢ ⇡ ⇣ to resize, ⚙ for the KPI and filters, ✕ to remove). Then **Save**. ![Dashboard in edit mode](img/U-28-dashboard-edit.jpg) ![Widget settings](img/U-29-widget-settings.jpg)
 4. If someone else saved first, your changes stay on screen until you choose **Reload**. ![Someone else saved the dashboard first](img/U-31-dashboard-conflict.jpg)
 5. **Copy** any dashboard you can see. On your own dashboard, choose **Share** (the button is only there) and pick a person or a role under **Share with**, then **Add**; they can view but not change it. ![Share dialog](img/U-30-share-dialog.jpg) **Delete** your own, or **Reset to the default** to drop your copy of it. Delete and Reset ask first. The default and the ready-made dashboards cannot be shared; copy them first.
-6. The **ready-made** dashboards are Sales, Support, Implementation and Management. Click a card's title to open the list it counts; section 2.6 explains each card. Section 3.9 shows how to take a list with you.
+6. The **ready-made** dashboards are Sales, Support, Implementation, Management and Connections. Click a card's title to open the list it counts; section 2.6 explains each card. Section 3.9 shows how to take a list with you.
 
 ## 3.7 Rules and mappings
 

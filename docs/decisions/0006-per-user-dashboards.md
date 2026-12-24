@@ -37,3 +37,8 @@ Dashboards are owned by a user and can be shared read-only with named users or r
 - Four ready-made dashboards (Sales, Support, Implementation, Management; `dashboard.team`) are visible to every role. Anyone who may create dashboards can copy them; nobody edits, shares or deletes them. The default dashboard is unchanged.
 - New role Operations: a Viewer plus `lists:export`, the right to download one KPI's list as xlsx (`POST /runs/{id}/list-exports`, audited as `export.create`). Fetching such a file needs the same right, so an export number is no way round it. Administrator, Billing manager and Analyst hold it too.
 - Case counts are shown to roles without `cases:read`; the case list still answers 403 to them.
+
+## Addendum (2026-12-24, connections)
+- Three widgets without settings join the catalogue: `connections_by_product`, `connections_b2b` and `connections_b2c`, and a fifth ready-made dashboard, Connections, holds them. Counts only (ADR 0001).
+- Owner's definitions: a connection is a unique AX Job Number, a subscription is one line, every line counts, and B2C is WITH U CAR and WITH U MOTO. Changing any of these needs a release.
+- The monthly tables read each earlier month's published run, or, without one, its confirmed agreements files. So every role that may open a published run also sees these totals for months not yet run; no name, plate or customer is shown.
