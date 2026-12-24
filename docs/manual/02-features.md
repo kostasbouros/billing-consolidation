@@ -84,7 +84,7 @@ Everyone sees the default dashboard and those shared with them or with their rol
 
 ![A dashboard with the seven widget types it can hold besides the three connections tables](img/F-02-seven-widgets.jpg)
 
-![The Unexplained card opens Devices with 32 devices, the card's number](img/F-03-kpi-to-devices.jpg)
+![The Unexplained card opens Devices with 34 devices, the card's number](img/F-03-kpi-to-devices.jpg)
 
 ### Building a widget
 
@@ -93,6 +93,8 @@ Where the administrator has turned the builder on (`DASHBOARD_BUILDER`), a widge
 - The number, its parts and the link **View these devices** always agree. **(blank)** is the devices with no value; **Other** adds up the values that are not listed and cannot be opened.
 - A device can have several services or business lines, so those parts can add up to more than the total; the widget says so.
 - **How is this counted?** under the number gives its definition.
+
+![A dashboard made with the builder](img/U-58-built-dashboard.jpg)
 
 ### Ready-made dashboards
 

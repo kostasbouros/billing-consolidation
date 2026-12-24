@@ -23,7 +23,7 @@
 
 ### Changed
 
-- While editing a dashboard, a widget is moved by dragging it and resized by its edges or corner, and a click on it opens its settings. The eight arrow buttons on each widget are gone; the arrow keys, and Shift with an arrow, do the same for a widget reached with Tab.
+- While editing a dashboard, a widget is moved by dragging it and resized by its edges or corner, and a click on it opens its settings. The eight arrow buttons on each widget are gone; the arrow keys, and Shift with an arrow, do the same for a widget reached with Tab. The settings open in a panel at the side.
 - Changing one widget asks the server about that widget only; the others keep their numbers. A dashboard that holds a retired widget can still be saved.
 - "Matched" means the same everywhere on screen: matched by ID or by vehicle, on the 3DT invoice (owner's decision of 2026-12-24). The 12-month trend and the Trends table counted matches by ID only, so their figures rise to agree with the dashboard card. A month from the old history file that has no vehicle figure shows a gap. The AI summary is sent the same figure as `matched`, with the ID-only one as `matched_by_id`; summaries already written do not change. The stored columns, `GET /trends` and the Power BI view `period_kpi` do not change: there `matched` is by ID and `name_matched` by vehicle, so add the two.
 - An import needs only the columns that affect results (README, "Files with other headings"). A missing optional column loads as blank with the warning `column_missing`; before, the file was refused.
