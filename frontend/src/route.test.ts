@@ -77,3 +77,13 @@ test("a KPI card's list is kept in the address until another screen opens; an un
   act(() => result.current[1]({ screen: "customers" }));
   expect(parseRoute(window.location.hash).list).toBeUndefined();
 });
+
+test("blank filters repeat in the address; one with a value, or of no such dimension, is dropped", () => {
+  const hash = "/devices?list=invoiced&region=greece&unexplained_group=company_in_ax&blank=product&blank=service";
+  const route = parseRoute(hash);
+  expect(route.list).toBe("invoiced");
+  expect(route.filters).toEqual({ region: "greece", unexplained_group: "company_in_ax", blank: "product,service" });
+  expect(buildRoute(route)).toBe(hash);
+  expect(parseRoute("/devices?product=SAM&blank=product&blank=outcome&blank=region").filters)
+    .toEqual({ product: "SAM", blank: "region" });
+});

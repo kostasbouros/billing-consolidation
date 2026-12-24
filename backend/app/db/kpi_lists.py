@@ -73,6 +73,10 @@ async def device_scope(db: AsyncSession, run: ReconRun, name: str) -> Scope | No
     """None: the list needs an earlier published month and there is none."""
     d = DeviceResult
     unexplained = d.outcome == "unexplained"
+    if name == "invoiced":
+        return Scope(run.id, (d.on_invoice.is_(True),))
+    if name == "matched":
+        return Scope(run.id, (d.on_invoice.is_(True), d.outcome.in_(MATCHED)))
     if name == "unmatched":
         return Scope(run.id, (d.on_invoice.is_(True), d.outcome.not_in(MATCHED)))
     if name == "probable_swaps":

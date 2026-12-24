@@ -25,6 +25,12 @@ class DeviceFilter:
     probable_swap: bool | None = None
     service: str | None = None  # one of the device's 3DT services
     business_line: str | None = None  # one of the device's AX sheets (41, 49)
+    unexplained_group: str | None = None
+    blank: Sequence[str] = ()  # dimensions the device has no value for (dimensions.BlankDimension)
+
+    def contradicts(self) -> bool:
+        """Whether a dimension is asked to be blank and to have a value."""
+        return any(getattr(self, name) is not None for name in self.blank)
 
     def clauses(self) -> list[ColumnElement[bool]]:
         d = DeviceResult
@@ -49,6 +55,16 @@ class DeviceFilter:
             out.append(d.td_services.any_() == self.service)
         if self.business_line is not None:
             out.append(d.ax_entities.any_() == self.business_line)
+        if self.unexplained_group is not None:
+            out.append(d.unexplained_group == self.unexplained_group)
+        none: dict[str, ColumnElement[bool]] = {
+            "company": d.td_company.is_(None),
+            "product": d.product_info.is_(None),
+            "service": func.cardinality(d.td_services) == 0,
+            "region": d.td_region.is_(None),
+            "business_line": func.cardinality(d.ax_entities) == 0,
+        }
+        out += [none[name] for name in self.blank]
         return out
 
 

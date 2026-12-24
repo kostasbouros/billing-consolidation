@@ -16,9 +16,9 @@ export function useDrill(widget: Widget, period?: string, run?: number) {
   };
 }
 
-/** A label that is a link where there is one. */
-export function MaybeLink({ href, children }: { href: string | null; children: ReactNode }) {
-  return href ? <a href={href}>{children}</a> : <>{children}</>;
+/** A label that is a link where there is one; `label` names a link whose text is only a number. */
+export function MaybeLink({ href, label, children }: { href: string | null; label?: string; children: ReactNode }) {
+  return href ? <a href={href} aria-label={label}>{children}</a> : <>{children}</>;
 }
 
 /** "+3" / "−3" / "0", with a real minus sign. */

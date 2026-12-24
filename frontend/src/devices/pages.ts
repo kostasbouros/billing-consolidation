@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import type { components, operations } from "../api/schema";
 import { PAGE } from "../analysis/fetch";
 import type { LoadStatus } from "../analysis/table";
-import { DIMENSIONS, type DeviceList } from "../route";
+import { blanksOf, DIMENSIONS, type DeviceList } from "../route";
 
 export type Device = components["schemas"]["DeviceOut"];
 type Query = NonNullable<operations["run_devices_api_v1_runs__run_id__devices_get"]["parameters"]["query"]>;
@@ -15,7 +15,7 @@ type State = { gen: number; key: string; rows: Device[]; cursor: string | null; 
  * number; an answer for an older load is dropped, even when the filters come back to the same. */
 export function useDevicePages(runId: number | undefined, filters: Record<string, string>, list?: DeviceList, version = 0) {
   const query: Record<string, string> = {};
-  for (const d of DIMENSIONS) if (filters[d]) query[d] = filters[d];
+  for (const d of [...DIMENSIONS, "unexplained_group", "blank"]) if (filters[d]) query[d] = filters[d];
   if (list) query.list = list;
   // A new version is a new load of the same list, after a change to its devices.
   const key = runId === undefined ? "" : `${runId}?${new URLSearchParams(query)}#${version}`;
@@ -32,7 +32,7 @@ export function useDevicePages(runId: number | undefined, filters: Record<string
     const current = () => load.current.gen === gen;
     try {
       const { data, response } = await api.GET("/api/v1/runs/{run_id}/devices", {
-        params: { path: { run_id: run }, query: { ...q, cursor: cursor ?? undefined, limit: PAGE } as Query },
+        params: { path: { run_id: run }, query: { ...q, blank: blanksOf(q), cursor: cursor ?? undefined, limit: PAGE } as Query },
       });
       if (!current()) return;
       if (!data) {

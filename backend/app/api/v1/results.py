@@ -17,7 +17,14 @@ from app.auth.deps import require
 from app.auth.models import User
 from app.db import kpi_lists, marks, results
 from app.db.models import ActiveUnitFinding, BillingOverdueLine, CustomerResult, DeviceResult
-from app.dimensions import DeviceListName, OutcomeName, Region, UnitStatus
+from app.dimensions import (
+    BlankDimension,
+    DeviceListName,
+    OutcomeName,
+    Region,
+    UnexplainedGroup,
+    UnitStatus,
+)
 
 router = APIRouter(prefix="/runs", tags=["results"])
 
@@ -46,6 +53,7 @@ FindingName = Literal[
     "ax_line_not_charged",
     "not_invoiced_anywhere",
 ]
+BLANK_AND_VALUE = "A filter can't be blank and have a value"
 FlagKind = Literal["overdue", "no_last_invoice_date", "unknown_frequency"]
 
 
@@ -196,7 +204,7 @@ async def run_kpis(run_id: int, sm: Sm, user: Reader) -> KpisOut:
     return KpisOut(period=run.period.strftime("%Y-%m"), **totals)
 
 
-@router.get("/{run_id}/devices", responses={404: {}})
+@router.get("/{run_id}/devices", responses={404: {}, 422: {}})
 async def run_devices(
     run_id: int,
     sm: Sm,
@@ -210,11 +218,16 @@ async def run_devices(
     probable_swap: bool | None = None,
     service: Annotated[str | None, Query(description="3DT service name, as written")] = None,
     business_line: Annotated[str | None, Query(description="AX sheet, e.g. 41 or 49")] = None,
+    unexplained_group: UnexplainedGroup | None = None,
+    blank: Annotated[
+        list[BlankDimension] | None,
+        Query(description="Only devices with no value for it; may repeat"),
+    ] = None,
     kpi_list: Annotated[
         DeviceListName | None,
         Query(
             alias="list",
-            description="A team KPI's list; resolved_unexplained: last month's rows",
+            description="A KPI card's list; resolved_unexplained: last month's rows",
         ),
     ] = None,
     cursor: pages.Cursor = None,
@@ -230,7 +243,11 @@ async def run_devices(
         probable_swap,
         service,
         business_line,
+        unexplained_group,
+        tuple(blank or ()),
     )
+    if f.contradicts():
+        raise Problem(status.HTTP_422_UNPROCESSABLE_CONTENT, BLANK_AND_VALUE)
     async with sm() as db:
         run = await readable_run(db, run_id, user)
         after = pages.decode(cursor)

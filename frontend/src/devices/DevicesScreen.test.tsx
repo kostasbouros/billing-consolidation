@@ -302,3 +302,27 @@ test("a KPI card's list is asked for by name, titled, and can be left", async ()
   fireEvent.click(screen.getByRole("button", { name: "Show all devices" }));
   await waitFor(() => expect(window.location.hash).toBe("#/devices?period=2026-11&run=12&region=greece"));
 });
+
+test("blank and unexplained-group filters are asked of the server, and a value takes the blank's place", async () => {
+  const asked = pagedApi(1);
+  openAt("/devices?period=2026-11&run=12&unexplained_group=company_in_ax&blank=product&blank=region");
+  expect(await screen.findByText("100 devices loaded")).toBeTruthy();
+  expect(asked[0]!.getAll("blank")).toEqual(["product", "region"]);
+  expect(asked[0]!.get("unexplained_group")).toBe("company_in_ax");
+  const blank = screen.getByLabelText("With no value for") as HTMLSelectElement;
+  expect(blank.selectedOptions[0]!.textContent).toBe("Product, Region");
+  fireEvent.change(screen.getByLabelText("Region"), { target: { value: "greece" } });
+  await waitFor(() => expect(window.location.hash).toContain("region=greece"));
+  expect(window.location.hash).toContain("blank=product");
+  expect(window.location.hash).not.toContain("blank=region");
+  fireEvent.change(screen.getByLabelText("With no value for"), { target: { value: "region" } });
+  await waitFor(() => expect(window.location.hash).toContain("blank=region"));
+  expect(window.location.hash).not.toContain("region=greece");
+});
+
+test("the list behind the matched card has its own title", async () => {
+  const asked = pagedApi(1);
+  openAt("/devices?period=2026-11&run=12&list=matched");
+  expect(await screen.findByRole("heading", { name: "Matched, on the 3DT invoice" })).toBeTruthy();
+  expect(asked[0]!.get("list")).toBe("matched");
+});

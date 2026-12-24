@@ -108,7 +108,7 @@ def new_payload(run_id: int, fmt: str, view: str, region: str) -> dict[str, Any]
     }
 
 
-def list_payload(run_id: int, name: str, filters: dict[str, str]) -> dict[str, Any]:
+def list_payload(run_id: int, name: str, filters: dict[str, Any]) -> dict[str, Any]:
     return {**new_payload(run_id, "xlsx", LIST_VIEW, "all"), "list": name, "filters": filters}
 
 
@@ -294,7 +294,7 @@ async def _list_book(db: AsyncSession, run: ReconRun, payload: dict[str, Any]) -
     elif name == "active_not_billed":
         columns, rows = FINDING_COLUMNS, list(await kpi_lists.other_rows(db, run, name))
     else:
-        typed = {k: fold(v[len(PART) :]) for k, v in filters.items() if v.startswith(PART)}
+        typed = {k: fold(v[len(PART) :]) for k, v in filters.items() if str(v).startswith(PART)}
         exact = DeviceFilter(**{k: v for k, v in filters.items() if k not in typed})
         columns = DEVICE_COLUMNS
         rows = [

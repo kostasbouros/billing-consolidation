@@ -34,7 +34,8 @@ from app.db.exports import (
     new_payload,
 )
 from app.db.models import Job
-from app.dimensions import DeviceListName
+from app.db.results import DeviceFilter
+from app.dimensions import BlankDimension, DeviceListName, UnexplainedGroup
 
 router = APIRouter(tags=["exports"])
 
@@ -54,19 +55,28 @@ class ExportIn(BaseModel):
         return self
 
 
+class ListFilters(Filters):
+    """The widgets' filters and the two only the device grid has."""
+
+    unexplained_group: UnexplainedGroup | None = None
+    blank: list[BlankDimension] | None = None
+
+
 class ListExportIn(BaseModel):
     """filters: as in the Devices address; a typed one starts with ~ and matches part of a name."""
 
     list: DeviceListName | Literal["customers_gap", "overdue_lines", "active_not_billed"]
-    filters: Filters = Filters()
+    filters: ListFilters = ListFilters()
 
     @model_validator(mode="after")
     def _filters_fit(self) -> "ListExportIn":
         given = self.filters.model_dump(exclude_none=True)
         if given and self.list not in get_args(DeviceListName):
             raise ValueError("only a device list takes filters")
-        if any(v.startswith(PART) and k not in TYPED for k, v in given.items()):
+        if any(str(v).startswith(PART) and k not in TYPED for k, v in given.items()):
             raise ValueError("that filter takes a whole value")
+        if DeviceFilter(**given).contradicts():
+            raise ValueError("a filter can't be blank and have a value")
         return self
 
 

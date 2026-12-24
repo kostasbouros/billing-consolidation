@@ -91,6 +91,15 @@ test("the unexplained matrix puts unit status in rows and company in or out of A
     .toBe("#/devices?period=2026-11&run=12&unit_status=not_in_listing&outcome=unexplained");
 });
 
+test("each count of the unexplained matrix opens its own devices; a zero does not", () => {
+  show(w("unexplained_matrix", { filters: { region: "greece" } }), ok({ rows: [
+    { unexplained_group: "company_in_ax", unit_status: "Active", devices: 5 },
+  ] }));
+  expect(screen.getByRole("link", { name: "Active, Company in AX: 5" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&region=greece&unit_status=Active&outcome=unexplained&unexplained_group=company_in_ax");
+  expect(screen.queryByRole("link", { name: /Company not in AX/ })).toBeNull();
+});
+
 test("the import status lists the three sources", () => {
   show(w("import_status"), ok({ sources: [
     { source_type: "invoice_3dt", ready: 1, needs_review: 0, warnings: 2 },

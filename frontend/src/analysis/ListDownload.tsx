@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { blanksOf } from "../route";
 import { followExport, type ExportEnd } from "./followExport";
 import type { Column } from "./table";
 
@@ -54,11 +55,12 @@ export function ListDownload<T>({ me, runId, list, filters, columns, rows, ready
   }
 
   async function download() {
+    const blank = blanksOf(filters ?? {});
     const mine = () => now.current === wanted;
     setState({ at: "waiting" });
     try {
       const { data, error } = await api.POST("/api/v1/runs/{run_id}/list-exports", {
-        params: { path: { run_id: runId } }, body: { list, filters: filters ?? {} } as ListExportIn,
+        params: { path: { run_id: runId } }, body: { list, filters: { ...filters, ...(blank.length ? { blank } : {}) } } as ListExportIn,
       });
       if (!mine()) return;
       if (!data) return setState({ at: "failed", key: "refused", error: problemTitle(error, "") });

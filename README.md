@@ -101,6 +101,7 @@ curl -b jar -H 'Idempotency-Key: run-nov-1' -H 'Content-Type: application/json' 
 curl -b jar $API/runs/1                              # queued, running, succeeded or failed; totals; integrity_ok
 curl -b jar $API/runs/1/kpis                         # headline counts and the period_kpi values
 curl -b jar "$API/runs/1/devices?outcome=unexplained&unit_status=Active&limit=200"   # then &cursor=<next_cursor>
+curl -b jar "$API/runs/1/devices?list=invoiced&blank=product"   # on the 3DT invoice, with no product; list=matched: by ID or vehicle
 curl -b jar $API/runs/1/customers                    # each row with customer_name (AX billing name, else the 3DT company); also /products /services /unexplained /active-findings /overdue /ended-lines
 curl -b jar -X POST $API/runs/1/publish              # needs integrity_ok; unpublishes the month's earlier run
 curl -b jar -X POST $API/periods/2026-11/lock        # needs a published run; refuses uploads, confirm, runs, publish
@@ -376,7 +377,8 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
   name, with the code under AX code, else the 3DT company), with the flag filter. Click a row for its figures and
   devices; "Open in Devices" shows them in the device grid.
 - **Devices:** every device of the run in one list; more load as you scroll. The filters at the top
-  are kept in the address, so a dashboard's click-through lands here already filtered. Click a row
+  are kept in the address, so a dashboard's click-through lands here already filtered. **With no value
+  for** finds devices without a company, product, service, region or business line. Click a row
   for its drawer: the 3DT invoice side, the AX side, the unit listing and the device's months. People who work cases
   can tick devices, or select all that the filters find, and set a product, a status or both by hand:
   a label that changes no figure, with Undo.

@@ -2178,25 +2178,6 @@ export interface components {
             /** Sure */
             sure: ("same" | "saved" | "check") | null;
         };
-        /** Filters */
-        Filters: {
-            /** Business Line */
-            business_line?: string | null;
-            /** Company */
-            company?: string | null;
-            /** Customer */
-            customer?: string | null;
-            /** Outcome */
-            outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | null;
-            /** Product */
-            product?: string | null;
-            /** Region */
-            region?: ("greece" | "international") | null;
-            /** Service */
-            service?: string | null;
-            /** Unit Status */
-            unit_status?: ("Active" | "Inactive" | "not_in_listing") | null;
-        };
         /** FindingOut */
         FindingOut: {
             /** Company */
@@ -2391,9 +2372,35 @@ export interface components {
          */
         ListExportIn: {
             /** @default {} */
-            filters: components["schemas"]["Filters"];
+            filters: components["schemas"]["ListFilters"];
             /** List */
-            list: ("unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | ("customers_gap" | "overdue_lines" | "active_not_billed");
+            list: ("invoiced" | "matched" | "unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | ("customers_gap" | "overdue_lines" | "active_not_billed");
+        };
+        /**
+         * ListFilters
+         * @description The widgets' filters and the two only the device grid has.
+         */
+        ListFilters: {
+            /** Blank */
+            blank?: ("company" | "product" | "service" | "region" | "business_line")[] | null;
+            /** Business Line */
+            business_line?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Customer */
+            customer?: string | null;
+            /** Outcome */
+            outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | null;
+            /** Product */
+            product?: string | null;
+            /** Region */
+            region?: ("greece" | "international") | null;
+            /** Service */
+            service?: string | null;
+            /** Unexplained Group */
+            unexplained_group?: ("company_in_ax" | "company_not_in_ax") | null;
+            /** Unit Status */
+            unit_status?: ("Active" | "Inactive" | "not_in_listing") | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -6461,8 +6468,11 @@ export interface operations {
                 service?: string | null;
                 /** @description AX sheet, e.g. 41 or 49 */
                 business_line?: string | null;
-                /** @description A team KPI's list; resolved_unexplained: last month's rows */
-                list?: ("unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | null;
+                unexplained_group?: ("company_in_ax" | "company_not_in_ax") | null;
+                /** @description Only devices with no value for it; may repeat */
+                blank?: ("company" | "product" | "service" | "region" | "business_line")[] | null;
+                /** @description A KPI card's list; resolved_unexplained: last month's rows */
+                list?: ("invoiced" | "matched" | "unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -6493,14 +6503,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };

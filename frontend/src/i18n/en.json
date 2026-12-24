@@ -745,6 +745,8 @@
       "filters": "Device filters",
       "grid": "Devices",
       "exact": "{{name}} (exact)",
+      "blank": "With no value for",
+      "unexplainedGroup": "Unexplained: company",
       "typedHint": "Part of the name is enough. Press Enter to apply.",
       "found_one": "{{n}} device found",
       "found_other": "{{n}} devices found"
@@ -836,6 +838,8 @@
       "all": "Show all devices",
       "resolvedNote": "These devices were unexplained in the previous published month and are shown as they were then.",
       "names": {
+        "invoiced": "On the 3DT invoice",
+        "matched": "Matched, on the 3DT invoice",
         "unmatched": "Devices not matched",
         "new_unexplained": "New unexplained",
         "resolved_unexplained": "Resolved since the previous month",

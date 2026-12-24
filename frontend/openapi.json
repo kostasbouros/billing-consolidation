@@ -1956,121 +1956,6 @@
         "title": "FieldOut",
         "type": "object"
       },
-      "Filters": {
-        "additionalProperties": false,
-        "properties": {
-          "business_line": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Business Line"
-          },
-          "company": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Company"
-          },
-          "customer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Customer"
-          },
-          "outcome": {
-            "anyOf": [
-              {
-                "enum": [
-                  "matched_id",
-                  "matched_vehicle",
-                  "routes",
-                  "template",
-                  "standby",
-                  "once",
-                  "ended_line_still_invoiced",
-                  "unexplained",
-                  "ax_only"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Outcome"
-          },
-          "product": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Product"
-          },
-          "region": {
-            "anyOf": [
-              {
-                "enum": [
-                  "greece",
-                  "international"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region"
-          },
-          "service": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Service"
-          },
-          "unit_status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "Active",
-                  "Inactive",
-                  "not_in_listing"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unit Status"
-          }
-        },
-        "title": "Filters",
-        "type": "object"
-      },
       "FindingOut": {
         "properties": {
           "company": {
@@ -2602,13 +2487,15 @@
         "description": "filters: as in the Devices address; a typed one starts with ~ and matches part of a name.",
         "properties": {
           "filters": {
-            "$ref": "#/components/schemas/Filters",
+            "$ref": "#/components/schemas/ListFilters",
             "default": {}
           },
           "list": {
             "anyOf": [
               {
                 "enum": [
+                  "invoiced",
+                  "matched",
                   "unmatched",
                   "new_unexplained",
                   "resolved_unexplained",
@@ -2634,6 +2521,158 @@
           "list"
         ],
         "title": "ListExportIn",
+        "type": "object"
+      },
+      "ListFilters": {
+        "additionalProperties": false,
+        "description": "The widgets' filters and the two only the device grid has.",
+        "properties": {
+          "blank": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "company",
+                    "product",
+                    "service",
+                    "region",
+                    "business_line"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blank"
+          },
+          "business_line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Line"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "matched_id",
+                  "matched_vehicle",
+                  "routes",
+                  "template",
+                  "standby",
+                  "once",
+                  "ended_line_still_invoiced",
+                  "unexplained",
+                  "ax_only"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "enum": [
+                  "greece",
+                  "international"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "unexplained_group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "company_in_ax",
+                  "company_not_in_ax"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unexplained Group"
+          },
+          "unit_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Active",
+                  "Inactive",
+                  "not_in_listing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Status"
+          }
+        },
+        "title": "ListFilters",
         "type": "object"
       },
       "LoginRequest": {
@@ -10848,7 +10887,55 @@
             }
           },
           {
-            "description": "A team KPI's list; resolved_unexplained: last month's rows",
+            "in": "query",
+            "name": "unexplained_group",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "company_in_ax",
+                    "company_not_in_ax"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unexplained Group"
+            }
+          },
+          {
+            "description": "Only devices with no value for it; may repeat",
+            "in": "query",
+            "name": "blank",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "company",
+                      "product",
+                      "service",
+                      "region",
+                      "business_line"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only devices with no value for it; may repeat",
+              "title": "Blank"
+            }
+          },
+          {
+            "description": "A KPI card's list; resolved_unexplained: last month's rows",
             "in": "query",
             "name": "list",
             "required": false,
@@ -10856,6 +10943,8 @@
               "anyOf": [
                 {
                   "enum": [
+                    "invoiced",
+                    "matched",
                     "unmatched",
                     "new_unexplained",
                     "resolved_unexplained",
@@ -10869,7 +10958,7 @@
                   "type": "null"
                 }
               ],
-              "description": "A team KPI's list; resolved_unexplained: last month's rows",
+              "description": "A KPI card's list; resolved_unexplained: last month's rows",
               "title": "List"
             }
           },
@@ -10935,14 +11024,7 @@
             "description": "Not Found"
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Run Devices",

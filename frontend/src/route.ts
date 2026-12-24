@@ -12,13 +12,18 @@ export const DIMENSIONS = [
   "customer", "company", "product", "service", "region", "business_line", "unit_status", "outcome",
 ] as const;
 
-/** What an address may filter by: the dimensions, and "mark" (set by hand), which only the Devices
- * screen applies, to the rows it has loaded. */
-const FILTERS = [...DIMENSIONS, "mark"] as const;
+/** What an address may filter by: the dimensions, the group of an unexplained device, and "mark"
+ * (set by hand), which only the Devices screen applies, to the rows it has loaded. */
+const FILTERS = [...DIMENSIONS, "unexplained_group", "mark"] as const;
 
-/** The lists the team KPI cards open, each on its own screen. */
+/** The dimensions a device can have no value for. In the address "blank" repeats
+ * ("blank=product&blank=region"); in a route's filters it is one text, "product,region". */
+export const BLANKS = ["company", "product", "service", "region", "business_line"] as const;
+export const blanksOf = (filters: Record<string, string>): string[] => filters.blank?.split(",").filter(Boolean) ?? [];
+
+/** The lists the KPI cards open, each on its own screen. */
 export const DEVICE_LISTS = [
-  "unmatched", "new_unexplained", "resolved_unexplained", "stuck_unexplained", "silent_unexplained", "probable_swaps",
+  "invoiced", "matched", "unmatched", "new_unexplained", "resolved_unexplained", "stuck_unexplained", "silent_unexplained", "probable_swaps",
 ] as const;
 export type DeviceList = (typeof DEVICE_LISTS)[number];
 export const LISTS = [
@@ -60,6 +65,9 @@ export function parseRoute(hash: string): Route {
     const value = query.get(key);
     if (value) route.filters[key] = value;
   }
+  // A dimension with a value can't be blank too: the API refuses both.
+  const blank = BLANKS.filter((b) => query.getAll("blank").includes(b) && !route.filters[b]);
+  if (blank.length) route.filters.blank = blank.join(",");
   return route;
 }
 
@@ -74,6 +82,7 @@ export function buildRoute(r: Partial<Route> & { screen: Route["screen"] }): str
     const value = r.filters?.[key];
     if (value) query.set(key, value);
   }
+  for (const b of blanksOf(r.filters ?? {})) query.append("blank", b);
   const search = query.toString();
   const screen = r.screen === "unknown" ? "dashboards" : r.screen;
   return `/${screen}${r.rest ?? ""}${search ? `?${search}` : ""}`;

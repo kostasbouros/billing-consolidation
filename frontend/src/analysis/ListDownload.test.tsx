@@ -47,6 +47,13 @@ test("Excel asks for the list with the screen's filters and offers the file", as
   expect(api.calls[0]!.body).toEqual({ list: "unmatched", filters: { company: "~pkea" } });
 });
 
+test("blank filters are sent as a list", async () => {
+  const api = fakeApi({ "POST /api/v1/runs/12/list-exports": { status: 409, body: { title: "x" } } });
+  show({ list: "invoiced", filters: { region: "greece", blank: "product,service" } });
+  fireEvent.click(screen.getByRole("button", { name: "Download Excel" }));
+  await waitFor(() => expect(api.calls[0]!.body).toEqual({ list: "invoiced", filters: { region: "greece", blank: ["product", "service"] } }));
+});
+
 test("a refusal is said", async () => {
   fakeApi({ "POST /api/v1/runs/12/list-exports": { status: 409, body: { title: "The run has no results" } } });
   show();
