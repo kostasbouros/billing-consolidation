@@ -12,6 +12,10 @@ export const DIMENSIONS = [
   "customer", "company", "product", "service", "region", "business_line", "unit_status", "outcome",
 ] as const;
 
+/** What an address may filter by: the dimensions, and "mark" (set by hand), which only the Devices
+ * screen applies, to the rows it has loaded. */
+const FILTERS = [...DIMENSIONS, "mark"] as const;
+
 /** The lists the team KPI cards open, each on its own screen. */
 export const DEVICE_LISTS = [
   "unmatched", "new_unexplained", "resolved_unexplained", "stuck_unexplained", "silent_unexplained", "probable_swaps",
@@ -52,7 +56,7 @@ export function parseRoute(hash: string): Route {
   if (run && RUN.test(run)) route.run = Number(run);
   const list = query.get("list") as List | null;
   if (list && LISTS.includes(list)) route.list = list;
-  for (const key of DIMENSIONS) {
+  for (const key of FILTERS) {
     const value = query.get(key);
     if (value) route.filters[key] = value;
   }
@@ -66,7 +70,7 @@ export function buildRoute(r: Partial<Route> & { screen: Route["screen"] }): str
   if (r.period) query.set("period", r.period);
   if (r.run) query.set("run", String(r.run));
   if (r.list) query.set("list", r.list);
-  for (const key of DIMENSIONS) {
+  for (const key of FILTERS) {
     const value = r.filters?.[key];
     if (value) query.set(key, value);
   }

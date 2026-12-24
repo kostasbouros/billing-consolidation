@@ -35,6 +35,8 @@ EXPECTED: dict[str, set[str]] = {
         "case_note",
         "review_case_period",
         "case_event",
+        "device_mark",
+        "device_mark_batch",
         "dashboard",
         "dashboard_share",
         "job",

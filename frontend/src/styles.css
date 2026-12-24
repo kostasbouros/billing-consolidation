@@ -357,12 +357,13 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 .grid tr.openable { cursor: pointer; }
 .grid tr[aria-selected="true"], .vrow[aria-selected="true"] { background: var(--bg); outline: 2px solid var(--accent); outline-offset: -2px; }
 .vgrid { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
-.vscroll { height: calc(100vh - 18rem); min-height: 20rem; overflow-y: auto; min-width: 64rem; }
+.vscroll { height: calc(100vh - 18rem); min-height: 20rem; overflow-y: auto; min-width: 79rem; }
 .vrow {
-  display: grid; align-items: center; gap: 0 0.625rem; min-width: 64rem; padding: 0 0.625rem; box-sizing: border-box;
+  display: grid; align-items: center; gap: 0 0.625rem; min-width: 79rem; padding: 0 0.625rem; box-sizing: border-box;
   border-bottom: 1px solid var(--border); font-size: 0.875rem; cursor: pointer;
 }
 .vrow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrow .pick { display: grid; place-items: center; height: 100%; cursor: pointer; }
 .vrow.head { height: 36px; color: var(--muted); font-size: 0.8125rem; font-weight: 600; cursor: default; }
 .drawer {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(44rem, 100%); box-sizing: border-box; overflow: auto;
@@ -443,4 +444,6 @@ textarea { font: inherit; font-size: 0.875rem; padding: 0.35rem 0.5rem; border: 
 .tr-editor { display: grid; gap: 0.5rem; max-width: 46rem; }
 .panel .tr-editor { padding-top: 0.875rem; border-top: 1px solid var(--border); }
 .tr-editor textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.mark-bar { position: sticky; top: 0; z-index: 5; padding: 0.75rem; border: 1px solid var(--accent); border-radius: 6px; background: var(--surface); }
+.mark-bar strong { align-self: center; }
 .toolbar label.check { display: flex; align-items: center; gap: 0.4rem; }

@@ -92,3 +92,40 @@ class ReviewCasePeriod(IdTimestamps, Base):
         BigInteger, ForeignKey("recon.recon_run.id", ondelete="CASCADE")
     )
     outcome: Mapped[str] = mapped_column(Text)
+
+
+MARK_STATUSES = ("billed_in_ax", "not_billable", "terminated", "duplicate", "other")
+
+
+class DeviceMarkBatch(IdTimestamps, Base):
+    """One change made by hand to many devices; deleting it undoes the change."""
+
+    __tablename__ = "device_mark_batch"
+    __table_args__ = {"schema": SCHEMA}
+
+    created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(USER_FK))
+
+
+class DeviceMark(IdTimestamps, Base):
+    """A product and status set by hand: labels, read by no result. The newest row of a device
+    counts, and holds everything that is set, so one with neither clears the mark."""
+
+    __tablename__ = "device_mark"
+    __table_args__ = (
+        one_of("status", MARK_STATUSES),
+        UniqueConstraint("batch_id", "device_key"),
+        {"schema": SCHEMA},
+    )
+
+    batch_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("core.device_mark_batch.id", ondelete="CASCADE")
+    )
+    device_key: Mapped[str] = mapped_column(Text, index=True)
+    product: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str | None] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+    # The case this change resolved, and its state before, for undo.
+    case_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey(CASE_FK, ondelete="SET NULL"), index=True
+    )
+    case_was: Mapped[str | None] = mapped_column(Text)

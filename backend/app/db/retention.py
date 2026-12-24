@@ -5,7 +5,8 @@ For every month before the cut-off it deletes the runs (their device, customer a
 cascade), the import batches (their lines and issues cascade), the stored originals and the
 exports of those runs. A unit listing a newer run still uses is kept. period_kpi keeps its
 headline counts (they name nobody) with run_id cleared. Closed cases last changed before the
-cut-off go with their notes and events; live cases stay, as they are still being worked.
+cut-off go with their notes and events; live cases stay, as they are still being worked. Marks set
+by hand go once their device is in no run any more.
 The audit log is never touched (append-only). Running it twice deletes nothing the second time.
 
 It also deletes finished jobs of the periodic kinds (the folder import adds one every 5 minutes)
@@ -20,7 +21,7 @@ from typing import Any
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.db import audit, batches
+from app.db import audit, batches, marks
 from app.db.exports import EXPORT_JOB, export_dir
 from app.db.imports import stored_path
 from app.db.jobs import Handler
@@ -86,6 +87,7 @@ async def purge(
             .returning(ReviewCase.id)
         )
         case_count = len(cases.all())
+        mark_count = await marks.purge(db)
         old_jobs = await db.execute(
             delete(Job)
             .where(
@@ -107,6 +109,7 @@ async def purge(
             "batches": len(batch_ids),
             "runs": len(run_ids),
             "cases": case_count,
+            "marks": mark_count,
             "files": 0,
         }
         if any(counts.values()):

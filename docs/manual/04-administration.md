@@ -97,6 +97,7 @@ Each field shows its range ("From 5 to 1440"). A value outside it is stopped by 
 
 - A failed sign-in is recorded with no actor and only the SHA-256 of the e-mail.
 - Imports, runs, exports, retention purges (`retention.purge`) and folder imports (user agent `folder-import`) are recorded.
+- Marking devices by hand is `device.mark` and taking it back `device.mark_undo`: the product, the status and the number of devices and cases, not which devices.
 - It never holds IMEIs, note text, rule patterns or company names.
 
 ## 4.6 Environment reference

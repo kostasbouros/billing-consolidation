@@ -100,6 +100,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         }
     ),
     "case_note": frozenset(_COMMON | {"case_id", "author_id"}),  # never the note text
+    # Counts only: a device key is an IMEI, and a note may name people.
+    "device_mark": frozenset(_COMMON | {"batch_id", "product", "status", "devices", "cases"}),
     # rules: how many the version holds; patterns may name customers, so they stay out.
     "rule_set": frozenset(_COMMON | {"version", "note", "created_by", "rules"}),
     # Company names stay out; a bulk change records how many it confirmed and cleared.
@@ -110,7 +112,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     # translate: how many texts were sent to the AI.
     "ui_text": frozenset(_COMMON | {"lang", "key", "text", "source", "translate"}),
     # Counts only: what the retention job deleted, and the first month it kept.
-    "retention": frozenset({"batches", "runs", "cases", "files", "before"}),
+    "retention": frozenset({"batches", "runs", "cases", "marks", "files", "before"}),
 }
 
 

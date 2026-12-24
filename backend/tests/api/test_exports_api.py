@@ -52,6 +52,8 @@ DEVICE_HEADER = [
     "unit_model",
     "sim",
     "created_date",
+    "marked_product",
+    "marked_status",
 ]
 CUSTOMER_HEADER = [
     "customer_key",

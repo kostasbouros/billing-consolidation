@@ -8,6 +8,7 @@ import { DEVICE_LISTS, useRoute, type DeviceList } from "../route";
 import { DeviceDrawer } from "./DeviceDrawer";
 import { DeviceGrid, deviceColumns } from "./DeviceGrid";
 import { FilterBar } from "./FilterBar";
+import { MARK_MAX, MarkBar } from "./MarkBar";
 import { useDevicePages } from "./pages";
 import { splitFilters } from "./typed";
 
@@ -18,11 +19,21 @@ export function DevicesScreen({ me }: { me: components["schemas"]["Me"] }) {
   const list = DEVICE_LISTS.includes(route.list as DeviceList) ? (route.list as DeviceList) : undefined;
   const filterKey = JSON.stringify(route.filters);
   const { api, keep } = useMemo(() => splitFilters(route.filters), [filterKey]);
-  const { rows: loaded, done, status, more } = useDevicePages(route.run, api, list);
+  const [version, setVersion] = useState(0);
+  const { rows: loaded, done, status, more } = useDevicePages(route.run, api, list, version);
+  const works = me.permissions.includes("cases:work");
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const products = useMemo(() => [...new Set(loaded.flatMap((d) => d.mark?.product ?? []))], [loaded]);
   const rows = useMemo(() => (keep ? loaded.filter(keep) : loaded), [loaded, keep]);
   const [selected, setSelected] = useState(-1);
   const [open, setOpen] = useState(false);
-  useEffect(() => { setSelected(-1); setOpen(false); }, [filterKey, route.run, list]);
+  // Only devices on screen can be ticked: another list or month starts with none.
+  useEffect(() => { setSelected(-1); setOpen(false); setPicked(new Set()); }, [filterKey, route.run, list, version]);
+  const toggle = (key: string) => setPicked((s) => {
+    const next = new Set(s);
+    if (!next.delete(key)) next.add(key);
+    return next;
+  });
   // While the drawer is open, j and k move it to the next or previous device.
   useRowKeys(rows.length, selected, setSelected, () => setOpen(true));
   const shown = open ? rows[selected] : undefined;
@@ -43,11 +54,12 @@ export function DevicesScreen({ me }: { me: components["schemas"]["Me"] }) {
               <h2>{t(`analysis.list.names.${list}`)}</h2>
               <button type="button" className="secondary" onClick={() => go({ list: undefined })}>{t("analysis.list.all")}</button>
               <ListDownload me={me} runId={route.run} list={list} filters={route.filters} columns={deviceColumns(t)} rows={rows}
-                ready={done && status === "ready"} />
+                ready={done && status === "ready"} narrowed={Boolean(route.filters.mark)} />
               {list === "resolved_unexplained" && <p className="muted">{t("analysis.list.resolvedNote")}</p>}
             </div>
           )}
-          <FilterBar />
+          <FilterBar products={products} />
+          {works && <MarkBar key={`${route.run}`} keys={[...picked]} onChanged={() => setVersion((n) => n + 1)} />}
           {message && loaded.length === 0 ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
 
             : rows.length === 0 && done ? <p className="muted">{t("analysis.empty")}</p>
@@ -63,8 +75,21 @@ export function DevicesScreen({ me }: { me: components["schemas"]["Me"] }) {
                     <button type="button" className="secondary" onClick={more}>{t("analysis.retry")}</button>
                   </p>
                 )}
+                {works && done && status === "ready" && rows.length > 0 && (
+                  <p className="pick-all">
+                    <button type="button" className="secondary" disabled={rows.length > MARK_MAX}
+                      onClick={() => setPicked(new Set(rows.map((d) => d.device_key)))}>
+                      {t("analysis.mark.all", { count: rows.length, n: rows.length.toLocaleString(i18n.language) })}
+                    </button>{" "}
+                    {picked.size > 0 && (
+                      <button type="button" className="secondary" onClick={() => setPicked(new Set())}>{t("analysis.mark.clear")}</button>
+                    )}
+                    {rows.length > MARK_MAX && <span className="muted">{t("analysis.mark.tooMany", { n: MARK_MAX.toLocaleString(i18n.language) })}</span>}
+                  </p>
+                )}
                 <p className="muted row-keys">{t("analysis.rowKeys")}</p>
-                <DeviceGrid rows={rows} selected={selected} focusSelected={!shown} onOpen={(i) => { setSelected(i); setOpen(true); }} onSelect={setSelected} onNearEnd={more} />
+                <DeviceGrid rows={rows} selected={selected} focusSelected={!shown} onOpen={(i) => { setSelected(i); setOpen(true); }} onSelect={setSelected} onNearEnd={more}
+                  picking={works ? { picked, toggle } : undefined} />
                 {shown && <DeviceDrawer device={shown} onClose={() => setOpen(false)} />}
               </>
             )}

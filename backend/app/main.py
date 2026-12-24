@@ -9,6 +9,7 @@ from app.api.v1 import (
     customer_aliases,
     dashboard_widgets,
     dashboards,
+    device_marks,
     exports,
     health,
     imports,
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboards.router, prefix="/api/v1")
     app.include_router(widgets.router, prefix="/api/v1")
     app.include_router(cases.router, prefix="/api/v1")
+    app.include_router(device_marks.router, prefix="/api/v1")
     app.include_router(rules.router, prefix="/api/v1")
     app.include_router(customer_aliases.router, prefix="/api/v1")
     app.include_router(summaries.router, prefix="/api/v1")

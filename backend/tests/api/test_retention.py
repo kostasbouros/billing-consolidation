@@ -105,7 +105,13 @@ def test_a_unit_listing_a_newer_run_still_uses_is_kept(portal: Portal) -> None:
 def test_purging_twice_does_nothing_the_second_time(portal: Portal) -> None:
     _published_month(portal)
     _purge(portal, PURGED_ON)
-    assert _purge(portal, PURGED_ON) == {"batches": 0, "runs": 0, "cases": 0, "files": 0}
+    assert _purge(portal, PURGED_ON) == {
+        "batches": 0,
+        "runs": 0,
+        "cases": 0,
+        "marks": 0,
+        "files": 0,
+    }
 
 
 def test_finished_periodic_jobs_older_than_30_days_are_deleted(portal: Portal) -> None:

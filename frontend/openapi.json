@@ -1228,6 +1228,16 @@
             ],
             "title": "Last Data Days"
           },
+          "mark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "on_ax": {
             "title": "On Ax",
             "type": "boolean"
@@ -2304,6 +2314,159 @@
           "ax_billing_code"
         ],
         "title": "MappingIn",
+        "type": "object"
+      },
+      "MarkIn": {
+        "description": "Only the fields sent change; null clears one.",
+        "properties": {
+          "device_keys": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Device Keys",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "billed_in_ax",
+                  "not_billable",
+                  "terminated",
+                  "duplicate",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "device_keys"
+        ],
+        "title": "MarkIn",
+        "type": "object"
+      },
+      "MarkOut": {
+        "description": "What a person set by hand: a label that changes no figure.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With cases:read only, as is by",
+            "title": "Note"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "product",
+          "status",
+          "note",
+          "by",
+          "at"
+        ],
+        "title": "MarkOut",
+        "type": "object"
+      },
+      "MarkedOut": {
+        "properties": {
+          "batch_id": {
+            "title": "Batch Id",
+            "type": "integer"
+          },
+          "cases": {
+            "description": "Open cases this resolved",
+            "title": "Cases",
+            "type": "integer"
+          },
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batch_id",
+          "devices",
+          "cases"
+        ],
+        "title": "MarkedOut",
         "type": "object"
       },
       "Me": {
@@ -4494,6 +4657,25 @@
           "texts"
         ],
         "title": "UiTextsOut",
+        "type": "object"
+      },
+      "UndoneOut": {
+        "properties": {
+          "cases": {
+            "description": "Cases opened again",
+            "title": "Cases",
+            "type": "integer"
+          },
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "devices",
+          "cases"
+        ],
+        "title": "UndoneOut",
         "type": "object"
       },
       "UnexplainedOut": {
@@ -7003,6 +7185,176 @@
         "summary": "Remove Share",
         "tags": [
           "dashboards"
+        ]
+      }
+    },
+    "/api/v1/device-marks": {
+      "post": {
+        "operationId": "mark_devices_api_v1_device_marks_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Mark Devices",
+        "tags": [
+          "device-marks"
+        ]
+      }
+    },
+    "/api/v1/device-marks/products": {
+      "get": {
+        "description": "The products to choose from: those in the confirmed AX files.",
+        "operationId": "mark_products_api_v1_device_marks_products_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Mark Products Api V1 Device Marks Products Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark Products",
+        "tags": [
+          "device-marks"
+        ]
+      }
+    },
+    "/api/v1/device-marks/{batch_id}/undo": {
+      "post": {
+        "operationId": "undo_marks_api_v1_device_marks__batch_id__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo Marks",
+        "tags": [
+          "device-marks"
         ]
       }
     },

@@ -13,6 +13,12 @@ const READ: Record<string, (d: Device) => string> = {
   service: (d) => d.td_services.join("\n"),
 };
 
+/** The "Set by hand" filter: "any", "none", "product:WITH U CAR" or "status:other". */
+function hasMark(d: Device, want: string): boolean {
+  if (want === "any" || want === "none") return (d.mark !== null) === (want === "any");
+  return want === `product:${d.mark?.product}` || want === `status:${d.mark?.status}`;
+}
+
 export function typedValue(text: string): string {
   return text.trim() ? PART + text.trim() : "";
 }
@@ -30,7 +36,13 @@ export function splitFilters(filters: Record<string, string>): { api: Record<str
   for (const [key, value] of Object.entries(filters)) {
     const read = READ[key];
     if (read && value.startsWith(PART)) typed.push([read, fold(value.slice(PART.length))]);
-    else api[key] = value;
+    else if (key !== "mark") api[key] = value;
   }
-  return { api, keep: typed.length ? (d) => typed.every(([read, want]) => fold(read(d)).includes(want)) : null };
+  const { mark } = filters;
+  return {
+    api,
+    keep: typed.length || mark
+      ? (d) => typed.every(([read, want]) => fold(read(d)).includes(want)) && (!mark || hasMark(d, mark))
+      : null,
+  };
 }

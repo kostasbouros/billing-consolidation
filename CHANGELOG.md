@@ -35,6 +35,7 @@
 
 ### Added
 
+- Devices: tick many devices, or all that the filters find, and set a product, a status or both by hand, with Undo. A label only: no figure changes. A status also resolves the devices' open cases. The devices CSV and the KPI lists get two columns, `marked_product` and `marked_status`. Migration 0016; run `alembic upgrade head`.
 - A ready-made dashboard, Connections: 3DT devices, AX connections (unique job numbers) and subscriptions (agreement lines) by product, and B2B and B2C connections per month with opening, new, disconnected, closing and churn. An earlier month counts as soon as its agreements file is confirmed; it needs no run. Run the seed (`python -m app.db.seed`) to add the dashboard; Docker Compose does it. No migration.
 - The language can be chosen on the sign-in, two-step, authenticator set-up and set-password screens, as well as in the account menu: Greek, English and any language an Administrator added. The choice is remembered in the browser.
 - Eight KPIs for sales, support, implementation and management, on four ready-made dashboards everyone can open and copy: match %, new and resolved unexplained, unexplained for 2+ months, unexplained and silent, overdue AX lines, customers with a gap, open and overdue cases, probable swaps. Each card opens the list it counts.

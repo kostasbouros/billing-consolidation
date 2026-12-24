@@ -101,7 +101,8 @@ curl -b jar -OJ $API/exports/9/download              # Reconciliation_2026-11_Gr
 the devices that are on no invoice. The xlsx has today's six sheets and headers, with the engine's outcome
 names in the cells. Three columns the engine does not produce stay empty: `3dT active hours`, `grp` and the
 per-customer `ax_vehicles_without_serial`. CSV is UTF-8 with a BOM; text that starts like a formula
-(`=`, `+`, `-`, `@`) gets a leading apostrophe so it cannot run in a spreadsheet.
+(`=`, `+`, `-`, `@`) gets a leading apostrophe so it cannot run in a spreadsheet. The devices and unexplained
+CSVs, and the lists behind the KPIs, end with `marked_product` and `marked_status`, set by hand on Devices.
 
 The list behind a team KPI (ADR 0006) is an xlsx of its own. It needs `lists:export`, which the Operations
 role has too:
@@ -165,7 +166,15 @@ curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
 curl -b jar $API/customer-aliases/unmapped          # 3DT companies without an AX customer, with suggestions
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"items":[{"company":"Acme Ltd","ax_billing_code":"C4"}]}' $API/customer-aliases/bulk
+curl -b jar $API/device-marks/products              # the products to choose from: those in the confirmed AX files
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"device_keys":["..."],"product":"WITH U CAR","status":"not_billable"}' $API/device-marks   # 201 {"batch_id":3,...}
+curl -b jar -H "$CSRF" -X POST $API/device-marks/3/undo   # takes that change back
 ```
+
+A device mark (up to 5,000 devices at once, all or nothing) is a label: no outcome or count changes. Only
+the fields sent change, and `null` clears one. A status is a resolution code and resolves the devices' live
+cases. Undo answers 409 once a device was marked again or its case was changed.
 
 Resolution codes: `billed_in_ax`, `not_billable`, `terminated`, `duplicate`, `other`. A rule save is
 refused with 409 if `base_version` is not the latest; no version is ever changed, and the next run uses
@@ -188,7 +197,8 @@ uv run pytest -m load tests/api -s                       # twelve months at the 
 ```
 
 - **Retention:** the worker deletes, once a day, months older than `retention_months` (setting,
-  default 24): files, staging lines, runs, exports and closed cases. KPIs stay. Audited as
+  default 24): files, staging lines, runs, exports and closed cases, and the marks of devices that are in
+  no run any more. KPIs stay. Audited as
   `retention.purge`.
 - **Power BI:** the `reporting` schema (migration 0012) has read-only views over published months
   (`period_kpi`, `device_month`, `customer_month`, `review_case`) for a login holding the role
@@ -323,7 +333,9 @@ audit rows but never change or delete them; migrations run as the owner.
   devices; "Open in Devices" shows them in the device grid.
 - **Devices:** every device of the run in one list; more load as you scroll. The filters at the top
   are kept in the address, so a dashboard's click-through lands here already filtered. Click a row
-  for its drawer: the 3DT invoice side, the AX side, the unit listing and the device's months.
+  for its drawer: the 3DT invoice side, the AX side, the unit listing and the device's months. People who work cases
+  can tick devices, or select all that the filters find, and set a product, a status or both by hand:
+  a label that changes no figure, with Undo.
 - **Keys:** `j` and `k` move the selected row, `Enter` opens it, `Esc` closes the drawer. They do
   nothing while you type in a box. On a row of Devices, `End` and `Home` jump to the last or first
   device.

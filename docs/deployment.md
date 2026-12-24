@@ -131,7 +131,8 @@ After recovery, run `SELECT pg_wal_replay_resume();` and then the drill.
   stdout. They never hold IMEIs, SIMs, plates or customer names at INFO or above.
 - **Retention:** the worker purges every day, with no cron entry. It deletes months older than
   `retention_months` (Administration → Settings, default 24): their files, staging lines, runs and
-  exports. It also deletes closed cases last changed before that month. Each month's headline
+  exports. It also deletes closed cases last changed before that month, and the marks set by hand on
+  devices that are in no run any more. Each month's headline
   KPIs stay for the trend chart. Each purge writes a `retention.purge` row to the audit log with
   the counts. It also deletes finished folder-import and retention jobs older than 30 days (the
   folder import adds one every 5 minutes); summary and export jobs stay.

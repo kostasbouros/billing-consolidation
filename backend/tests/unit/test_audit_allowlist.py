@@ -15,6 +15,7 @@ from app.db.models import (
     CustomerAlias,
     Dashboard,
     DashboardShare,
+    DeviceMark,
     ImportBatch,
     Job,
     LoginAttempt,
@@ -46,6 +47,7 @@ MODELS: dict[str, type[Base]] = {
     "dashboard_share": DashboardShare,
     "case": ReviewCase,
     "case_note": CaseNote,
+    "device_mark": DeviceMark,
     "rule_set": RuleSet,
     "customer_alias": CustomerAlias,
     "ui_language": UiLanguage,
@@ -70,6 +72,7 @@ DERIVED: dict[str, set[str]] = {
     "dashboard_share": set(),
     "case": {"ids"},  # a bulk change lists the cases it touched
     "case_note": set(),
+    "device_mark": {"devices", "cases"},  # counts of a change
     "rule_set": {"rules"},  # the number of rules in the version
     "customer_alias": {"confirmed", "cleared"},  # counts of a bulk change
     "ui_language": set(),
@@ -102,6 +105,8 @@ NEVER: dict[str, set[str]] = {
     "dashboard_share": set(),
     "case": {"subject_key"},  # an IMEI for a device case
     "case_note": {"body"},  # free text may name people
+    # An IMEI, free text, and what undo needs.
+    "device_mark": {"device_key", "note", "case_id", "case_was"},
     "rule_set": set(),
     "customer_alias": {"raw_name", "normalised_key"},  # company names
     "ui_language": set(),
@@ -119,7 +124,7 @@ def columns(entity: str) -> set[str]:
 
 
 # Audited events that describe no single table row: their allow-lists are written here by hand.
-TABLELESS = {"retention": {"batches", "runs", "cases", "files", "before"}}
+TABLELESS = {"retention": {"batches", "runs", "cases", "marks", "files", "before"}}
 
 
 def test_every_audited_entity_has_an_allow_list() -> None:

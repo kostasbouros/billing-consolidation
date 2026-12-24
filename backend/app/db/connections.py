@@ -17,13 +17,13 @@ from app.db.models import AxAgreementLine, DeviceResult, ImportBatch, ReconRun
 B2C_PRODUCTS = ("WITH U CAR", "WITH U MOTO")
 
 
-def _name(column: Any) -> ColumnElement[str]:
+def product_name(column: Any) -> ColumnElement[str]:
     return func.btrim(func.regexp_replace(func.coalesce(column, ""), r"\s+", " ", "g"))
 
 
-def _product(column: Any) -> ColumnElement[str]:
+def product_key(column: Any) -> ColumnElement[str]:
     """One key per product: the two systems differ in case and spaces. Blank: ''."""
-    return func.upper(_name(column))
+    return func.upper(product_name(column))
 
 
 def _job() -> ColumnElement[str | None]:
@@ -37,8 +37,8 @@ def _lines(batch_ids: list[int]) -> Subquery:
     nth = func.row_number().over(partition_by=(a.agreement, a.line_no), order_by=(a.batch_id, a.id))
     rows = (
         select(
-            _product(a.product).label("product"),
-            _name(a.product).label("name"),
+            product_key(a.product).label("product"),
+            product_name(a.product).label("name"),
             _job().label("job"),
             a.ax_entity,
             or_(a.agreement.is_(None), a.line_no.is_(None), nth == 1).label("kept"),
@@ -77,11 +77,11 @@ async def by_product(db: AsyncSession, run: ReconRun) -> tuple[list[ProductRow],
         )
     }
     d = DeviceResult
-    key = _product(d.product_info)
+    key = product_key(d.product_info)
     td = {
         k: (name, int(n))
         for k, name, n in await db.execute(
-            select(key, func.mode().within_group(_name(d.product_info)), func.count())
+            select(key, func.mode().within_group(product_name(d.product_info)), func.count())
             .where(d.run_id == run.id, d.on_invoice.is_(True))
             .group_by(key)
         )
@@ -153,7 +153,7 @@ async def by_month(db: AsyncSession, run: ReconRun, *, b2c: bool) -> tuple[list[
     batch_ids = await _batches(db, run, first)
     loaded = set(await db.scalars(select(ImportBatch.period).where(ImportBatch.id.in_(batch_ids))))
     a, b = AxAgreementLine, ImportBatch
-    is_b2c = _product(a.product).in_(B2C_PRODUCTS)
+    is_b2c = product_key(a.product).in_(B2C_PRODUCTS)
     jobs = (
         select(b.period, _job().label("job"))
         .join(a, a.batch_id == b.id)

@@ -6,6 +6,9 @@ import type { Column } from "../analysis/table";
 import { valueName } from "../dashboards/widgets/common";
 import type { Device } from "./pages";
 
+/** The tick boxes, for those who may mark devices. */
+export type Picking = { picked: ReadonlySet<string>; toggle: (key: string) => void };
+
 const ROW = 36;
 /** Ask for the next page when the last drawn row is this close to the loaded end. */
 const NEAR = 20;
@@ -18,16 +21,23 @@ export function deviceColumns(t: (k: string) => string): Column<Device>[] {
     { key: "company", label: t("dashboards.dimension.company"), value: (d) => d.td_company ?? null },
     { key: "unit", label: t("analysis.col.unitName"), value: (d) => d.td_unit_name ?? null },
     { key: "vehicle", label: t("analysis.col.vehicle"), value: (d) => d.ax_vehicle ?? null },
+    { key: "ax_product", label: t("analysis.col.axProduct"), value: (d) => d.ax_products.join(", ") || null },
+    { key: "mark", label: t("analysis.mark.title"), value: (d) => markText(t, d) },
     { key: "unit_status", label: t("dashboards.dimension.unit_status"), value: (d) => (d.unit_status ? valueName(t, "unit_status", d.unit_status) : null) },
     { key: "region", label: t("dashboards.dimension.region"), value: (d) => (d.td_region ? valueName(t, "region", d.td_region) : null) },
   ];
 }
 
+/** What a person set by hand: "WITH U CAR · Not billable". */
+export function markText(t: (k: string) => string, d: Device): string | null {
+  return [d.mark?.product, d.mark?.status && t(`cases.codes.${d.mark.status}`)].filter(Boolean).join(" · ") || null;
+}
+
 /** Every loaded device in one scrolling list; only the rows in view are drawn. */
-export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, onNearEnd }: {
+export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, onNearEnd, picking }: {
   rows: Device[]; selected: number; focusSelected: boolean; onOpen: (i: number) => void;
   /** End and Home on a row select the last or the first loaded device (the grid scrolls to it). */
-  onSelect: (i: number) => void; onNearEnd: () => void;
+  onSelect: (i: number) => void; onNearEnd: () => void; picking?: Picking;
 }) {
   const { t } = useTranslation();
   const columns = deviceColumns(t);
@@ -56,11 +66,12 @@ export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, on
     return () => cancelAnimationFrame(frame);
   }, [selected, focusSelected]);
 
-  const template = { gridTemplateColumns: `minmax(9.5rem, 1.1fr) repeat(${columns.length - 1}, minmax(7.5rem, 1fr))` };
+  const template = { gridTemplateColumns: `${picking ? "1.5rem " : ""}minmax(9.5rem, 1.1fr) repeat(${columns.length - 1}, minmax(6.75rem, 1fr))` };
   return (
     <div role="table" aria-label={t("analysis.devices.grid")} aria-rowcount={rows.length + 1} className="vgrid">
       <div role="rowgroup">
         <div role="row" className="vrow head" style={template}>
+          {picking && <span role="columnheader"><span className="sr-only">{t("cases.pick")}</span></span>}
           {columns.map((c) => <span key={c.key} role="columnheader">{c.label}</span>)}
         </div>
       </div>
@@ -77,6 +88,13 @@ export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, on
                 aria-selected={item.index === selected ? true : undefined}
                 className="vrow" onClick={() => onOpen(item.index)}
                 style={{ ...template, position: "absolute", top: 0, left: 0, right: 0, height: ROW, transform: `translateY(${item.start}px)` }}>
+                {picking && (
+                  // The whole cell belongs to the box, so a near miss does not open the device.
+                  <label role="cell" className="pick" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" checked={picking.picked.has(d.device_key)} onChange={() => picking.toggle(d.device_key)}
+                      aria-label={t("cases.pickOne", { key: d.device_key })} />
+                  </label>
+                )}
                 {columns.map((c, at) => {
                   const text = c.value(d) ?? "";
                   // The first cell is a button, so Tab reaches the row; its click is the row's own.
