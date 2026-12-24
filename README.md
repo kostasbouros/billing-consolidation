@@ -108,7 +108,7 @@ curl -b jar -X POST $API/periods/2026-11/lock        # needs a published run; re
 curl -b jar -X POST $API/periods/2026-11/unlock      # Administrator only
 curl -b jar $API/runs/2/compare/1                    # movement from run 1 to run 2; .../devices?from_outcome=&to_outcome= lists one
 curl -b jar $API/devices/860123456789012/history     # one device in every published run (any spacing or case)
-curl -b jar "$API/trends?from=2026-08&to=2026-12"    # the period_kpi series; history_loaded marks old months
+curl -b jar "$API/trends?from=2026-08&to=2026-12"    # the period_kpi series; history_loaded marks old months; matched is by ID only, name_matched by vehicle: the screens add them
 ```
 
 To start the trend chart with the months `monthly_recon.py` already counted, load its `dash_history.csv`

@@ -22,6 +22,7 @@
 
 ### Changed
 
+- "Matched" means the same everywhere on screen: matched by ID or by vehicle, on the 3DT invoice (owner's decision of 2026-12-24). The 12-month trend and the Trends table counted matches by ID only, so their figures rise to agree with the dashboard card. A month from the old history file that has no vehicle figure shows a gap. The AI summary is sent the same figure as `matched`, with the ID-only one as `matched_by_id`; summaries already written do not change. The stored columns, `GET /trends` and the Power BI view `period_kpi` do not change: there `matched` is by ID and `name_matched` by vehicle, so add the two.
 - An import needs only the columns that affect results (README, "Files with other headings"). A missing optional column loads as blank with the warning `column_missing`; before, the file was refused.
 - A unit listing's title may give its date as `01 Oct 2026 01:17` as well as `01/10/2026 01:17`. If "Last Data Elapsed" is blank, the days are worked out from the report date and "Last data received".
 - An invoice sheet not named like "November 2026" takes the month chosen at upload.

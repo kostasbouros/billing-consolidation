@@ -3,10 +3,12 @@ reach a real model, cost nothing and need no network."""
 
 import asyncio
 import json
+from datetime import date
+from typing import Any
 
 from app.api.deps import get_summary_enabled
 from app.db import jobs
-from app.db.summary import SUMMARY_JOB, summary_handler
+from app.db.summary import SUMMARY_JOB, facts, summary_handler
 from tests.api.portal import NOW, Portal
 from tests.api.test_publish_lock_api import _publish, _ran
 from tests.api.test_retention import _published_month
@@ -79,6 +81,24 @@ def test_a_summary_is_written_from_counts_only_and_shown_to_everyone(portal: Por
     assert body["summary"]["facts"] == sent
     started = [a for a in portal.audit() if a["action"] == "summary.create"]
     assert [a["actor_id"] for a in started] == [portal.user_ids["analyst"]]
+
+
+def test_matched_is_by_id_or_vehicle_as_on_the_dashboard(portal: Portal) -> None:
+    _published_month(portal)
+    # An old history month without a vehicle figure: matched is unknown, not a lower number.
+    portal.query(
+        "INSERT INTO recon.period_kpi (period, matched) VALUES ('2026-10-01', 90) RETURNING id"
+    )
+
+    async def read() -> dict[str, Any]:
+        async with portal.sm() as db:
+            return await facts(db, date(2026, 11, 1))
+
+    sent = asyncio.run(read())
+    # tests/fixtures/EXPECTED.md: 97 by ID and 8 by vehicle on the 3DT side.
+    assert (sent["kpis"]["matched"], sent["kpis"]["matched_by_id"]) == (105, 97)
+    assert "name_matched" not in sent["kpis"]
+    assert sent["previous"]["kpis"] == {"matched_by_id": 90}
 
 
 def test_a_month_without_a_published_run_is_refused(portal: Portal) -> None:

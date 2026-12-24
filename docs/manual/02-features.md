@@ -76,7 +76,7 @@ Results screens:
 - **Set by hand:** on Devices, an Administrator, Billing manager or Analyst can tick devices, or select all that the filters find (up to 5,000), and give them a product, a status or both. These are labels: no figure changes and an unexplained device stays Unexplained. Products come from the confirmed AX files; if AX later names another product, AX counts and the drawer says so. A status also resolves the device's open case. The last change can be undone. Everyone who sees the device sees its product and status; the note and who set it are for those who can read cases. Two columns in the devices CSV and in the KPI lists carry them; the monthly workbook does not.
 - **Trends:** headline KPIs month by month, and a comparison of two months showing devices that moved between outcomes.
 
-The match percentage is matched devices (by identifier or by vehicle) on the 3DT side divided by all 3DT devices.
+The match percentage is matched devices (by identifier or by vehicle) on the 3DT side divided by all 3DT devices. "Matched" means the same on every dashboard, chart and table; a month from the old history file that has no vehicle figure shows a gap. In the Power BI view `period_kpi`, `matched` counts matches by identifier only and `name_matched` those by vehicle, so add the two.
 
 ## 2.6 Dashboards
 

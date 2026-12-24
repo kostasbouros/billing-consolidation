@@ -17,6 +17,7 @@ from app.db.jobs import PermanentJobError
 SYSTEM = (
     "You write the monthly summary of a billing reconciliation for G4S Mobility's billing team. "
     "The input is JSON with this month's headline counts, last month's, and the review cases. "
+    "`matched` counts devices matched by ID or by vehicle; `matched_by_id` is part of it. "
     "Write 120 to 200 words of plain prose, no headings or lists: what changed since last "
     "month and by how much, which numbers need attention (unexplained devices, customers with "
     "a gap, cases left open or overdue), and nothing you cannot read in the input. Every number "

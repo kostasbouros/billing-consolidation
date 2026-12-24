@@ -63,6 +63,15 @@ test("the trend shows matched and 3DT-only devices by month", () => {
   expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Month", "Matched", "3DT only"]);
 });
 
+test("matched on the trend is by ID or vehicle, as on the card; without a vehicle figure it is a gap", () => {
+  show(w("trend_12m"), ok({ points: [
+    { period: "2026-10", matched: 90, name_matched: null, td_only: 12 },
+    { period: "2026-11", matched: 97, name_matched: 8, td_only: 34 },
+  ] }));
+  const rows = within(screen.getByRole("table", { name: "The last 12 months" })).getAllByRole("row").slice(1);
+  expect(rows.map((r) => r.children[1]!.textContent)).toEqual(["–", "105"]);
+});
+
 test("top customers list name, devices on each side and the gap, each row a link", () => {
   show(w("top_customers_by_gap", { n: 10 }), ok({ customers: [
     { customer_key: "542655552", name: "Customer A", td_devices: 44, ax_devices: 40, gap: 4 },
