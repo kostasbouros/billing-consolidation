@@ -8,11 +8,11 @@ import { useLeaveGuard } from "../leaveGuard";
 import { parseRoute, useRoute } from "../route";
 import { loadDashboard, saveDashboard, useWidgetData, type Loaded, type Widget, type WidgetType } from "./api";
 import { DashboardActions } from "./DashboardActions";
-import { DashboardGrid } from "./DashboardGrid";
+import { DashboardGrid, type Step } from "./DashboardGrid";
 import { useDraft } from "./draft";
 import { dashboardsChanged } from "./events";
 import { ShareDialog } from "./ShareDialog";
-import { EditTools, type Step } from "./EditTools";
+import { EditTools } from "./EditTools";
 import { Gallery, type Start } from "./Gallery";
 import { add, duplicate, move, place, remove, resize } from "./layout";
 import { useRegistry } from "./registry";
@@ -195,6 +195,12 @@ export function DashboardScreen({ me }: { me: Me }) {
   const open = draft?.find((w) => w.id === settingsOf);
   const typeOf = (w: Widget) => catalogue.find((c) => c.name === w.type && c.version === w.version);
 
+  const hasSettings = (w: Widget) => !!typeOf(w) || (registry !== null && w.type === "measure");
+  function openSettings(w: Widget) {
+    setGallery(false);
+    setSettingsOf(w.id);
+  }
+
   function configure(id: string, config: Record<string, unknown>, tag?: string) {
     edit.change((d) => d.map((x) => (x.id === id ? { ...x, config } : x)), tag);
   }
@@ -248,16 +254,18 @@ export function DashboardScreen({ me }: { me: Me }) {
         </div>
       )}
       {data.error && <p className={data.error === "unreachable" ? "error" : "muted"}>{t(`dashboards.screen.${data.error}`)}</p>}
-      <DashboardGrid widgets={widgets} editing={draft !== null} onChange={(next) => edit.change(() => next)} label={(w) => widgetName(t, w)}
+      {draft !== null && widgets.length > 0 && <p id="arrange-how" className="muted">{t("dashboards.edit.how")}</p>}
+      <DashboardGrid widgets={widgets} describedBy="arrange-how" onStep={step}
+        onOpen={(widgetId) => { const w = widgets.find((x) => x.id === widgetId); if (w && hasSettings(w)) openSettings(w); }} editing={draft !== null} onChange={(next) => edit.change(() => next)} label={(w) => widgetName(t, w)}
         render={(w) => {
           const name = widgetName(t, w);
           const type = typeOf(w);
           return (
             <>
               {draft !== null && (
-                <EditTools name={name} onStep={(s) => step(w.id, s)} onRemove={() => edit.change((d) => remove(d, w.id))}
+                <EditTools name={name} onRemove={() => edit.change((d) => remove(d, w.id))}
                   onDuplicate={() => edit.change((d) => duplicate(d, w.id))} settingsId={`settings-${w.id}`}
-                  onSettings={type || (registry && w.type === "measure") ? () => { setGallery(false); setSettingsOf(w.id); } : undefined} />
+                  onSettings={hasSettings(w) ? () => openSettings(w) : undefined} />
               )}
               {!registry && draft !== null && settingsOf === w.id && type ? (
                 <WidgetSettings widget={w} type={type} name={name} onCancel={() => setSettingsOf(null)}

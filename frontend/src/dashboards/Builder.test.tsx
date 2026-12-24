@@ -156,7 +156,7 @@ test("leaving with unsaved changes asks; another month or no change does not", a
   const go = (hash: string) => { window.location.hash = hash; window.dispatchEvent(new HashChangeEvent("hashchange")); };
   go("#/dashboards/7?period=2026-10&run=12");
   expect(ask).not.toHaveBeenCalled();
-  click("Make Unexplained wider");
+  fireEvent.keyDown(screen.getByRole("region", { name: "Unexplained" }), { key: "ArrowRight", shiftKey: true });
   go("#/dashboards/7?period=2026-11&run=12");
   expect(ask).not.toHaveBeenCalled();
   go("#/devices");

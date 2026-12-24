@@ -80,6 +80,55 @@ test("a user builds 'Unexplained by product' with the keyboard, saves it, and it
   await expect(page.getByText(`${UNEXPLAINED} devices loaded`)).toBeVisible();
 });
 
+test("a widget is dragged, resized by its corner, moved by the arrow keys, and opened with a click", async ({ page }) => {
+  await signIn(page, users.analyst);
+  await page.goto("/#/dashboards");
+  await page.getByRole("button", { name: "New dashboard" }).click();
+  await page.getByLabel("Name of the new dashboard").fill("Arranged");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Arranged" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  for (const name of ["Unexplained", "Match %"]) {
+    await page.getByRole("button", { name: "Add widget" }).click();
+    await page.getByRole("list", { name: "Ready-made" }).getByRole("button", { name, exact: true }).click();
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const widget = page.getByRole("region", { name: "Unexplained", exact: true });
+  await expect(widget.locator(".kpi-value")).toBeVisible();
+  const box = async () => (await widget.boundingBox())!;
+  const drag = async (x: number, y: number, dx: number, dy: number) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 12 });
+    await page.mouse.up();
+  };
+
+  const start = await box();
+  await drag(start.x + 60, start.y + 80, start.width * 2.2, 0);
+  await expect.poll(async () => (await box()).x).toBeGreaterThan(start.x + start.width * 1.5);
+  await expect(page.getByRole("dialog"), "a drag is not a click").toHaveCount(0);
+
+  const moved = await box();
+  await drag(moved.x + moved.width - 5, moved.y + moved.height - 5, start.width / 2, 100);
+  await expect.poll(async () => (await box()).height).toBeGreaterThan(moved.height + 50);
+  expect((await box()).width).toBeGreaterThan(moved.width + 40);
+
+  const sized = await box();
+  await widget.focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft"); // focus stays on the widget
+  await page.keyboard.press("Shift+ArrowUp");
+  await expect.poll(async () => (await box()).x).toBeLessThan(sized.x - 100);
+  await expect.poll(async () => (await box()).height).toBeLessThan(sized.height - 30);
+  await expectAccessible(page, "a dashboard being arranged");
+
+  const now = await box();
+  await page.mouse.click(now.x + now.width / 2, now.y + now.height - 40);
+  await expect(page.getByRole("dialog", { name: "Settings of Unexplained" })).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
 test("on a phone the settings fill the page and it does not scroll sideways", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, users.analyst);

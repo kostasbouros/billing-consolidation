@@ -369,9 +369,10 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
 2. **Click through:** a KPI card, a bar segment, a customer row or a matrix row opens Devices with
    the same filters, so it shows the same count. "3DT invoiced devices", "Matched" and a vehicle match
    open the invoice side only.
-3. **Edit** (your own dashboards, or the default, which saves as your own copy): add a widget, drag
-   or resize it, or use its buttons (arrows to move, ⇠ ⇢ ⇡ ⇣ to resize, ⚙ for its KPI and filters,
-   ✕ to remove), then Save. If someone else saved first, your changes stay on screen until you
+3. **Edit** (your own dashboards, or the default, which saves as your own copy): add a widget,
+   drag it to move it, drag its edge or corner to resize it, and click it (or ⚙) for its settings; ✕
+   removes it. With the keyboard, the arrow keys move the widget you tabbed to and Shift with an
+   arrow resizes it. Then Save. If someone else saved first, your changes stay on screen until you
    choose Reload. **Undo** and **Redo** go through your changes, ⧉ duplicates a widget, and leaving
    with unsaved changes asks first. With `DASHBOARD_BUILDER=true`, **Add widget** opens a gallery and
    the settings open in a panel beside the dashboard, which shows each change at once.

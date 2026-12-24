@@ -18,6 +18,8 @@ async function editing(hash = "/dashboards/7?period=2026-11&run=12") {
   fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
   return api;
 }
+/** A key pressed on the widget itself, as after Tab. */
+const key = (k: string, shiftKey = false) => fireEvent.keyDown(screen.getByRole("region", { name: "Unexplained" }), { key: k, shiftKey });
 const saved = (api: ReturnType<typeof dashboards>) => api.calls.filter((c) => c.method === "PATCH");
 
 test("a dashboard the user can't change has no Edit", async () => {
@@ -35,9 +37,9 @@ test("while editing, each widget's tools carry its name in view, so buttons that
   expect(tools.firstElementChild?.textContent).toBe("Unexplained");
 });
 
-test("moving a widget by its button and saving sends the new place with the version tag", async () => {
+test("moving a widget with an arrow key and saving sends the new place with the version tag", async () => {
   const api = await editing();
-  fireEvent.click(screen.getByRole("button", { name: "Move Unexplained right" }));
+  key("ArrowRight");
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(saved(api)).toHaveLength(1));
   const i = api.calls.indexOf(saved(api)[0]!);
@@ -46,10 +48,10 @@ test("moving a widget by its button and saving sends the new place with the vers
   expect(await screen.findByRole("button", { name: "Edit" })).toBeTruthy();
 });
 
-test("widths and heights change by button too, and a widget can be removed", async () => {
+test("Shift and an arrow key change the width and height, and a widget can be removed", async () => {
   const api = await editing();
-  fireEvent.click(screen.getByRole("button", { name: "Make Unexplained wider" }));
-  fireEvent.click(screen.getByRole("button", { name: "Make Unexplained taller" }));
+  key("ArrowRight", true);
+  key("ArrowDown", true);
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(saved(api)).toHaveLength(1));
   expect(saved(api)[0]!.body).toEqual({ layout: { widgets: [{ ...KPI, w: 3, h: 3 }] } });
@@ -123,12 +125,12 @@ test("saving the default makes the user's own copy, and the next save is of the 
   const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
   render(<DashboardScreen me={ANALYST} />);
   fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
-  fireEvent.click(screen.getByRole("button", { name: "Make Unexplained wider" }));
+  key("ArrowRight", true);
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(window.location.hash).toBe("#/dashboards/9?period=2026-11&run=12"));
   expect(ask).not.toHaveBeenCalled(); // the changes are saved, so leaving the default loses nothing
   fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
-  fireEvent.click(screen.getByRole("button", { name: "Move Unexplained down" }));
+  key("ArrowDown");
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(api.calls.some((c) => c.method === "PATCH" && c.path === "/api/v1/dashboards/9")).toBe(true));
   const i = api.calls.findIndex((c) => c.method === "PATCH" && c.path === "/api/v1/dashboards/9");
@@ -150,7 +152,7 @@ test("Cancel puts the saved layout back and sends nothing", async () => {
   expect(saved(api)).toHaveLength(0);
 });
 
-test("the resize handles are not offered to screen readers in English; the buttons do that job", async () => {
+test("the resize handles are not offered to screen readers in English; the arrow keys do that job", async () => {
   await editing();
   expect(document.querySelector('[aria-label^="Resize"]')).toBeNull();
 });
@@ -171,4 +173,40 @@ test("a save answered after the user opened another dashboard doesn't land on it
   await new Promise((r) => setTimeout(r, 30));
   expect(screen.getByRole("heading", { level: 1, name: "Default" })).toBeTruthy();
   expect(api.calls.filter((c) => c.method === "PATCH")).toHaveLength(0); // the stand-in above took it
+});
+
+test("there are no arrow buttons; a line says how to drag and which keys do the same", async () => {
+  await editing();
+  const tools = screen.getByRole("toolbar", { name: "Arrange Unexplained" });
+  await within(tools).findByRole("button", { name: "Settings of Unexplained" });
+  expect(within(tools).getAllByRole("button").map((b) => b.getAttribute("aria-label")))
+    .toEqual(["Settings of Unexplained", "Duplicate Unexplained", "Remove Unexplained"]);
+  const widget = screen.getByRole("region", { name: "Unexplained" });
+  expect(document.getElementById(widget.getAttribute("aria-describedby")!)!.textContent).toMatch(/^Drag a widget to move it/);
+});
+
+test("a click on a widget opens its settings; a drag, a link or a key in a box does not", async () => {
+  const api = await editing();
+  await screen.findByRole("button", { name: "Settings of Unexplained" });
+  const widget = screen.getByRole("region", { name: "Unexplained" });
+  const form = () => screen.queryByRole("form", { name: "Settings of Unexplained" });
+  fireEvent.pointerDown(widget, { clientX: 10, clientY: 10 });
+  fireEvent.click(widget, { clientX: 90, clientY: 10 });
+  expect(form()).toBeNull();
+  fireEvent.click(await within(widget).findByRole("link", { name: "Unexplained" }));
+  expect(form()).toBeNull();
+  fireEvent.pointerDown(widget, { clientX: 10, clientY: 10 });
+  fireEvent.click(widget, { clientX: 11, clientY: 10 });
+  expect(form()).toBeTruthy();
+  fireEvent.keyDown(within(form()!).getByLabelText("Customer"), { key: "ArrowRight" });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(saved(api)).toHaveLength(1));
+  expect(saved(api)[0]!.body).toEqual({ layout: { widgets: [KPI] } });
+});
+
+test("while viewing, the arrow keys are left alone", async () => {
+  dashboards("/dashboards/7?period=2026-11&run=12");
+  render(<DashboardScreen me={ANALYST} />);
+  await screen.findByRole("region", { name: "Unexplained" });
+  expect(key("ArrowDown")).toBe(true); // not prevented: it scrolls
 });
