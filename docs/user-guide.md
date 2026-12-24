@@ -8,8 +8,8 @@ described in [the README's web app section](../README.md#the-web-app).
 | Role | Can |
 |---|---|
 | Administrator | everything, including users, roles, settings and the audit log; signs in with an authenticator app |
-| Billing manager | opens months, imports and confirms files, runs, publishes and locks months, works cases, edits rules and mappings, exports |
-| Analyst | imports files, starts runs, exports, works cases, edits mappings, builds dashboards |
+| Billing manager | opens months, imports and confirms files, runs, publishes and locks months, works cases, marks devices, edits rules and mappings, exports |
+| Analyst | imports files, starts runs, exports, works cases, marks devices, edits mappings, builds dashboards |
 | Viewer | reads published months, builds their own dashboards and sees those shared with them |
 | Auditor | reads months, runs, cases, rules, mappings and the audit log; changes nothing |
 
@@ -28,7 +28,8 @@ described in [the README's web app section](../README.md#the-web-app).
    for them.
 6. **Work the cases** on **Cases**. Assign them, add notes and resolve each one with a reason
    (billed in AX, not billable, terminated, duplicate, other). A case stays open across months
-   until someone resolves it.
+   until someone resolves it. To mark many devices at once, for example a whole company, use
+   **Devices**: filter, *Select all*, then choose a product, a status or both.
 7. **Map new companies** under **Rules & mappings → Mappings**, so that next month's run rolls
    their devices up to the right AX customer.
 8. **Export** the workbook for the month if it is needed outside the portal.

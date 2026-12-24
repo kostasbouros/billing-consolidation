@@ -36,6 +36,7 @@ Who can open which screen:
 |---|---|---|---|---|---|
 | Dashboards | yes | yes | yes | yes | yes (read) |
 | Reconciliation, Customers, Devices, Trends | yes | yes | yes | published runs | published runs |
+| Devices: set a product or status by hand | yes | yes | yes | no | no |
 | Cases | yes | yes | yes | no | read |
 | Imports | yes | yes | yes | no | read |
 | Rules & mappings | yes | yes | yes | no | read |
@@ -139,7 +140,7 @@ It holds three tables, counted from the AX agreements file. A **connection** is 
 
 ## 2.7 Review cases
 
-Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. A case is Open, Investigating, Resolved or Approved exception. Closing it, as resolved or as an approved exception, needs a reason: billed in AX, not billable, terminated, duplicate or other. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once).
+Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. A case is Open, Investigating, Resolved or Approved exception. Closing it, as resolved or as an approved exception, needs a reason: billed in AX, not billable, terminated, duplicate or other. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once). Setting a status by hand on Devices also resolves the devices' open cases, up to 5,000 at once (section 2.5).
 
 ## 2.8 Rules and mappings
 
@@ -148,11 +149,11 @@ Publishing a month opens a case for each unexplained device, or adds the month t
 
 ## 2.9 Exports and Power BI
 
-Exports are built by the worker. You choose the region (Greece, the default; International; or All). The format follows the screen: Products, Services and Probable swaps give the `.xlsx` workbook with six sheets; Unexplained, Active-units check, Overdue billing and Customers give a `.csv` (UTF-8 with a byte-order mark) of that view. A CSV of the device list is available through the API only (`view: devices`). Text that starts with `=`, `+`, `-` or `@` gets a leading apostrophe so a spreadsheet cannot run it. Three workbook columns the engine does not produce stay empty: `3dT active hours`, `grp` and the per-customer `ax_vehicles_without_serial`. The list behind a KPI card has its own **Copy** and **Download Excel** buttons, for every role except Viewer and Auditor. The Excel file holds the rows of that list with the device filters you have on, and each download is recorded in the audit log. Copying is not recorded. Power BI is covered in Part 1, section 1.4.
+Exports are built by the worker. You choose the region (Greece, the default; International; or All). The format follows the screen: Products, Services and Probable swaps give the `.xlsx` workbook with six sheets; Unexplained, Active-units check, Overdue billing and Customers give a `.csv` (UTF-8 with a byte-order mark) of that view. A CSV of the device list is available through the API only (`view: devices`). Text that starts with `=`, `+`, `-` or `@` gets a leading apostrophe so a spreadsheet cannot run it. The device CSVs and the lists behind the KPI cards end with two columns, `marked_product` and `marked_status`, for what was set by hand; the workbook does not have them. Three workbook columns the engine does not produce stay empty: `3dT active hours`, `grp` and the per-customer `ax_vehicles_without_serial`. The list behind a KPI card has its own **Copy** and **Download Excel** buttons, for every role except Viewer and Auditor. The Excel file holds the rows of that list with the device filters you have on, and each download is recorded in the audit log. Copying is not recorded. Power BI is covered in Part 1, section 1.4.
 
 ## 2.10 What is kept, and the audit trail
 
-- **Retention:** once a day the worker deletes months older than `retention_months` (default 24): files, staging rows, runs, exports and closed cases. Headline KPIs stay, so trends keep their history. Open cases are kept. The audit log is untouched.
-- **Audit log:** every change and sign-in is recorded with who, when, where from, and before and after. IMEIs, note text, rule patterns and company names are never copied into it. The app's database role may add audit rows but never change or delete them.
+- **Retention:** once a day the worker deletes months older than `retention_months` (default 24): files, staging rows, runs, exports and closed cases. Marks set by hand go once their device is in no run any more. Headline KPIs stay, so trends keep their history. Open cases are kept. The audit log is untouched.
+- **Audit log:** every change and sign-in is recorded with who, when, where from, and before and after. A change to many devices is one row with counts, not the devices. IMEIs, note text, rule patterns and company names are never copied into it. The app's database role may add audit rows but never change or delete them.
 - **Logs** are JSON lines on standard output and carry no IMEIs, SIMs, plates or customer names at INFO level or above.
 - **Not built:** euro figures (Phase 9) and Entra ID sign-in. Sign-in is by e-mail and password, plus an authenticator code for Administrators.

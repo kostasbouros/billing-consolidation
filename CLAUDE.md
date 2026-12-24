@@ -32,6 +32,7 @@ the Billing Consolidation Portal (G4S Mobility). The plan is `docs/implementatio
 - Add a dependency only after approval, at the start of the phase that needs it.
 - After adding or upgrading any package, rerun ruff, mypy, the unit tests and the database tests on the changed lock file, and read each tool's last line before committing. Why: a new package can change other packages' types; anthropic brought httpx2, so Starlette's TestClient returned httpx2 responses and CI's mypy failed while the earlier local check had passed.
 - Tests type responses with `httpx2` (`from httpx2 import Response`), not `httpx`. Why: TestClient uses httpx2 whenever it is installed, and `httpx` is no longer a dependency.
+- Update every document a change affects before pushing it: `CHANGELOG.md`, `README.md`, `docs/deployment.md`, `docs/user-guide.md`, `docs/manual/` with its screenshots, and the owner's Word manual, which is built from it and not kept in the repository. Why: the owner asked for this on 2026-12-24.
 - Never hand-edit an Alembic migration that has been applied; add a new one. Why: deny rules can't tell applied files from new ones, so Phase 3 adds a checksum test for this.
 
 ## Data

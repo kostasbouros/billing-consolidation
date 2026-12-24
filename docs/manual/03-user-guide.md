@@ -70,6 +70,8 @@ On a results screen, choose the region (Greece, International or All) in the **R
 | Reconciliation: Unexplained, Active-units check, Overdue billing | a `.csv` of that tab |
 | Customers | a `.csv` of the customer list |
 
+The Unexplained file ends with `marked_product` and `marked_status`: what was set by hand on Devices.
+
 A CSV of the whole device list can be made through the API only.
 
 ### Step 9. Lock
@@ -98,7 +100,7 @@ An Imports screen that is already open keeps showing the old state: reload the p
 - **Reconciliation** ![Reconciliation, Products tab](img/U-17-reconciliation-products.jpg) has six tabs, each with its own address. Click a column header to sort. Type in **Filter** to keep matching rows. Active-units check and Overdue billing also filter by finding or kind. ![Reconciliation, Overdue billing tab](img/U-18-overdue-billing.jpg)
 - **Customers** ![Customers](img/U-21-customers.jpg): click a row for its figures and devices. **Open in Devices** shows them in the grid. ![Customer details](img/U-22-customer-details.jpg)
 - **Devices** ![Devices filtered to Unexplained](img/U-23-devices-unexplained.jpg): filters sit at the top. In Customer, Company, Product and Service, type any part of the name and press `Enter`; capitals and accents don't matter. A filter marked "(exact)" came from a link and matches the whole name. Click a row to see the 3DT invoice side, the AX side, the unit listing and the device's months. ![Device details](img/U-24-device-details.jpg) If the device has an open case, the drawer links to it.
-- **Mark many devices at once** (Administrator, Billing manager, Analyst), for example every device of one company that is in one file only:
+- **Mark many devices at once** (Administrator, Billing manager, Analyst), for example every device of one company that is in one file only: ![Devices with 34 devices selected and the bar that marks them](img/U-48-mark-devices.jpg)
   1. On Devices, type the company and press `Enter`. Choose an **Outcome** too if you want only some of its devices.
   2. Press **Select all**, or tick single devices.
   3. Choose a **Product**, a **Status** or both, and add a note if it helps. "Leave as is" changes nothing; "Remove" clears it.
