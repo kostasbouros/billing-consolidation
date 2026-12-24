@@ -1,0 +1,1672 @@
+{
+  "generated": "2026-12-21",
+  "source": "November 2026 files uploaded to the project; header text only, no data values",
+  "normalisation": {
+    "device_key": "trim, upper-case, remove all whitespace",
+    "vehicle_key": "upper-case, Greek look-alikes ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ -> ABEZHIKMNOPTYX, keep only [0-9A-ZΑ-Ω], min length 5; 3DT side also tried with (...) removed"
+  },
+  "workbooks": {
+    "td_invoice": {
+      "example_file": "Mobility Invoice_27032.xlsx",
+      "sheet_policy": "single sheet; sheet name is the billing month",
+      "period_from": {
+        "sheet_name_format": "%B %Y",
+        "example": "November 2026"
+      },
+      "sheets": [
+        {
+          "name": "November 2026",
+          "header_row": 1,
+          "data_starts_row": 2,
+          "column_count": 19,
+          "freeze_panes": null,
+          "merged_ranges": [],
+          "columns": [
+            {
+              "index": 1,
+              "letter": "A",
+              "header": "Invoice",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "#",
+              "role": "invoice_no"
+            },
+            {
+              "index": 2,
+              "letter": "B",
+              "header": "Unit Name",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "0.00",
+              "role": "vehicle_key_source"
+            },
+            {
+              "index": 3,
+              "letter": "C",
+              "header": "IMEI",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "0.00",
+              "role": "device_key"
+            },
+            {
+              "index": 4,
+              "letter": "D",
+              "header": "Company",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "0.00",
+              "role": "td_company"
+            },
+            {
+              "index": 5,
+              "letter": "E",
+              "header": "Company Units",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "#"
+            },
+            {
+              "index": 6,
+              "letter": "F",
+              "header": "Distributor Units",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "#"
+            },
+            {
+              "index": 7,
+              "letter": "G",
+              "header": "Group Units",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "#"
+            },
+            {
+              "index": 8,
+              "letter": "H",
+              "header": "Service Name",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "0.00",
+              "role": "service"
+            },
+            {
+              "index": 9,
+              "letter": "I",
+              "header": "Service Cost",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "0.00",
+              "role": "financial"
+            },
+            {
+              "index": 10,
+              "letter": "J",
+              "header": "Address",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "0.00",
+              "role": "financial"
+            },
+            {
+              "index": 11,
+              "letter": "K",
+              "header": "Cost",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "0.00",
+              "role": "financial"
+            },
+            {
+              "index": 12,
+              "letter": "L",
+              "header": "Hours (Month)",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "#"
+            },
+            {
+              "index": 13,
+              "letter": "M",
+              "header": "Active Hours",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "0.00",
+              "role": "active_hours"
+            },
+            {
+              "index": 14,
+              "letter": "N",
+              "header": "% Active Time",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "0.00"
+            },
+            {
+              "index": 15,
+              "letter": "O",
+              "header": "Active Service Cost",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "0.00",
+              "role": "financial"
+            },
+            {
+              "index": 16,
+              "letter": "P",
+              "header": "Active Address Cost",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "0.00",
+              "role": "financial"
+            },
+            {
+              "index": 17,
+              "letter": "Q",
+              "header": "Total Cost",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "0.00",
+              "role": "financial"
+            },
+            {
+              "index": 18,
+              "letter": "R",
+              "header": "Start Utc",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "0.00",
+              "role": "service_start"
+            },
+            {
+              "index": 19,
+              "letter": "S",
+              "header": "End Utc",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "0.00",
+              "role": "service_end"
+            }
+          ]
+        }
+      ]
+    },
+    "ax_agreements": {
+      "example_file": "12.Συμφωνίες 14-12-2026.xlsx",
+      "sheet_policy": "read every sheet; sheet name -> ax_entity; sheets are NOT copies (4,218 serials on both); de-duplicate on (Συμφωνία, Αρ.Γρ.)",
+      "sheet_names_in_order": [
+        "41",
+        "49"
+      ],
+      "all_sheets_same_header": true,
+      "charge_type": {
+        "column_letter": "S",
+        "column_index": 19,
+        "header": "Ιδιότητα Γρ.",
+        "values": {
+          "charge": "ΧΡΕΩΣΗ",
+          "no_charge": "ΜΗ_ΧΡΕΩΣΗ"
+        }
+      },
+      "no_end_date_sentinel": "1900-01-01 (in Λήξη Υπηρεσίας)",
+      "duplicate_headers_note": "two columns named 'Περιγραφή': L (vehicle description) and R (service description); map by position. pandas names the second 'Περιγραφή.1'",
+      "sheets": [
+        {
+          "name": "41",
+          "header_row": 1,
+          "data_starts_row": 2,
+          "column_count": 43,
+          "freeze_panes": "A2",
+          "merged_ranges": [],
+          "columns": [
+            {
+              "index": 1,
+              "letter": "A",
+              "header": "Κωδ Σύμβασης",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 2,
+              "letter": "B",
+              "header": "Ομάδα Έργου",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "project_group"
+            },
+            {
+              "index": 3,
+              "letter": "C",
+              "header": "Έργο Κωδικός",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 4,
+              "letter": "D",
+              "header": "Έργο Όνομα",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 5,
+              "letter": "E",
+              "header": "Κωδ.Πελ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "customer_code"
+            },
+            {
+              "index": 6,
+              "letter": "F",
+              "header": "Κωδ.Πελ.Τιμ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "billing_customer_code"
+            },
+            {
+              "index": 7,
+              "letter": "G",
+              "header": "Πελάτης Τιμολόγησης",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "billing_customer_name"
+            },
+            {
+              "index": 8,
+              "letter": "H",
+              "header": "Συμφωνία",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "agreement_no"
+            },
+            {
+              "index": 9,
+              "letter": "I",
+              "header": "Αρ.Γρ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General",
+              "role": "line_no"
+            },
+            {
+              "index": 10,
+              "letter": "J",
+              "header": "Job Number",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 11,
+              "letter": "K",
+              "header": "Έναρξη JN",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 12,
+              "letter": "L",
+              "header": "Περιγραφή",
+              "occurrence": 1,
+              "duplicate_header": true,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "vehicle_description"
+            },
+            {
+              "index": 13,
+              "letter": "M",
+              "header": "Αριθμός οχήματος",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "vehicle_key_source"
+            },
+            {
+              "index": 14,
+              "letter": "N",
+              "header": "SERIAL",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "device_key"
+            },
+            {
+              "index": 15,
+              "letter": "O",
+              "header": "SIM",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "sim"
+            },
+            {
+              "index": 16,
+              "letter": "P",
+              "header": "Πάροχος Δικτύου",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 17,
+              "letter": "Q",
+              "header": "Υπηρεσία",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "service_code"
+            },
+            {
+              "index": 18,
+              "letter": "R",
+              "header": "Περιγραφή",
+              "occurrence": 2,
+              "duplicate_header": true,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "service_description"
+            },
+            {
+              "index": 19,
+              "letter": "S",
+              "header": "Ιδιότητα Γρ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "charge_type"
+            },
+            {
+              "index": 20,
+              "letter": "T",
+              "header": "Ποσότητα",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 21,
+              "letter": "U",
+              "header": "Τιμή",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General",
+              "role": "financial"
+            },
+            {
+              "index": 22,
+              "letter": "V",
+              "header": "Έκπτωση Fix",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General",
+              "role": "financial"
+            },
+            {
+              "index": 23,
+              "letter": "W",
+              "header": "Σύνολο",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General",
+              "role": "financial"
+            },
+            {
+              "index": 24,
+              "letter": "X",
+              "header": "Περ.Τιμ/σης",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "billing_frequency"
+            },
+            {
+              "index": 25,
+              "letter": "Y",
+              "header": "Κωδ.Τελ.Τιμ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 26,
+              "letter": "Z",
+              "header": "Ημ.Τελ.Τιμ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "datetime"
+              ],
+              "number_format": "mm-dd-yy",
+              "role": "last_invoice_date"
+            },
+            {
+              "index": 27,
+              "letter": "AA",
+              "header": "Διακοπή",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 28,
+              "letter": "AB",
+              "header": "Αναβλήθηκε",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 29,
+              "letter": "AC",
+              "header": "Έναρξη Υπηρεσίας",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "datetime"
+              ],
+              "number_format": "mm-dd-yy",
+              "role": "service_start"
+            },
+            {
+              "index": 30,
+              "letter": "AD",
+              "header": "Λήξη Υπηρεσίας",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "datetime"
+              ],
+              "number_format": "mm-dd-yy",
+              "role": "service_end"
+            },
+            {
+              "index": 31,
+              "letter": "AE",
+              "header": "Εξ.Μαζ.Συμφ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 32,
+              "letter": "AF",
+              "header": "Εξ.Μαζ.Έργ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 33,
+              "letter": "AG",
+              "header": "Υπόλοιπο Πελάτη",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number",
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 34,
+              "letter": "AH",
+              "header": "Διευθυντής",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 35,
+              "letter": "AI",
+              "header": "Διαχειριστής",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 36,
+              "letter": "AJ",
+              "header": "Υπεύθυνος",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 37,
+              "letter": "AK",
+              "header": "Εργαζόμενος",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 38,
+              "letter": "AL",
+              "header": "email",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 39,
+              "letter": "AM",
+              "header": "email2",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 40,
+              "letter": "AN",
+              "header": "STATUS",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 41,
+              "letter": "AO",
+              "header": "Γραμμή επιχ/σης",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 42,
+              "letter": "AP",
+              "header": "PRODUCT",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "product"
+            },
+            {
+              "index": 43,
+              "letter": "AQ",
+              "header": "Trans Type",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            }
+          ]
+        },
+        {
+          "name": "49",
+          "header_row": 1,
+          "data_starts_row": 2,
+          "column_count": 43,
+          "freeze_panes": "A2",
+          "merged_ranges": [],
+          "columns": [
+            {
+              "index": 1,
+              "letter": "A",
+              "header": "Κωδ Σύμβασης",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 2,
+              "letter": "B",
+              "header": "Ομάδα Έργου",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "project_group"
+            },
+            {
+              "index": 3,
+              "letter": "C",
+              "header": "Έργο Κωδικός",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 4,
+              "letter": "D",
+              "header": "Έργο Όνομα",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 5,
+              "letter": "E",
+              "header": "Κωδ.Πελ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "customer_code"
+            },
+            {
+              "index": 6,
+              "letter": "F",
+              "header": "Κωδ.Πελ.Τιμ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "billing_customer_code"
+            },
+            {
+              "index": 7,
+              "letter": "G",
+              "header": "Πελάτης Τιμολόγησης",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "billing_customer_name"
+            },
+            {
+              "index": 8,
+              "letter": "H",
+              "header": "Συμφωνία",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "agreement_no"
+            },
+            {
+              "index": 9,
+              "letter": "I",
+              "header": "Αρ.Γρ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General",
+              "role": "line_no"
+            },
+            {
+              "index": 10,
+              "letter": "J",
+              "header": "Job Number",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 11,
+              "letter": "K",
+              "header": "Έναρξη JN",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 12,
+              "letter": "L",
+              "header": "Περιγραφή",
+              "occurrence": 1,
+              "duplicate_header": true,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "vehicle_description"
+            },
+            {
+              "index": 13,
+              "letter": "M",
+              "header": "Αριθμός οχήματος",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "vehicle_key_source"
+            },
+            {
+              "index": 14,
+              "letter": "N",
+              "header": "SERIAL",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "device_key"
+            },
+            {
+              "index": 15,
+              "letter": "O",
+              "header": "SIM",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "sim"
+            },
+            {
+              "index": 16,
+              "letter": "P",
+              "header": "Πάροχος Δικτύου",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 17,
+              "letter": "Q",
+              "header": "Υπηρεσία",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "service_code"
+            },
+            {
+              "index": 18,
+              "letter": "R",
+              "header": "Περιγραφή",
+              "occurrence": 2,
+              "duplicate_header": true,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "service_description"
+            },
+            {
+              "index": 19,
+              "letter": "S",
+              "header": "Ιδιότητα Γρ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "charge_type"
+            },
+            {
+              "index": 20,
+              "letter": "T",
+              "header": "Ποσότητα",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 21,
+              "letter": "U",
+              "header": "Τιμή",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General",
+              "role": "financial"
+            },
+            {
+              "index": 22,
+              "letter": "V",
+              "header": "Έκπτωση Fix",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General",
+              "role": "financial"
+            },
+            {
+              "index": 23,
+              "letter": "W",
+              "header": "Σύνολο",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General",
+              "role": "financial"
+            },
+            {
+              "index": 24,
+              "letter": "X",
+              "header": "Περ.Τιμ/σης",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "billing_frequency"
+            },
+            {
+              "index": 25,
+              "letter": "Y",
+              "header": "Κωδ.Τελ.Τιμ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 26,
+              "letter": "Z",
+              "header": "Ημ.Τελ.Τιμ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "datetime"
+              ],
+              "number_format": "mm-dd-yy",
+              "role": "last_invoice_date"
+            },
+            {
+              "index": 27,
+              "letter": "AA",
+              "header": "Διακοπή",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 28,
+              "letter": "AB",
+              "header": "Αναβλήθηκε",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 29,
+              "letter": "AC",
+              "header": "Έναρξη Υπηρεσίας",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "datetime"
+              ],
+              "number_format": "mm-dd-yy",
+              "role": "service_start"
+            },
+            {
+              "index": 30,
+              "letter": "AD",
+              "header": "Λήξη Υπηρεσίας",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "datetime"
+              ],
+              "number_format": "mm-dd-yy",
+              "role": "service_end"
+            },
+            {
+              "index": 31,
+              "letter": "AE",
+              "header": "Εξ.Μαζ.Συμφ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 32,
+              "letter": "AF",
+              "header": "Εξ.Μαζ.Έργ.",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 33,
+              "letter": "AG",
+              "header": "Υπόλοιπο Πελάτη",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number",
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 34,
+              "letter": "AH",
+              "header": "Διευθυντής",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 35,
+              "letter": "AI",
+              "header": "Διαχειριστής",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 36,
+              "letter": "AJ",
+              "header": "Υπεύθυνος",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 37,
+              "letter": "AK",
+              "header": "Εργαζόμενος",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 38,
+              "letter": "AL",
+              "header": "email",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 39,
+              "letter": "AM",
+              "header": "email2",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "drop_at_import"
+            },
+            {
+              "index": 40,
+              "letter": "AN",
+              "header": "STATUS",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "number"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 41,
+              "letter": "AO",
+              "header": "Γραμμή επιχ/σης",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 42,
+              "letter": "AP",
+              "header": "PRODUCT",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "product"
+            },
+            {
+              "index": 43,
+              "letter": "AQ",
+              "header": "Trans Type",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            }
+          ]
+        }
+      ]
+    },
+    "unit_listing": {
+      "example_file": "Mobility Units - 26_11_2026.xlsx",
+      "sheet_policy": "single sheet",
+      "preamble_rows": [
+        {
+          "row": 1,
+          "column_A": null,
+          "text": "Mobility Units - Unit Listing Report as at 26/11/2026 11:02",
+          "repeated_in_every_merged_cell": true
+        },
+        {
+          "row": 2,
+          "column_A": null,
+          "text": "(GMT +02:00) Athens, Istanbul, Bucharest",
+          "repeated_in_every_merged_cell": true
+        },
+        {
+          "row": 3,
+          "column_A": null,
+          "text": "",
+          "repeated_in_every_merged_cell": true
+        }
+      ],
+      "snapshot_from": {
+        "row": 1,
+        "regex": "as at (\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2})",
+        "format": "%d/%m/%Y %H:%M",
+        "timezone_row": 2,
+        "timezone": "Europe/Athens"
+      },
+      "value_notes": {
+        "Product Type": "values start with a space, trim",
+        "Last Data Elapsed": "text like '595 days ago'",
+        "Identifier": "55 blank rows, 47 identifiers repeated in 97 rows (Nov 2026)"
+      },
+      "sheets": [
+        {
+          "name": "Sheet",
+          "header_row": 4,
+          "data_starts_row": 5,
+          "column_count": 29,
+          "freeze_panes": null,
+          "merged_ranges": [
+            "B2:AC2",
+            "B1:AC1",
+            "B3:AC3"
+          ],
+          "columns": [
+            {
+              "index": 1,
+              "letter": "A",
+              "header": "tag",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 2,
+              "letter": "B",
+              "header": "Company",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "td_company"
+            },
+            {
+              "index": 3,
+              "letter": "C",
+              "header": "Unit Name",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "vehicle_key_source"
+            },
+            {
+              "index": 4,
+              "letter": "D",
+              "header": "Unit Group",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 5,
+              "letter": "E",
+              "header": "Identifier",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "device_key"
+            },
+            {
+              "index": 6,
+              "letter": "F",
+              "header": "Last data received",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "datetime"
+              ],
+              "number_format": "dd/MM/yyyy HH:mm:ss"
+            },
+            {
+              "index": 7,
+              "letter": "G",
+              "header": "Last Valid Point",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "datetime"
+              ],
+              "number_format": "dd/MM/yyyy HH:mm:ss"
+            },
+            {
+              "index": 8,
+              "letter": "H",
+              "header": "Unit SIM",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "sim"
+            },
+            {
+              "index": 9,
+              "letter": "I",
+              "header": "Last Data Elapsed",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "last_data_elapsed_text"
+            },
+            {
+              "index": 10,
+              "letter": "J",
+              "header": "Tags",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 11,
+              "letter": "K",
+              "header": "Product Type",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "product_type"
+            },
+            {
+              "index": 12,
+              "letter": "L",
+              "header": "TCP",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [],
+              "number_format": null
+            },
+            {
+              "index": 13,
+              "letter": "M",
+              "header": "test",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [],
+              "number_format": null
+            },
+            {
+              "index": 14,
+              "letter": "N",
+              "header": "test2",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [],
+              "number_format": null
+            },
+            {
+              "index": 15,
+              "letter": "O",
+              "header": "Make",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 16,
+              "letter": "P",
+              "header": "Model_1712069",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 17,
+              "letter": "Q",
+              "header": "Model_1712070",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 18,
+              "letter": "R",
+              "header": "Color",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 19,
+              "letter": "S",
+              "header": "VIN",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 20,
+              "letter": "T",
+              "header": "Product Info",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "product_info"
+            },
+            {
+              "index": 21,
+              "letter": "U",
+              "header": "Year",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 22,
+              "letter": "V",
+              "header": "Status",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "unit_status"
+            },
+            {
+              "index": 23,
+              "letter": "W",
+              "header": "Created Date",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "datetime"
+              ],
+              "number_format": "dd/MM/yyyy HH:mm:ss",
+              "role": "created_date"
+            },
+            {
+              "index": 24,
+              "letter": "X",
+              "header": "Sim Code",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 25,
+              "letter": "Y",
+              "header": "Tracker Type",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 26,
+              "letter": "Z",
+              "header": "Unit Model",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General",
+              "role": "unit_model"
+            },
+            {
+              "index": 27,
+              "letter": "AA",
+              "header": "Notes",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            },
+            {
+              "index": 28,
+              "letter": "AB",
+              "header": "Date Allocated",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "datetime"
+              ],
+              "number_format": "dd/MM/yyyy HH:mm:ss"
+            },
+            {
+              "index": 29,
+              "letter": "AC",
+              "header": "Information",
+              "occurrence": 1,
+              "duplicate_header": false,
+              "value_types": [
+                "text"
+              ],
+              "number_format": "General"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

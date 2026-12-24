@@ -4,7 +4,7 @@ Generated 20/12/2026 from the three files uploaded to the project thread. Everyt
 
 | Item | Where |
 |---|---|
-| 1. Header rows | this file, section 1 (also `header_rows.txt`, column-by-column with letters) |
+| 1. Header rows | this file, section 1 (also `header_rows.txt`, column-by-column with letters, and `../fixtures/source_headers_2026-11.json`, the owner's machine-readable layout of each file: sheets, header and data rows, every column's header, letter, value types, number format and role; reference only, no test reads it) |
 | 2. Rule files | `../../app/recon/default_rules/` |
 | 3. Anonymised fixtures | `../fixtures/invoice_3dt.xlsx`, `ax.xlsx`, `unit_listing.xlsx`, `manifest.csv`, `expected_counts.json` |
 | 4. Real-file counts | this file, section 4, and `real_counts_2026-11.json` |
