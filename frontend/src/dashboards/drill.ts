@@ -1,12 +1,10 @@
-import { buildRoute, DEVICE_LISTS, type List, type Screen } from "../route";
+import { buildRoute, DEVICE_LISTS, type DeviceList, type List, type Screen } from "../route";
 import type { Widget } from "./api";
 
 /** KPIs whose count is the device grid's with the outcome filter added. */
 const OUTCOME_KPIS = new Set(["unexplained", "ended_line_still_invoiced", "ax_only"]);
-/** Bar segments the grid doesn't reproduce: a vehicle match lists both its sides in the grid
- * (8 on the 3DT side, 7 on the AX side on the fixture run), the bar only the invoice side.
- * Pinned by backend/tests/api/test_widget_data_api.py::test_outcome_bar_segments_equal_the_grid_by_outcome. */
-const NOT_DRILLABLE_SEGMENTS = new Set(["matched_vehicle"]);
+/** KPIs taken on the 3DT invoice side: the grid's list with the same devices. */
+const INVOICE_LISTS: Record<string, DeviceList> = { td_devices: "invoiced", matched: "matched" };
 
 function own(widget: Widget): Record<string, string> {
   const filters = (widget.config?.filters ?? {}) as Record<string, unknown>;
@@ -22,18 +20,18 @@ function merge(base: Record<string, string>, extra: Record<string, string>): Rec
 }
 
 /** The device grid filters that show the same devices a widget (or one of its parts, `extra`)
- * counts, or null where no grid filter gives the same count. */
+ * counts, or null where no grid filter gives the same count. Some also need deviceList(). */
 export function drillFilters(widget: Widget, extra: Record<string, string> = {}): Record<string, string> | null {
   const filters = own(widget);
   const config = widget.config ?? {};
   switch (widget.type) {
     case "kpi_card": {
       const kpi = String(config.kpi);
-      if (kpi === "devices") return filters;
+      if (kpi === "devices" || INVOICE_LISTS[kpi]) return filters;
       return OUTCOME_KPIS.has(kpi) ? merge(filters, { outcome: kpi }) : null;
     }
     case "outcome_bar":
-      return extra.outcome && NOT_DRILLABLE_SEGMENTS.has(extra.outcome) ? null : merge(filters, extra);
+      return merge(filters, extra);
     case "unexplained_matrix":
       return merge(filters, { outcome: "unexplained", ...extra });
     case "top_customers_by_gap":
@@ -42,6 +40,19 @@ export function drillFilters(widget: Widget, extra: Record<string, string> = {})
     default:
       return null;
   }
+}
+
+/** The grid list a widget (or its part, `extra`) counts within, if any. A vehicle match has rows on
+ * both sides (8 on the 3DT side, 7 on the AX side on the fixture run); the bar counts the invoice's. */
+function deviceList(widget: Widget, extra: Record<string, string>): DeviceList | undefined {
+  if (widget.type === "kpi_card") return INVOICE_LISTS[String(widget.config?.kpi)];
+  return widget.type === "outcome_bar" && extra.outcome === "matched_vehicle" ? "invoiced" : undefined;
+}
+
+/** The Devices screen with the devices a widget (or one of its parts) counts, or null. */
+export function widgetHref(widget: Widget, extra: Record<string, string> = {}, period?: string, run?: number): string | null {
+  const filters = drillFilters(widget, extra);
+  return filters && drillHref(filters, period, run, deviceList(widget, extra));
 }
 
 /** Where each team KPI's list is, when it is not a list of devices. */
@@ -68,6 +79,6 @@ export function listHref(list: List, widget: Widget, period?: string, run?: numb
 }
 
 /** The Devices screen for these filters, in the same month and run. */
-export function drillHref(filters: Record<string, string>, period?: string, run?: number): string {
-  return `#${buildRoute({ screen: "devices", period, run, filters })}`;
+export function drillHref(filters: Record<string, string>, period?: string, run?: number, list?: DeviceList): string {
+  return `#${buildRoute({ screen: "devices", period, run, list, filters })}`;
 }

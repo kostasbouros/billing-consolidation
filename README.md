@@ -357,7 +357,7 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
    top. A month with no published run says so. A widget that could not load has its own **Retry**.
 2. **Click through:** a KPI card, a bar segment, a customer row or a matrix row opens Devices with
    the same filters, so it shows the same count. "3DT invoiced devices", "Matched" and a vehicle match
-   are not links: the device grid can't show the invoice side alone.
+   open the invoice side only.
 3. **Edit** (your own dashboards, or the default, which saves as your own copy): add a widget, drag
    or resize it, or use its buttons (arrows to move, ⇠ ⇢ ⇡ ⇣ to resize, ⚙ for its KPI and filters,
    ✕ to remove), then Save. If someone else saved first, your changes stay on screen until you

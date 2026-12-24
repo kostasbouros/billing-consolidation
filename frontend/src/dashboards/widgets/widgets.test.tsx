@@ -32,13 +32,14 @@ test("the matched card shows the match rate and its change in points", () => {
   expect(screen.getByText("+5 from the previous month (+1,63 points)")).toBeTruthy();
 });
 
-test("a KPI the grid can reproduce links to Devices with the widget's filters; one it can't is plain", () => {
+test("a KPI card links to Devices with the widget's filters, or to the list it counts", () => {
   show(w("kpi_card", { kpi: "unexplained", filters: { region: "greece" } }), ok({ value: 34, previous: null }));
   expect(screen.getByRole("link", { name: /Unexplained/ }).getAttribute("href"))
     .toBe("#/devices?period=2026-11&run=12&region=greece&outcome=unexplained");
   cleanup();
   show(w("kpi_card", { kpi: "td_devices" }), ok({ value: 169, previous: null }));
-  expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.getByRole("link", { name: "3DT invoiced devices" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&list=invoiced");
 });
 
 test("a card's filters are named under its title", () => {
@@ -46,13 +47,13 @@ test("a card's filters are named under its title", () => {
   expect(screen.getByText("Customer 542655552 · Region Greece")).toBeTruthy();
 });
 
-test("the outcome bar labels each outcome and links all but a vehicle match", () => {
+test("the outcome bar labels each outcome and links each to its devices", () => {
   show(w("outcome_bar"), ok({ segments: { matched_id: 97, matched_vehicle: 8, unexplained: 34 } }));
   const table = screen.getByRole("table", { name: "Where the 3DT invoice lands" });
   expect(within(table).getByRole("link", { name: "Matched by ID" }).getAttribute("href"))
     .toBe("#/devices?period=2026-11&run=12&outcome=matched_id");
-  expect(within(table).getByText("Matched by vehicle")).toBeTruthy();
-  expect(within(table).queryByRole("link", { name: "Matched by vehicle" })).toBeNull();
+  expect(within(table).getByRole("link", { name: "Matched by vehicle" }).getAttribute("href"))
+    .toBe("#/devices?period=2026-11&run=12&list=invoiced&outcome=matched_vehicle");
 });
 
 test("the trend shows matched and 3DT-only devices by month", () => {

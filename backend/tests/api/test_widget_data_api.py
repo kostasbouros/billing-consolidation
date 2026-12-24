@@ -260,7 +260,7 @@ def test_a_run_without_results_is_409_not_zeros(portal: Portal, run_id: int) -> 
 def test_outcome_bar_segments_equal_the_grid_by_outcome(portal: Portal, run_id: int) -> None:
     """A bar segment opens Devices filtered on its outcome only where the counts agree. A vehicle
     match lists both sides in the grid (8 on the 3DT side, 7 on the AX side: EXPECTED.md), so
-    matched_vehicle is the one segment that isn't a link (frontend/src/dashboards/drill.ts)."""
+    that segment opens list=invoiced as well (frontend/src/dashboards/drill.ts)."""
     bar = {"id": "bar", "type": "outcome_bar", "version": 1, "config": {}}
     with portal.client("analyst") as c:
         (result,) = _data(c, run_id, bar)

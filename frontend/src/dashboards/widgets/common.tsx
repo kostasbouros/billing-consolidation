@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { DIMENSIONS } from "../../route";
 import type { Widget } from "../api";
-import { drillFilters, drillHref } from "../drill";
+import { widgetHref } from "../drill";
 
 /** What every widget view gets: the widget, its data, and the month and run it was asked for. */
 export type ViewProps = { widget: Widget; data: Record<string, unknown>; period?: string; run?: number; permissions?: string[] };
@@ -10,10 +10,7 @@ export type ViewProps = { widget: Widget; data: Record<string, unknown>; period?
 /** A link to Devices for this widget (or one of its parts), or null when the grid can't show the
  * same count. */
 export function useDrill(widget: Widget, period?: string, run?: number) {
-  return (extra: Record<string, string> = {}): string | null => {
-    const filters = drillFilters(widget, extra);
-    return filters === null ? null : drillHref(filters, period, run);
-  };
+  return (extra: Record<string, string> = {}) => widgetHref(widget, extra, period, run);
 }
 
 /** A label that is a link where there is one; `label` names a link whose text is only a number. */
