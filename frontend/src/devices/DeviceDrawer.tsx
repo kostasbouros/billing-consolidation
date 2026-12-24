@@ -14,8 +14,6 @@ type History = components["schemas"]["HistoryOut"];
 /** One device: what the 3DT invoice says, what AX says, the unit listing, then its months. */
 export function DeviceDrawer({ device: d, onClose }: { device: Device; onClose: () => void }) {
   const { t } = useTranslation();
-  const yes = (b: boolean) => t(b ? "common.yes" : "common.no");
-  const list = (xs: string[]) => xs.join(", ");
   return (
     <Drawer title={t("analysis.device.title", { key: d.device_key })} onClose={onClose}>
       <p>
@@ -23,6 +21,21 @@ export function DeviceDrawer({ device: d, onClose }: { device: Device; onClose: 
         {d.probable_swap && ` · ${t("analysis.device.swap")}`}
       </p>
       {d.review_reason && <p>{t("analysis.device.review")}: {d.review_reason}</p>}
+      <DeviceFacts device={d} />
+      <DeviceMark device={d} />
+      <DeviceHistory deviceKey={d.device_key} />
+      <DeviceCase deviceKey={d.device_key} />
+    </Drawer>
+  );
+}
+
+/** What each file says about the device: the 3DT invoice, AX and the unit listing. */
+export function DeviceFacts({ device: d }: { device: Device }) {
+  const { t } = useTranslation();
+  const yes = (b: boolean) => t(b ? "common.yes" : "common.no");
+  const list = (xs: string[]) => xs.join(", ");
+  return (
+    <>
       <div className="sides">
         <Side title={t("analysis.device.td")} rows={[
           [t("analysis.device.onInvoice"), yes(d.on_invoice)],
@@ -49,10 +62,7 @@ export function DeviceDrawer({ device: d, onClose }: { device: Device; onClose: 
         [t("analysis.device.sim"), d.sim],
         [t("analysis.device.created"), d.created_date ? formatDate(d.created_date) : null],
       ]} />
-      <DeviceMark device={d} />
-      <DeviceHistory deviceKey={d.device_key} />
-      <DeviceCase deviceKey={d.device_key} />
-    </Drawer>
+    </>
   );
 }
 
