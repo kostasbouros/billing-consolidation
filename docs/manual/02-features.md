@@ -58,14 +58,15 @@ Viewer, Operations and Auditor see published runs only. An unpublished run is "n
 - **Other headings:** the portal needs only the columns that affect results. If it cannot find them, the file shows *Needs columns* and anyone who may upload can match them by hand (Part 3, step 2). The match is remembered for later files with the same headings. Columns with euro amounts or personal details the portal does not use are never offered.
 - **Customer invoices:** a list of customer invoices is refused, because it has no device column. The message asks for the AX agreements export instead.
 - **Removing:** Administrators and Billing managers can remove a file or delete a whole month. The runs that used it go too; review cases stay (Part 3, section 3.12).
-- **Replacing:** a newer file for a month that already has a confirmed file of that source replaces it with *Confirm and replace*.
-- **Locked months** refuse uploads, column matching, confirms, replacements, removals, runs and publishing.
+- **Several files of one kind:** a month can have any number of 3DT invoices (3DTracking sends one per reseller), AX files and unit listings, and a run reads them all. A row that is in two files is taken from the newer one; a row that only one has is kept. Newer means uploaded later, but for a unit listing the later report date. The same row means: the same invoice number, device and service on an invoice; the same Συμφωνία and Αρ.Γρ. in AX; the same identifier in a unit listing.
+- **Rows missing from a newer file stay.** To count only the newest file, remove the older one.
+- **Locked months** refuse uploads, column matching, confirms, removals, runs and publishing.
 - **Size limit:** setting `upload_max_mb`, default 50 MB.
 - **Original files:** Administrators and Billing managers can download an uploaded original from the month's import history. It holds personal data.
 
 ## 2.5 Runs and results
 
-A run uses every confirmed file of the month plus the newest ready unit listing. Only one run per month can be queued or running at a time. Publishing makes a run official and un-publishes the month's earlier one. A run's integrity check must pass before it can be published.
+A run uses every confirmed file of the month. Only one run per month can be queued or running at a time. Publishing makes a run official and un-publishes the month's earlier one. A run's integrity check must pass before it can be published.
 
 Results screens:
 

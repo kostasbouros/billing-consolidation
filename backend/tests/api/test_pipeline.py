@@ -6,7 +6,7 @@ import csv
 from collections import Counter
 from pathlib import Path
 
-from app.db.engine_inputs import ax_from_batches, invoice_from_batch, units_from_batch
+from app.db.engine_inputs import ax_from_batches, invoices_from_batches, units_from_batches
 from app.imports.ax import AxFile
 from app.imports.invoice import InvoiceFile
 from app.imports.parse import parse_file
@@ -37,11 +37,8 @@ def _from_staging(
 ) -> tuple[InvoiceFile, AxFile, UnitListing]:
     async def go() -> tuple[InvoiceFile, AxFile, UnitListing]:
         async with portal.sm() as db:
-            return (
-                await invoice_from_batch(db, invoice),
-                await ax_from_batches(db, ax),
-                await units_from_batch(db, units),
-            )
+            (parsed,) = await invoices_from_batches(db, [invoice])
+            return parsed, await ax_from_batches(db, ax), await units_from_batches(db, [units])
 
     return asyncio.run(go())
 
@@ -73,9 +70,7 @@ def test_the_engine_fed_from_staging_gives_the_golden_totals(portal: Portal) -> 
     assert sum(on_invoice.values()) == 169
 
 
-def test_two_ax_files_with_the_same_lines_keep_the_first_loaded(
-    portal: Portal, tmp_path: Path
-) -> None:
+def test_two_ax_files_with_the_same_lines_count_them_once(portal: Portal, tmp_path: Path) -> None:
     # Sheet 41 as a CSV, then the whole workbook: its sheet-41 lines are the same lines.
     sheet41 = next(s for s in read_workbook(FIXTURES / "ax.xlsx") if s.name == "41")
     path = tmp_path / "ax41.csv"
@@ -94,7 +89,7 @@ def test_two_ax_files_with_the_same_lines_keep_the_first_loaded(
             return await ax_from_batches(db, [xlsx_id, csv_id])  # order given does not matter
 
     ax = asyncio.run(go())
-    # 130 lines of sheet 41 from the CSV, the 103 of sheet 49 from the workbook.
+    # 130 lines of sheet 41, in both files, and the 103 of sheet 49, in the workbook only.
     assert len(ax.lines) == 233
     assert Counter(line.ax_entity for line in ax.lines) == {"41": 130, "49": 103}
     dropped = [i for i in ax.issues if i.code == "ax_duplicate_line"]

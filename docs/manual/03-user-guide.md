@@ -25,7 +25,7 @@ Roles: a Billing manager does every step. An Analyst uploads to a month a Billin
 
 ### Step 1. Get the files
 
-Collect the 3DTracking invoice, the AX agreements export (with every sheet) and the unit listing. Save an `.xls` as `.xlsx` first.
+Collect every 3DTracking invoice of the month (one per reseller), the AX agreements export (with every sheet) and the unit listing. Save an `.xls` as `.xlsx` first.
 
 ### Step 2. Open the month and upload
 
@@ -54,7 +54,12 @@ If a file was already imported, you get "was already imported". Find the first i
 1. Open the file from the month's list. ![Import preview](img/U-10-import-preview.jpg)
 2. Compare the row counts with last month and read the issues. A warning is information. An error means the file was refused, and the message says why.
 3. If the file was read with matched columns, the page says whose match was used and from when. If a column is wrong, choose **Change columns**, correct it and load the file again. This also corrects the remembered match. ![The review of a file whose columns were matched](img/U-51-matched-review.jpg)
-4. **Confirm** it. If the month already has a confirmed file of that source, the button reads "Confirm and replace import #N". ![Confirm and replace](img/U-12-confirm-and-replace.jpg)
+4. **Confirm** it. If the month already has a confirmed file of that kind, the page says how the two are put together. ![A second file of one kind](img/U-12-second-file.jpg)
+5. To confirm every file that is ready at once, choose **Confirm all N files** above the month's files. ![Several invoices of one month, and Confirm all](img/U-55-confirm-all.jpg)
+
+**Several files of one kind:** 3DTracking sends one invoice per reseller. Upload and confirm them all, and the run counts them together. The same goes for AX files and unit listings. A row that is in two files is taken from the newer one, and all other rows are kept. So a corrected file only has to hold the corrected rows. If rows must go, remove the older file (section 3.12).
+
+**Before you start the run,** check that no file still waits: a run uses only confirmed files, and a forgotten invoice makes its devices look as if they were missing from 3DT.
 
 Administrators and Billing managers can also download an uploaded original from the month's import history ("Download" and the file's name). The file holds personal data: keep it on company storage and delete it when you are done.
 
@@ -105,7 +110,7 @@ curl -b jar -c jar -H "X-CSRF-Token: $(awk '$6 == "portal_csrf" {print $7}' jar)
      -H 'Content-Type: application/json' -d '{"code":"123456"}' $API/auth/totp/verify
 ```
 
-The month needs a published run. A locked month refuses new files, confirms, replacements, runs and publishing, and the Imports screen says "This month is locked: files, runs and publishing are refused". Only an Administrator can unlock it, the same way, with `/unlock`. ![A locked month on Imports](img/U-15-month-locked.jpg)
+The month needs a published run. A locked month refuses new files, confirms, runs and publishing, and the Imports screen says "This month is locked: files, runs and publishing are refused". Only an Administrator can unlock it, the same way, with `/unlock`. ![A locked month on Imports](img/U-15-month-locked.jpg)
 
 An Imports screen that is already open keeps showing the old state: reload the page to see the month locked or unlocked.
 
@@ -195,7 +200,7 @@ You can read months, runs, cases, rules, mappings, roles and the audit log, and 
 | Needs columns | The portal does not recognise the file's headings | Choose **Match columns** (step 2) |
 | Not found in the file: ... | Needed columns are missing or have other names | Match them by hand, or export the file again with them |
 | This is a list of customer invoices. It has no device column, ... | The wrong report was exported | Export the AX agreements and send that file |
-| Only an import that waits for columns or review can be matched | The file is already confirmed | Remove it and upload it again, or upload a corrected file and replace it |
+| Only an import that waits for columns or review can be matched | The file is already confirmed | Upload a corrected file, or remove it and upload it again |
 | Period YYYY-MM is locked; an Administrator must unlock it first | You tried to remove a file or delete a locked month | Ask an Administrator to unlock it |
 | An import, A run or An export of this month is still at work. Wait for it, then try again | Something is being read, run or exported | Wait a minute, then try again |
 | No ready import of YYYY-MM for: ... | A source is missing or not confirmed | Upload or confirm it |
@@ -231,7 +236,7 @@ For a Billing manager or Administrator. Both are done on **Imports**, at once, a
 2. Read what will go. A run is built from its files, so every run that used the file goes with it. If one was published, the month has no results until you run and publish it again.
 3. Choose **Remove**, or **Cancel**. ![The question before a file is removed](img/U-52-remove-file.jpg)
 
-You can upload the same file again later. If the removed file had replaced an older one, the older one does not come back by itself: upload it again.
+You can upload the same file again later. If an older file has the same rows, the next run takes them from that one.
 
 **Delete a month**
 

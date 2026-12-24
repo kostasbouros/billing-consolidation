@@ -149,6 +149,7 @@ async def _using(db: AsyncSession, batch_ids: list[int], period: date | None) ->
         ReconRun.td_batch_ids.overlap(batch_ids),
         ReconRun.ax_batch_ids.overlap(batch_ids),
         ReconRun.unit_batch_id.in_(batch_ids),
+        ReconRun.unit_batch_ids.overlap(batch_ids),
     ]
     if period is not None:
         uses.append(ReconRun.period == period)

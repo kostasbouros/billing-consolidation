@@ -5,6 +5,7 @@ import type { components } from "../api/schema";
 import type { Language } from "../i18n";
 import { formatPeriod } from "../i18n/format";
 import { FollowBatch } from "./BatchStage";
+import { ConfirmAll } from "./ConfirmAll";
 import { Dropzone } from "./Dropzone";
 import { History } from "./History";
 import { MatchColumns } from "./MatchColumns";
@@ -85,7 +86,7 @@ export function ImportsScreen({ me }: { me: Me }) {
   const toMatch = list.find((b) => b.id === matching && ["needs_mapping", "needs_review"].includes(b.status));
   const followed = list.find((b) => b.id === following);
   const onMatch = may("imports:create") && month?.status !== "locked" ? setMatching : undefined;
-  const replaces = review && list.find((b) => b.status === "ready" && b.source_type === review.source_type);
+  const canConfirm = may("imports:confirm") && month?.status !== "locked";
   return (
     <>
       <h1>{t("imports.title")}</h1>
@@ -108,11 +109,15 @@ export function ImportsScreen({ me }: { me: Me }) {
               onSent={() => { setMatching(null); setReviewing(null); setFollowing(toMatch.id); }} />
           )}
           {review && !toMatch && !followed && (
-            <Preview key={review.id} batch={review} ready={replaces} canConfirm={may("imports:confirm") && month.status !== "locked"}
+            <Preview key={review.id} batch={review} canConfirm={canConfirm}
+              joins={list.some((b) => b.status === "ready" && b.source_type === review.source_type)}
               onMatch={onMatch && (() => onMatch(review.id))}
               onChanged={() => { setReviewing(null); reload(); }} onRefused={reload} />
           )}
           <h2>{t("imports.history.title")}</h2>
+          {canConfirm && (
+            <ConfirmAll key={`confirm-${month.period}`} waiting={list.filter((b) => b.status === "needs_review")} onDone={reload} />
+          )}
           <History batches={batches} canDownload={may("imports:download")} onReview={(id) => { setMatching(null); setReviewing(id); }} onMatch={onMatch}
             onRemoved={may("imports:delete") ? fileRemoved : undefined} />
         </>

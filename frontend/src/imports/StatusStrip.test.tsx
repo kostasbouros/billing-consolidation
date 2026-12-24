@@ -23,7 +23,7 @@ const batch = (id: number, source: string, status = "ready"): Batch => ({
 const ALL_READY = [batch(3, "invoice_3dt"), batch(2, "ax"), batch(1, "unit_listing")];
 
 const run = (id: number, status: string) => ({
-  id, period: "2026-11", status, published_at: null, ax_batch_ids: [], td_batch_ids: [], unit_batch_id: null,
+  id, period: "2026-11", status, published_at: null, ax_batch_ids: [], td_batch_ids: [], unit_batch_id: null, unit_batch_ids: [],
   created_at: "2026-12-01T08:00:00Z", started_at: null, finished_at: null, started_by: null, published_by: null,
   engine_version: "1", rule_set_id: null, integrity_ok: true, integrity_failures: null, totals: null,
 });

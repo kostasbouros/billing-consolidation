@@ -306,7 +306,7 @@
       "notRead": "Not read yet",
       "failed": "The preview could not be loaded",
       "confirm": "Confirm",
-      "confirmReplace": "Confirm and replace import #{{id}}"
+      "joins": "The month already has a confirmed file of this kind. A row that is in both is taken from the newer file; all other rows are kept."
     },
     "history": {
       "severity": "Severity",
@@ -442,8 +442,18 @@
       "fileDone": "{{name}} was removed.",
       "monthDone": "{{period}} was deleted."
     },
+    "confirmAll": {
+      "button_one": "Confirm {{count}} file",
+      "button_other": "Confirm all {{count}} files",
+      "help": "Open Review first to check a file.",
+      "done_one": "{{count}} file confirmed.",
+      "done_other": "{{count}} files confirmed.",
+      "refused": "{{name}} was not confirmed: {{reason}}"
+    },
     "strip": {
       "sources": "Sources of the month",
+      "waiting_one": "{{count}} file waits to be confirmed. A run uses only confirmed files.",
+      "waiting_other": "{{count}} files wait to be confirmed. A run uses only confirmed files.",
       "ready": "Ready",
       "missing": "Missing",
       "source": "{{source}}: {{state}}",

@@ -2903,8 +2903,13 @@ export interface components {
             totals: {
                 [key: string]: unknown;
             } | null;
-            /** Unit Batch Id */
+            /**
+             * Unit Batch Id
+             * @description The newest of unit_batch_ids
+             */
             unit_batch_id: number | null;
+            /** Unit Batch Ids */
+            unit_batch_ids: number[];
         };
         /** RunStarted */
         RunStarted: {

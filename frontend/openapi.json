@@ -4226,7 +4226,15 @@
                 "type": "null"
               }
             ],
+            "description": "The newest of unit_batch_ids",
             "title": "Unit Batch Id"
+          },
+          "unit_batch_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Unit Batch Ids",
+            "type": "array"
           }
         },
         "required": [
@@ -4236,6 +4244,7 @@
           "td_batch_ids",
           "ax_batch_ids",
           "unit_batch_id",
+          "unit_batch_ids",
           "rule_set_id",
           "engine_version",
           "started_by",

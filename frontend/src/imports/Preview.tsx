@@ -10,17 +10,17 @@ import type { Batch } from "./useBatch";
 
 type PreviewOut = components["schemas"]["PreviewOut"];
 
-/** What a loaded file holds, before anyone relies on it, and the confirm step. With `ready` (a
- * confirmed import of the same source and month) confirming replaces that one first. */
-export function Preview({ batch, ready, canConfirm, onMatch, onChanged, onRefused }: {
+/** What a loaded file holds, before anyone relies on it, and the confirm step. With
+ * `joins` the month already has a confirmed file of this kind, and the two are put together. */
+export function Preview({ batch, joins = false, canConfirm, onMatch, onChanged, onRefused }: {
   batch: Batch;
-  ready?: Batch;
+  joins?: boolean;
   canConfirm: boolean;
   /** Given to those who may match the file's columns again. */
   onMatch?: () => void;
   onChanged: () => void;
-  /** The server refused: the month may be locked, or a replace went through before the
-   * confirm failed. The review stays open; the screen reads the month again. */
+  /** The server refused: the month may be locked. The review stays open; the screen reads the
+   * month again. */
   onRefused?: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -48,12 +48,6 @@ export function Preview({ batch, ready, canConfirm, onMatch, onChanged, onRefuse
     setBusy(true);
     setError(null);
     try {
-      if (ready) {
-        const replaced = await api.POST("/api/v1/imports/{batch_id}/supersede", {
-          params: { path: { batch_id: ready.id } }, body: { by: batch.id },
-        });
-        if (!replaced.data) return refused(problemTitle(replaced.error, t("common.unreachable")));
-      }
       const confirmed = await api.POST("/api/v1/imports/{batch_id}/confirm", { params: { path: { batch_id: batch.id } } });
       if (!confirmed.data) return refused(problemTitle(confirmed.error, t("common.unreachable")));
       onChanged();
@@ -117,11 +111,12 @@ export function Preview({ batch, ready, canConfirm, onMatch, onChanged, onRefuse
       {match && match.how !== "similar" && match.at && (
         <p>{t(`imports.match.by.${match.how}`, { name: match.by ?? "—", at: formatDateTime(match.at) })}</p>
       )}
+      {joins && <p>{t("imports.preview.joins")}</p>}
       {(canConfirm || onMatch) && (
         <div className="row">
           {canConfirm && (
           <button type="button" disabled={busy} onClick={() => void confirm()}>
-            {ready ? t("imports.preview.confirmReplace", { id: ready.id }) : t("imports.preview.confirm")}
+            {t("imports.preview.confirm")}
           </button>
           )}
           {onMatch && <button type="button" className="secondary" disabled={busy} onClick={onMatch}>{t("imports.match.change")}</button>}

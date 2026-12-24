@@ -119,6 +119,7 @@ export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
   }
 
   const ready = new Set(batches.filter((b) => b.status === "ready").map((b) => b.source_type));
+  const waiting = batches.filter((b) => b.status === "needs_review").length;
   const question = run ? t("imports.strip.publishAsk", { id: run.id, period: formatPeriod(month.period, i18n.language as Language) }) : "";
   return (
     <section className="strip panel">
@@ -131,6 +132,7 @@ export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
           </li>
         ))}
       </ul>
+      {waiting > 0 && !locked && <p className="waiting">{t("imports.strip.waiting", { count: waiting })}</p>}
       {failed ? <p role="alert" className="error">{t("imports.strip.runsFailed")}</p>
         : run === undefined ? <p className="muted">{t("common.loading")}</p>
         : <p aria-live="polite">{run ? t(`imports.strip.${run.status}`, { id: run.id }) : t("imports.strip.noRun")}</p>}

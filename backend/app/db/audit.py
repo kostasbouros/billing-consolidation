@@ -65,6 +65,7 @@ ALLOWED: dict[str, frozenset[str]] = {
             "td_batch_ids",
             "ax_batch_ids",
             "unit_batch_id",
+            "unit_batch_ids",
             "rule_set_id",
             "engine_version",
             "started_by",

@@ -63,20 +63,19 @@ async def _previous(
     db: AsyncSession, batch: ImportBatch, model: Any, company: Any
 ) -> Previous | None:
     period = _month_before(batch.period)
-    ids = list(
-        await db.scalars(
-            select(ImportBatch.id)
-            .where(
-                ImportBatch.period == period,
-                ImportBatch.source_type == batch.source_type,
-                ImportBatch.status == "ready",
-            )
-            .order_by(ImportBatch.id)
-        )
+    name = func.upper(func.trim(company))
+    query = select(ImportBatch.id).where(
+        ImportBatch.period == period,
+        ImportBatch.source_type == batch.source_type,
+        ImportBatch.status == "ready",
     )
+    if batch.source_type == "invoice_3dt":
+        # One invoice per reseller: compare with that reseller's, known by a company they share.
+        mine = _keys(model, name, [batch.id])
+        query = query.where(ImportBatch.id.in_(select(model.batch_id).where(name.in_(mine))))
+    ids = list(await db.scalars(query.order_by(ImportBatch.id)))
     if not ids:
         return None
-    name = func.upper(func.trim(company))
     return Previous(
         period=period,
         batch_ids=ids,

@@ -25,7 +25,7 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | U-09 | user | Files in stages | `#/imports?period=2026-11` | BM | upload the three fixtures, capture while validating | stage chips |
 | U-10 | user | Import preview | `#/imports?period=2026-11` | BM | open a file in "ready for review" | counts, rows per sheet, issues, change from last month |
 | U-11 | user | Refused duplicate file | `#/imports?period=2026-11` | BM | upload the same file again | the "was already imported" message |
-| U-12 | user | Confirm and replace | `#/imports?period=2026-11` | BM | upload a different file for a source already confirmed | the "Confirm and replace import #" button |
+| U-12 | user | A second file of one kind | `#/imports?period=2026-11` | BM | upload a different file for a source already confirmed | the line on how the two files are put together |
 | U-13 | user | Three sources Ready, Start run | `#/imports?period=2026-11` | BM | confirm all three | Start run |
 | U-14 | user | Run finished, Publish | `#/imports?period=2026-11` | BM | start the run, wait | Publish button |
 | U-14a | user | Publish asks first | `#/imports?period=2026-11` | BM | click Publish on a finished run | the question, Publish and Cancel |
@@ -68,6 +68,7 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | U-52 | user | Remove a file | `#/imports?period=2026-11` | BM | published month, click Remove on the unit listing | what will go, Remove and Cancel |
 | U-53 | user | Delete a month | `#/imports?period=2026-11` | BM | click Delete month | what will go, the box to type the month |
 | U-54 | user | A case waiting for new data | `#/cases` | BM | remove the unit listing of a published month, open a case | Waiting for new data |
+| U-55 | user | Several invoices of one month, Confirm all | `#/imports?period=2026-11` | BM | upload more invoices, wait until they are read | "Confirm all N files" and how many files wait |
 | F-01 | features | Month cycle (diagram, not a screenshot) | n/a | n/a | draw | n/a |
 | F-02 | features | Dashboard with all seven widget types | `#/dashboards/<id>` | BM | build one dashboard with each type | the seven widgets |
 | F-03 | features | Click-through from a KPI card to Devices | `#/dashboards` | BM | click a KPI | same filters and same count |

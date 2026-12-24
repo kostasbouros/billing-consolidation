@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- A month can have several files of each kind, for example one 3DT invoice per reseller (ADR 0011). A newer file updates the rows it shares with an earlier one and adds the others. Before, the review offered only "Confirm and replace" once one file was confirmed, so a run saw just one invoice. "Confirm and replace" is gone from the screen; to take a file out, remove it. Runs have `unit_batch_ids` (migration 0018: run `alembic upgrade head`). **Months published with only one of their invoices are incomplete: confirm the others, run again and publish.**
+- An invoice's review compares it with last month's invoice of the same reseller (one they share a company with), not with all of them.
 - The default dashboard no longer cuts off its widgets. Migration 0013 makes them taller where the default was never edited; run `alembic upgrade head`.
 - Leaving the Rules page with unsaved changes asks first, and Publish asks before it publishes, naming the run it replaces.
 - Table rows can be reached with Tab; column names, the month picker and the menu stay in view; wide tables scroll in their own box, and the menu and dashboard fit a narrow screen.
@@ -40,6 +42,7 @@
 
 ### Added
 
+- "Confirm all" on Imports confirms every file that is ready for review. The month also says how many files still wait, because a run uses only confirmed files.
 - Remove an imported file, or delete a whole month, on Imports (Administrator and Billing manager). The portal first says what will go: the runs that used the file, their results and exports, and the month's trend figures. Review cases, notes and marks stay, and a case shows "Waiting for new data" until the month is published again. It can't be undone, and a locked month refuses. API: `GET .../removal` and `DELETE` on `/imports/{id}` and `/periods/{period}`; permissions `imports:delete` and `periods:delete` (ADR 0009). Run `alembic upgrade head` (migration 0017) and then the seed; Docker Compose does both.
 - Match columns: a file whose headings the portal does not know shows "Needs columns", and anyone who may upload can say which column holds what. The match is remembered for later files with the same headings, and "Change columns" on the review page corrects it. API: `GET` and `POST /imports/{id}/columns`; an import's `column_match` says whose match was used (ADR 0010, migration 0017).
 - A list of customer invoices is recognised and refused with the reason: it has no device column, so export the AX agreements instead.

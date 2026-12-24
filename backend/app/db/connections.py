@@ -31,18 +31,23 @@ def _job() -> ColumnElement[str | None]:
 
 
 def _lines(batch_ids: list[int]) -> Subquery:
-    """The month's lines. A line that is in two files of the month counts once, from the first, as
-    in app.db.engine_inputs; a line without its key always counts."""
+    """The lines of each month. A line that is in two files of a month counts once, from the newest,
+    as in app.db.engine_inputs; a line without its key always counts."""
     a = AxAgreementLine
-    nth = func.row_number().over(partition_by=(a.agreement, a.line_no), order_by=(a.batch_id, a.id))
+    b = ImportBatch
+    nth = func.row_number().over(
+        partition_by=(b.period, a.agreement, a.line_no), order_by=(a.batch_id.desc(), a.id)
+    )
     rows = (
         select(
+            b.period,
             product_key(a.product).label("product"),
             product_name(a.product).label("name"),
             _job().label("job"),
             a.ax_entity,
             or_(a.agreement.is_(None), a.line_no.is_(None), nth == 1).label("kept"),
         )
+        .join(b, a.batch_id == b.id)
         .where(a.batch_id.in_(batch_ids))
         .subquery()
     )
@@ -152,12 +157,11 @@ async def by_month(db: AsyncSession, run: ReconRun, *, b2c: bool) -> tuple[list[
     first = date(year - 1, 12, 1)
     batch_ids = await _batches(db, run, first)
     loaded = set(await db.scalars(select(ImportBatch.period).where(ImportBatch.id.in_(batch_ids))))
-    a, b = AxAgreementLine, ImportBatch
-    is_b2c = product_key(a.product).in_(B2C_PRODUCTS)
+    c = _lines(batch_ids).c
+    is_b2c = c.product.in_(B2C_PRODUCTS)
     jobs = (
-        select(b.period, _job().label("job"))
-        .join(a, a.batch_id == b.id)
-        .where(b.id.in_(batch_ids), _job().is_not(None), is_b2c if b2c else ~is_b2c)
+        select(c.period, c.job)
+        .where(c.job.is_not(None), is_b2c if b2c else ~is_b2c)
         .distinct()
         .subquery()
     )
