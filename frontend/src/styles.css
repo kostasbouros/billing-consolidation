@@ -342,6 +342,8 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 .picker-list li button:hover { background: var(--bg); }
 .picker-list li span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .drawer.side { width: 22rem; }
+.drawer.side header { margin-bottom: 0.75rem; }
+.drawer.side h2 { line-height: 1.3; }
 .dashboard.with-side { padding-right: 21rem; }
 @media (max-width: 56rem) {
   .drawer.side { width: 100%; }

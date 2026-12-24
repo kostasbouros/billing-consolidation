@@ -86,6 +86,14 @@ Everyone sees the default dashboard and those shared with them or with their rol
 
 ![The Unexplained card opens Devices with 32 devices, the card's number](img/F-03-kpi-to-devices.jpg)
 
+### Building a widget
+
+Where the administrator has turned the builder on (`DASHBOARD_BUILDER`), a widget can show any of 15 approved numbers, such as Unexplained, Match % or AX only. Most can be split by customer, company, product, service, region, business line, unit status or outcome, filtered by the same, and shown as a number, bars or a table. There are no formulas: only the owner approves a new number.
+
+- The number, its parts and the link **View these devices** always agree. **(blank)** is the devices with no value; **Other** adds up the values that are not listed and cannot be opened.
+- A device can have several services or business lines, so those parts can add up to more than the total; the widget says so.
+- **How is this counted?** under the number gives its definition.
+
 ### Ready-made dashboards
 
 Five **ready-made** dashboards, one per team and one for connections, are in everyone's menu. Nobody can change, share or delete them. Every role except Auditor can use **Copy** to make a version of its own. The new cards can also be added to your own dashboards.

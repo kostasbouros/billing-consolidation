@@ -120,11 +120,13 @@ test("saving the default makes the user's own copy, and the next save is of the 
   api.replies["PATCH /api/v1/dashboards/1"] = { status: 200, body: board(9, { kind: "default", name: "Default" }), headers: { ETag: '"c9"' } };
   api.replies["GET /api/v1/dashboards/9"] = { status: 200, body: board(9, { kind: "default", name: "Default" }), headers: { ETag: '"c9"' } };
   api.replies["PATCH /api/v1/dashboards/9"] = { status: 200, body: board(9, { kind: "default", name: "Default" }), headers: { ETag: '"c10"' } };
+  const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
   render(<DashboardScreen me={ANALYST} />);
   fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
-  fireEvent.click(screen.getByRole("button", { name: "Move Unexplained down" }));
+  fireEvent.click(screen.getByRole("button", { name: "Make Unexplained wider" }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(window.location.hash).toBe("#/dashboards/9?period=2026-11&run=12"));
+  expect(ask).not.toHaveBeenCalled(); // the changes are saved, so leaving the default loses nothing
   fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
   fireEvent.click(screen.getByRole("button", { name: "Move Unexplained down" }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));

@@ -119,6 +119,7 @@ Values come from `.env`; `.env.example` lists the names an installer sets. The l
 | `AI_SUMMARY_PROVIDER` | anthropic in Docker; empty = off | Turns the AI on or off: the monthly summary and automatic translation |
 | `ANTHROPIC_API_KEY` | empty | Needed for summaries and automatic translation |
 | `AI_SUMMARY_MODEL` | claude-opus-5-5 | Model used |
+| `DASHBOARD_BUILDER` | false | Lets people build widgets from the approved measures (section 2.6) |
 | `IMPORT_WATCH_DIR` | unset (off) | Folder the worker imports from |
 | `BACKUP_DIR` | /var/backups/portal | Backups and WAL archive |
 | `TLS_DIR` | deploy/tls | Folder with the certificate and key |

@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- The name of a dashboard's copy stops at 100 characters, the most the server takes; a longer one was refused after you sent it.
 - One dashboard widget that fails or takes too long no longer takes the whole dashboard down. It says "This widget could not load." with a Retry button for that widget only; the others show their numbers. In the API, `POST /runs/{id}/widget-data` answers `"status": "error"` for it, with `error` as `timeout`, `query_failed` or `time_budget` (no widget is started after 20 seconds of one request).
 - A month can have several files of each kind, for example one 3DT invoice per reseller (ADR 0011). A newer file updates the rows it shares with an earlier one and adds the others. Before, the review offered only "Confirm and replace" once one file was confirmed, so a run saw just one invoice. "Confirm and replace" is gone from the screen; to take a file out, remove it. Runs have `unit_batch_ids` (migration 0018: run `alembic upgrade head`). **Months published with only one of their invoices are incomplete: confirm the others, run again and publish.**
 - An invoice's review compares it with last month's invoice of the same reseller (one they share a company with), not with all of them.
@@ -22,6 +23,7 @@
 
 ### Changed
 
+- Changing one widget asks the server about that widget only; the others keep their numbers. A dashboard that holds a retired widget can still be saved.
 - "Matched" means the same everywhere on screen: matched by ID or by vehicle, on the 3DT invoice (owner's decision of 2026-12-24). The 12-month trend and the Trends table counted matches by ID only, so their figures rise to agree with the dashboard card. A month from the old history file that has no vehicle figure shows a gap. The AI summary is sent the same figure as `matched`, with the ID-only one as `matched_by_id`; summaries already written do not change. The stored columns, `GET /trends` and the Power BI view `period_kpi` do not change: there `matched` is by ID and `name_matched` by vehicle, so add the two.
 - An import needs only the columns that affect results (README, "Files with other headings"). A missing optional column loads as blank with the warning `column_missing`; before, the file was refused.
 - A unit listing's title may give its date as `01 Oct 2026 01:17` as well as `01/10/2026 01:17`. If "Last Data Elapsed" is blank, the days are worked out from the report date and "Last data received".
@@ -44,6 +46,8 @@
 
 ### Added
 
+- Dashboard builder (ADR 0012), off until the server sets `DASHBOARD_BUILDER=true`. **Add widget** opens a gallery with ten ready-made widgets, the older types and **Build your own**: pick one of 15 approved measures, split it, filter it and show it as a number, bars or a table, and see it on the dashboard before saving. Filter values are picked by name, not typed. A choice that is not possible says why. API: `GET /dashboard-measures`, the widget type `measure`, `POST /runs/{id}/filter-values` (README, "Dashboards (API)").
+- **New dashboard** and **Rename**; while editing, **Undo**, **Redo** (50 steps) and a button that duplicates a widget. Leaving a dashboard with unsaved changes asks first.
 - Devices opens more of the numbers on a dashboard. New filters: **With no value for** (company, product, service, region or business line) and **Unexplained: company** (in AX or not). Each count in the Unexplained devices table is now a link, and so are "3DT invoiced devices", "Matched" and the vehicle-match part of the bar, which open the devices on the 3DT invoice only. In the API, `GET /runs/{id}/devices` takes `list=invoiced`, `list=matched`, `blank=` (may repeat) and `unexplained_group=`; asking for a blank and a value of the same thing is a 422. The list download takes the same filters. No migration.
 - "Confirm all" on Imports confirms every file that is ready for review. The month also says how many files still wait, because a run uses only confirmed files.
 - Remove an imported file, or delete a whole month, on Imports (Administrator and Billing manager). The portal first says what will go: the runs that used the file, their results and exports, and the month's trend figures. Review cases, notes and marks stay, and a case shows "Waiting for new data" until the month is published again. It can't be undone, and a locked month refuses. API: `GET .../removal` and `DELETE` on `/imports/{id}` and `/periods/{period}`; permissions `imports:delete` and `periods:delete` (ADR 0009). Run `alembic upgrade head` (migration 0017) and then the seed; Docker Compose does both.

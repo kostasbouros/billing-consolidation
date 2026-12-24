@@ -170,6 +170,12 @@ curl -b jar -H "$CSRF" -X POST $API/dashboards/<default id from the list>/reset 
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"widgets":[{"id":"k1","type":"kpi_card","version":1,"config":{"kpi":"unexplained"}}]}' \
      $API/runs/1/widget-data                        # {"results":[{"id":"k1","status":"ok","data":{"value":34,...}}]}
+curl -b jar $API/dashboard-measures                  # the approved measures, with the splits and filters each allows
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"widgets":[{"id":"m1","type":"measure","version":1,"config":{"measure":"unexplained","break_down_by":"product"}}]}' \
+     $API/runs/1/widget-data                        # value, rows (each with its count) and "opens": the grid's filters behind it
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"dimension":"customer","search":"alpha"}' \
+     $API/runs/1/filter-values                      # {"values":[{"key":"542655552","label":"...","devices":44}],"more":false,"blank":0}
 ```
 
 A widget's count is the device grid's with the same filters (`/runs/{id}/devices` now also takes
@@ -178,6 +184,10 @@ even on a dashboard shared by a Billing manager. A retired widget type answers `
 `invalid`, and one that fails or takes too long
 `{"id":"k1","status":"error","data":null,"error":"timeout"}` (or `query_failed`, `time_budget`); the
 other widgets still answer. Send only the failed widget again to retry it.
+
+The type `measure` (ADR 0012) needs `DASHBOARD_BUILDER=true` on the server; until then it answers
+`retired`, cannot be saved, and the web app keeps the older editor. A combination that is not allowed
+answers `invalid` with a `reason`, for example `breakdown_not_allowed`.
 
 ## Cases, rules and mappings (API)
 
@@ -231,6 +241,7 @@ BACKUP_DIR=/var/backups/portal deploy/restore_drill.sh   # restores the newest d
 #   2026-12-23T01:07:14Z portal-...dump restore 2s passed: 1 published months identical
 uv run python -m app.run_totals                          # published runs' totals as JSON (backend; the drill compares these)
 uv run pytest -m load tests/api -s                       # twelve months at the real files' size, timed (backend, slow)
+uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of 10 and 50 measures on twelve months (backend, a minute)
 ```
 
 - **Retention:** the worker deletes, once a day, months older than `retention_months` (setting,
@@ -361,8 +372,10 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
 3. **Edit** (your own dashboards, or the default, which saves as your own copy): add a widget, drag
    or resize it, or use its buttons (arrows to move, ⇠ ⇢ ⇡ ⇣ to resize, ⚙ for its KPI and filters,
    ✕ to remove), then Save. If someone else saved first, your changes stay on screen until you
-   choose Reload.
-4. **Copy** any dashboard you can see, **Share** your own with a person or a role (they can view,
+   choose Reload. **Undo** and **Redo** go through your changes, ⧉ duplicates a widget, and leaving
+   with unsaved changes asks first. With `DASHBOARD_BUILDER=true`, **Add widget** opens a gallery and
+   the settings open in a panel beside the dashboard, which shows each change at once.
+4. **New dashboard** starts an empty one and **Rename** renames your own. **Copy** any dashboard you can see, **Share** your own with a person or a role (they can view,
    not change it), **Delete** your own, or **Reset to the default** to drop your copy of it. Delete
    and Reset ask first.
 
@@ -407,6 +420,7 @@ with (never read from `.env` by the tests). Install the browser once with
 ```sh
 export ADMIN_EMAIL=... ADMIN_PASSWORD=...      # as given to docker compose
 npm run e2e          # the acceptance scenarios, matching columns and removing, with axe on every screen
+npm run e2e:builder  # the dashboard builder by keyboard and on a phone; after e2e, with DASHBOARD_BUILDER=true
 npm run e2e:scroll   # 18,000 devices from a stand-in API: the last one within 1 s of End
 ```
 

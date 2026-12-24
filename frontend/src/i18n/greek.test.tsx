@@ -305,3 +305,42 @@ test("the trends screen in Greek has no English screen text", async () => {
   }
   window.history.replaceState(null, "", "/");
 });
+
+test("the dashboard builder in Greek has no English screen text", async () => {
+  window.history.replaceState(null, "", "/#/dashboards/7?period=2026-11&run=12");
+  const all = ["customer", "company", "product", "service", "region", "business_line", "unit_status", "outcome"];
+  fakeApi({
+    "GET /api/v1/health/ready": { status: 200, body: { status: "ready" } },
+    "GET /api/v1/auth/me": { status: 200, body: { ...ME_ADMIN, id: 3, permissions: ["runs:read", "dashboards:read", "dashboards:create"] } },
+    "GET /api/v1/dashboards": { status: 200, body: [] },
+    "GET /api/v1/runs": { status: 200, body: { items: [{ id: 12, period: "2026-11", status: "published",
+      published_at: "2026-12-05T08:00:00Z", ax_batch_ids: [], td_batch_ids: [], unit_batch_id: null, unit_batch_ids: [], created_at: "2026-12-01T08:00:00Z",
+      started_at: null, finished_at: null, started_by: null, published_by: null, engine_version: "1", rule_set_id: null,
+      integrity_ok: true, integrity_failures: null, totals: null }], next_cursor: null } },
+    "GET /api/v1/dashboards/7": { status: 200, headers: { ETag: '"b7"' }, body: { id: 7, name: "Ο πίνακάς μου", kind: "own",
+      owner_id: 3, editable: true, schema_version: 1, layout: { widgets: [] } } },
+    "GET /api/v1/dashboard-widgets": { status: 200, body: [] },
+    "GET /api/v1/dashboard-measures": { status: 200, body: { enabled: true,
+      measures: ["unexplained", "open_cases", "match_pct"].map((key) => ({ key, unit: "device", fixed_outcome: key === "unexplained" ? key : null,
+        breakdowns: key === "unexplained" ? all.slice(0, 7) : [], filters: key === "unexplained" ? all.slice(0, 7) : [],
+        charts: ["number"], better: null, as_of: "run", status: "active", replaced_by: null })),
+      dimensions: all.map((key) => ({ key, several: false, can_be_blank: true, values: key === "region" ? ["greece"] : null })) } },
+    "POST /api/v1/runs/12/filter-values": { status: 200, body: { values: [], more: true, blank: 2 } },
+  });
+  initI18n("el");
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Επεξεργασία" }));
+  const words = [...ENGLISH, "Widget", "Undo", "Redo", "Build", "Ready", "Unexplained", "Match", "What", "Split", "Filter", "Show",
+    "Number", "Bars", "Table", "More", "Title", "Order", "Rows", "Any", "blank", "already", "cannot", "Close", "Nothing", "Search", "Duplicate"];
+  const check = () => { for (const word of words) expect(shownText(), `"${word}" is still in English`).not.toContain(word); };
+  fireEvent.click(await screen.findByRole("button", { name: "Προσθήκη γραφικού στοιχείου" }));
+  check();
+  fireEvent.click(screen.getByRole("button", { name: "Φτιάξτε το δικό σας" }));
+  fireEvent.change(screen.getByLabelText("Ανάλυση ανά"), { target: { value: "product" } });
+  fireEvent.click(screen.getByRole("button", { name: "Πελάτης: Οποιαδήποτε" }));
+  await screen.findByText("Δεν βρέθηκε τίποτα");
+  check();
+  fireEvent.change(screen.getByLabelText("Τι μετράμε"), { target: { value: "open_cases" } });
+  check();
+  window.history.replaceState(null, "", "/");
+});

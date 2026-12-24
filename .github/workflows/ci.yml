@@ -141,6 +141,10 @@ jobs:
       - name: Acceptance test (Playwright and axe)
         run: npm run e2e
         working-directory: frontend
+      - name: The dashboard builder, turned on (needs the month the acceptance test published)
+        run: |
+          DASHBOARD_BUILDER=true docker compose up -d --wait api
+          cd frontend && npm run e2e:builder
       - name: Scroll check (18,000 devices)
         run: npm run e2e:scroll
         working-directory: frontend

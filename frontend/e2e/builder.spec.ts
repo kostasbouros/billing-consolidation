@@ -1,0 +1,102 @@
+import { expect, test, type Page } from "@playwright/test";
+import { expectAccessible } from "./support/axe";
+import { setUpUsers, signIn, type Accounts } from "./support/users";
+
+// The dashboard builder (ADR 0012), on a stack with DASHBOARD_BUILDER=true and the month that
+// acceptance.spec.ts published. Everything after opening Dashboards is done with the keyboard.
+const UNEXPLAINED = 34; // backend/tests/fixtures/EXPECTED.md
+
+let users: Accounts;
+
+test.beforeAll(async ({ request }) => {
+  users = await setUpUsers(request);
+});
+
+/** Presses Tab until the control with this name has focus: it must be reachable without a mouse. */
+async function tabTo(page: Page, name: string | RegExp, role: "button" | "combobox" | "link" | "textbox" = "button") {
+  const target = page.getByRole(role, { name, exact: typeof name === "string" }).first();
+  await expect(target).toBeVisible();
+  for (let i = 0; i < 150; i += 1) {
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab does not reach ${String(name)}`);
+}
+async function press(page: Page, name: string | RegExp) {
+  await tabTo(page, name);
+  await page.keyboard.press("Enter");
+}
+
+test("a user builds 'Unexplained by product' with the keyboard, saves it, and its number opens its devices", async ({ page }) => {
+  await signIn(page, users.analyst);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboards" }).click();
+
+  await press(page, "New dashboard");
+  await expect(page.getByLabel("Name of the new dashboard")).toBeFocused();
+  await page.keyboard.type("Built by keyboard");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Built by keyboard" })).toBeVisible();
+
+  await press(page, "Edit");
+  await press(page, "Add widget");
+  await expect(page.getByRole("dialog", { name: "Add widget" })).toBeVisible();
+  await expectAccessible(page, "the widget gallery");
+  await press(page, "Build your own");
+  await expect(page.getByRole("dialog", { name: "Settings of Unexplained" })).toBeVisible();
+  await tabTo(page, "Split by", "combobox");
+  await page.keyboard.type("Product"); // choosing from a list by its first letters
+  await expect(page.getByRole("table", { name: "Unexplained by product" })).toBeVisible();
+  await expectAccessible(page, "the settings panel beside a live widget");
+
+  await press(page, "Customer: Any");
+  await page.keyboard.type("5426");
+  await expect(page.getByRole("list", { name: "Customer" }).getByRole("listitem")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Settings of Unexplained by product" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Settings of Unexplained by product" })).toBeFocused();
+
+  await press(page, "Save");
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+  await page.reload();
+  const widget = page.getByRole("region", { name: "Unexplained by product" });
+  await expect(widget.locator(".kpi-value")).toHaveText(String(UNEXPLAINED));
+  const parts = await widget.getByRole("table").getByRole("cell").allTextContents();
+  expect(parts.reduce((sum, n) => sum + Number(n), 0), "the parts add up to the number").toBe(UNEXPLAINED);
+  await expectAccessible(page, "a dashboard with a built widget");
+
+  await press(page, "Edit");
+  await press(page, "Remove Unexplained by product");
+  const asked = page.waitForEvent("dialog").then((d) => d.dismiss());
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Customers" }).click();
+  await asked;
+  await press(page, "Undo");
+  await expect(widget).toBeVisible();
+  await press(page, "Cancel");
+
+  await tabTo(page, `View these ${UNEXPLAINED} devices`, "link");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(`${UNEXPLAINED} devices loaded`)).toBeVisible();
+});
+
+test("on a phone the settings fill the page and it does not scroll sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, users.analyst);
+  await page.goto("/#/dashboards");
+  await page.getByRole("button", { name: "New dashboard" }).click();
+  await page.getByLabel("Name of the new dashboard").fill("Phone");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Phone" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Add widget" }).click();
+  await page.getByRole("button", { name: "Unexplained by customer" }).click();
+  const panel = page.getByRole("dialog", { name: "Settings of Unexplained by customer" });
+  await expect(panel).toBeVisible();
+  expect((await panel.boundingBox())!.width).toBeGreaterThan(380);
+  await expectAccessible(page, "the settings on a phone");
+  await panel.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("table", { name: "Unexplained by customer" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

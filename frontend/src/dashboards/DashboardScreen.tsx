@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -150,7 +151,8 @@ export function DashboardScreen({ me }: { me: Me }) {
       setProblem(answer.status === 412 ? { stale: true } : { stale: false, message: answer.message || t("common.unreachable") });
       return;
     }
-    done();
+    // Before the address changes: until React has redrawn, the leave question still stands.
+    flushSync(done);
     if (answer.dashboard.id !== dashboard.id) {
       go({ rest: `/${answer.dashboard.id}` }); // the user's own copy of the default
       dashboardsChanged();
