@@ -122,6 +122,8 @@ Below its number a card shows the change from the previous published month, with
 
 It holds three tables, counted from the AX agreements file. A **connection** is a unique Job Number. A **subscription** is one line of the file. Every line counts, charged or not, ended or not.
 
+![The Connections dashboard. The months before November are made up for this picture](img/U-47-connections-dashboard.jpg)
+
 | Table | What it shows |
 |---|---|
 | Connections and subscriptions by product | Devices on the 3DT invoice (by the unit listing's Product Info), AX connections, the difference, subscriptions, and how many of them are on sheets 49 and 41 |
