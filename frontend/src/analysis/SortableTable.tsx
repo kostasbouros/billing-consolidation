@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRowKeys } from "./keys";
+import { SortHeads, useSort } from "./sorting";
 import { TableBox } from "./TableBox";
-import { sortRows, type Column, type Dir } from "./table";
+import type { Column } from "./table";
 
 /** A zero is drawn muted, so the numbers that matter stand out in a wide table. */
 function cellClass<T>(c: Column<T>, row: T): string | undefined {
@@ -20,12 +21,8 @@ type Props<T> = {
 
 /** A table whose headers sort it; the selected row follows the order shown. */
 export function SortableTable<T>({ columns, rows, rowKey, caption, keyboard, onOpen }: Props<T>) {
-  const [sort, setSort] = useState<{ key: string; dir: Dir } | null>(null);
   const [selected, setSelected] = useState(-1);
-  const shown = useMemo(() => {
-    const col = sort && columns.find((c) => c.key === sort.key);
-    return col ? sortRows(rows, col, sort.dir) : rows;
-  }, [rows, columns, sort]);
+  const { shown, sort, sortBy } = useSort(rows, columns);
 
   const body = useRef<HTMLTableSectionElement>(null);
   // The selected row takes the focus, so Enter opens it and a drawer gives focus back to it.
@@ -38,22 +35,13 @@ export function SortableTable<T>({ columns, rows, rowKey, caption, keyboard, onO
     if (row && onOpen) onOpen(row);
   });
 
-  function sortBy(key: string) {
-    setSort((s) => (s?.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
-  }
-
   return (
     <TableBox label={caption} tall>
     <table className="grid">
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>
-          {columns.map((c) => (
-            <th key={c.key} scope="col" className={c.numeric ? "num" : undefined}
-              aria-sort={sort?.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
-              <button type="button" className="sort" onClick={() => sortBy(c.key)}>{c.label}</button>
-            </th>
-          ))}
+          <SortHeads columns={columns} sort={sort} sortBy={sortBy} />
         </tr>
       </thead>
       <tbody ref={body}>

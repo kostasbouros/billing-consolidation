@@ -219,3 +219,14 @@ test("the link's expiry is shown in Athens time", async () => {
   fireEvent.click(within(panel).getByRole("button", { name: "Create a set-password link" }));
   expect(await within(panel).findByText(/until 23\/12\/2026 12:00\./)).toBeTruthy();
 });
+
+test("the users sort by a header", async () => {
+  withUsers([NIKOS, MARIA]);
+  render(<App />);
+  const table = await screen.findByRole("table", { name: "Users" });
+  const names = () => within(table).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0]!.textContent);
+  fireEvent.click(within(table).getByRole("button", { name: "Name" }));
+  expect(names()).toEqual(["Maria P", "Nikos K"]);
+  fireEvent.click(within(table).getByRole("button", { name: "Name" }));
+  expect(names()).toEqual(["Nikos K", "Maria P"]);
+});

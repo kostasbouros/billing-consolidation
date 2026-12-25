@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SortHeads, useSort } from "../analysis/sorting";
 import { TableBox } from "../analysis/TableBox";
+import type { Column } from "../analysis/table";
 import { api } from "../api/client";
 import { formatDateTime, formatNumber } from "../i18n/format";
 import { issueText } from "./issueText";
 import { Removal } from "./Removal";
 import type { Batch, Issue } from "./useBatch";
 
-/** The month's files, newest first, with their issues on demand. */
+const NONE: Batch[] = [];
+
+/** The month's files, newest first until a header is chosen, with their issues on demand. */
 export function History({ batches, canDownload, onReview, onMatch, onRemoved }: {
   batches: Batch[] | "failed" | null;
   canDownload: boolean;
@@ -19,6 +23,15 @@ export function History({ batches, canDownload, onReview, onMatch, onRemoved }: 
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<number | null>(null);
+  const columns = useMemo((): Column<Batch>[] => [
+    { key: "file", label: t("imports.drop.file"), value: (b) => b.original_filename },
+    { key: "source", label: t("imports.history.source"), value: (b) => (b.source_type ? t(`imports.batch.source.${b.source_type}`) : null) },
+    { key: "stage", label: t("imports.history.stage"), value: (b) => t(`imports.batch.stage.${b.status}`) },
+    { key: "rows", label: t("imports.history.rows"), value: (b) => b.row_count },
+    { key: "rejected", label: t("imports.history.rejected"), value: (b) => b.rejected_count },
+    { key: "uploaded", label: t("imports.history.uploaded"), value: (b) => b.uploaded_at },
+  ], [t]);
+  const { shown, sort, sortBy } = useSort(Array.isArray(batches) ? batches : NONE, columns);
 
   if (batches === "failed") return <p role="alert" className="error">{t("imports.history.failed")}</p>;
   if (batches === null) return <p className="muted">{t("common.loading")}</p>;
@@ -29,13 +42,12 @@ export function History({ batches, canDownload, onReview, onMatch, onRemoved }: 
     <TableBox label={t("imports.history.title")}><table className="grid files" aria-label={t("imports.history.title")}>
       <thead>
         <tr>
-          <th>{t("imports.drop.file")}</th><th>{t("imports.history.source")}</th><th>{t("imports.history.stage")}</th>
-          <th>{t("imports.history.rows")}</th><th>{t("imports.history.rejected")}</th><th>{t("imports.history.uploaded")}</th>
+          <SortHeads columns={columns} sort={sort} sortBy={sortBy} />
           <th><span className="sr-only">{t("common.actions")}</span></th>
         </tr>
       </thead>
       <tbody>
-        {batches.map((b) => (
+        {shown.map((b) => (
           <BatchRow key={b.id} b={b} count={count} open={open === b.id} canDownload={canDownload}
             onToggle={() => setOpen(open === b.id ? null : b.id)} onReview={() => onReview(b.id)}
             onMatch={onMatch && (() => onMatch(b.id))} onRemoved={onRemoved && (() => onRemoved(b))} />

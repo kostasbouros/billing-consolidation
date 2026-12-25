@@ -62,6 +62,8 @@ described in [the README's web app section](../README.md#the-web-app).
 
 ## Good to know
 
+- To find one device, type any part of its ID in the **Device** box on **Devices**, **Cases** or a
+  customer's details. Click a column header to sort a list; click it again to reverse.
 - Files and rows that name people are deleted after 24 months, counted in whole months. The
   monthly headline numbers stay, so the trend chart keeps its history.
 - A file that was already imported is refused. A file that failed or was removed can be uploaded

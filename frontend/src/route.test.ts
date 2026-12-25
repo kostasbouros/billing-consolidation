@@ -95,3 +95,9 @@ test("columns of the files are filters too, with a value or blank; any other key
   expect(buildRoute(route)).toBe(hash);
   expect(parseRoute("/devices?ax.service_start.day=1&sim.x=2&ax.=3&unit.make=A&blank=unit.make&blank=nothing.here").filters).toEqual({ "unit.make": "A" });
 });
+
+test("a typed device is kept in the address", () => {
+  const hash = "/devices?period=2026-11&run=12&device=%7E0017";
+  expect(parseRoute(hash).filters).toEqual({ device: "~0017" });
+  expect(buildRoute(parseRoute(hash))).toBe(hash);
+});

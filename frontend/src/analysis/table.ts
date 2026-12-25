@@ -6,6 +6,8 @@ export type Column<T> = {
   label: string;
   value: (row: T) => string | number | null;
   numeric?: boolean;
+  /** A device ID: found also when it is typed or pasted with spaces in it. */
+  id?: boolean;
   /** What the cell shows, when that is not the value it is sorted by (a date). */
   text?: (row: T) => string;
 };
@@ -37,13 +39,19 @@ export function fold(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+/** Whether a device ID contains the text, ignoring spaces and case; empty text finds every ID. */
+export function hasId(id: string, text: string): boolean {
+  const bare = (s: string) => fold(s).replace(/\s+/g, "");
+  return bare(id).includes(bare(text));
+}
+
 /** Rows where any column's value contains the text, ignoring case and accents. */
 export function filterRows<T>(rows: T[], cols: Column<T>[], text: string): T[] {
   const want = fold(text.trim());
   if (!want) return rows;
   return rows.filter((row) => cols.some((c) => {
     const v = c.text ? c.text(row) : c.value(row);
-    return v !== null && fold(String(v)).includes(want);
+    return v !== null && (c.id ? hasId(String(v), text) : fold(String(v)).includes(want));
   }));
 }
 

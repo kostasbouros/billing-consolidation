@@ -193,3 +193,18 @@ test("the customers-with-a-gap card opens the list on that filter, with its down
   fireEvent.change(screen.getByLabelText("Flag"), { target: { value: "ok" } });
   await waitFor(() => expect(screen.queryByRole("button", { name: "Download Excel" })).toBeNull());
 });
+
+test("the drawer's devices can be searched by device ID", async () => {
+  customersApi();
+  openAt("/customers?period=2026-11&run=12");
+  await screen.findByText("C9");
+  fireEvent.click(within(rowsOf(screen.getByRole("table", { name: "Customers" }))[0]!).getAllByRole("cell")[0]!);
+  const drawer = screen.getByRole("dialog", { name: "Customer ACME SA (C1)" });
+  const list = () => within(drawer).getByRole("table", { name: "Devices of ACME SA (C1)" });
+  const box = await within(drawer).findByRole("searchbox", { name: "Device" });
+  fireEvent.change(box, { target: { value: "a 2" } });
+  expect(rowsOf(list()).map((r) => within(r).getAllByRole("cell")[0]!.textContent)).toEqual(["A2"]);
+  fireEvent.change(box, { target: { value: "nothing" } });
+  expect(within(drawer).queryByRole("table")).toBeNull();
+  expect(within(drawer).getByText("No rows")).toBeTruthy();
+});

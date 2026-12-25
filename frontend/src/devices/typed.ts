@@ -1,4 +1,4 @@
-import { fold } from "../analysis/table";
+import { fold, hasId } from "../analysis/table";
 import type { Device } from "./pages";
 
 /** A typed filter is kept in the address with this in front ("company=~pkea") and matches part of
@@ -36,13 +36,14 @@ export function splitFilters(filters: Record<string, string>): { api: Record<str
   for (const [key, value] of Object.entries(filters)) {
     const read = READ[key];
     if (read && value.startsWith(PART)) typed.push([read, fold(value.slice(PART.length))]);
-    else if (key !== "mark") api[key] = value;
+    else if (key !== "mark" && key !== "device") api[key] = value;
   }
-  const { mark } = filters;
+  const { mark, device } = filters;
+  const id = device && typedText(device).text;
   return {
     api,
-    keep: typed.length || mark
-      ? (d) => typed.every(([read, want]) => fold(read(d)).includes(want)) && (!mark || hasMark(d, mark))
+    keep: typed.length || mark || id
+      ? (d) => (!id || hasId(d.device_key, id)) && typed.every(([read, want]) => fold(read(d)).includes(want)) && (!mark || hasMark(d, mark))
       : null,
   };
 }

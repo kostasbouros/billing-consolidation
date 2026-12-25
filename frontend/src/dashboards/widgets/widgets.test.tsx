@@ -189,3 +189,25 @@ test("connections per month show dashes, not zeros, where there is nothing to co
   expect(screen.getByText("WITH U CAR and WITH U MOTO.")).toBeTruthy();
   expect(screen.queryByText(/has no confirmed agreements file/)).toBeNull();
 });
+
+test("the device list's search opens Devices with that device and the widget's own filters", () => {
+  show(w("device_list", { limit: 20, filters: { region: "greece" } }), ok({ devices: [
+    { device_key: "ABC123", outcome: "unexplained", customer_key: "C1", ax_billing_customer_name: null },
+  ] }));
+  const box = screen.getByRole("searchbox", { name: "Device" });
+  fireEvent.change(box, { target: { value: " 0017 " } });
+  fireEvent.submit(box);
+  expect(window.location.hash).toBe("#/devices?period=2026-11&run=12&device=%7E0017&region=greece");
+  window.history.replaceState(null, "", "/");
+});
+
+test("the device list sorts the devices it shows", () => {
+  const d = (device_key: string, outcome: string) => ({ device_key, outcome, customer_key: "C1", ax_billing_customer_name: null });
+  show(w("device_list", { limit: 20 }), ok({ devices: [d("B", "unexplained"), d("A", "ax_only")] }));
+  const keys = () => screen.getAllByRole("row").slice(1).map((r) => r.children[0]!.textContent);
+  expect(keys()).toEqual(["B", "A"]);
+  fireEvent.click(screen.getByRole("button", { name: "Device" }));
+  expect(keys()).toEqual(["A", "B"]);
+  fireEvent.click(screen.getByRole("button", { name: "Device" }));
+  expect(keys()).toEqual(["B", "A"]);
+});

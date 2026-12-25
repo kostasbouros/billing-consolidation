@@ -73,3 +73,16 @@ test("a file waiting for review can be opened for review", () => {
   fireEvent.click(screen.getByRole("button", { name: "Review invoice-31.xlsx" }));
   expect(onReview).toHaveBeenCalledWith(31);
 });
+
+test("the files sort by a header, and an open file keeps its issues under it", async () => {
+  fakeApi({ "GET /api/v1/imports/31/issues": { status: 200, body: { items: [], next_cursor: null } } });
+  render(<History batches={[batch(31, "ready", { row_count: 5 }), batch(30, "ready", { row_count: 40 }), batch(29, "failed", { row_count: null })]}
+    canDownload={false} onReview={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Issues of invoice-31.xlsx" }));
+  await screen.findByText("No issues");
+  const names = () => screen.getAllByRole("row").slice(1).map((r) => /invoice-\d+|No issues/.exec(r.textContent!)![0]);
+  fireEvent.click(screen.getByRole("button", { name: "Rows" }));
+  expect(names()).toEqual(["invoice-31", "No issues", "invoice-30", "invoice-29"]);
+  fireEvent.click(screen.getByRole("button", { name: "Rows" }));
+  expect(names()).toEqual(["invoice-30", "invoice-31", "No issues", "invoice-29"]);
+});

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRowKeys } from "../analysis/keys";
 import { useStatusText } from "../analysis/ListView";
+import { useSort } from "../analysis/sorting";
 import type { components } from "../api/schema";
 import { ListDownload } from "../analysis/ListDownload";
 import { DEVICE_LISTS, useRoute, type DeviceList } from "../route";
@@ -24,11 +25,16 @@ export function DevicesScreen({ me }: { me: components["schemas"]["Me"] }) {
   const works = me.permissions.includes("cases:work");
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const products = useMemo(() => [...new Set(loaded.flatMap((d) => d.mark?.product ?? []))], [loaded]);
-  const rows = useMemo(() => (keep ? loaded.filter(keep) : loaded), [loaded, keep]);
-  const [selected, setSelected] = useState(-1);
+  const columns = useMemo(() => deviceColumns(t), [t]);
+  const found = useMemo(() => (keep ? loaded.filter(keep) : loaded), [loaded, keep]);
+  const { shown: rows, sort, sortBy } = useSort(found, columns, done);
+  // The device, not its place: a new order leaves the same one selected and its drawer open.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const selected = useMemo(() => (chosen === null ? -1 : rows.findIndex((d) => d.device_key === chosen)), [rows, chosen]);
+  const setSelected = (i: number) => setChosen(rows[i]?.device_key ?? null);
   const [open, setOpen] = useState(false);
   // Only devices on screen can be ticked: another list or month starts with none.
-  useEffect(() => { setSelected(-1); setOpen(false); setPicked(new Set()); }, [filterKey, route.run, list, version]);
+  useEffect(() => { setChosen(null); setOpen(false); setPicked(new Set()); }, [filterKey, route.run, list, version]);
   const toggle = (key: string) => setPicked((s) => {
     const next = new Set(s);
     if (!next.delete(key)) next.add(key);
@@ -53,8 +59,8 @@ export function DevicesScreen({ me }: { me: components["schemas"]["Me"] }) {
             <div className="toolbar kpi-list">
               <h2>{t(`analysis.list.names.${list}`)}</h2>
               <button type="button" className="secondary" onClick={() => go({ list: undefined })}>{t("analysis.list.all")}</button>
-              <ListDownload me={me} runId={route.run} list={list} filters={route.filters} columns={deviceColumns(t)} rows={rows}
-                ready={done && status === "ready"} narrowed={Boolean(route.filters.mark)} />
+              <ListDownload me={me} runId={route.run} list={list} filters={route.filters} columns={columns} rows={rows}
+                ready={done && status === "ready"} narrowed={Boolean(route.filters.mark || route.filters.device)} />
               {list === "resolved_unexplained" && <p className="muted">{t("analysis.list.resolvedNote")}</p>}
             </div>
           )}
@@ -68,6 +74,7 @@ export function DevicesScreen({ me }: { me: components["schemas"]["Me"] }) {
                 <p className="muted" role="status">
                   {t(keep ? "analysis.devices.found" : "analysis.devices.loaded", { count: rows.length, n: rows.length.toLocaleString(i18n.language) })}
                   {!done && status === "ready" && ` · ${t("analysis.devices.more")}`}
+                  {!done && sort && ` · ${t("analysis.devices.sortLater")}`}
                 </p>
                 {status === "error" && (
                   <p className="error">
@@ -88,7 +95,7 @@ export function DevicesScreen({ me }: { me: components["schemas"]["Me"] }) {
                   </p>
                 )}
                 <p className="muted row-keys">{t("analysis.rowKeys")}</p>
-                <DeviceGrid rows={rows} selected={selected} focusSelected={!shown} onOpen={(i) => { setSelected(i); setOpen(true); }} onSelect={setSelected} onNearEnd={more}
+                <DeviceGrid rows={rows} columns={columns} sorting={{ sort, sortBy }} selected={selected} focusSelected={!shown} onOpen={(i) => { setSelected(i); setOpen(true); }} onSelect={setSelected} onNearEnd={more}
                   picking={works ? { picked, toggle } : undefined} />
                 {shown && <DeviceDrawer device={shown} onClose={() => setOpen(false)} />}
               </>

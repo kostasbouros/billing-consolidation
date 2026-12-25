@@ -337,3 +337,111 @@ test("a column of the files that a widget opened is asked of the server, shown, 
   fireEvent.click(screen.getByRole("button", { name: /Service start: year: 2024/ }));
   await waitFor(() => expect(window.location.hash).toBe("#/devices?period=2026-11&run=12&unit.make=BMW&blank=ax.sector"));
 });
+
+/** A fetch answering one page with the given devices. */
+function onePage(...items: ReturnType<typeof device>[]) {
+  const asked: URLSearchParams[] = [];
+  vi.stubGlobal("fetch", async (input: Request) => {
+    const url = new URL(input.url);
+    if (url.pathname.endsWith("/history")) return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+    asked.push(url.searchParams);
+    return new Response(JSON.stringify({ items, next_cursor: null }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  return asked;
+}
+
+test.each([
+  ["the whole ID", "350000000000017", ["350000000000017"]],
+  ["its last digits", "0017", ["350000000000017"]],
+  ["an ID pasted with spaces", " 35 000000 000001 7 ", ["350000000000017"]],
+  ["letters in another case", "ab-9", ["AB-900"]],
+])("the Device box finds a device by %s, on the loaded rows", async (_, typed, found) => {
+  const asked = onePage(device("350000000000017"), device("350000000000025"), device("AB-900"));
+  openAt("/devices?period=2026-11&run=12");
+  await screen.findByText("AB-900");
+  const box = screen.getByRole("searchbox", { name: "Device" });
+  fireEvent.change(box, { target: { value: typed } });
+  fireEvent.keyDown(box, { key: "Enter" });
+  expect(await screen.findByText("1 device found")).toBeTruthy();
+  expect(screen.getAllByRole("row").slice(1).map((r) => r.querySelector("button")!.textContent)).toEqual(found);
+  expect(asked.every((q) => q.get("device") === null)).toBe(true);
+});
+
+test("a device that is not in the month's run says so", async () => {
+  onePage(device("350000000000017"));
+  openAt("/devices?period=2026-11&run=12&device=~999");
+  expect(await screen.findByText("No rows")).toBeTruthy();
+  expect((screen.getByRole("searchbox", { name: "Device" }) as HTMLInputElement).value).toBe("999");
+});
+
+test("a card's list narrowed to a device can be copied, but Excel, which holds the whole list, waits", async () => {
+  onePage(device("350000000000017"), device("350000000000025"));
+  openAt("/devices?period=2026-11&run=12&list=new_unexplained&device=~0017");
+  expect(await screen.findByText("1 device found")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Copy" })).toHaveProperty("disabled", false);
+  expect(screen.getByRole("button", { name: "Download Excel" })).toHaveProperty("disabled", true);
+});
+
+const shownKeys = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector("button")!.textContent);
+const THREE = [device("B", { td_company: "Beta" }), device("C"), device("A", { td_company: "Alpha" })];
+
+test("a header sorts the devices, a second click reverses, and blanks stay last", async () => {
+  onePage(...THREE);
+  openAt("/devices?period=2026-11&run=12");
+  await screen.findByText("3 devices loaded");
+  expect(shownKeys()).toEqual(["B", "C", "A"]);
+  const header = screen.getByRole("columnheader", { name: "Company" });
+  expect(header.getAttribute("aria-sort")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Company" }));
+  expect(shownKeys()).toEqual(["A", "B", "C"]);
+  expect(header.getAttribute("aria-sort")).toBe("ascending");
+  fireEvent.click(screen.getByRole("button", { name: "Company" }));
+  expect(shownKeys()).toEqual(["B", "A", "C"]);
+  expect(header.getAttribute("aria-sort")).toBe("descending");
+});
+
+test("j, Enter and the drawer follow the sorted order, and the open device stays when the order changes", async () => {
+  onePage(...THREE);
+  openAt("/devices?period=2026-11&run=12");
+  await screen.findByText("3 devices loaded");
+  const sort = screen.getByRole("button", { name: "Device" });
+  sort.focus();
+  fireEvent.click(sort);
+  expect(shownKeys()).toEqual(["A", "B", "C"]);
+  fireEvent.keyDown(document.body, { key: "j" });
+  fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+  expect(screen.getByRole("dialog", { name: "Device A" })).toBeTruthy();
+  fireEvent.click(sort);
+  expect(shownKeys()).toEqual(["C", "B", "A"]);
+  expect(screen.getByRole("dialog", { name: "Device A" })).toBeTruthy();
+});
+
+test("sorting keeps the ticks on their devices", async () => {
+  onePage(...THREE);
+  window.history.replaceState(null, "", "/#/devices?period=2026-11&run=12");
+  render(<DevicesScreen me={{ ...ME_ADMIN, permissions: ["runs:read", "cases:work"] }} />);
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select B" }));
+  fireEvent.click(screen.getByRole("button", { name: "Device" }));
+  expect(shownKeys()).toEqual(["A", "B", "C"]);
+  expect((screen.getByRole("checkbox", { name: "Select B" }) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByRole("checkbox", { name: "Select A" }) as HTMLInputElement).checked).toBe(false);
+});
+
+test("a sort chosen while devices load waits for the last one, and says so", async () => {
+  let release!: () => void;
+  const hold = new Promise<void>((r) => (release = r));
+  vi.stubGlobal("fetch", async (input: Request) => {
+    const cursor = new URL(input.url).searchParams.get("cursor");
+    if (cursor) await hold;
+    const items = cursor ? [device("A")] : [device("C"), device("B")];
+    return new Response(JSON.stringify({ items, next_cursor: cursor ? null : "p2" }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  openAt("/devices?period=2026-11&run=12");
+  await screen.findByText("C");
+  fireEvent.click(screen.getByRole("button", { name: "Device" }));
+  expect(shownKeys()).toEqual(["C", "B"]);
+  expect(screen.getByText(/sorted once all are loaded/)).toBeTruthy();
+  release();
+  await screen.findByText("3 devices loaded");
+  expect(shownKeys()).toEqual(["A", "B", "C"]);
+});

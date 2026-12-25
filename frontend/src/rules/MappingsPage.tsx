@@ -1,16 +1,21 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SortHeads, useSort } from "../analysis/sorting";
 import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { paged } from "../analysis/fetch";
 import { useStatusText } from "../analysis/ListView";
-import { useLoadAll } from "../analysis/table";
+import { useLoadAll, type Column } from "../analysis/table";
 import { formatNumber } from "../i18n/format";
 
 type Me = components["schemas"]["Me"];
 type Queued = components["schemas"]["QueuedOut"];
 type Suggestion = components["schemas"]["SuggestionOut"];
+type Confirmed = components["schemas"]["ConfirmedOut"];
+
+const NO_QUEUE: Queued[] = [];
+const NO_CONFIRMED: Confirmed[] = [];
 
 /** The mapping queue (plan 7.3): 3DT companies of the latest published month without an AX
  * customer, each with ranked suggestions; and the confirmed mappings, which later runs use. */
@@ -28,6 +33,20 @@ export function MappingsPage({ me }: { me: Me }) {
     paged(api.GET("/api/v1/customer-aliases", { params: { query: { cursor } } })));
   const queueText = useStatusText(queue.status === "noRun" ? "loading" : queue.status);
   const confirmedText = useStatusText(confirmed.status === "noRun" ? "loading" : confirmed.status);
+
+  const queueColumns = useMemo((): Column<Queued>[] => [
+    { key: "company", label: t("mappings.company"), value: (q) => q.company },
+    { key: "devices", label: t("rules.devices"), value: (q) => q.devices, numeric: true },
+    // By the best suggestion, not the one picked, so picking does not move the row.
+    { key: "customer", label: t("mappings.customer"), value: (q) => q.suggestions[0]?.name ?? q.suggestions[0]?.ax_billing_code ?? null },
+  ], [t]);
+  const confirmedColumns = useMemo((): Column<Confirmed>[] => [
+    { key: "company", label: t("mappings.company"), value: (m) => m.company },
+    { key: "customer", label: t("mappings.customer"), value: (m) => m.customer_name ?? m.ax_billing_code },
+    { key: "by", label: t("mappings.by"), value: (m) => m.confirmed_by_name },
+  ], [t]);
+  const queued = useSort(queue.rows ?? NO_QUEUE, queueColumns);
+  const mapped = useSort(confirmed.rows ?? NO_CONFIRMED, confirmedColumns);
 
   const codeOf = (q: Queued) => picked[q.company] ?? q.suggestions[0]?.ax_billing_code ?? "";
   const ready = (queue.rows ?? []).filter((q) => chosen.has(q.company) && codeOf(q));
@@ -69,13 +88,11 @@ export function MappingsPage({ me }: { me: Me }) {
               <thead>
                 <tr>
                   {edits && <th scope="col"><span className="sr-only">{t("cases.pick")}</span></th>}
-                  <th scope="col">{t("mappings.company")}</th>
-                  <th scope="col" className="num">{t("rules.devices")}</th>
-                  <th scope="col">{t("mappings.customer")}</th>
+                  <SortHeads columns={queueColumns} sort={queued.sort} sortBy={queued.sortBy} />
                 </tr>
               </thead>
               <tbody>
-                {queue.rows.map((q) => (
+                {queued.shown.map((q) => (
                   <tr key={q.company}>
                     {edits && (
                       <td>
@@ -108,14 +125,12 @@ export function MappingsPage({ me }: { me: Me }) {
               <caption className="sr-only">{t("mappings.confirmed")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">{t("mappings.company")}</th>
-                  <th scope="col">{t("mappings.customer")}</th>
-                  <th scope="col">{t("mappings.by")}</th>
+                  <SortHeads columns={confirmedColumns} sort={mapped.sort} sortBy={mapped.sortBy} />
                   {edits && <th scope="col"><span className="sr-only">{t("mappings.clear")}</span></th>}
                 </tr>
               </thead>
               <tbody>
-                {confirmed.rows.map((m) => (
+                {mapped.shown.map((m) => (
                   <tr key={m.company}>
                     <td>{m.company}</td>
                     <td>{m.ax_billing_code} {m.customer_name}</td>

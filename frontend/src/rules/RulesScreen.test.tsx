@@ -178,3 +178,20 @@ test("an unchanged rule list lets you leave without a question", async () => {
   expect(confirm).not.toHaveBeenCalled();
   expect(screen.queryByLabelText("Pattern of rule 1")).toBeNull();
 });
+
+test("mappings: both tables sort by a header", async () => {
+  fakeApi({
+    "GET /api/v1/customer-aliases/unmapped": { status: 200, body: QUEUE },
+    "GET /api/v1/customer-aliases": { status: 200, body: { next_cursor: null, items: [
+      ...CONFIRMED.items, { ...CONFIRMED.items[0], company: "Delta" }] } },
+  });
+  openAt("/rules/mappings", ANALYST);
+  await screen.findByLabelText("AX customer for Acme Ltd");
+  const [queue, confirmed] = screen.getAllByRole("table");
+  const column = (table: HTMLElement, at: number) =>
+    within(table).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[at]!.textContent);
+  fireEvent.click(within(queue!).getByRole("button", { name: "Devices" }));
+  expect(column(queue!, 1)).toEqual(["Beta", "Acme Ltd"]);
+  fireEvent.click(within(confirmed!).getByRole("button", { name: "3DT company" }));
+  expect(column(confirmed!, 0)).toEqual(["Delta", "Gamma"]);
+});

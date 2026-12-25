@@ -410,9 +410,10 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 .summary-text { white-space: pre-line; line-height: 1.5; }
 .summary pre { font-size: 0.8rem; overflow-x: auto; }
 .grid .num { text-align: right; font-variant-numeric: tabular-nums; }
-.grid button.sort { background: none; color: inherit; padding: 0; font: inherit; }
-.grid th[aria-sort="ascending"] button.sort::after { content: " ▲"; }
-.grid th[aria-sort="descending"] button.sort::after { content: " ▼"; }
+button.sort { background: none; color: inherit; padding: 0; font: inherit; }
+/* The arrow is drawn but not read out: aria-sort says it. A browser without the "/" takes the first. */
+[aria-sort="ascending"] > button.sort::after { content: " ▲"; content: " ▲" / ""; }
+[aria-sort="descending"] > button.sort::after { content: " ▼"; content: " ▼" / ""; }
 .grid tr.openable { cursor: pointer; }
 .grid tr[aria-selected="true"], .vrow[aria-selected="true"] { background: var(--bg); outline: 2px solid var(--accent); outline-offset: -2px; }
 .vgrid { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
@@ -455,7 +456,7 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 .row-keys { margin: 0 0 0.5rem; font-size: 0.8125rem; }
 button.link.cell { padding: 0; min-height: 1.5rem; text-align: left; text-decoration: underline; font-variant-numeric: tabular-nums; }
 .vrow button.cell { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.grid button.sort { min-height: 1.5rem; }
+button.sort { min-height: 1.5rem; }
 .grid input:not([type="checkbox"]) { width: 100%; min-width: 8rem; }
 .grid input:not([type="checkbox"]), .grid select {
   font: inherit; font-size: 0.875rem; padding: 0.35rem 0.5rem; max-width: 100%; border: 1px solid var(--border); border-radius: 6px;
@@ -530,4 +531,8 @@ textarea { font: inherit; font-size: 0.875rem; padding: 0.35rem 0.5rem; border: 
 .tr-editor textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 .mark-bar { position: sticky; top: 0; z-index: 5; padding: 0.75rem; border: 1px solid var(--accent); border-radius: 6px; background: var(--surface); }
 .mark-bar strong { align-self: center; }
+.widget-search input {
+  font: inherit; font-size: 0.875rem; width: 100%; box-sizing: border-box; padding: 0.35rem 0.5rem; margin-bottom: 0.5rem;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);
+}
 .toolbar label.check { display: flex; align-items: center; gap: 0.4rem; }

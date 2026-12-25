@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { PAGE, paged } from "../analysis/fetch";
 import { useStatusText } from "../analysis/ListView";
-import { useLoadAll } from "../analysis/table";
+import { SortHeads, useSort } from "../analysis/sorting";
+import { hasId, useLoadAll, type Column } from "../analysis/table";
 import { TableBox } from "../analysis/TableBox";
 import type { Language } from "../i18n";
 import { formatDate, formatPeriod } from "../i18n/format";
@@ -43,6 +44,7 @@ export function CasesScreen({ me }: { me: Me }) {
   const works = me.permissions.includes("cases:work");
   const users = useUsers(works);
   const [state, setState] = useState<Shown>(FROM_LIST[route.list ?? ""] ?? "open");
+  const [device, setDevice] = useState("");
   const [reload, setReload] = useState(0);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [assignTo, setAssignTo] = useState("");
@@ -68,12 +70,25 @@ export function CasesScreen({ me }: { me: Me }) {
     setReload((n) => n + 1);
   }
 
-  const ids = [...picked];
-  const groups = new Map<string, Case[]>();
-  for (const c of rows ?? []) {
-    const name = c.assignee_name ?? t("cases.unassigned");
-    groups.set(name, [...(groups.get(name) ?? []), c]);
-  }
+  const found = useMemo(() => (rows ?? []).filter((c) =>
+    !device.trim() || (c.subject_type === "device" && hasId(c.subject_key, device))), [rows, device]);
+  const columns = useMemo((): Column<Case>[] => [
+    { key: "subject", label: t("cases.subject"), value: (c) => `${t(`cases.types.${c.subject_type}`)} ${c.subject_key}` },
+    { key: "company", label: t("cases.company"), value: (c) => c.subject_name },
+    { key: "unit", label: t("cases.unitName"), value: (c) => c.unit_name },
+    { key: "opened", label: t("cases.opened"), value: (c) => c.opened_in_period },
+    // By how many months the case has been seen in: the longest-standing at one end.
+    { key: "months", label: t("cases.months"), value: (c) => c.periods.length },
+    { key: "state", label: t("cases.state"), value: (c) => t(`cases.states.${c.state}`) },
+    { key: "due", label: t("cases.due"), value: (c) => c.due_date },
+  ], [t]);
+  const { shown, sort, sortBy } = useSort(found, columns);
+  // Only cases on screen are changed: one ticked before the search hid it is left out.
+  const ids = shown.filter((c) => picked.has(c.id)).map((c) => c.id);
+  // The groups keep the order the cases came in; a sort orders the cases inside each.
+  const groupOf = (c: Case) => c.assignee_name ?? t("cases.unassigned");
+  const groups = new Map<string, Case[]>(found.map((c) => [groupOf(c), []]));
+  for (const c of shown) groups.get(groupOf(c))!.push(c);
   const toggle = (id: number) => setPicked((s) => {
     const next = new Set(s);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -92,6 +107,10 @@ export function CasesScreen({ me }: { me: Me }) {
             <option value="overdue">{t("cases.states.overdue")}</option>
             {STATES.map((s) => <option key={s} value={s}>{t(`cases.states.${s}`)}</option>)}
           </select>
+        </label>
+        <label>
+          {t("analysis.col.device")}{" "}
+          <input type="search" value={device} onChange={(e) => setDevice(e.target.value)} />
         </label>
       </div>
       {works && ids.length > 0 && (
@@ -122,7 +141,13 @@ export function CasesScreen({ me }: { me: Me }) {
       )}
       {error && <p className="error" role="alert">{error}</p>}
       {message ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
-        : !rows?.length ? <p className="muted">{t("cases.none")}</p>
+        : !shown.length && device.trim() ? (
+          <p className="muted">
+            {t(state ? "cases.noDevice" : "cases.noDeviceAnywhere")}{" "}
+            {state && <button type="button" className="secondary" onClick={() => setState("")}>{t("cases.allStates")}</button>}
+          </p>
+        )
+        : !shown.length ? <p className="muted">{t("cases.none")}</p>
         : (
           <TableBox label={t("frame.nav.cases")} tall>
           <table className="grid">
@@ -130,13 +155,7 @@ export function CasesScreen({ me }: { me: Me }) {
             <thead>
               <tr>
                 {works && <th scope="col"><span className="sr-only">{t("cases.pick")}</span></th>}
-                <th scope="col">{t("cases.subject")}</th>
-                <th scope="col">{t("cases.company")}</th>
-                <th scope="col">{t("cases.unitName")}</th>
-                <th scope="col">{t("cases.opened")}</th>
-                <th scope="col">{t("cases.months")}</th>
-                <th scope="col">{t("cases.state")}</th>
-                <th scope="col">{t("cases.due")}</th>
+                <SortHeads columns={columns} sort={sort} sortBy={sortBy} />
               </tr>
             </thead>
             {[...groups].map(([name, cases]) => (
