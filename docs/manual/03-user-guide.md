@@ -175,11 +175,11 @@ Older versions can be opened read-only.
 
 1. Under **Categories**, choose **Add category** and type its Greek and English names.
 2. Choose **Add rule**. In **Category** pick your category, and in **Applies to** pick *All devices* or *Only devices without a match*.
-3. Set the condition, for example customer *is* Example Transport. An own category can also test the AX product.
+3. Set the condition, for example customer *is* Example Transport. An own category can also test the AX product. ![A rule for an own category](img/U-64-own-category-rule.jpg)
 4. **Preview**. *Devices per category* counts every device the category reaches, matched ones included. The figures above it show how many leave Unexplained and AX only.
 5. Save, then run and publish each month you want changed, oldest first.
 
-To see its devices, choose the **Category** on Devices. **Up** and **Down** change the order; if two categories have a matching rule, the higher one wins. To rename one, type over its name: the new name also shows in past months. To delete one, first remove its rules or move them to another category. Past months that used it keep showing it. On a dashboard with the builder on, choose *Category* under **Split by** or **Filter**; it appears once you have a category.
+To see its devices, choose the **Category** on Devices. ![Devices of an own category](img/U-65-own-category-devices.jpg) **Up** and **Down** change the order; if two categories have a matching rule, the higher one wins. To rename one, type over its name: the new name also shows in past months. To delete one, first remove its rules or move them to another category. Past months that used it keep showing it. On a dashboard with the builder on, choose *Category* under **Split by** or **Filter**; it appears once you have a category.
 
 ## 3.8 If you are a Viewer
 
