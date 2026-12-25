@@ -143,7 +143,7 @@ def _agreement(key: str, unit: Literal["connection", "subscription"]) -> Measure
 MEASURES: dict[str, Measure] = {
     m.key: m
     for m in (
-        Measure("devices", "device", "device", None, None, _ALL, _ALL),
+        Measure("devices", "device", "device", "in_figures", None, _ALL, _ALL),
         Measure("td_devices", "device", "device", "invoiced", None, _ALL, _ALL),
         Measure("matched", "device", "device", "matched", None, _ALL, _ALL, better="higher"),
         _outcome("unexplained"),

@@ -26,7 +26,7 @@ _NOTE_CHARS = 400
 
 # What each number counts, in words for the AI. The screen's own definitions are in the web app.
 COUNTS: dict[str, str] = {
-    "devices": "all devices of the month, on the 3DT invoice or in AX",
+    "devices": "all devices of the month, 3DT or AX, without inactive ones AX does not bill",
     "td_devices": "devices on the 3DTracking invoice, without inactive ones AX does not bill",
     "matched": "invoiced devices matched to an AX line, by ID or by vehicle",
     "unexplained": "invoiced devices with no AX line and no rule that explains them",

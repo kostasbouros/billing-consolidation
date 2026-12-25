@@ -537,7 +537,7 @@
       "same": "No change from the previous month"
     },
     "measure": {
-      "devices": "Every device of the month, on the 3DT invoice or in AX.",
+      "devices": "Every device of the month, on the 3DT invoice or in AX. Devices that are inactive and not billed are left out.",
       "td_devices": "Devices on the 3DT invoice, without the inactive ones that AX does not bill.",
       "matched": "Devices on the 3DT invoice that match an AX line by ID or by vehicle.",
       "unexplained": "Devices on the 3DT invoice with no matching AX line and no rule that explains them.",
@@ -1070,6 +1070,7 @@
       "all": "Show all devices",
       "resolvedNote": "These devices were unexplained in the previous published month and are shown as they were then.",
       "names": {
+        "in_figures": "All devices, without inactive, not billed ones",
         "invoiced": "On the 3DT invoice",
         "matched": "Matched, on the 3DT invoice",
         "unmatched": "Devices not matched",

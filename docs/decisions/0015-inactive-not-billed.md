@@ -43,3 +43,8 @@ Publishing an older month again on its own opened a second case for devices alre
 Now a closed case that had the device as Unexplained in that month keeps the month and stays closed, whoever
 closed it, and a device that is Inactive, not billed in any newer published month gets no new case. A later
 month in which the device is Unexplained still opens a new one. Second cases opened before this stay.
+
+## Addendum (2026-12-25): the All devices figure
+The owner asked that "All devices" leave these devices out too, so no dashboard figure counts them any more. This
+replaces the sentence above that says it still includes them. The figure and the link behind it use one list,
+`in_figures`. The Devices screen without a filter still shows every device, so it can hold more than the figure says.

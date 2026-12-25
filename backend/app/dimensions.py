@@ -25,6 +25,7 @@ BlankDimension = Literal["company", "product", "service", "region", "business_li
 
 # The device lists behind the KPI cards (app.db.kpi_lists).
 DeviceListName = Literal[
+    "in_figures",
     "invoiced",
     "matched",
     "unmatched",

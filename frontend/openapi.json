@@ -2751,6 +2751,7 @@
             "anyOf": [
               {
                 "enum": [
+                  "in_figures",
                   "invoiced",
                   "matched",
                   "unmatched",
@@ -12016,6 +12017,7 @@
               "anyOf": [
                 {
                   "enum": [
+                    "in_figures",
                     "invoiced",
                     "matched",
                     "unmatched",

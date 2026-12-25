@@ -56,8 +56,10 @@ def test_a_kpi_widget_count_equals_the_grid_for_every_dimension(
         for dimension, value in FILTERS:
             (result,) = _data(c, run_id, _kpi("devices", **{dimension: value}))
             assert result["status"] == "ok", (dimension, result)
-            assert result["data"]["value"] == _n(c, run_id, f"{dimension}={value}"), dimension
-        hand = {"customer": 44, "outcome": 22, "region": 169}
+            assert result["data"]["value"] == _n(
+                c, run_id, f"list=in_figures&{dimension}={value}"
+            ), dimension
+        hand = {"customer": 42, "outcome": 22, "region": 157}  # less the inactive: 2 and 12
         for dimension, value in FILTERS:
             if dimension in hand:
                 (result,) = _data(c, run_id, _kpi("devices", **{dimension: value}))
@@ -77,7 +79,7 @@ def test_unfiltered_kpis_equal_the_hand_counts(portal: Portal, run_id: int) -> N
         )
     values = [r["data"]["value"] for r in results]
     # EXPECTED.md, 3DT side: matched = 97 matched_id + 8 matched_vehicle; match_pct 105 / 157
-    assert values == [188, 157, 105, 22, 12]
+    assert values == [176, 157, 105, 22, 12]
     assert results[2]["data"]["percent"] == 66.88
     assert {r["data"]["previous"] for r in results} == {None}  # no earlier published run
 
