@@ -90,12 +90,17 @@ DEVICES = [
 ]
 
 
+NAMES = {"g": "Group", "f": "=1+1", "unused": "Unused"}
+
+
 def _rows(book: Workbook, sheet: str) -> list[list[Any]]:
     return [list(row) for row in book[sheet].iter_rows(values_only=True)]
 
 
 def _build(devices: list[DeviceResult] = DEVICES, region: str = "all") -> Workbook:
-    return build_workbook(devices, period=NOV, region=region, silent_unit_days=90)
+    return build_workbook(
+        devices, period=NOV, region=region, silent_unit_days=90, category_names=NAMES
+    )
 
 
 def test_sheet_names_and_headers_equal_todays_workbook() -> None:
@@ -225,3 +230,54 @@ def test_an_inactive_unbilled_device_is_only_a_detail_row_and_one_summary_line()
     assert summary["3DT invoiced devices"] == 4
     assert summary["inactive_not_billed (on the 3DT invoice, left out of every figure)"] == 1
     assert "D8" in {row[0] for row in _rows(book, "Device detail")[1:]}
+
+
+def _own(key: str, outcome: Outcome, category: str = "g", **kw: Any) -> DeviceResult:
+    return _device(key, outcome, category=category, customer_id="C1", customer_from_ax=True, **kw)
+
+
+# Category g: one matched device, one own-category device on each side, one inactive.
+IN_GROUP = [
+    _own("G1", Outcome.MATCHED_ID, on_invoice=True, on_ax=True, td_region="greece"),
+    _own("G2", Outcome.OWN_CATEGORY, on_invoice=True, td_region="greece"),
+    _own("G3", Outcome.OWN_CATEGORY, on_ax=True),
+    _own("G4", Outcome.INACTIVE_NOT_BILLED, on_invoice=True, td_region="greece"),
+]
+
+
+def test_by_category_counts_each_outcome_and_every_device_devices_lists() -> None:
+    book = _build([*DEVICES, *IN_GROUP])
+    rows = _rows(book, "By category")
+    assert book.sheetnames[-1] == "By category"
+    (group,) = rows[1:]  # a category with no device has no row
+    counted = {k: v for k, v in zip(rows[0], group, strict=True) if v}
+    assert counted == {
+        "category": "Group",
+        "matched_id": 1,
+        "own_category": 2,
+        "inactive_not_billed": 1,
+        "Total": 4,
+    }
+
+
+def test_the_category_is_named_in_device_detail_and_counted_by_customer() -> None:
+    book = _build([*DEVICES, *IN_GROUP])
+    detail = _rows(book, "Device detail")
+    named = {r[0]: r[detail[0].index("category")] for r in detail[1:]}
+    assert (named["G1"], named["G2"], named["D1"]) == ("Group", "Group", None)
+    customers = _rows(book, "By customer")
+    own = {r[0]: r[customers[0].index("own_category")] for r in customers[1:]}
+    assert (own["Acme SA"], own["ACME"]) == (2, 0)
+
+
+def test_the_summary_counts_own_categories_on_both_sides() -> None:
+    summary = {row[0]: row[1] for row in _rows(_build([*DEVICES, *IN_GROUP]), "Summary")[1:]}
+    assert summary["own_category (3DT devices)"] == 1
+    assert summary["own_category (AX devices)"] == 1
+
+
+def test_a_category_name_that_looks_like_a_formula_stays_text() -> None:
+    book = _build([_own("F1", Outcome.OWN_CATEGORY, "f", on_ax=True)])
+    for sheet, column in (("By category", 1), ("Device detail", 20)):
+        cell = book[sheet].cell(row=2, column=column)
+        assert (cell.value, cell.data_type) == ("=1+1", "s"), sheet

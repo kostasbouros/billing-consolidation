@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.db.engine import connect_args
 from tests.api.portal import Portal
+from tests.api.test_own_categories_api import GROUP, _own, _save
 from tests.api.test_publish_lock_api import _ran
 from tests.api.test_retention import _published_month
 
@@ -75,3 +76,31 @@ APP_TABLES = [
 def test_the_role_cannot_read_the_app_tables(db_url: str, table: str) -> None:
     with pytest.raises(DBAPIError, match="permission denied"):
         _as_reporting(db_url, f"SELECT 1 FROM {table} LIMIT 1")  # noqa: S608 - fixed names
+
+
+def _columns(db_url: str, view: str) -> list[str]:
+    sql = (
+        "SELECT table_name, column_name FROM information_schema.columns "
+        "WHERE table_schema = 'reporting' ORDER BY table_name, ordinal_position"
+    )
+    return [column for name, column in _as_reporting(db_url, sql) if name == view]
+
+
+def test_power_bi_reads_the_own_categories(portal: Portal, db_url: str) -> None:
+    with portal.client("billing_manager") as c:
+        assert _save(c, [GROUP], [_own()]).status_code == 201
+    _published_month(portal)
+
+    named = _as_reporting(
+        db_url,
+        "SELECT c.name_el, c.name_en, count(*) FROM reporting.device_month d "
+        "JOIN reporting.rule_category c ON c.id = d.category_id GROUP BY c.name_el, c.name_en",
+    )
+    moved = _as_reporting(db_url, "SELECT sum(own_category) FROM reporting.customer_month")
+
+    assert named == [("Όμιλος", "Group", 44)]  # EXPECTED.md, "Own categories"
+    assert moved == [(10,)]
+    # New columns come last, so a report made before keeps working.
+    assert _columns(db_url, "device_month")[-2:] == ["created_date", "category_id"]
+    assert _columns(db_url, "customer_month")[-2:] == ["flag", "own_category"]
+    assert _columns(db_url, "rule_category") == ["id", "name_el", "name_en"]

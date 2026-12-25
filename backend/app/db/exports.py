@@ -31,6 +31,7 @@ from app.db.models import (
     ReconRun,
 )
 from app.db.results import DeviceFilter
+from app.db.rules import all_categories
 from app.exports.workbook import build_list, build_workbook
 from app.recon.engine import DeviceResult as EngineDevice
 from app.recon.engine import Outcome
@@ -72,6 +73,9 @@ DEVICE_COLUMNS = (
 )
 # Set by hand (app.db.marks), after the run's own columns. The monthly workbook has none of them.
 MARK_COLUMNS = ("marked_product", "marked_status")
+# The category users made (ADR 0016), by its English name as the headers are English. It comes last,
+# so the earlier columns keep their place.
+CATEGORY_COLUMN = "category_name"
 CUSTOMER_COLUMNS = (
     "customer_key",
     "customer_from_ax",
@@ -89,8 +93,16 @@ CUSTOMER_COLUMNS = (
     "ax_only",
     "gap",
     "flag",
+    "own_category",
 )
-FINDING_COLUMNS = ("device_key", "finding", "company", "unit_name", "product_type")
+FINDING_COLUMNS = (
+    "device_key",
+    "finding",
+    "company",
+    "unit_name",
+    "product_type",
+    CATEGORY_COLUMN,
+)
 OVERDUE_COLUMNS = ("ax_line_id", "ax_entity", "agreement", "line_no", "kind", "due")
 
 
@@ -146,7 +158,7 @@ async def _rows(
         model, columns = BillingOverdueLine, OVERDUE_COLUMNS
     rows = await db.scalars(select(model).where(model.run_id == run_id, *where).order_by(model.id))
     if model is DeviceResult:
-        return (*columns, *MARK_COLUMNS), await _with_marks(db, list(rows))
+        return (*columns, *MARK_COLUMNS, CATEGORY_COLUMN), await _with_marks(db, list(rows))
     if model is CustomerResult:
         return columns, await _with_names(db, run_id, list(rows))
     return columns, list(rows)
@@ -227,6 +239,7 @@ def _engine_device(row: DeviceResult) -> EngineDevice:
         unit_model=row.unit_model,
         sim=row.sim,
         created_date=row.created_date,
+        category=row.category,
     )
 
 
@@ -246,6 +259,7 @@ async def _workbook(db: AsyncSession, run: ReconRun, region: str) -> Workbook:
         period=Period(run.period.year, run.period.month),
         region=region,
         silent_unit_days=silent,
+        category_names={c.key: c.name_en for c in await all_categories(db)},
     )
 
 
@@ -302,7 +316,7 @@ async def _list_book(db: AsyncSession, run: ReconRun, payload: dict[str, Any]) -
             for d in await kpi_lists.list_devices(db, run, name, exact, after_id=None, limit=None)
             if all(want in fold(TYPED[k](d)) for k, want in typed.items())
         ]
-        columns, rows = (*columns, *MARK_COLUMNS), await _with_marks(db, rows)
+        columns, rows = (*columns, *MARK_COLUMNS, CATEGORY_COLUMN), await _with_marks(db, rows)
     cells = [[_list_cell(getattr(r, c)) for c in columns] for r in rows]
     return build_list(name, [_header(c) for c in columns], cells)
 

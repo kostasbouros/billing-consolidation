@@ -43,7 +43,8 @@
         "ax_vehicles_without_serial",
         "td_only_silent_90d",
         "gap_3dT_minus_AX",
-        "flag"
+        "flag",
+        "own_category"
       ]
     },
     {
@@ -67,7 +68,8 @@
         "us_Last Data Elapsed",
         "days_silent",
         "probable_swap",
-        "review2"
+        "review2",
+        "category"
       ]
     },
     {
@@ -88,6 +90,24 @@
         "td_co",
         "ax_cust",
         "n"
+      ]
+    },
+    {
+      "name": "By category",
+      "header": [
+        "category",
+        "matched_id",
+        "matched_vehicle",
+        "routes",
+        "template",
+        "standby",
+        "once",
+        "ended_line_still_invoiced",
+        "inactive_not_billed",
+        "unexplained",
+        "ax_only",
+        "own_category",
+        "Total"
       ]
     }
   ]

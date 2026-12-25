@@ -55,6 +55,7 @@ DEVICE_HEADER = [
     "created_date",
     "marked_product",
     "marked_status",
+    "category_name",
 ]
 CUSTOMER_HEADER = [
     "customer_key",
@@ -73,8 +74,16 @@ CUSTOMER_HEADER = [
     "ax_only",
     "gap",
     "flag",
+    "own_category",
 ]
-FINDING_HEADER = ["device_key", "finding", "company", "unit_name", "product_type"]
+FINDING_HEADER = [
+    "device_key",
+    "finding",
+    "company",
+    "unit_name",
+    "product_type",
+    "category_name",
+]
 OVERDUE_HEADER = ["ax_line_id", "ax_entity", "agreement", "line_no", "kind", "due"]
 
 
