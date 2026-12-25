@@ -348,3 +348,53 @@ def test_an_older_month_does_not_close_a_case_that_a_newer_month_still_needs(
     assert _state(portal, "D2") == [("open", None)]
     assert _cases(portal)["D2"] == [NOV, DEC]
     assert _state(portal, "D3") == []
+
+
+def test_republishing_an_older_month_opens_no_second_case_for_a_device_inactive_since(
+    portal: Portal,
+) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    _publish(portal, _run(portal, DEC, [("D2", INACTIVE, "C1")], {}))
+    # D5 is new in the second November run and had no case before.
+    december = [("D2", INACTIVE, "C1"), ("D5", INACTIVE, "C1")]
+    _publish(portal, _run(portal, DEC, december, {}))
+    _publish(portal, _run(portal, NOV, [*NOV_DEVICES, ("D5", "unexplained", "C1")], {}))
+    assert _state(portal, "D2") == [("resolved", "not_billable")]
+    assert _cases(portal)["D2"] == [NOV, DEC]
+    assert _state(portal, "D5") == []
+    assert _state(portal, "D3") == [("open", None)]
+
+
+def test_republishing_a_month_opens_no_second_case_after_a_person_closed_the_first(
+    portal: Portal,
+) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    with portal.client("analyst") as c:
+        done = {"state": "approved_exception", "resolution_code": "other"}
+        assert c.patch(f"/api/v1/cases/{_case_id(portal, 'D2')}", json=done).status_code == 200
+    second = _run(portal, NOV, NOV_DEVICES, {})
+    _publish(portal, second)
+    assert _state(portal, "D2") == [("approved_exception", "other")]
+    links = portal.query(
+        "SELECT p.period, p.run_id, p.outcome FROM core.review_case_period p"
+        " JOIN core.review_case c ON c.id = p.case_id WHERE c.subject_key = 'D2'"
+    )
+    assert [tuple(x) for x in links] == [(NOV, second, "unexplained")]
+
+
+def test_a_later_month_still_opens_a_new_case_after_the_first_was_closed(portal: Portal) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    with portal.client("analyst") as c:
+        done = {"state": "resolved", "resolution_code": "billed_in_ax"}
+        assert c.patch(f"/api/v1/cases/{_case_id(portal, 'D2')}", json=done).status_code == 200
+    _publish(portal, _run(portal, DEC, DEC_FIRST, {}))
+    assert _state(portal, "D2") == [("resolved", "billed_in_ax"), ("open", None)]
+
+
+def test_a_device_no_longer_inactive_in_the_republished_month_gets_a_new_case(
+    portal: Portal,
+) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    _publish(portal, _run(portal, DEC, [("D2", INACTIVE, "C1")], {}))
+    _publish(portal, _run(portal, DEC, DEC_FIRST, {}))
+    assert _state(portal, "D2") == [("resolved", "not_billable"), ("open", None)]

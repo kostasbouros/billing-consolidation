@@ -228,7 +228,7 @@ device already has, so a device that stays unexplained keeps one case with every
 A device that AX does not bill and that is Inactive in the unit listing (`inactive_not_billed`, ADR 0015)
 opens no case; publishing resolves its live case as `not_billable`. It is in no count but "all devices":
 `curl -b jar "$API/runs/1/devices?outcome=inactive_not_billed"` lists them.
-Publishing the month again with another run replaces that month's links. Cases are read with
+Publishing the month again with another run replaces that month's links; a closed case that already covered the month stays closed. Cases are read with
 `cases:read` (not the Viewer or Operations) and worked with `cases:work` (Administrator, Billing manager, Analyst).
 Rules are edited by Administrators and Billing managers; mappings by Analysts too.
 

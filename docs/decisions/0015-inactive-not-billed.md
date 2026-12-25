@@ -37,3 +37,9 @@ We will give it its own outcome, `inactive_not_billed` ("Inactive, not billed").
   comparison with an older month mixes the two definitions.
 - `reporting.device_month` in Power BI can hold the new outcome. A report that counts `on_invoice` rows must
   leave it out to agree with `period_kpi`.
+
+## Addendum (2026-12-25): publishing an older month again
+Publishing an older month again on its own opened a second case for devices already closed by a newer month.
+Now a closed case that had the device as Unexplained in that month keeps the month and stays closed, whoever
+closed it, and a device that is Inactive, not billed in any newer published month gets no new case. A later
+month in which the device is Unexplained still opens a new one. Second cases opened before this stay.
