@@ -27,7 +27,16 @@ export function useCategories() {
   const greek = i18n.language === "el";
   return useMemo(() => {
     const names = new Map(known.map((c) => [c.key, greek ? c.name_el : c.name_en]));
-    return { known, reload, name: (key: string) => names.get(key) ?? t("dashboards.outcome.own_category") };
+    const name = (key: string) => names.get(key) ?? t("dashboards.outcome.own_category");
+    /** What a list offers: those of today first, then the deleted ones, which a past month may
+     * still show. `picked` stays offered while the names load, or when the server lacks it. */
+    const choices = (picked: string | null) => {
+      const keys = [...known.filter((c) => c.in_use), ...known.filter((c) => !c.in_use)].map((c) => c.key);
+      const deleted = new Set(known.filter((c) => !c.in_use).map((c) => c.key));
+      return [...new Set([...keys, ...(picked ? [picked] : [])])]
+        .map((key) => ({ key, label: deleted.has(key) ? t("analysis.devices.deletedCategory", { name: name(key) }) : name(key) }));
+    };
+    return { known, reload, name, choices };
   }, [known, reload, greek, t]);
 }
 

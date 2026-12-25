@@ -457,8 +457,8 @@ test("the inactive devices that AX does not bill can be picked as an outcome", a
 });
 
 const CATEGORIES = [
+  { key: "old", name_el: "Όμιλος", name_en: "Group", in_use: false }, // deleted, then made again
   { key: "group", name_el: "Όμιλος", name_en: "Group", in_use: true },
-  { key: "old", name_el: "Παλιά", name_en: "Old", in_use: false },
 ];
 
 function openWithCategories(hash: string, categories = CATEGORIES) {
@@ -483,7 +483,7 @@ test("a device's own category has a column, named in the interface's language", 
 test("the category filter offers every category, asks the server and says its total holds matched devices", async () => {
   const api = openWithCategories("/devices?period=2026-11&run=12");
   const pick = await screen.findByLabelText("Category");
-  expect(Array.from(pick.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["All", "Group", "Old"]);
+  expect(Array.from(pick.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["All", "Group", "Group (deleted)"]);
   expect(screen.queryByText(/can include matched devices/)).toBeNull();
   fireEvent.change(pick, { target: { value: "group" } });
   await waitFor(() => expect(api.calls.at(-1)!.query).toContain("category=group"));

@@ -967,6 +967,7 @@
       "sortLater": "sorted once all are loaded",
       "found_one": "{{n}} device found",
       "found_other": "{{n}} devices found",
+      "deletedCategory": "{{name}} (deleted)",
       "categoryHint": "The total can include matched devices: a category sits beside the match result."
     },
     "drawer": {

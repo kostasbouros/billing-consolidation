@@ -22,8 +22,7 @@ export function FilterBar({ products }: { /** The products set by hand on the lo
   const [route, go] = useRoute();
   const own = useCategories();
   const category = route.filters.category ?? "";
-  // One the server no longer knows, or not loaded yet, still shows that a filter is on.
-  const categories = [...new Set([...own.known.map((c) => c.key), ...(category ? [category] : [])])];
+  const categories = own.choices(category);
   const mark = route.filters.mark ?? "";
   // The product being filtered by stays in the list while the devices load.
   const named = [...new Set([...products, ...(mark.startsWith("product:") ? [mark.slice(8)] : [])])].sort();
@@ -50,7 +49,7 @@ export function FilterBar({ products }: { /** The products set by hand on the lo
           {dimension("category")}{" "}
           <select value={category} onChange={(e) => set("category", e.target.value)}>
             <option value="">{t("analysis.all")}</option>
-            {categories.map((key) => <option key={key} value={key}>{own.name(key)}</option>)}
+            {categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
         </label>
       )}
