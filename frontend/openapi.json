@@ -2020,14 +2020,19 @@
       "FilterValuesIn": {
         "properties": {
           "dimension": {
-            "enum": [
-              "customer",
-              "company",
-              "product",
-              "service"
-            ],
             "title": "Dimension",
             "type": "string"
+          },
+          "measure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measure"
           },
           "search": {
             "default": "",
@@ -2643,13 +2648,6 @@
             "anyOf": [
               {
                 "items": {
-                  "enum": [
-                    "company",
-                    "product",
-                    "service",
-                    "region",
-                    "business_line"
-                  ],
                   "type": "string"
                 },
                 "type": "array"
@@ -2692,6 +2690,20 @@
               }
             ],
             "title": "Customer"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
           },
           "outcome": {
             "anyOf": [
@@ -4237,7 +4249,10 @@
                   "blank_and_value",
                   "months_not_allowed",
                   "chart_needs_no_months",
-                  "months_split_needs_table"
+                  "months_split_needs_table",
+                  "sort_needs_change",
+                  "chart_needs_no_change",
+                  "change_split_needs_table"
                 ],
                 "type": "string"
               },
@@ -6150,7 +6165,10 @@
                   "blank_and_value",
                   "months_not_allowed",
                   "chart_needs_no_months",
-                  "months_split_needs_table"
+                  "months_split_needs_table",
+                  "sort_needs_change",
+                  "chart_needs_no_change",
+                  "change_split_needs_table"
                 ],
                 "type": "string"
               },
@@ -11626,7 +11644,7 @@
             }
           },
           {
-            "description": "Only devices with no value for it; may repeat",
+            "description": "Only devices with no value for this filter or field; may repeat",
             "in": "query",
             "name": "blank",
             "required": false,
@@ -11634,13 +11652,6 @@
               "anyOf": [
                 {
                   "items": {
-                    "enum": [
-                      "company",
-                      "product",
-                      "service",
-                      "region",
-                      "business_line"
-                    ],
                     "type": "string"
                   },
                   "type": "array"
@@ -11649,8 +11660,29 @@
                   "type": "null"
                 }
               ],
-              "description": "Only devices with no value for it; may repeat",
+              "description": "Only devices with no value for this filter or field; may repeat",
               "title": "Blank"
+            }
+          },
+          {
+            "description": "A column of the files, as ax.network_provider=COSMOTE; may repeat",
+            "in": "query",
+            "name": "field",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A column of the files, as ax.network_provider=COSMOTE; may repeat",
+              "title": "Field"
             }
           },
           {

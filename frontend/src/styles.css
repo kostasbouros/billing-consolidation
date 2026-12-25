@@ -330,7 +330,11 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 .widget-table .bar { display: block; height: 0.5rem; min-width: 2px; margin-top: 0.1875rem; border-radius: 0 3px 3px 0; background: var(--accent); }
 .widget-table .bar.blank, .widget-table .bar.other { background: var(--muted); }
 .widget-table.bars tbody th { width: 100%; overflow-wrap: anywhere; }
-.widget-table.by-month thead th { white-space: nowrap; }
+/* relative: a heading's hidden full name stays in the table's own scroll, or it widens the page. */
+.widget-table.by-month thead th { position: relative; white-space: nowrap; }
+.widget-table .growth { display: block; color: var(--muted); font-size: 0.75rem; font-weight: normal; white-space: nowrap; }
+.widget-table .growth.better, .widget-table .change.better { color: var(--ok); }
+.widget-table .growth.worse, .widget-table .change.worse { color: var(--bad); }
 /* The values stay in view while a long row of months scrolls sideways. */
 .widget-table.by-month th:first-child { position: sticky; left: 0; min-width: 7rem; background: var(--surface); overflow-wrap: anywhere; }
 .measure-foot { margin: 0.375rem 0; font-size: 0.8125rem; }

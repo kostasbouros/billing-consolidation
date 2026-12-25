@@ -1,13 +1,21 @@
 """Reading a run's results (recon.device_result and friends) for the result endpoints."""
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from sqlalchemy import ColumnElement, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import ActiveUnitFinding, BillingOverdueLine, CustomerResult, DeviceResult
+from app.dashboards.fields import FIELDS
+from app.db import fields
+from app.db.models import (
+    ActiveUnitFinding,
+    BillingOverdueLine,
+    CustomerResult,
+    DeviceResult,
+    ReconRun,
+)
 from app.recon.kpis import GAP_FLAGS
 
 NOT_IN_LISTING = "not_in_listing"
@@ -26,13 +34,25 @@ class DeviceFilter:
     service: str | None = None  # one of the device's 3DT services
     business_line: str | None = None  # one of the device's AX sheets (41, 49)
     unexplained_group: str | None = None
-    blank: Sequence[str] = ()  # dimensions the device has no value for (dimensions.BlankDimension)
+    # What the device has no value for: a dimensions.BlankDimension, or a column of a file.
+    blank: Sequence[str] = ()
+    fields: Mapping[str, str] = field(default_factory=dict)  # by a key of app.dashboards.fields
+
+    @classmethod
+    def of(cls, filters: Mapping[str, Any], blank: Collection[str] = ()) -> "DeviceFilter":
+        """From a widget's filters, where a column of a file stands next to the dimensions."""
+        own = {k: v for k, v in filters.items() if k not in FIELDS}
+        return cls(**own, blank=tuple(blank), fields={k: filters[k] for k in filters.keys() - own})
 
     def contradicts(self) -> bool:
         """Whether a dimension is asked to be blank and to have a value."""
-        return any(getattr(self, name) is not None for name in self.blank)
+        return any(
+            name in self.fields if name in FIELDS else getattr(self, name) is not None
+            for name in self.blank
+        )
 
-    def clauses(self) -> list[ColumnElement[bool]]:
+    async def clauses(self, db: AsyncSession, run_id: int) -> list[ColumnElement[bool]]:
+        """For the devices of this run; a column of a file is read from the run's own files."""
         d = DeviceResult
         out: list[ColumnElement[bool]] = []
         if self.outcome is not None:
@@ -64,7 +84,13 @@ class DeviceFilter:
             "region": d.td_region.is_(None),
             "business_line": func.cardinality(d.ax_entities) == 0,
         }
-        out += [none[name] for name in self.blank]
+        out += [none[name] for name in self.blank if name in none]
+        columns = [name for name in self.blank if name not in none]
+        if self.fields or columns:
+            await fields.ready(db)
+            run = await db.get_one(ReconRun, run_id)
+            out += [fields.is_value(run, k, v) for k, v in sorted(self.fields.items())]
+            out += [fields.is_blank(run, k) for k in columns]
         return out
 
 
@@ -93,7 +119,9 @@ async def devices(
     limit: int | None,
     extra: Sequence[ColumnElement[bool]] = (),
 ) -> list[DeviceResult]:
-    return await _page(db, DeviceResult, run_id, [*f.clauses(), *extra], after_id, limit)
+    return await _page(
+        db, DeviceResult, run_id, [*await f.clauses(db, run_id), *extra], after_id, limit
+    )
 
 
 async def count_devices(
@@ -101,7 +129,8 @@ async def count_devices(
 ) -> int:
     """How many rows devices() returns for f, all pages together; extra narrows further."""
     d = DeviceResult
-    n = await db.scalar(select(func.count()).where(d.run_id == run_id, *f.clauses(), *extra))
+    where = (d.run_id == run_id, *await f.clauses(db, run_id), *extra)
+    n = await db.scalar(select(func.count()).where(*where))
     return int(n or 0)
 
 
@@ -207,7 +236,7 @@ async def unexplained_matrix(
     """Unexplained devices by (company in AX or not, unit status); f narrows them as the grid."""
     d = DeviceResult
     status = func.coalesce(d.unit_status, NOT_IN_LISTING)
-    where = [] if f is None else f.clauses()
+    where = [] if f is None else await f.clauses(db, run_id)
     rows = await db.execute(
         select(d.unexplained_group, status, func.count())
         .where(d.run_id == run_id, d.outcome == "unexplained", *where)

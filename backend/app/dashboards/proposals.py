@@ -14,11 +14,14 @@ from typing import Any, Literal, TypedDict, get_args
 from pydantic import ValidationError
 
 from app.dashboards.catalogue import MEASURE, RefusedWidget, UnknownWidget, validate_widget
-from app.dashboards.measures import DIMENSIONS, MEASURES, Chart, Refusal
+from app.dashboards.fields import FIELDS
+from app.dashboards.measures import DIMENSIONS, MEASURES, SPLITS, Chart, Measure, Refusal, Sort
+from app.dashboards.periods import Change
 
 MAX_WIDGETS = 8
 MAX_ROWS = 50
 MONTHS = (3, 6, 12, 24)
+YEARS = (2, 3, 5)
 _NOTE_CHARS = 400
 
 # What each number counts, in words for the AI. The screen's own definitions are in the web app.
@@ -38,6 +41,8 @@ COUNTS: dict[str, str] = {
     "overdue_lines": "AX agreement lines whose next invoice is overdue",
     "active_not_billed": "active units that are neither invoiced nor in AX",
     "open_cases": "review cases that are open today",
+    "connections": "customers' connections in AX: unique job numbers, charged or not, ended or not",
+    "subscriptions": "customers' subscriptions in AX: every agreement line of a connection",
 }
 MEANS: dict[str, str] = {
     "customer": "the customer (AX billing customer, or the 3DT company without one)",
@@ -61,7 +66,7 @@ Reason = Refusal | Literal["unknown_choice", "one_value_only"]
 
 
 class LookUp(TypedDict):
-    dimension: str
+    dimension: str  # or a column of the files
     text: str  # as in the request
 
 
@@ -90,6 +95,13 @@ class Proposal(TypedDict):
     left_out: int  # over MAX_WIDGETS
 
 
+def _columns(m: Measure) -> str:
+    """Which of the columns it takes, in a word: listing all 39 for each measure is long."""
+    if not m.columns:
+        return "none"
+    return "all" if len(m.columns) == len(FIELDS) else "only those that start with ax."
+
+
 def choices() -> str:
     """Everything the AI may choose from, as JSON. The same for everyone: no portal data."""
     measures = [
@@ -98,7 +110,8 @@ def choices() -> str:
             "counts": COUNTS[m.key],
             "break_down_by": m.breakdowns,
             "filters": m.filters,
-            "months": m.by_month,
+            "columns": _columns(m),
+            "over_time": m.by_month,
         }
         for m in MEASURES.values()
         if m.status == "active"
@@ -112,8 +125,16 @@ def choices() -> str:
         }
         for d in DIMENSIONS.values()
     ]
+    files = {"ax": "AX agreement line", "unit": "3DT unit listing", "invoice": "3DT invoice"}
+    columns = {f.key: f"{files[f.source]}: {f.means}" for f in FIELDS.values()}
     return json.dumps(
-        {"measures": measures, "dimensions": dimensions, "other_widgets": OTHER_WIDGETS}
+        {
+            "measures": measures,
+            "dimensions": dimensions,
+            "columns": columns,
+            "other_widgets": OTHER_WIDGETS,
+        },
+        ensure_ascii=False,
     )
 
 
@@ -137,13 +158,16 @@ def schema() -> dict[str, Any]:
     widget = _object(
         type=_one_of(MEASURE, *OTHER_WIDGETS),
         measure=_one_of("", *active),
-        break_down_by=_one_of("", *DIMENSIONS),
+        break_down_by=_one_of("", *SPLITS),
         months={"type": "integer", "enum": [0, *MONTHS]},
+        years={"type": "integer", "enum": [0, *YEARS]},
+        change=_one_of("", *get_args(Change)),
+        sort=_one_of("", *get_args(Sort)),
         chart=_one_of("", *get_args(Chart)),
         rows={"type": "integer"},
         filters={
             "type": "array",
-            "items": _object(dimension=_one_of(*DIMENSIONS), value=text, blank={"type": "boolean"}),
+            "items": _object(dimension=_one_of(*SPLITS), value=text, blank={"type": "boolean"}),
         },
         why=text,
     )
@@ -165,15 +189,15 @@ def _filters(given: list[dict[str, Any]]) -> tuple[dict[str, str], list[str], li
     blank: list[str] = []
     look_up: list[LookUp] = []
     dimensions = [f["dimension"] for f in given]
-    if set(dimensions) - set(DIMENSIONS):
+    if set(dimensions) - set(SPLITS):
         raise _Refused("unknown_choice")
     if len(set(dimensions)) < len(dimensions):
         raise _Refused("one_value_only")
     for f in given:
         key, value = f["dimension"], str(f["value"]).strip()
-        allowed = DIMENSIONS[key].values
+        allowed = SPLITS[key].values
         if f["blank"]:
-            if not DIMENSIONS[key].can_be_blank:
+            if not SPLITS[key].can_be_blank:
                 raise _Refused("never_blank")
             blank.append(key)
         elif not value or (allowed is not None and value not in allowed):
@@ -194,6 +218,9 @@ def _widget(w: dict[str, Any]) -> Widget:
         config["measure"] = w["measure"]
         config |= {"break_down_by": split} if split else {}
         config |= {"months": months} if months else {}
+        config |= {"years": w["years"]} if w["years"] else {}
+        config |= {"change": w["change"]} if w["change"] else {}
+        config |= {"sort": w["sort"]} if w["sort"] and split else {}
         config |= {"limit": rows} if rows and split else {}
         config |= {"blank": blank} if blank else {}
     elif type_ in OTHER_WIDGETS:
@@ -201,9 +228,10 @@ def _widget(w: dict[str, Any]) -> Widget:
         # the same words, something else.
         if split:
             raise _Refused("breakdown_not_allowed")
-        if months:
+        if months or w["years"] or w["change"]:
             raise _Refused("months_not_allowed")
-        if blank or (w["filters"] and type_ != "top_customers_by_gap"):
+        dimensions = {f["dimension"] for f in w["filters"]}
+        if blank or dimensions - (DIMENSIONS.keys() if type_ == "top_customers_by_gap" else set()):
             raise _Refused("filter_not_allowed")
         config |= {"n": rows} if rows and type_ == "top_customers_by_gap" else {}
     else:

@@ -100,6 +100,67 @@ test("a widget over several months opens each month's own devices", async ({ pag
   await expect(page.getByText(`${UNEXPLAINED} devices loaded`)).toBeVisible();
 });
 
+test("growth of connections by product, over months and years", async ({ page }) => {
+  const CONNECTIONS = 146; // backend/tests/fixtures/EXPECTED.md
+  await signIn(page, users.analyst);
+  await page.goto("/#/dashboards");
+  await page.getByRole("button", { name: "New dashboard" }).click();
+  await page.getByLabel("Name of the new dashboard").fill("Growth");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Growth" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Add widget" }).click();
+  const name = "Connections by product · Last 12 months · Last 2 years · Growth or loss";
+  await page.getByRole("button", { name }).click();
+  // Only November is loaded: its connections, 2026 as far as November, and nothing to compare with.
+  const table = page.getByRole("table", { name });
+  await expect(table.getByRole("columnheader")).toHaveText([/Product/, /November 2026/, /2026, to November 2026/]);
+  await expect(table.getByRole("row", { name: /^Total/ }).getByRole("cell")).toHaveText([`${CONNECTIONS}—`, `${CONNECTIONS}—`]);
+  await expect(page.getByText(/The confirmed agreements file of December 2025 is enough/)).toBeVisible();
+  await expectAccessible(page, "growth over months and years");
+  await tabTo(page, `Settings of ${name}`);
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Order").selectOption("Largest fall first");
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0); // dimmed while it is counted again
+  await expectAccessible(page, "the settings of growth");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+});
+
+test("a split by a column of the files counts by hand, and a part opens exactly its devices", async ({ page }) => {
+  await signIn(page, users.analyst);
+  await page.goto("/#/dashboards");
+  await page.getByRole("button", { name: "New dashboard" }).click();
+  await page.getByLabel("Name of the new dashboard").fill("Columns");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Columns" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Add widget" }).click();
+  await page.getByRole("button", { name: "Build your own" }).click();
+  await page.getByLabel("What to count").selectOption("td_devices");
+  await page.getByLabel("Split by").selectOption({ label: "Network provider" });
+  const table = page.getByRole("table", { name: "3DT invoiced devices by “Network provider”" });
+  // backend/tests/fixtures/EXPECTED.md, "Splits by a column of the files"
+  await expect(table.getByRole("row")).toHaveText([/Network provider/, /^VODAFONE G64$/, /^VODAFONE10$/, /^COSMOTE7$/, /^\(blank\)88$/]);
+  await page.getByLabel("Filter by another column").selectOption({ label: "Vehicle make" });
+  await expect(page.getByRole("button", { name: "Vehicle make: Any" })).toBeVisible();
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  await expectAccessible(page, "the settings with columns of the files");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+
+  await table.getByRole("link", { name: "(blank)" }).click();
+  await expect(page.getByText("88 devices loaded")).toBeVisible();
+  await page.goBack();
+  await table.getByRole("link", { name: "COSMOTE" }).click();
+  await expect(page.getByText("7 devices loaded", { exact: true })).toBeVisible();
+  await expectAccessible(page, "devices filtered by a column of the files");
+  await page.getByRole("button", { name: /Network provider: COSMOTE/ }).click();
+  await expect(page.getByText("169 devices loaded")).toBeVisible();
+});
+
 test("widgets proposed by the AI are checked, chosen and added", async ({ page }) => {
   // The answer is a stand-in: the test stack has no AI, and a test never spends money.
   await page.route("**/api/v1/dashboard-measures", async (route) => {
@@ -228,4 +289,32 @@ test("on a phone the settings fill the page and it does not scroll sideways", as
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("table", { name: "Unexplained by customer" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("on a phone a table of many months scrolls inside its widget, not the page", async ({ page }) => {
+  const months = Array.from({ length: 12 }, (_, i) => ({ period: `2026-${String(i + 1).padStart(2, "0")}`, year: null, run_id: null,
+    value: 19000, count: null, compared_with: null, change: 156, percent: 1.3 }));
+  const each = <T,>(value: T) => months.map(() => value);
+  // A stand-in answer: the test stack has one month.
+  await page.route("**/widget-data", (route) => {
+    const { widgets } = route.request().postDataJSON() as { widgets: { id: string }[] };
+    return route.fulfill({ json: { results: widgets.map((w) => ({ id: w.id, status: "ok", data: {
+      value: 19000, better: "higher", chart: "table", months, rows_not_shown: 0, parts_add_up: false, opens: { list: null, filters: {}, blank: [], count: null },
+      table: [{ key: "SFM", label: "SFM", kind: "value", counts: each(11770), changes: each(156), percents: each(1.3) }] } })) } });
+  });
+  await signIn(page, users.analyst);
+  await page.goto("/#/dashboards");
+  await page.getByRole("button", { name: "New dashboard" }).click();
+  await page.getByLabel("Name of the new dashboard").fill("Wide");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Wide" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Add widget" }).click();
+  await page.getByRole("button", { name: /^Connections by product/ }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.getByRole("table", { name: /^Connections by product/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

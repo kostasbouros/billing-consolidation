@@ -1,6 +1,7 @@
+import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { DIMENSIONS } from "../../route";
+import { DIMENSIONS, isColumn } from "../../route";
 import type { Widget } from "../api";
 import { widgetHref } from "../drill";
 
@@ -24,17 +25,25 @@ export function signed(n: number, format: (n: number) => string): string {
   return n > 0 ? `+${format(n)}` : n < 0 ? `−${format(-n)}` : format(0);
 }
 
+/** A dimension, or a column of the files, in words: "Product", "Service start: year". */
+export function dimensionName(t: TFunction, key: string): string {
+  if (!isColumn(key)) return t(`dashboards.dimension.${key}`);
+  const [file, column, part] = key.split(".");
+  const name = t(`dashboards.dimension.${file}.${column}`);
+  return part ? t("dashboards.column.part", { name, part: t(`dashboards.column.${part}`) }) : name;
+}
+
 /** The widget's own filters in words, e.g. "Customer 542655552 · Region Greece". */
 export function FilterLine({ widget }: { widget: Widget }) {
   const { t } = useTranslation();
   const filters = (widget.config?.filters ?? {}) as Record<string, unknown>;
   // In the catalogue's order, whatever order they were saved in.
-  const parts = DIMENSIONS.flatMap((k) => {
+  const parts = [...DIMENSIONS, ...Object.keys(filters).filter(isColumn).sort()].flatMap((k) => {
     const v = filters[k];
-    return typeof v === "string" && v !== "" ? [`${t(`dashboards.dimension.${k}`)} ${valueName(t, k, v)}`] : [];
+    return typeof v === "string" && v !== "" ? [`${dimensionName(t, k)} ${valueName(t, k, v)}`] : [];
   });
   const blank = (widget.config?.blank ?? []) as string[];
-  parts.push(...blank.map((b) => `${t(`dashboards.dimension.${b}`)} ${t("dashboards.measured.blank")}`));
+  parts.push(...blank.map((b) => `${dimensionName(t, b)} ${t("dashboards.measured.blank")}`));
   return parts.length ? <p className="muted widget-filters">{parts.join(" · ")}</p> : null;
 }
 
@@ -48,10 +57,17 @@ export function valueName(t: (key: string) => string, dimension: string, value: 
 
 /** What a widget is called on screen: a KPI card by its KPI, a measure by its own title or by what
  * it counts and splits by, the rest by their type. */
-export function widgetName(t: (key: string) => string, widget: Widget): string {
+export function widgetName(t: TFunction, widget: Widget): string {
   if (widget.type === "measure") {
-    const { title, measure, break_down_by: split, months } = (widget.config ?? {}) as Record<string, string | null | undefined>;
-    return title?.trim() || `${t(`dashboards.kpi.${measure}`)}${split ? ` ${t(`dashboards.by.${split}`)}` : ""}${months ? ` · ${t(`dashboards.months.${months}`)}` : ""}`;
+    const { title, measure, break_down_by: split, months, years, change } = (widget.config ?? {}) as Record<string, string | null | undefined>;
+    if (title?.trim()) return title.trim();
+    const by = split && (isColumn(split) ? t("dashboards.by.column", { name: dimensionName(t, split) }) : t(`dashboards.by.${split}`));
+    return [
+      `${t(`dashboards.kpi.${measure}`)}${by ? ` ${by}` : ""}`,
+      ...(months ? [t(`dashboards.months.${months}`)] : []),
+      ...(years ? [t(`dashboards.years.${years}`)] : []),
+      ...(change ? [t(`dashboards.growth.${change}`)] : []),
+    ].join(" · ");
   }
   return widget.type === "kpi_card" ? t(`dashboards.kpi.${String(widget.config?.kpi)}`) : t(`dashboards.widget.${widget.type}`);
 }

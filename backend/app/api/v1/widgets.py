@@ -8,7 +8,6 @@ the catalogue no longer has answers 'retired'; a config that does not validate a
 
 import logging
 import time
-from dataclasses import replace
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
@@ -25,7 +24,6 @@ from app.auth.deps import require
 from app.auth.models import User
 from app.dashboards.catalogue import (
     MEASURE,
-    Filters,
     RefusedWidget,
     UnknownWidget,
     validate_widget,
@@ -127,29 +125,26 @@ def _failed(w: WidgetIn, code: WidgetError, seconds: float, why: str = "-") -> W
     return WidgetResult(id=w.id, status="error", data=None, error=code)
 
 
-def _filter(config: dict[str, Any]) -> results.DeviceFilter:
-    return results.DeviceFilter(**Filters(**config.get("filters", {})).model_dump())
-
-
 async def _data(
     db: AsyncSession, run: ReconRun, type_: str, config: dict[str, Any], today: date
 ) -> dict[str, Any] | None:
-    f = _filter(config)
+    f = results.DeviceFilter.of(config.get("filters", {}), config.get("blank", ()))
     if type_ == MEASURE:
         split = config["break_down_by"]
-        f = replace(f, blank=tuple(config["blank"]))
         measure = MEASURES[config["measure"]]
-        sort, limit, months = config["sort"], config["limit"], config["months"]
-        if months:
+        sort, limit = config["sort"], config["limit"]
+        over = (config["months"], config["years"], config["change"])
+        if any(over):
+            months, years, change = over
             by_month = await measures.over_months(
-                db, run, measure, f, split, sort, limit, months, today
+                db, run, measure, f, split, sort, limit, months, today, years, change
             )
             return {**by_month, "chart": config["chart"] or ("table" if split else "bar")}
         got = await measures.data(db, run, measure, f, split, sort, limit, today)
         return {**got, "chart": config["chart"] or ("bar" if split else "number")}
     if type_ == "kpi_card":
         name = config["kpi"]
-        if name in kpi_lists.WITHOUT_FILTERS and f.clauses():
+        if name in kpi_lists.WITHOUT_FILTERS and f != results.DeviceFilter():
             return None  # it has no device dimensions to filter on
         if name in kpi_lists.TEAM_KPIS:
             return await kpi_lists.team_kpi(db, run, name, f, today)

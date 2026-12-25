@@ -512,7 +512,9 @@
       "overdue_lines": "Overdue AX lines",
       "customers_gap": "Customers with a gap",
       "open_cases": "Open cases",
-      "probable_swaps": "Probable swaps"
+      "probable_swaps": "Probable swaps",
+      "connections": "Connections",
+      "subscriptions": "Subscriptions"
     },
     "kpiCard": {
       "change": "{{change}} from the previous month",
@@ -549,7 +551,9 @@
       "customers_gap": "Customers whose 3DT and AX devices do not agree.",
       "overdue_lines": "AX lines whose next invoice was due before the month ended.",
       "active_not_billed": "Active units of the unit listing that nobody is invoiced for.",
-      "open_cases": "Review cases that are open or under investigation today, whatever month is on screen."
+      "open_cases": "Review cases that are open or under investigation today, whatever month is on screen.",
+      "connections": "Unique job numbers in the month’s agreements file. Every line counts, charged or not and ended or not.",
+      "subscriptions": "Lines of the month’s agreements file. Every line counts, charged or not and ended or not. A connection can have several."
     },
     "outcome": {
       "matched_id": "Matched by ID",
@@ -579,7 +583,38 @@
       "region": "Region",
       "business_line": "Business line",
       "unit_status": "Unit status",
-      "outcome": "Outcome"
+      "outcome": "Outcome",
+      "ax": {
+        "product": "AX product",
+        "network_provider": "Network provider",
+        "billing_frequency": "Billing frequency",
+        "line_property": "Charged or not",
+        "service": "AX service code",
+        "service_description": "AX service",
+        "project_group": "Project group",
+        "sector": "Customer sector",
+        "status": "AX status",
+        "trans_type": "Transaction type",
+        "suspended": "Suspended",
+        "postponed": "Postponed",
+        "service_start": "Service start",
+        "service_end": "Service end",
+        "last_invoice_date": "Last invoice date"
+      },
+      "unit": {
+        "product_type": "Product type",
+        "make": "Vehicle make",
+        "unit_model": "Tracker model",
+        "unit_group": "Unit group",
+        "tags": "Tags",
+        "created_date": "Unit created",
+        "date_allocated": "Unit allocated",
+        "last_data_received": "Last data received"
+      },
+      "invoice": {
+        "number": "3DT invoice number",
+        "service_start": "Service start on the 3DT invoice"
+      }
     },
     "trend": {
       "matched": "Matched",
@@ -700,7 +735,8 @@
       "region": "by region",
       "business_line": "by business line",
       "unit_status": "by unit status",
-      "outcome": "by outcome"
+      "outcome": "by outcome",
+      "column": "by “{{name}}”"
     },
     "months": {
       "3": "Last 3 months",
@@ -723,7 +759,19 @@
       "notShown_other": "{{n}} more values are not shown.",
       "several": "A device can have several values, so the parts can add up to more than the total.",
       "showMore": "Show up to 50 rows",
-      "updating": "Updating…"
+      "updating": "Updating…",
+      "yearTo": "{{year}}, to {{month}}",
+      "against": "against {{month}}",
+      "change": "Change",
+      "changePoints": "Change (points)",
+      "filesNote": "Each month is counted from its confirmed agreements files.",
+      "noFile": "— means no confirmed agreements file, or nothing to compare with.",
+      "noYearFile": "Nothing from {{before}} is loaded, so {{year}} has nothing to compare with. The confirmed agreements file of December {{before}} is enough.",
+      "noYearRun": "No month of {{before}} is published, so {{year}} has nothing to compare with.",
+      "noEarlierFile": "No agreements file of the month before",
+      "noLines": "No agreement lines match",
+      "severalLines": "A connection can have lines with several values, so the parts can add up to more than the total.",
+      "vs": "vs {{month}}"
     },
     "reason": {
       "months_not_allowed": "{{measure}} cannot be shown by month",
@@ -739,7 +787,10 @@
       "already_split": "Already split by this",
       "blank_and_value": "A filter has both a value and (blank)",
       "unknown_choice": "It is not one of the portal’s choices",
-      "one_value_only": "It can show only one value of each filter"
+      "one_value_only": "It can show only one value of each filter",
+      "sort_needs_change": "Show growth or loss to use this order",
+      "chart_needs_no_change": "Hide growth or loss to show one number",
+      "change_split_needs_table": "Growth or loss with a split is shown as a table"
     },
     "picker": {
       "search": "Search: {{name}}",
@@ -766,9 +817,18 @@
       "sort": "Order",
       "value_desc": "Largest first",
       "value_asc": "Smallest first",
-      "label": "By name",
+      "label": "By name or date, first to last",
       "rows": "Rows",
-      "live": "Changes show on the dashboard at once. Save keeps them."
+      "live": "Changes show on the dashboard at once. Save keeps them.",
+      "years": "Years",
+      "noYears": "No years",
+      "change": "Growth or loss",
+      "noChange": "Do not show",
+      "previous": "Against the month before",
+      "year_before": "Against the same month a year before",
+      "change_desc": "Largest rise first",
+      "change_asc": "Largest fall first",
+      "label_desc": "By name or date, last to first"
     },
     "gallery": {
       "add": "Add widget",
@@ -801,6 +861,26 @@
       "oneWidget": "One widget",
       "leftOut_one": "{{n}} more widget was left out: 8 is the most for one request.",
       "leftOut_other": "{{n}} more widgets were left out: 8 is the most for one request."
+    },
+    "years": {
+      "2": "Last 2 years",
+      "3": "Last 3 years",
+      "5": "Last 5 years"
+    },
+    "growth": {
+      "previous": "Growth or loss",
+      "year_before": "Growth or loss in a year"
+    },
+    "column": {
+      "part": "{{name}}: {{part}}",
+      "year": "year",
+      "quarter": "quarter",
+      "month": "month",
+      "ax": "From the AX agreements",
+      "unit": "From the 3DT unit listing",
+      "invoice": "From the 3DT invoice",
+      "filter": "Filter by another column",
+      "choose": "Choose a column…"
     }
   },
   "analysis": {

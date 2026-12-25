@@ -88,7 +88,7 @@ Everyone sees the default dashboard and those shared with them or with their rol
 
 ### Building a widget
 
-Where the administrator has turned the builder on (`DASHBOARD_BUILDER`), a widget can show any of 15 approved numbers, such as Unexplained, Match % or AX only. Most can be split by customer, company, product, service, region, business line, unit status or outcome, filtered by the same, and shown as a number, bars or a table. There are no formulas: only the owner approves a new number.
+Where the administrator has turned the builder on (`DASHBOARD_BUILDER`), a widget can show any of 17 approved numbers, such as Unexplained, Match %, AX only or Connections. Most can be split by customer, company, product, service, region, business line, unit status or outcome, filtered by the same, and shown as a number, bars or a table. There are no formulas: only the owner approves a new number.
 
 - The number, its parts and the link **View these devices** always agree. **(blank)** is the devices with no value; **Other** adds up the values that are not listed and cannot be opened.
 - A device can have several services or business lines, so those parts can add up to more than the total; the widget says so.
@@ -98,10 +98,22 @@ Where the administrator has turned the builder on (`DASHBOARD_BUILDER`), a widge
 
 - Every month is counted from its **published** run, so files that were uploaded but not run and published are not in it. A month without a published run shows a dash, never 0.
 - The months are not added up, because the same device is in several.
+- **Connections** and **Subscriptions** are counted from a month's confirmed agreements file, so they need no run.
+
+**Growth or loss** adds to each month its change in value and in %, against the month before or the same month a year before. **Years** adds the last 2, 3 or 5 years. ![Growth or loss of connections by product, by month and year](img/U-61-growth.jpg)
+
+- A year is its last loaded month, never a sum, and is compared with the last loaded month of the year before. The widget names both.
+- A dash means that the month has no data, or that there is nothing to compare it with. After a figure of 0 the change in value shows, and its % is a dash. Match % changes in points.
+- Growth in devices is only as complete as the files: a month run without all its invoices shows a fall that did not happen.
+
+**Splits by a column of the files.** Besides the eight splits above, a number can be split or filtered by any column of the three files that does not identify a person, a vehicle or a device: network provider, billing frequency, customer sector, vehicle make, tracker model, 3DT invoice number and others. A date, such as Service start, is split by its year, quarter or month. ![Devices by network provider and connections by the year they started](img/U-62-columns.jpg)
+
+- A device has the values of its own rows in the month's files. One with several AX lines can be in several parts, so the parts can add up to more than the total; the widget says so.
+- **(blank)** is the devices with no value, or with no row in that file.
 
 **Ask the AI** proposes widgets from a request in your own words, where the administrator has turned on both the builder and the AI. ![A proposal of the AI](img/U-60-ask-ai.jpg)
 
-- It chooses only among the approved numbers, splits, filters and months, up to 8 widgets a time. It gives no figures: the portal counts them, as for any other widget.
+- It chooses only among the approved numbers, their splits and filters, months, years and growth or loss, up to 8 widgets a time. It gives no figures: the portal counts them, as for any other widget.
 - The portal checks every proposed widget. What cannot be shown, such as euro amounts, is listed with the reason.
 - The text you type is sent to the AI provider, customer names included. No data of the portal is sent. The text is deleted after 2 days.
 - Each person can ask 20 times in 24 hours.

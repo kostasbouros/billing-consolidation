@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import type { components, operations } from "../api/schema";
 import { PAGE } from "../analysis/fetch";
 import type { LoadStatus } from "../analysis/table";
-import { blanksOf, DIMENSIONS, type DeviceList } from "../route";
+import { blanksOf, DIMENSIONS, isColumn, type DeviceList } from "../route";
 
 export type Device = components["schemas"]["DeviceOut"];
 type Query = NonNullable<operations["run_devices_api_v1_runs__run_id__devices_get"]["parameters"]["query"]>;
@@ -16,6 +16,7 @@ type State = { gen: number; key: string; rows: Device[]; cursor: string | null; 
 export function useDevicePages(runId: number | undefined, filters: Record<string, string>, list?: DeviceList, version = 0) {
   const query: Record<string, string> = {};
   for (const d of [...DIMENSIONS, "unexplained_group", "blank"]) if (filters[d]) query[d] = filters[d];
+  for (const key of Object.keys(filters).filter(isColumn).sort()) if (filters[key]) query[key] = filters[key];
   if (list) query.list = list;
   // A new version is a new load of the same list, after a change to its devices.
   const key = runId === undefined ? "" : `${runId}?${new URLSearchParams(query)}#${version}`;
@@ -26,13 +27,15 @@ export function useDevicePages(runId: number | undefined, filters: Record<string
   latest.current = state;
 
   const fetchPage = useCallback(async (gen: number, cursor: string | null) => {
-    const { run, query: q, key: forKey } = load.current;
+    const { run, query, key: forKey } = load.current;
+    const q = Object.fromEntries(Object.entries(query).filter(([k]) => !isColumn(k)));
+    const field = Object.entries(query).filter(([k]) => isColumn(k)).map(([k, v]) => `${k}=${v}`);
     if (run === undefined) return;
     load.current.pending = true;
     const current = () => load.current.gen === gen;
     try {
       const { data, response } = await api.GET("/api/v1/runs/{run_id}/devices", {
-        params: { path: { run_id: run }, query: { ...q, blank: blanksOf(q), cursor: cursor ?? undefined, limit: PAGE } as Query },
+        params: { path: { run_id: run }, query: { ...q, field, blank: blanksOf(q), cursor: cursor ?? undefined, limit: PAGE } as Query },
       });
       if (!current()) return;
       if (!data) {

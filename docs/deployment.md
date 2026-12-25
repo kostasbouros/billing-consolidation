@@ -148,10 +148,15 @@ After recovery, run `SELECT pg_wal_replay_resume();` and then the drill.
   month took 1.9 s and a file 1.8 s (2026-12-24, about 25,000 units a month).
 - **Dashboard builder:** `DASHBOARD_BUILDER=true` turns on widgets made from approved measures (ADR
   0012); it is off by default. On twelve months of about 17,700 invoice devices, a dashboard of 10
-  such widgets answered in 1.2 s (target 2 s) and one of 50 in 5.5 s (target 20 s) (development machine, 2026-12-24,
+  such widgets answered in 1.0 s (target 2 s) and one of 50 in 4.3 s (target 20 s) (development machine, 2026-12-25,
   `uv run pytest -m load tests/api/test_load_measures.py -s`). Turned off again, a widget made with it
   shows "Widget no longer available" and comes back when it is turned on. A widget over twelve such
-  months answered in 0.8 s or less, with or without a split (targets 2 s and 1 s).
+  months, growth included, answered in 0.6 s or less without a split (target 1 s) and in 0.8 s or less
+  with one (target 2 s), or up to 1.8 s when split by a column of the files. Connections and
+  subscriptions are counted from twelve agreements files: 1.0 s, and 2.0 to 2.1 s by customer, the
+  slowest split (targets 1.1 s and 2.2 s, accepted by the owner on 2026-12-25).
+- **Growth over years** needs files as old as the comparison: `retention_months` (24 by default) deletes
+  older months, so for three or five years raise it before those months are deleted (ADR 0014).
 - **Widgets proposed by the AI** (ADR 0013): on when both `DASHBOARD_BUILDER` and the AI are on. The
   sentence a person types is sent to the provider and may name a customer, so the data owner should
   agree to that first. Requests are deleted after 2 days, and backups keep them for as long as the

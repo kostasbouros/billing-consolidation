@@ -70,3 +70,11 @@ test("Excel waits while a text filter narrows the screen, or rows are still load
   show({ ready: false });
   expect((screen.getByRole("button", { name: "Copy" }) as HTMLButtonElement).disabled).toBe(true);
 });
+
+test("columns of the files are sent apart from the other filters", async () => {
+  const api = fakeApi({ "POST /api/v1/runs/12/list-exports": { status: 409, body: { title: "x" } } });
+  show({ list: "invoiced", filters: { region: "greece", "unit.make": "BMW", "ax.service_start.year": "2024", blank: "ax.sector" } });
+  fireEvent.click(screen.getByRole("button", { name: "Download Excel" }));
+  await waitFor(() => expect(api.calls[0]!.body).toEqual({ list: "invoiced",
+    filters: { region: "greece", fields: { "unit.make": "BMW", "ax.service_start.year": "2024" }, blank: ["ax.sector"] } }));
+});

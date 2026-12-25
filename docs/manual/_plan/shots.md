@@ -74,6 +74,8 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | U-58 | features | Dashboard made with the builder | `#/dashboards/<id>` | An | save it | numbers with their parts |
 | U-59 | features | Widgets over several months | `#/dashboards/<id>` | An | four published months | bars by month, products by month, a dash for August |
 | U-60 | features | A proposal of the AI | `#/dashboards/<id>` | An | Edit, Add widget, Ask the AI, Ask (stand-in answer) | the request, proposed widgets with reasons, a name that was chosen |
+| U-61 | features | Growth or loss by product, month and year | `#/dashboards/<id>` | An | five loaded months, a month without data and December of the year before | value, change and % for each month and year |
+| U-62 | features | Splits by a column of the files | `#/dashboards/<id>` | An | 3DT invoiced devices by network provider, connections by year of service start | parts, (blank), newest year first |
 | F-01 | features | Month cycle (diagram, not a screenshot) | n/a | n/a | draw | n/a |
 | F-02 | features | Dashboard with all seven widget types | `#/dashboards/<id>` | BM | build one dashboard with each type | the seven widgets |
 | F-03 | features | Click-through from a KPI card to Devices | `#/dashboards` | BM | click a KPI | same filters and same count |

@@ -110,6 +110,18 @@ test("a combination the server refuses says why", () => {
   expect(screen.getByText("Open cases cannot be split")).toBeTruthy();
 });
 
+test("a split by a column of the files names it, and each part opens its devices", () => {
+  show({ measure: "unexplained", break_down_by: "ax.network_provider", filters: { "unit.make": "BMW" }, blank: ["ax.service_start.year"] }, ok({ chart: "table", parts_add_up: false,
+    rows: [{ key: "Cosmote", label: "Cosmote", kind: "value", count: 20 }, { key: null, label: null, kind: "blank", count: 3 }],
+    opens: { list: null, filters: { outcome: "unexplained", "unit.make": "BMW" }, blank: ["ax.service_start.year"], count: 23 } }));
+  const table = screen.getByRole("table", { name: "Unexplained by “Network provider”" });
+  expect(within(table).getAllByRole("columnheader")[0]!.textContent).toBe("Network provider");
+  expect(screen.getByText(/Vehicle make BMW/).textContent).toContain("Service start: year");
+  const at = (name: string) => within(table).getByRole("link", { name }).getAttribute("href")!.split("run=12&")[1];
+  expect(at("Cosmote")).toBe("outcome=unexplained&ax.network_provider=Cosmote&unit.make=BMW&blank=ax.service_start.year");
+  expect(at("(blank)")).toBe("outcome=unexplained&unit.make=BMW&blank=ax.service_start.year&blank=ax.network_provider");
+});
+
 test("while a new answer is on its way the old one stays, marked as busy", () => {
   show(SPLIT, ok({ chart: "bar", rows: ROWS }), { refreshing: true });
   expect(screen.getByRole("table").closest("[aria-busy=true]")).toBeTruthy();
@@ -167,4 +179,62 @@ test("months with a split: values down, months across, a total, and each figure 
   expect(within(table).getByRole("link", { name: "Total, September 2026: 22" })).toBeTruthy();
   expect(within(table).getAllByRole("link")).toHaveLength(5); // no zero, no dash, no Other
   expect(screen.getByText(/2 more values are not shown/)).toBeTruthy();
+});
+
+const col = (period: string | null, value: number | null, grown: [string, number, number | null] | null, year: number | null = null, run_id: number | null = null) =>
+  ({ period, year, run_id, value, count: run_id && value, compared_with: grown?.[0] ?? null, change: grown?.[1] ?? null, percent: grown?.[2] ?? null });
+const GROWTH = [col("2026-09", 19259, null), col("2026-10", 19603, ["2026-09", 344, 1.8]), col("2026-11", 19372, ["2026-10", -231, -1.2])];
+
+test("growth by product, month and year: value, change and %, and a dash where there is nothing to compare with", () => {
+  show({ measure: "connections", break_down_by: "product", months: 3, years: 2, change: "previous" }, ok({
+    chart: "table", better: "higher", opens: { list: null, filters: {}, blank: [], count: null }, parts_add_up: false,
+    months: [...GROWTH, col("2026-11", 19372, null, 2026)],
+    table: [
+      { key: "SFM", label: "SFM", kind: "value", counts: [11661, 11817, 11770, 11770], changes: [null, 156, -47, null], percents: [null, 1.3, -0.4, null] },
+      { key: "NEW", label: "NEW", kind: "value", counts: [0, 0, 9, 9], changes: [null, 0, 9, null], percents: [null, null, null, null] },
+    ] }));
+  const table = screen.getByRole("table", { name: "Connections by product · Last 3 months · Last 2 years · Growth or loss" });
+  expect(cells(table)).toEqual([
+    ["SFM", "11.661—", "11.817+156 (+1,3%)", "11.770−47 (−0,4%)", "11.770—"],
+    ["NEW", "0—", "00 (—)", "9+9 (—)", "9—"],
+    ["Total", "19.259—", "19.603+344 (+1,8%)", "19.372−231 (−1,2%)", "19.372—"],
+  ]);
+  expect(within(table).getByText("+156 (+1,3%)").className).toContain("better");
+  expect(within(table).getByText("−47 (−0,4%)").className).toContain("worse");
+  expect(within(table).getByRole("columnheader", { name: "2026, to November 2026" })).toBeTruthy();
+  expect(within(table).queryAllByRole("link")).toHaveLength(0); // no list of agreement lines
+  expect(screen.getByText(/counted from its confirmed agreements files/).textContent)
+    .toContain("Nothing from 2025 is loaded, so 2026 has nothing to compare with. The confirmed agreements file of December 2025 is enough.");
+  expect(screen.getByText(/A connection can have lines with several values/)).toBeTruthy();
+});
+
+test("growth without a split has its own columns, and names what a year is compared with", () => {
+  show({ measure: "unexplained", months: 3, years: 2, change: "year_before" }, ok({ chart: "bar", table: [], months: [
+    col("2026-11", 34, ["2025-11", 12, 54.5], null, 12), col("2025-12", 20, null, 2025, 8), col("2026-11", 34, ["2025-12", 14, 70], 2026, 12)] }));
+  const table = screen.getByRole("table", { name: "Unexplained · Last 3 months · Last 2 years · Growth or loss in a year" });
+  expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Month", "Devices", "Change", "%"]);
+  expect(cells(table)).toEqual([
+    ["November 2026against November 2025", "34", "+12", "+54,5%"],
+    ["2025, to December 2025", "20", "—", "—"],
+    ["2026, to November 2026against December 2025", "34", "+14", "+70,0%"],
+  ]);
+  expect(within(table).getByText("+12").className).toContain("worse");
+  expect(within(table).getByRole("link", { name: "2025, to December 2025" }).getAttribute("href"))
+    .toBe("#/devices?period=2025-12&run=8&outcome=unexplained");
+});
+
+test("match % grows in points", () => {
+  show({ measure: "match_pct", change: "previous" }, ok({ chart: "bar", better: "higher", table: [], months: [col("2026-11", 62.13, ["2026-10", -7.87, null], null, 12)] }));
+  const table = screen.getByRole("table", { name: "Match % · Growth or loss" });
+  expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Month", "Match %", "Change (points)"]);
+  expect(cells(table)).toEqual([["November 2026", "62,13%", "−7,87"]]);
+});
+
+test("connections of one month are named as such and open nothing", () => {
+  show({ measure: "connections", break_down_by: "product" }, ok({ value: 146, previous: null, previous_reason: "no_earlier_month", better: "higher",
+    chart: "bar", rows: [{ key: "SFM", label: "SFM", kind: "value", count: 90 }], parts_add_up: false, opens: { list: null, filters: {}, blank: [], count: null } }));
+  const table = screen.getByRole("table", { name: "Connections by product" });
+  expect(within(table).getByRole("columnheader", { name: "Connections" })).toBeTruthy();
+  expect(screen.getByText("— · No agreements file of the month before")).toBeTruthy();
+  expect(screen.queryAllByRole("link")).toHaveLength(0);
 });
