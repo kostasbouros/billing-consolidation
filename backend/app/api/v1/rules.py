@@ -40,7 +40,7 @@ PREVIEW_DEVICES_MAX = 2000
 
 class ConditionIo(BaseModel):
     """'pattern' is a regular expression, for the 3DT company only; the others ignore case,
-    accents and extra spaces."""
+    accents and extra spaces. A disregarded company ignores only case."""
 
     field: FieldName
     op: Op
@@ -67,7 +67,11 @@ class RuleIo(BaseModel):
         )
 
     def tested(self) -> tuple[Condition, ...]:
-        return tuple(Condition(c.field, c.op, c.value) for c in self.conditions)
+        # A disregarded name is compared exactly, so spaces around it would make it match nothing.
+        trim = self.category == "disregard"
+        return tuple(
+            Condition(c.field, c.op, c.value.strip() if trim else c.value) for c in self.conditions
+        )
 
 
 class RuleSetOut(BaseModel):
@@ -136,6 +140,8 @@ def _engine_rules(rules: list[RuleIo]) -> EngineRuleSet:
             raise Problem(422, f"rule {number}: valid_from is after valid_to")
         if not r.conditions:
             raise Problem(422, f"rule {number}: a rule has no condition")
+        if not all(c.value for c in r.tested()):
+            raise Problem(422, f"rule {number}: a condition has an empty value")
         entries.append(RuleEntry(r.category, number, "", start, end, f"rule {number}", r.tested()))
     try:
         return build_rule_set(entries)

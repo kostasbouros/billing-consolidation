@@ -180,3 +180,12 @@ def test_the_customer_of_an_active_unit_follows_its_company() -> None:
     result = run([inv("1")], [ax("1")], once("customer", "Customer C1"), [unit("9")])
     (found,) = result.active_units
     assert found.finding == "once"
+
+
+def test_a_customer_with_two_names_has_the_last_in_sort_order_as_on_customers() -> None:
+    lines = [
+        replace(ax("1"), billing_customer_name="B LTD"),
+        replace(ax("3"), billing_customer_name="A LTD"),
+    ]
+    result = run([inv("1"), inv("2"), inv("3")], lines, once("customer", "B Ltd"))
+    assert by_key(result)["2"][0] is Outcome.ONCE

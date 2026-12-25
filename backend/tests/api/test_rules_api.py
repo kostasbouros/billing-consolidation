@@ -181,6 +181,15 @@ def test_a_saved_rule_comes_back_with_its_conditions(portal: Portal) -> None:
     assert pattern == "(?!)"
 
 
+def test_a_disregarded_name_is_saved_without_the_spaces_around_it(portal: Portal) -> None:
+    name = {"field": "3dt_company", "op": "is", "value": " ACME "}
+    rules = [{"category": "disregard", "conditions": [name]}]
+    with portal.client("billing_manager") as c:
+        body = {"base_version": 1, "note": "spaces", "rules": rules}
+        assert c.post("/api/v1/rules", json=body).status_code == 201
+        assert _rules(c)["rules"][0]["conditions"] == [name | {"value": "ACME"}]
+
+
 SFM = {"field": "product", "op": "is", "value": "SFM"}
 
 
@@ -208,6 +217,10 @@ def test_a_rule_on_the_product_reaches_the_devices_without_a_match(portal: Porta
         {"category": "once", "conditions": []},
         {"category": "once", "conditions": [SFM | {"value": "  "}]},
         {"category": "once", "conditions": [SFM | {"op": "pattern"}]},
+        {
+            "category": "once",
+            "conditions": [{"field": "3dt_company", "op": "pattern", "value": ""}],
+        },
         {"category": "disregard", "conditions": [SFM]},
         {"category": "disregard", "conditions": [SFM | {"field": "3dt_company", "op": "contains"}]},
         {"category": "disregard", "conditions": [SFM | {"field": "3dt_company", "value": " "}]},

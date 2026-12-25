@@ -1232,6 +1232,7 @@
     "conditions": "Conditions (all must match)",
     "when": "Months and note",
     "always": "Every month",
+    "disregardHint": "The exact name: accents and spaces must match.",
     "addCondition": "Add condition",
     "addConditionOf": "Add condition to rule {{n}}",
     "fieldOf": "Field of condition {{c}} of rule {{n}}",

@@ -1993,7 +1993,7 @@ export interface components {
         /**
          * ConditionIo
          * @description 'pattern' is a regular expression, for the 3DT company only; the others ignore case,
-         *     accents and extra spaces.
+         *     accents and extra spaces. A disregarded company ignores only case.
          */
         ConditionIo: {
             /**

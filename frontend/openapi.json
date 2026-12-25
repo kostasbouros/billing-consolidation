@@ -1077,7 +1077,7 @@
         "type": "object"
       },
       "ConditionIo": {
-        "description": "'pattern' is a regular expression, for the 3DT company only; the others ignore case,\naccents and extra spaces.",
+        "description": "'pattern' is a regular expression, for the 3DT company only; the others ignore case,\naccents and extra spaces. A disregarded company ignores only case.",
         "properties": {
           "field": {
             "enum": [

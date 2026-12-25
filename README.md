@@ -232,10 +232,11 @@ Publishing the month again with another run replaces that month's links. Cases a
 Rules are edited by Administrators and Billing managers; mappings by Analysts too.
 
 A rule puts the 3DT devices without a match that meet **all** its conditions in its category. A
-condition has a `field` (`3dt_company`, `customer`, `product`, `ax_product`, `service`, `unit_group`,
-`tags`, `unit_status`), an `op` (`is`, `contains`, `starts_with`; they ignore case, accents and extra
+condition has a `field` (`3dt_company`, `customer`, `product`, `service`, `unit_group`, `tags`,
+`unit_status`), an `op` (`is`, `contains`, `starts_with`; they ignore case, accents and extra
 spaces) and a `value`. `pattern`, a regular expression, works on `3dt_company` only. A device without
-the field never meets the condition. A `disregard` rule is one `3dt_company` `is`.
+the field never meets the condition. A `disregard` rule is one
+`3dt_company` `is` with the exact name: only the case is ignored.
 
 ```json
 {"category": "once", "conditions": [

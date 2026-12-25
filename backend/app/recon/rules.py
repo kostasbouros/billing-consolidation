@@ -79,6 +79,8 @@ def _test(condition: Condition, category: Category | None) -> Callable[[Facts], 
     if op == "pattern":
         if name != COMPANY:
             raise ValueError("a pattern can only test the 3DT company")
+        if not condition.value:  # it would match every device
+            raise ValueError("a condition has an empty value")
         # Standby (STBY_PAT) is matched on the upper-cased name, so its patterns are case-sensitive.
         if category is Category.STANDBY:
             upper = re.compile(condition.value)
@@ -216,12 +218,8 @@ def _disregarded(entry: RuleEntry) -> str:
             "is",
         ):
             raise ValueError(f"{entry.source}: a disregarded company is one exact 3DT company")
-        name = entry.conditions[0].value.strip()
-    else:
-        name = entry.text
-    if not name:
-        raise ValueError(f"{entry.source}: a condition has an empty value")
-    return name.upper()
+        return entry.conditions[0].value.upper()
+    return entry.text.upper()
 
 
 def build_rule_set(entries: list[RuleEntry]) -> RuleSet:

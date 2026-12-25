@@ -158,12 +158,12 @@ Auditors see the queue and drawer but have no work controls. ![Auditor's menu](i
 **Rules** (Billing manager edits; Analyst and Auditor read) ![Rules](img/U-35-rules.jpg):
 
 1. Add, change or remove rules. A rule has a category and one or more conditions, which must all match:
-   - Pick the **field**: 3DT company, customer, product, AX product, 3DT service, unit group, tags or unit status. Customer is the name shown on Customers.
+   - Pick the **field**: 3DT company, customer, product, 3DT service, unit group, tags or unit status. Customer is the name shown on Customers.
    - Pick the **comparison**: is, contains or starts with. Capitals, accents and extra spaces don't matter. "Matches pattern" is for the 3DT company only, and needs a regular expression.
    - Type the **value**, or pick one of those suggested from the month in **Preview on**.
    - **Add condition** narrows the rule: customer *is* Example Transport and product *contains* SFM. For "either, or", add a second rule in the same category.
    - Months and a note are folded: choose **Every month** to set them.
-   - A disregarded company is always one exact 3DT company name.
+   - A disregarded company is always one exact 3DT company name; accents and spaces must match.
 2. Choose a published month in **Preview on**, then **Preview** (it stays off until a month is chosen). It lists the devices that would move and the headline numbers now and with the rules. ![Rules preview](img/U-36-rules-preview.jpg)
 3. While the rules differ from the saved version the page shows **Unsaved changes**, and leaving it asks first.
 4. **Save as new version** stays off until the rules as they now stand have been previewed ("Preview the rules as they are now before saving."). Describe the change in **What changed** and save; this creates the next version.

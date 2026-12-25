@@ -153,6 +153,14 @@ test("a pattern is offered for the 3DT company only", async () => {
   expect(options("Comparison of condition 1 of rule 1")).toEqual(["is", "contains", "starts_with"]);
 });
 
+test("AX product is not offered: these categories only reach devices that AX does not bill", async () => {
+  rulesApi();
+  openAt("/rules");
+  await screen.findByLabelText("Field of condition 1 of rule 1");
+  expect(options("Field of condition 1 of rule 1")).toEqual([
+    "3dt_company", "customer", "product", "service", "unit_group", "tags", "unit_status"]);
+});
+
 test("a disregarded company is one exact 3DT company", async () => {
   const api = rulesApi();
   openAt("/rules?period=2026-11");
@@ -160,6 +168,7 @@ test("a disregarded company is one exact 3DT company", async () => {
   fireEvent.change(screen.getByLabelText("Category of rule 1"), { target: { value: "disregard" } });
   expect(options("Field of condition 1 of rule 1")).toEqual(["3dt_company"]);
   expect(options("Comparison of condition 1 of rule 1")).toEqual(["is"]);
+  expect(screen.getByText("The exact name: accents and spaces must match.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Add condition to rule 1" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Preview" }));
   await screen.findByRole("region", { name: "Preview" });

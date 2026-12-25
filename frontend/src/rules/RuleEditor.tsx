@@ -16,6 +16,8 @@ const DIMENSION: Record<Condition["field"], string | null> = {
   service: "service", unit_group: "unit.unit_group", tags: "unit.tags", unit_status: null,
 };
 const FIELDS = Object.keys(DIMENSION) as Condition["field"][];
+/** These categories only reach devices that AX does not bill, so none has an AX product. */
+const NOT_BILLED = FIELDS.filter((f) => f !== "ax_product");
 const STATUSES = ["Active", "Inactive"];
 
 export const blankRule = (): Rule =>
@@ -55,6 +57,7 @@ export function RuleEditor({ rule, n, run, onChange, onRemove }: {
             onChange={(next) => setCondition(i, next)}
             onRemove={rule.conditions.length > 1 ? () => set({ conditions: rule.conditions.filter((_, j) => j !== i) }) : undefined} />
         ))}
+        {disregard && <p className="muted">{t("rules.disregardHint")}</p>}
         {!disregard && rule.conditions.length < MAX_CONDITIONS && (
           <button type="button" className="link" aria-label={t("rules.addConditionOf", { n })}
             onClick={() => set({ conditions: [...rule.conditions, blankCondition()] })}>{t("rules.addCondition")}</button>
@@ -86,7 +89,7 @@ function ConditionEditor({ condition, fixed, label, run, onChange, onRemove }: {
   const [near, setNear] = useState(false); // the box was entered: only then are values looked up
   const suggestions = useSuggestions(condition.field, condition.value, near ? run : undefined);
   const list = useId();
-  const fields = fixed ? (["3dt_company"] as const) : FIELDS;
+  const fields: Condition["field"][] = fixed ? ["3dt_company"] : NOT_BILLED;
   const ops: Condition["op"][] = fixed ? ["is"] : ["is", "contains", "starts_with"];
   if (!fixed && condition.field === "3dt_company") ops.push("pattern");
 

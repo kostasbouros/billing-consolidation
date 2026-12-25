@@ -9,7 +9,9 @@ from app.recon.rules import (
     Condition,
     Op,
     Pattern,
+    RuleEntry,
     RuleSet,
+    build_rule_set,
     company_facts,
     load_rule_files,
 )
@@ -163,3 +165,17 @@ def test_a_pattern_on_another_field_is_refused() -> None:
 def test_a_value_that_folds_to_nothing_is_refused() -> None:
     with pytest.raises(ValueError, match="empty"):
         Pattern.of(Category.ONCE, [Condition("customer", "contains", " \u0301 ")])
+
+
+def test_an_empty_pattern_is_refused_because_it_would_match_every_device() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        Pattern.compile("", Category.ONCE)
+
+
+def test_disregarded_rows_saved_with_spaces_still_load_and_match_as_they_did() -> None:
+    blank, spaced = (
+        RuleEntry("disregard", n, "", conditions=(Condition("3dt_company", "is", name),))
+        for n, name in enumerate((" ", " ACME "), start=1)
+    )
+    rules = build_rule_set([blank, spaced])
+    assert not rules.is_disregarded("ACME")
