@@ -33,5 +33,8 @@ We will record a user's category beside the outcome, not instead of it.
 - A category's total overlaps with Matched, so the two cannot be added up; the screens say so.
 - With no own category, every golden value stays the same. The engine version is 3.
 - Migrations 0020 and 0021 add columns and tables and rewrite nothing. 0021 cannot be undone while a rule or a
-  result uses an own category.
+  result uses an own category. 0022 adds the category to the Power BI views as last columns.
+- Category is a dashboard breakdown and filter (ADR 0012). Connections and subscriptions cannot use it, because
+  they count AX lines, not devices.
+- The workbook gets one sheet and two columns, always last; earlier columns keep their names and order.
 - Published months do not change until they are run and published again, oldest first.

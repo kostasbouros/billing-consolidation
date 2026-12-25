@@ -85,11 +85,11 @@ On a results screen, choose the region (Greece, International or All) in the **R
 
 | Screen or tab | File |
 |---|---|
-| Reconciliation: Products, Services, Probable swaps | the `.xlsx` workbook (all six sheets) |
+| Reconciliation: Products, Services, Probable swaps | the `.xlsx` workbook (all seven sheets) |
 | Reconciliation: Unexplained, Active-units check, Overdue billing | a `.csv` of that tab |
 | Customers | a `.csv` of the customer list |
 
-The Unexplained file ends with `marked_product` and `marked_status`: what was set by hand on Devices.
+The Unexplained file ends with `marked_product` and `marked_status`, set by hand on Devices, and `category_name`, your own category. The workbook's last sheet, **By category**, lists your own categories. Files use the English category names.
 
 A CSV of the whole device list can be made through the API only.
 
@@ -179,7 +179,7 @@ Older versions can be opened read-only.
 4. **Preview**. *Devices per category* counts every device the category reaches, matched ones included. The figures above it show how many leave Unexplained and AX only.
 5. Save, then run and publish each month you want changed, oldest first.
 
-To see its devices, choose the **Category** on Devices. **Up** and **Down** change the order; if two categories have a matching rule, the higher one wins. To rename one, type over its name: the new name also shows in past months. To delete one, first remove its rules or move them to another category. Past months that used it keep showing it.
+To see its devices, choose the **Category** on Devices. **Up** and **Down** change the order; if two categories have a matching rule, the higher one wins. To rename one, type over its name: the new name also shows in past months. To delete one, first remove its rules or move them to another category. Past months that used it keep showing it. On a dashboard with the builder on, choose *Category* under **Split by** or **Filter**; it appears once you have a category.
 
 ## 3.8 If you are a Viewer
 
