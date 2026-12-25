@@ -87,6 +87,10 @@ def _test(condition: Condition, category: Category | None) -> Callable[[Facts], 
             upper = re.compile(condition.value)
             return lambda facts: upper.match(_company(facts).upper()) is not None
         regex = re.compile(condition.value, re.IGNORECASE)
+        # Own categories also reach AX only devices, which have no company: an empty value never
+        # matches. The built-in ones keep testing it as an empty name, as they always did.
+        if category is None:
+            return lambda facts: bool(_company(facts)) and bool(regex.search(_company(facts)))
         return lambda facts: regex.search(_company(facts)) is not None
     wanted = fold(condition.value)
     if not wanted:
@@ -107,7 +111,7 @@ def _test(condition: Condition, category: Category | None) -> Callable[[Facts], 
 
 
 def _company(facts: Facts) -> str:
-    """A pattern also tests a device without a company, as an empty name."""
+    """A built-in category's pattern also tests a device without a company, as an empty name."""
     return next(iter(facts.get(COMPANY, ())), "").strip()
 
 

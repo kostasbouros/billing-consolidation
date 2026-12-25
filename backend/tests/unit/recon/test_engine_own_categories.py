@@ -140,3 +140,16 @@ def test_an_active_unit_nobody_bills_is_listed_under_its_category() -> None:
     assert (found.finding, found.category) == (ActiveFinding.OWN_CATEGORY, "K")
     (built_in,) = run([], [], rule_set(own("K", ACME), once="ACME"), [unit("9")]).active_units
     assert (built_in.finding, built_in.category) == (ActiveFinding.ONCE, None)
+
+
+def test_a_pattern_never_reaches_a_device_without_a_company() -> None:
+    """Review Focus 2: "everything not ACME" must not take every AX only device with it."""
+    lines, billed = [inv("1"), inv("2", company="OTHER"), inv("4", company="")], [ax("3")]
+    for pattern in ("^(?!ACME)", "^$|OTHER"):
+        rules = rule_set(own("K", Condition("3dt_company", "pattern", pattern)))
+        assert by_key(run(lines, billed, rules)) == {
+            "1": (Outcome.UNEXPLAINED, None),
+            "2": (Outcome.OWN_CATEGORY, "K"),
+            "3": (Outcome.AX_ONLY, None),
+            "4": (Outcome.UNEXPLAINED, None),
+        }, pattern
