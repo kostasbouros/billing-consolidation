@@ -3,7 +3,16 @@ from pathlib import Path
 import pytest
 
 from app.recon.period import Period
-from app.recon.rules import DEFAULT_RULES_DIR, Category, Pattern, RuleSet, load_rule_files
+from app.recon.rules import (
+    DEFAULT_RULES_DIR,
+    Category,
+    Condition,
+    Op,
+    Pattern,
+    RuleSet,
+    company_facts,
+    load_rule_files,
+)
 
 RULES_DIR = DEFAULT_RULES_DIR
 NOV = Period.parse("2026-11")
@@ -59,13 +68,13 @@ def test_disregarded_is_an_exact_trimmed_match_in_any_case(
 def test_classify_returns_the_first_matching_category(
     rules: RuleSet, company: str, category: Category | None
 ) -> None:
-    assert rules.classify(company, NOV) is category
+    assert rules.classify(company_facts(company), NOV) is category
 
 
 def test_categories_are_tried_in_plan_order() -> None:
     both = {c: (Pattern.compile("ACME", c),) for c in Category}
     rules = RuleSet(disregarded=frozenset(), patterns=both)
-    assert rules.classify("ACME", NOV) is Category.ROUTES
+    assert rules.classify(company_facts("ACME"), NOV) is Category.ROUTES
     assert list(Category) == [Category.ROUTES, Category.TEMPLATE, Category.STANDBY, Category.ONCE]
 
 
@@ -82,8 +91,8 @@ def test_a_pattern_applies_only_within_its_valid_periods() -> None:
         disregarded=frozenset(),
         patterns={Category.ROUTES: (expired, future), Category.TEMPLATE: (current,)},
     )
-    assert rules.classify("ACME", NOV) is Category.TEMPLATE
-    assert rules.classify("ACME", Period.parse("2026-12")) is Category.ROUTES
+    assert rules.classify(company_facts("ACME"), NOV) is Category.TEMPLATE
+    assert rules.classify(company_facts("ACME"), Period.parse("2026-12")) is Category.ROUTES
 
 
 def test_loader_refuses_an_invalid_regex(tmp_path: Path) -> None:
@@ -96,9 +105,61 @@ def test_loader_refuses_an_invalid_regex(tmp_path: Path) -> None:
 
 def test_standby_matches_at_the_start_even_without_a_caret() -> None:
     pattern = Pattern.compile("WUC#", Category.STANDBY)
-    assert pattern.matches("wuc#1")
-    assert not pattern.matches("SHOP WUC#1")
+    assert pattern.matches(company_facts("wuc#1"))
+    assert not pattern.matches(company_facts("SHOP WUC#1"))
 
 
 def test_other_categories_match_anywhere_in_the_name() -> None:
-    assert Pattern.compile("XPO", Category.ROUTES).matches("THE xpo GROUP")
+    assert Pattern.compile("XPO", Category.ROUTES).matches(company_facts("THE xpo GROUP"))
+
+
+@pytest.mark.parametrize(
+    ("op", "value", "name", "expected"),
+    [
+        ("is", "g4s kenya  limited", "G4S Kenya Limited", True),
+        ("is", "G4S Kenya", "G4S Kenya Limited", False),
+        ("contains", "kenya", "G4S Kenya Limited", True),
+        ("starts_with", "kenya", "G4S Kenya Limited", False),
+        ("starts_with", "g4s k", " G4S Kenya Limited", True),
+        ("contains", "ΑΘΗΝΑ", "Δήμος Αθήνας", True),
+    ],
+)
+def test_a_condition_ignores_case_accents_and_extra_spaces(
+    op: Op, value: str, name: str, expected: bool
+) -> None:
+    rule = Pattern.of(Category.ONCE, [Condition("customer", op, value)])
+    assert rule.matches({"customer": (name,)}) is expected
+
+
+def test_every_condition_must_match_and_one_of_several_values_is_enough() -> None:
+    rule = Pattern.of(
+        Category.ONCE,
+        [Condition("customer", "is", "ACME"), Condition("service", "is", "Google")],
+    )
+    assert rule.matches({"customer": ("ACME",), "service": ("Basic", "Google")})
+    assert not rule.matches({"customer": ("ACME",), "service": ("Basic",)})
+
+
+def test_a_missing_or_empty_value_never_matches() -> None:
+    rule = Pattern.of(Category.ONCE, [Condition("product", "contains", "a")])
+    assert not rule.matches({})
+    assert not rule.matches({"product": ("",)})
+
+
+def test_a_company_pattern_still_tests_a_device_without_a_company() -> None:
+    assert Pattern.compile("^$", Category.ONCE).matches(company_facts(None))
+
+
+def test_a_rule_without_conditions_is_refused() -> None:
+    with pytest.raises(ValueError, match="no condition"):
+        Pattern.of(Category.ONCE, [])
+
+
+def test_a_pattern_on_another_field_is_refused() -> None:
+    with pytest.raises(ValueError, match="3DT company"):
+        Pattern.of(Category.ONCE, [Condition("customer", "pattern", "ACME")])
+
+
+def test_a_value_that_folds_to_nothing_is_refused() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        Pattern.of(Category.ONCE, [Condition("customer", "contains", " \u0301 ")])

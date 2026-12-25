@@ -16,11 +16,11 @@ from app.imports.keys import device_key, latin, vehicle_key
 from app.imports.units import Unit, UnitListing
 from app.recon.billing import BillingFlag, billing_flags
 from app.recon.period import Period, is_active_in
-from app.recon.rules import Category, RuleSet
+from app.recon.rules import Category, Facts, FieldName, RuleSet
 
 CHARGE = "ΧΡΕΩΣΗ"
 # Recorded on each run. Raise it with any change that can alter a result.
-ENGINE_VERSION = "2"
+ENGINE_VERSION = "3"
 
 
 class Outcome(StrEnum):
@@ -326,10 +326,63 @@ def reconcile(
     for key in ax_only:
         outcome[key] = Outcome.AX_ONLY
 
+    # Step 8, this early because rules can test the customer: a 3DT device without an AX line takes
+    # the AX customer its company is most often matched to by id (ties: lowest code); otherwise
+    # its 3DT company.
+    pairs = Counter(
+        (td[key].company, ax_side[key].first.billing_customer_code)
+        for key in td
+        if outcome[key] is Outcome.MATCHED_ID and ax_side[key].first.billing_customer_code
+    )
+    company_customer: dict[str | None, str] = {}
+    for (company, code), _ in sorted(pairs.items(), key=lambda p: (-p[1], p[0][1] or "")):
+        if code is not None:
+            company_customer.setdefault(company, code)
+    # A confirmed mapping (Phase 7 mapping queue) wins over the most-often-matched guess.
+    if customer_map:
+        companies = {d.company for d in td.values()} | {u.company for u in unit_rows.values()}
+        for company in companies:
+            mapped = customer_map.get(company_key(company)) if company else None
+            if mapped is not None:
+                company_customer[company] = mapped
+    # A customer's name, as app.db.results.customer_names shows it: the last in sort order.
+    customer_name: dict[str, str] = {}
+    for d in ax_side.values():
+        code, name = d.first.billing_customer_code, (d.first.billing_customer_name or "").strip()
+        if code is not None and name:
+            customer_name[code] = max(name, customer_name.get(code, ""))
+
+    def facts(key: str) -> Facts:
+        """What the rules can test. The company is the invoice's, or the listing's for a unit that
+        is on neither side."""
+        unit = unit_rows.get(key)
+        device, axd = td.get(key), ax_side.get(key)
+        company = device.company if device is not None else None
+        if device is None and axd is None and unit is not None:
+            company = unit.company
+        code = axd.first.billing_customer_code if axd is not None else None
+        if code is None:
+            code = company_customer.get(company)
+        customer = company if code is None else customer_name.get(code, code)
+        found: dict[FieldName, Iterable[str | None]] = {
+            "3dt_company": (company,),
+            "customer": (customer,),
+            "service": device.services if device is not None else (),
+            "ax_product": axd.products if axd is not None else (),
+        }
+        if unit is not None:
+            found |= {
+                "product": (unit.product_info,),
+                "unit_group": (unit.unit_group,),
+                "tags": (unit.tags,),
+                "unit_status": (unit.status,),
+            }
+        return {name: tuple(v for v in values if v) for name, values in found.items()}
+
     # Step 4: rules, in plan order, on what is left of the 3DT side.
-    for key, device in td.items():
+    for key in td:
         if outcome[key] is Outcome.UNEXPLAINED:
-            category = rules.classify(device.company or "", period)
+            category = rules.classify(facts(key), period)
             if category is not None:
                 outcome[key] = RULE_OUTCOME[category]
     td_only = [key for key in td if outcome[key] is Outcome.UNEXPLAINED]
@@ -390,24 +443,6 @@ def reconcile(
         if outcome[key] is Outcome.UNEXPLAINED
     }
 
-    # Step 8: a 3DT device without an AX line takes the AX customer its company is most often
-    # matched to by id (ties: lowest code); otherwise its 3DT company.
-    pairs = Counter(
-        (td[key].company, ax_side[key].first.billing_customer_code)
-        for key in td
-        if outcome[key] is Outcome.MATCHED_ID and ax_side[key].first.billing_customer_code
-    )
-    company_customer: dict[str | None, str] = {}
-    for (company, code), _ in sorted(pairs.items(), key=lambda p: (-p[1], p[0][1] or "")):
-        if code is not None:
-            company_customer.setdefault(company, code)
-    # A confirmed mapping (Phase 7 mapping queue) wins over the most-often-matched guess.
-    if customer_map:
-        for company in {d.company for d in td.values()}:
-            mapped = customer_map.get(company_key(company)) if company else None
-            if mapped is not None:
-                company_customer[company] = mapped
-
     devices = [
         _with(
             key,
@@ -431,7 +466,7 @@ def reconcile(
         if key in ax_side:
             continue
         company = row.company or ""
-        category = rules.classify(company, period)
+        category = rules.classify(facts(key), period)
         unit_names = unit_name_keys(row.unit_name)
         if rules.is_disregarded(company):
             found = ActiveFinding.G4S_INTERNAL
