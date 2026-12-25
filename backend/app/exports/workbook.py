@@ -66,9 +66,10 @@ DEVICE_DETAIL = [
 ]
 PROBABLE_SWAPS = ["k_3dT", "unit", "td_co", "k_AX", "veh_AX", "ax_cust_AX", "p_td"]
 CUSTOMER_NAME_MAP = ["td_co", "ax_cust", "n"]
-# A category users made sits beside the outcome (ADR 0016), so here every outcome is counted, the
-# one left out of the figures too: for all regions, Total is what the Devices screen lists for it.
-BY_CATEGORY = ["category", *(o.value for o in Outcome), "Total"]
+# A category users made sits beside the outcome (ADR 0016), so here every outcome is counted but the
+# one that is in no figure. Device detail and the Devices screen still list those devices.
+COUNTED = [o for o in Outcome if o is not LEFT_OUT]
+BY_CATEGORY = ["category", *(o.value for o in COUNTED), "Total"]
 GAP_FLAGS = {"3dt_bills_more", "ax_bills_more", "same_count_different_units"}
 Key = tuple[str, bool]
 
@@ -220,7 +221,7 @@ def _by_category(devices: Sequence[DeviceResult], names: Mapping[str, str]) -> l
     for d in devices:
         if d.category is not None:
             counts.setdefault(d.category, Counter())[d.outcome] += 1
-    rows = [[names[k], *(n[o] for o in Outcome), n.total()] for k, n in counts.items()]
+    rows = [[names[k], *(n[o] for o in COUNTED), n.total()] for k, n in counts.items()]
     return sorted(rows, key=lambda r: str(r[0]))
 
 
@@ -307,7 +308,7 @@ def build_workbook(
         ("Device detail", DEVICE_DETAIL, _device_detail(kept, category_names)),
         ("Probable swaps", PROBABLE_SWAPS, _probable_swaps(kept)),
         ("Customer name map", CUSTOMER_NAME_MAP, _name_map(kept)),
-        ("By category", BY_CATEGORY, _by_category(kept, category_names)),
+        ("By category", BY_CATEGORY, _by_category(counted, category_names)),
     ]
     book = Workbook()
     book.remove(book.active)

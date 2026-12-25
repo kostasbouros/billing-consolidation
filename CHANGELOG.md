@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Own categories: the By category sheet of the Excel workbook no longer counts "Inactive, not billed" devices, which are in no other figure; Excel and CSV files mark a deleted category "(deleted)"; a widget sorted by category name follows the language on screen; names that fail to load are asked for again, and a failed reload keeps those already shown.
+- Rules page: changing a rule to Disregarded company and back brings its other conditions back; removing a rule no longer opens the months of the next one; moving a category to the top or bottom keeps the keyboard focus in its row.
 - Publishing a month again no longer opens a second review case for a device whose case for that month is already closed, or that is "Inactive, not billed" in a newer published month. Before, publishing an older month again on its own did this until the newer months were published again too.
 - A sorted column's arrow is no longer read out as part of its name by a screen reader; the sort order is announced instead.
 - "Unexplained for 2+ months" no longer takes seconds just after a run, before the database has gathered statistics on the new rows.

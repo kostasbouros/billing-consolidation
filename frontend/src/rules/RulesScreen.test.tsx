@@ -422,3 +422,44 @@ test("without rules:edit the categories are read-only", async () => {
   expect(rule.textContent).toContain("Group");
   expect(rule.textContent).toContain("All devices");
 });
+
+const twoConditions = { ...RULES, rules: [{ ...RULES.rules[0]!, conditions: [
+  { field: "customer", op: "is", value: "ACME SA" }, { field: "3dt_company", op: "contains", value: "acme" }] }] };
+
+test("Disregarded company keeps the company, and switching back brings every condition back", async () => {
+  const api = rulesApi({ "GET /api/v1/rules": { status: 200, body: twoConditions } });
+  openAt("/rules?period=2026-11");
+  const pick = await screen.findByLabelText("Category of rule 1");
+  const value = (n: number) => (screen.getByLabelText(`Value of condition ${n} of rule 1`) as HTMLInputElement);
+  fireEvent.change(pick, { target: { value: "disregard" } });
+  expect(value(1).value).toBe("acme");
+  expect(screen.queryByLabelText("Value of condition 2 of rule 1")).toBeNull();
+  fireEvent.change(value(1), { target: { value: "acme 2" } });
+  fireEvent.change(pick, { target: { value: "once" } });
+  preview();
+  await waitFor(() => expect(sentDraft(api)?.rules[0]).toMatchObject({ category: "once", conditions: [
+    { field: "customer", op: "is", value: "ACME SA" }, { field: "3dt_company", op: "contains", value: "acme 2" }] }));
+});
+
+test("removing a rule does not open the months of the next one", async () => {
+  rulesApi({ "GET /api/v1/rules": { status: 200, body: WITH_OWN } });
+  openAt("/rules");
+  (await screen.findByLabelText("From month of rule 1")).closest("details")!.open = true;
+  fireEvent.click(screen.getByRole("button", { name: "Remove rule 1" }));
+  expect((screen.getByLabelText("Value of condition 1 of rule 1") as HTMLInputElement).value).toBe("ACME SA");
+  expect(screen.getByLabelText("From month of rule 1").closest("details")!.open).toBe(false);
+});
+
+test("a category moved to the top or bottom keeps the keyboard focus in its row", async () => {
+  rulesApi({ "GET /api/v1/rules": { status: 200, body: { ...WITH_OWN, categories: [GROUP, DEMO, { key: "x", name_el: "Χ", name_en: "Third" }] } } });
+  openAt("/rules");
+  const press = (name: string) => { const b = screen.getByRole("button", { name }); b.focus(); fireEvent.click(b); };
+  await screen.findByRole("button", { name: "Move Group down" });
+  press("Move Group down");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Move Group down" }));
+  press("Move Group down");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Move Group up" }));
+  press("Move Demo units down");
+  press("Move Demo units up");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Move Demo units down" }));
+});

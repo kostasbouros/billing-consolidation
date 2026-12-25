@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { setLanguage } from "../i18n";
 import { fakeApi } from "../testing/fakeApi";
 import { loadDashboard, saveDashboard, useWidgetData, type Widget } from "./api";
 
@@ -187,4 +188,21 @@ test("a failed refresh fails that widget only; a measure's title is not asked ab
   api.replies[URL12] = { status: 500 };
   rerender(<RetryProbe widgets={[KPI, { ...m, config: { measure: "matched" } }]} />);
   expect(await screen.findByText("k1=ok,m1=error")).toBeTruthy();
+});
+
+test("a split by category is asked for in the screen's language, and again when that changes", async () => {
+  const api = fakeApi({ "POST /api/v1/runs/12/widget-data": { status: 200, body: { results: [] } } });
+  const measure = (id: string, break_down_by: string) =>
+    ({ id, type: "measure", version: 1, x: 0, y: 0, w: 4, h: 4, config: { measure: "devices", break_down_by, sort: "label" } }) as Widget;
+  const widgets = [measure("c", "category"), measure("p", "product")];
+  setLanguage("el");
+  try {
+    render(<Probe run={12} widgets={widgets} />);
+    const asked = () => api.calls.map((c) => (c.body as { widgets: { id: string; language?: string }[] }).widgets.map((w) => [w.id, w.language]));
+    await waitFor(() => expect(asked()).toEqual([[["c", "el"], ["p", undefined]]]));
+    act(() => setLanguage("en"));
+    await waitFor(() => expect(asked()[1]).toEqual([["c", "en"]]));
+  } finally {
+    act(() => setLanguage("en"));
+  }
 });

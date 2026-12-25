@@ -3686,6 +3686,8 @@ export interface components {
             };
             /** Id */
             id: string;
+            /** Language */
+            language?: ("el" | "en") | null;
             /** Type */
             type: string;
             /** Version */

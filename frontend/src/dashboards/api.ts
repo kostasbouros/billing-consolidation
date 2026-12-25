@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { problemTitle } from "../admin/problem";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -47,12 +48,14 @@ export async function saveDashboard(
 
 export type WidgetDataError = "noRun" | "noResults" | "unreachable";
 
-/** What is asked about a widget: not its place, nor the title someone gave a measure. */
-type Asked = Pick<Widget, "id" | "type" | "version"> & { config: Record<string, unknown> };
-function askedOf({ id, type, version, config }: Widget): Asked {
+/** What is asked about a widget: not its place, nor the title someone gave a measure. A split by
+ * category has names in two languages, and the server sorts by the one asked for. */
+type Asked = Pick<Widget, "id" | "type" | "version"> & { config: Record<string, unknown>; language?: "el" | "en" };
+function askedOf({ id, type, version, config }: Widget, language: "el" | "en"): Asked {
   const about: Record<string, unknown> = { ...config };
   if (type === "measure") delete about.title;
-  return { id, type, version, config: about };
+  const named = type === "measure" && about.break_down_by === "category";
+  return { id, type, version, config: about, ...(named ? { language } : {}) };
 }
 
 type Answered = { key: string; config: Record<string, unknown>; result: WidgetResult };
@@ -68,7 +71,9 @@ export function useWidgetData(runId: number | undefined, widgets: Widget[]): {
   results?: Record<string, WidgetResult>; error?: WidgetDataError; retry: (id: string) => void;
   refreshing: (id: string) => boolean; answered: (id: string) => Record<string, unknown> | undefined;
 } {
-  const asked = useMemo(() => JSON.stringify(widgets.map(askedOf)), [widgets]);
+  const { i18n } = useTranslation();
+  const language = i18n.language === "el" ? "el" : "en"; // a language added later shows English names
+  const asked = useMemo(() => JSON.stringify(widgets.map((w) => askedOf(w, language))), [widgets, language]);
   const [state, setState] = useState<State>({ held: {} });
   const last = useRef(state);
   function put(next: State) {

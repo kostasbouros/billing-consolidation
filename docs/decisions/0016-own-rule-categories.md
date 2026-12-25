@@ -38,3 +38,9 @@ We will record a user's category beside the outcome, not instead of it.
   they count AX lines, not devices.
 - The workbook gets one sheet and two columns, always last; earlier columns keep their names and order.
 - Published months do not change until they are run and published again, oldest first.
+
+## Addendum (2026-12-25): Excel and sorting
+The owner decided that "Inactive, not billed" devices are not a figure of the By category sheet: it has no column
+for them and Total leaves them out. Device detail and the Devices screen still list them. Excel and CSV files mark a
+deleted category "(deleted)", as the screens do. A widget split by category is sorted by the names of the language on
+screen, ignoring accents and capitals; the web app sends that language with the widget.

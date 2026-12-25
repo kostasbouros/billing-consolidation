@@ -50,6 +50,7 @@ class WidgetIn(BaseModel):
     type: str
     version: int
     config: dict[str, Any] = {}
+    language: measures.Language | None = None  # orders the names of categories; None: English
 
 
 class WidgetDataIn(BaseModel):
@@ -109,7 +110,9 @@ async def widget_data(
             # A session of its own: a query past its time limit costs the whole connection, not
             # only its savepoint, so the next widget must not share it.
             async with sm() as db:
-                data = await _data(db, run, w.type, config.model_dump(), now.date())
+                data = await _data(
+                    db, run, w.type, config.model_dump(), now.date(), w.language or "en"
+                )
         except Exception as exc:  # whatever went wrong, the other widgets still answer
             code: WidgetError = "timeout" if isinstance(exc, TimeoutError) else "query_failed"
             out.append(_failed(w, code, _clock() - begun, type(exc).__name__))
@@ -126,7 +129,12 @@ def _failed(w: WidgetIn, code: WidgetError, seconds: float, why: str = "-") -> W
 
 
 async def _data(
-    db: AsyncSession, run: ReconRun, type_: str, config: dict[str, Any], today: date
+    db: AsyncSession,
+    run: ReconRun,
+    type_: str,
+    config: dict[str, Any],
+    today: date,
+    language: measures.Language,
 ) -> dict[str, Any] | None:
     f = results.DeviceFilter.of(config.get("filters", {}), config.get("blank", ()))
     if type_ == MEASURE:
@@ -137,10 +145,10 @@ async def _data(
         if any(over):
             months, years, change = over
             by_month = await measures.over_months(
-                db, run, measure, f, split, sort, limit, months, today, years, change
+                db, run, measure, f, split, sort, limit, months, today, years, change, language
             )
             return {**by_month, "chart": config["chart"] or ("table" if split else "bar")}
-        got = await measures.data(db, run, measure, f, split, sort, limit, today)
+        got = await measures.data(db, run, measure, f, split, sort, limit, today, language)
         return {**got, "chart": config["chart"] or ("bar" if split else "number")}
     if type_ == "kpi_card":
         name = config["kpi"]
