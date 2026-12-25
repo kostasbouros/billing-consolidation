@@ -161,6 +161,9 @@ After recovery, run `SELECT pg_wal_replay_resume();` and then the drill.
   with one (target 2 s), or up to 1.8 s when split by a column of the files. Connections and
   subscriptions are counted from twelve agreements files: 1.0 s, and 2.0 to 2.1 s by customer, the
   slowest split (targets 1.1 s and 2.2 s, accepted by the owner on 2026-12-25).
+  With 20 own categories holding two devices in three, a category split or filter answered in 0.6 s or
+  less over twelve months. One busy run measured 2.7 s for connections by customer; eight repeats
+  measured 1.6 to 2.0 s, so repeat a single slow result before looking for a cause.
 - **Growth over years** needs files as old as the comparison: `retention_months` (24 by default) deletes
   older months, so for three or five years raise it before those months are deleted (ADR 0014).
 - **Widgets proposed by the AI** (ADR 0013): on when both `DASHBOARD_BUILDER` and the AI are on. The

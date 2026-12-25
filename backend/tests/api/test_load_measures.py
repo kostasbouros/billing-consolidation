@@ -4,7 +4,7 @@ The fixture month's result rows are copied in the database SCALE times with a su
 then the whole month is copied to the eleven before it: about 18,000 invoice devices a month.
 Faster than importing twelve months (test_load_twelve_months.py), and the queries see the same.
 
-Local, no cost, about five minutes: `uv run pytest -m load tests/api/test_load_measures.py -s`.
+Local, no cost, about six minutes: `uv run pytest -m load tests/api/test_load_measures.py -s`.
 """
 
 import asyncio
@@ -51,8 +51,23 @@ def _copy(portal: Portal, table: str, change: dict[str, str], source: str) -> No
     portal.query(f"INSERT INTO {into} SELECT {chosen} FROM {source} RETURNING 1")  # noqa: S608
 
 
+def _categories(portal: Portal, run_id: int) -> None:
+    """Two devices in three fall in one of twenty categories users made (ADR 0016)."""
+    portal.query(
+        "INSERT INTO core.rule_category (key, name_el, name_en) "
+        "SELECT 'c' || n, 'Κατηγορία ' || n, 'Category ' || n FROM generate_series(1, 20) n "
+        "RETURNING 1"
+    )
+    portal.query(
+        "UPDATE recon.device_result d SET category_id = c.id FROM core.rule_category c "
+        "WHERE d.run_id = :r AND d.id % 3 <> 0 AND c.key = 'c' || (d.id % 20 + 1) RETURNING 1",
+        r=run_id,
+    )
+
+
 def _twelve_months(portal: Portal, scale: int = SCALE, run_id: int | None = None) -> int:
     run_id = run_id or _ran(portal)
+    _categories(portal, run_id)  # before the copies, which keep them
     with portal.client("billing_manager") as c:
         assert _publish(c, run_id).status_code == 200
     _copy(
@@ -82,7 +97,7 @@ def _twelve_months(portal: Portal, scale: int = SCALE, run_id: int | None = None
 def _widgets(n: int) -> list[dict[str, Any]]:
     """Every measure with every split it allows, the splits in turn, up to n of them."""
     splits: list[tuple[str, str | None]] = [(m.key, None) for m in MEASURES.values()]
-    for i in range(8):
+    for i in range(max(len(m.breakdowns) for m in MEASURES.values())):
         splits += [(m.key, m.breakdowns[i]) for m in MEASURES.values() if i < len(m.breakdowns)]
     # Every seventh one, going round, so that ten widgets are a mix too.
     chosen = [splits[(i * 7) % len(splits)] for i in range(n)]
@@ -271,6 +286,25 @@ def test_growth_of_devices_over_twelve_months_is_quick(portal: Portal) -> None:
         ("td_devices", "product", OVER),
         ("unexplained", "customer", FALLS),
         ("stuck_unexplained", "service", OVER),
+    ]
+    _is_quick(_growth_times(portal, run_id, asked))
+
+
+def test_devices_by_category_over_twelve_months_are_quick(portal: Portal) -> None:
+    portal.app.dependency_overrides[get_builder_enabled] = lambda: True
+    run_id = _twelve_months(portal)
+    in_one = {"filters": {"category": "c5"}}
+    ((devices, placed),) = portal.query(
+        "SELECT count(*), count(category_id) FROM recon.device_result WHERE run_id = :r", r=run_id
+    )
+    assert placed > devices / 2, (devices, placed)
+    asked: list[tuple[str, str | None, dict[str, Any]]] = [
+        ("devices", "category", {}),
+        ("devices", "category", OVER),
+        ("td_devices", "category", OVER),
+        ("ax_only", "category", FALLS),
+        ("td_devices", None, {**OVER, **in_one}),
+        ("td_devices", "customer", {**OVER, **in_one}),
     ]
     _is_quick(_growth_times(portal, run_id, asked))
 
