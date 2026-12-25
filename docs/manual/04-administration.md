@@ -99,7 +99,7 @@ Each field shows its range ("From 5 to 1440"). A value outside it is stopped by 
 - Imports, runs, exports, retention purges (`retention.purge`) and folder imports (user agent `folder-import`) are recorded.
 - Removing a file is `import.remove`, with its name and how many runs and exports went with it. Deleting a month is `period.delete`. Matching columns by hand is `import.match`, with the kind of file and how many columns were chosen, not the headings or any value.
 - Marking devices by hand is `device.mark` and taking it back `device.mark_undo`: the product, the status and the number of devices and cases, not which devices.
-- It never holds IMEIs, note text, rule patterns or company names.
+- It never holds IMEIs, note text, rule patterns, category names or company names.
 
 ## 4.6 Environment reference
 
@@ -234,4 +234,4 @@ uv run pytest -q tests/unit                              # fast tests
 uv run pytest -q tests/api                               # database tests (Postgres running)
 ```
 
-**Outcome names** are the engine's own: for example `matched_id`, `matched_vehicle` and `unexplained`. `inactive_not_billed` is a device on the 3DT invoice that AX does not bill and that is Inactive in the unit listing; no figure counts it. A full glossary of outcomes is not in this edition (see the review notes).
+**Outcome names** are the engine's own: for example `matched_id`, `matched_vehicle` and `unexplained`. `inactive_not_billed` is a device on the 3DT invoice that AX does not bill and that is Inactive in the unit listing; no figure counts it. `own_category` is a device without a match that a user's own category explains. A full glossary of outcomes is not in this edition (see the review notes).

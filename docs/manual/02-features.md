@@ -188,6 +188,11 @@ Publishing a month opens a case for each unexplained device, or adds the month t
 ## 2.8 Rules and mappings
 
 - **Rules:** a rule puts devices in a category by one or more conditions on the 3DT company, customer, product, 3DT service, unit group, tags or unit status. Classification rules are versioned. Edit them, preview them on a published month (devices that would move, headline numbers now and with the rules), then save with a note. A save is refused if another version was saved meanwhile. The next run uses the latest version; published runs never change.
+- **Own categories:** besides the five built-in categories (Disregarded company, Invoiced through routes, Template, Standby, Invoiced once), a Billing manager or Administrator can create others, with a Greek and an English name. Their rules can also test the AX product, and reach all devices that meet them or only those without a match. An own category sits beside the match result:
+  - A matched device stays matched and also shows the category, so Match % never changes. Devices with a built-in category, an ended line or *Inactive, not billed* keep their outcome too.
+  - An Unexplained or AX only device gets the outcome **Own category**, and no new case opens for it. A case already open stays until someone closes it.
+  - A device has one own category at most: the first in the list with a matching rule.
+  - A category's total can include matched devices, so don't add it to Matched.
 - **Mappings:** 3DT companies with no AX customer are listed with suggestions. A confirmed mapping puts the company's devices under that AX customer in later runs' customer roll-up. It never changes a device's outcome or a published run.
 
 ## 2.9 Exports and Power BI

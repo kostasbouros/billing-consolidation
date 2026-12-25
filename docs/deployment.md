@@ -67,6 +67,9 @@ sudo docker compose -f docker-compose.yml -f deploy/compose.prod.yml up -d --bui
 The `migrate` service applies new migrations before the API and worker start. Migrations only
 add, so the previous version still runs on the upgraded schema while the new one starts.
 
+Migration 0021 (own categories) cannot be downgraded while a rule or a result uses an own category; to go back
+after that, restore the backup.
+
 ## 4. Backups
 
 Add both jobs to root's crontab (`sudo crontab -e`):

@@ -58,6 +58,8 @@ described in [the README's web app section](../README.md#the-web-app).
    **Devices**: filter, *Select all*, then choose a product, a status or both.
 7. **Map new companies** under **Rules & mappings → Mappings**, so that next month's run rolls
    their devices up to the right AX customer.
+   To group devices yourself, for example a whole customer, add a category and a rule under
+   **Rules & mappings → Rules**, then run and publish the month again.
 8. **Export** the workbook for the month if it is needed outside the portal.
 9. **Lock** the month once it is final. A locked month refuses new files, runs and publishing.
    Only an Administrator can unlock it.

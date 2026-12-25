@@ -171,6 +171,16 @@ Auditors see the queue and drawer but have no work controls. ![Auditor's menu](i
 
 Older versions can be opened read-only.
 
+**Your own categories** (Billing manager), for example one for a whole customer:
+
+1. Under **Categories**, choose **Add category** and type its Greek and English names.
+2. Choose **Add rule**. In **Category** pick your category, and in **Applies to** pick *All devices* or *Only devices without a match*.
+3. Set the condition, for example customer *is* Example Transport. An own category can also test the AX product.
+4. **Preview**. *Devices per category* counts every device the category reaches, matched ones included. The figures above it show how many leave Unexplained and AX only.
+5. Save, then run and publish each month you want changed, oldest first.
+
+To see its devices, choose the **Category** on Devices. **Up** and **Down** change the order; if two categories have a matching rule, the higher one wins. To rename one, type over its name: the new name also shows in past months. To delete one, first remove its rules or move them to another category. Past months that used it keep showing it.
+
 ## 3.8 If you are a Viewer
 
 You see the dashboards and the published months, and nothing else. Reconciliation, Customers, Devices and Trends show published runs only. You can build, copy and share your own dashboards. If you open a link to an unpublished run, you get the default month instead. ![Reconciliation as Viewer: no Export, no Write summary](img/U-41-viewer-reconciliation.jpg)
