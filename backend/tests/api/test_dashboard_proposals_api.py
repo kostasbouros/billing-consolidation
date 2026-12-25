@@ -27,6 +27,9 @@ def _w(**given: Any) -> dict[str, Any]:
         "measure": "",
         "break_down_by": "",
         "months": 0,
+        "years": 0,
+        "change": "",
+        "sort": "",
         "chart": "",
         "rows": 0,
         "filters": [],
@@ -85,6 +88,28 @@ def _answer(portal: Portal, c: TestClient, run_id: int, ai: FakeAi, text: str = 
     assert c.get(url).json()["status"] == "waiting"
     _work(portal, ai)
     return c.get(url).json()
+
+
+def test_the_owners_request_for_growth_gives_a_widget_with_figures(
+    portal: Portal, run_id: int
+) -> None:
+    """Their own words of 25 December 2026, answered "Not possible" before ADR 0014."""
+    text = (
+        "a widget to show the per year, month and product growth or loss in percentage and values"
+    )
+    growth = {"months": 12, "years": 2, "change": "previous"}
+    ai = FakeAi(_w(measure="connections", break_down_by="product", **growth))
+    with portal.client("analyst") as c:
+        got = _answer(portal, c, run_id, ai, text)
+        assert (got["status"], got["refused"]) == ("ready", [])
+        (w,) = got["widgets"]
+        widget = {"id": "a", "type": w["type"], "version": w["version"], "config": w["config"]}
+        (result,) = _data(c, run_id, widget)
+    assert result["status"] == "ok"
+    assert [(m["period"], m["year"], m["value"]) for m in result["data"]["months"]] == [
+        ("2026-11", None, 146),
+        ("2026-11", 2026, 146),
+    ]
 
 
 def test_a_proposal_is_settings_that_the_dashboard_takes_as_they_are(

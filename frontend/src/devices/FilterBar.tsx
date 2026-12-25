@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { valueName } from "../dashboards/widgets/common";
+import { dimensionName, valueName } from "../dashboards/widgets/common";
 import { OUTCOMES } from "../dashboards/widgets/OutcomeBar";
 import { CODES } from "../cases/CasesScreen";
-import { BLANKS, blanksOf, useRoute } from "../route";
+import { BLANKS, blanksOf, isColumn, useRoute } from "../route";
 import { typedText, typedValue } from "./typed";
 
 /** The dimensions picked from a list; the others are typed. */
@@ -26,7 +26,7 @@ export function FilterBar({ products }: { /** The products set by hand on the lo
   // A dimension is blank or has a value, not both: the last one chosen stays.
   const set = (key: string, value: string) =>
     go({ filters: { ...route.filters, blank: blanks.filter((b) => b !== key).join(","), [key]: value } });
-  const dimension = (key: string) => t(`dashboards.dimension.${key}`);
+  const dimension = (key: string) => dimensionName(t, key);
 
   return (
     <div className="toolbar filters" role="group" aria-label={t("analysis.devices.filters")}>
@@ -44,7 +44,7 @@ export function FilterBar({ products }: { /** The products set by hand on the lo
         {t("analysis.devices.blank")}{" "}
         <select value={blanks.join(",")} onChange={(e) => go({ filters: { ...route.filters, [e.target.value]: "", blank: e.target.value } })}>
           <option value="">–</option>
-          {blanks.length > 1 && <option value={blanks.join(",")}>{blanks.map(dimension).join(", ")}</option>}
+          {(blanks.length > 1 || blanks.some(isColumn)) && <option value={blanks.join(",")}>{blanks.map(dimension).join(", ")}</option>}
           {BLANKS.map((b) => <option key={b} value={b}>{dimension(b)}</option>)}
         </select>
       </label>
@@ -65,6 +65,12 @@ export function FilterBar({ products }: { /** The products set by hand on the lo
           {CODES.map((c) => <option key={c} value={`status:${c}`}>{t(`cases.codes.${c}`)}</option>)}
         </select>
       </label>
+      {/* A column of the files comes from a widget's link: it is shown, and can be taken away. */}
+      {Object.keys(route.filters).filter(isColumn).map((key) => (
+        <button key={key} type="button" className="secondary" title={t("dashboards.picker.clear", { name: dimension(key) })} onClick={() => set(key, "")}>
+          {dimension(key)}: {route.filters[key]} <span aria-hidden="true">✕</span>
+        </button>
+      ))}
       <button type="button" className="secondary" onClick={() => go({ filters: {} })}>{t("analysis.devices.clear")}</button>
     </div>
   );

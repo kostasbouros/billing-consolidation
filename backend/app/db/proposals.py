@@ -14,11 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.ai_providers import Provider
 from app.dashboards import proposals
+from app.dashboards.measures import MEASURES
 from app.db import jobs, measures
 from app.db.exports import fold
-from app.db.kpi_lists import Scope
-from app.db.models import Job
-from app.db.results import DeviceFilter
+from app.db.models import Job, ReconRun
 from app.ui_languages import LANGUAGES
 
 PROPOSAL_JOB = "widget_proposal"
@@ -86,18 +85,21 @@ class Name(TypedDict):
     more: bool
 
 
-async def look_up(db: AsyncSession, run_id: int, names: list[proposals.LookUp]) -> list[Name]:
-    """The same name can be in several widgets, so each dimension is read once."""
-    found: dict[str, list[tuple[str, str, int]]] = {}
+async def look_up(
+    db: AsyncSession, run: ReconRun, names: list[tuple[str | None, proposals.LookUp]]
+) -> list[Name]:
+    """Each name with the measure of its widget, which says where its values are. The same name can
+    be in several widgets, so each dimension is read once from each place."""
+    found: dict[tuple[bool, str], list[tuple[str, str, int]]] = {}
     out = []
-    for name in names:
+    for key, name in names:
         dimension, text = name["dimension"], name["text"]
-        if dimension not in found:
-            found[dimension] = await measures.values(
-                db, Scope(run_id, ()), DeviceFilter(), dimension
-            )
+        measure = None if key is None else MEASURES.get(key)
+        at = (measure is not None and measure.family == "agreement", dimension)
+        if at not in found:
+            found[at], _ = await measures.choices(db, run, measure, dimension)
         want = fold(text)
-        hits = [r for r in found[dimension] if want in fold(r[1]) or want in fold(r[0])]
+        hits = [r for r in found[at] if want in fold(r[1]) or want in fold(r[0])]
         hits.sort(key=lambda r: (-r[2], r[1], r[0]))
         # "Alpha" means the customer ALPHA, although ALPHA TRANS holds the word too.
         exact = [r for r in hits if want in (fold(r[1].strip()), fold(r[0]))]

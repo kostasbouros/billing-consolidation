@@ -4,20 +4,25 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import type { Start } from "./Gallery";
 import { START } from "./layout";
-import { PARTS, NUMBER } from "./ready";
-import type { Registry } from "./registry";
+import { PARTS, NUMBER, WIDE } from "./ready";
+import { FROM_FILES, type Registry } from "./registry";
 import { ValuePicker, isLooked } from "./ValuePicker";
-import { FilterLine, widgetName } from "./widgets/common";
+import { FilterLine, dimensionName, widgetName } from "./widgets/common";
 
 type Answer = components["schemas"]["ProposalOut"];
 type Proposed = Answer["widgets"][number];
 type Name = Proposed["names"][number];
 
 const MOST = 1000; // characters, as the server takes
-const nameKey = (n: Name) => `${n.dimension}:${n.text}`;
+/** The same name is settled once, but connections have other values than devices. */
+const nameKey = (w: Proposed, n: Name) => `${FROM_FILES.has(String(w.config.measure))}:${n.dimension}:${n.text}`;
 
 function sizeOf(w: Proposed): { w: number; h: number } {
-  if (w.type === "measure") return w.config.break_down_by || w.config.months ? PARTS : NUMBER;
+  if (w.type === "measure") {
+    const { break_down_by: split, months, years, change } = w.config;
+    if (split && change && (months || years)) return WIDE;
+    return split || months || years || change ? PARTS : NUMBER;
+  }
   const { w: width, h } = START[w.type] ?? { w: 6, h: 4 };
   return { w: width, h };
 }
@@ -67,13 +72,13 @@ export function AskAi({ registry, run, onAdd, pollMs = 1500 }: {
   }
 
   const widgets = answer?.widgets ?? [];
-  const keyOf = (n: Name) => n.key ?? picked[nameKey(n)];
-  const settled = (w: Proposed) => w.names.every(keyOf);
+  const keyOf = (w: Proposed, n: Name) => n.key ?? picked[nameKey(w, n)];
+  const settled = (w: Proposed) => w.names.every((n) => keyOf(w, n));
   const ticked = widgets.filter((w, i) => settled(w) && !off.has(i));
 
   function add() {
     onAdd(ticked.map((w) => {
-      const chosen = Object.fromEntries(w.names.map((n) => [n.dimension, keyOf(n)!]));
+      const chosen = Object.fromEntries(w.names.map((n) => [n.dimension, keyOf(w, n)!]));
       const config = w.names.length ? { ...w.config, filters: { ...(w.config.filters as object), ...chosen } } : w.config;
       return { type: w.type, version: w.version, config, ...sizeOf(w) };
     }));
@@ -125,8 +130,8 @@ export function AskAi({ registry, run, onAdd, pollMs = 1500 }: {
                   </label>
                   <FilterLine widget={shown} />
                   {w.names.filter((n) => n.key === null).map((n) => (
-                    <Unsettled key={nameKey(n)} name={n} run={run} value={picked[nameKey(n)] || null}
-                      onPick={(key) => setPicked((p) => ({ ...p, [nameKey(n)]: key ?? "" }))} />
+                    <Unsettled key={nameKey(w, n)} name={n} measure={w.config.measure as string | undefined} run={run} value={picked[nameKey(w, n)] || null}
+                      onPick={(key) => setPicked((p) => ({ ...p, [nameKey(w, n)]: key ?? "" }))} />
                   ))}
                   <p>{w.why}</p>
                 </li>
@@ -149,9 +154,9 @@ export function AskAi({ registry, run, onAdd, pollMs = 1500 }: {
 }
 
 /** A name of the request that fits several values of the run, or none: the reader says which. */
-function Unsettled({ name, run, value, onPick }: { name: Name; run: number; value: string | null; onPick: (key: string | null) => void }) {
+function Unsettled({ name, measure, run, value, onPick }: { name: Name; measure?: string; run: number; value: string | null; onPick: (key: string | null) => void }) {
   const { t } = useTranslation();
-  const dimension = t(`dashboards.dimension.${name.dimension}`);
+  const dimension = dimensionName(t, name.dimension);
   if (name.options.length && !name.more) {
     return (
       <label>{t("dashboards.ask.which", { dimension, text: name.text })}
@@ -165,7 +170,7 @@ function Unsettled({ name, run, value, onPick }: { name: Name; run: number; valu
   return (
     <>
       <p className="muted">{t(`dashboards.ask.${name.more ? "many" : "notFound"}`, { text: name.text })}</p>
-      {isLooked(name.dimension) && <ValuePicker dimension={name.dimension} run={run} value={value} blank={false} onPick={(v) => onPick(v)} />}
+      {isLooked(name.dimension) && <ValuePicker dimension={name.dimension} measure={measure} run={run} value={value} blank={false} onPick={(v) => onPick(v)} />}
     </>
   );
 }

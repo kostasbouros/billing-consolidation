@@ -87,3 +87,11 @@ test("blank filters repeat in the address; one with a value, or of no such dimen
   expect(parseRoute("/devices?product=SAM&blank=product&blank=outcome&blank=region").filters)
     .toEqual({ product: "SAM", blank: "region" });
 });
+
+test("columns of the files are filters too, with a value or blank; any other key is dropped", () => {
+  const hash = "/devices?period=2026-11&run=12&region=greece&ax.service_start.year=2024&unit.make=B%26W&blank=product&blank=ax.network_provider";
+  const route = parseRoute(hash);
+  expect(route.filters).toEqual({ region: "greece", "ax.service_start.year": "2024", "unit.make": "B&W", blank: "product,ax.network_provider" });
+  expect(buildRoute(route)).toBe(hash);
+  expect(parseRoute("/devices?ax.service_start.day=1&sim.x=2&ax.=3&unit.make=A&blank=unit.make&blank=nothing.here").filters).toEqual({ "unit.make": "A" });
+});

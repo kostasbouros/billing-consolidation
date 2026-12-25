@@ -21,6 +21,11 @@ const FILTERS = [...DIMENSIONS, "unexplained_group", "mark"] as const;
 export const BLANKS = ["company", "product", "service", "region", "business_line"] as const;
 export const blanksOf = (filters: Record<string, string>): string[] => filters.blank?.split(",").filter(Boolean) ?? [];
 
+/** A column of the loaded files as a filter or a split, such as "ax.network_provider" or, for a date,
+ * "ax.service_start.year" (app/dashboards/fields.py). The server knows which ones there are. */
+export const isColumn = (key: string): boolean => /^(ax|unit|invoice)\.[a-z_]+(\.(year|quarter|month))?$/.test(key);
+export const isDatePart = (key: string): boolean => isColumn(key) && key.split(".").length === 3;
+
 /** The lists the KPI cards open, each on its own screen. */
 export const DEVICE_LISTS = [
   "invoiced", "matched", "unmatched", "new_unexplained", "resolved_unexplained", "stuck_unexplained", "silent_unexplained", "probable_swaps",
@@ -65,8 +70,10 @@ export function parseRoute(hash: string): Route {
     const value = query.get(key);
     if (value) route.filters[key] = value;
   }
+  for (const [key, value] of query) if (isColumn(key) && value) route.filters[key] = value;
   // A dimension with a value can't be blank too: the API refuses both.
-  const blank = BLANKS.filter((b) => query.getAll("blank").includes(b) && !route.filters[b]);
+  const asked = [...new Set(query.getAll("blank"))];
+  const blank = [...BLANKS.filter((b) => asked.includes(b)), ...asked.filter(isColumn)].filter((b) => !route.filters[b]);
   if (blank.length) route.filters.blank = blank.join(",");
   return route;
 }
@@ -82,6 +89,7 @@ export function buildRoute(r: Partial<Route> & { screen: Route["screen"] }): str
     const value = r.filters?.[key];
     if (value) query.set(key, value);
   }
+  for (const key of Object.keys(r.filters ?? {}).filter(isColumn).sort()) if (r.filters![key]) query.set(key, r.filters![key]!);
   for (const b of blanksOf(r.filters ?? {})) query.append("blank", b);
   const search = query.toString();
   const screen = r.screen === "unknown" ? "dashboards" : r.screen;

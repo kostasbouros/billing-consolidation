@@ -19,10 +19,19 @@ described in [the README's web app section](../README.md#the-web-app).
 - On your own dashboard, a widget made with the builder (if it is turned on) can show the last 3 to 24
   months: **Edit → Add widget → Unexplained · Last 12 months**, or set **Months** on any widget. Pick
   a customer or product under **Filter**, or split by it. A click on a figure opens that month's devices.
+- **Growth or loss:** in the same panel, set **Growth or loss** to compare each month with the month
+  before or with the same month a year before, in value and in %. **Years** adds the last 2, 3 or 5 years;
+  each year is its last loaded month. "—" means there is nothing to compare with. For growth by product,
+  choose **Add widget → Connections by product · … · Growth or loss**.
+- **Comparing with last year** needs a file of last year: the confirmed AX agreements file of its last
+  month is enough for connections and subscriptions, without a run.
+- **Split by** and **Filter by another column** offer every column of the files that does not identify a
+  person, vehicle or device, such as network provider or vehicle make, and the year, quarter or month of a date.
 - **Edit → Add widget → Ask the AI** (if it is turned on): type what you want to see, for example
-  "unexplained devices of ALPHA for the last 6 months". Tick the proposed widgets you want and add
+  "unexplained devices of ALPHA for the last 6 months" or "growth per year, month and product". Tick the proposed widgets you want and add
   them, then Save. What you type is sent to the AI provider; the portal's data is not.
-- Only **published** months are counted, so publish each month you want to see.
+- Devices are counted in **published** months only, so publish each month you want to see. Connections and
+  subscriptions need only the month's confirmed agreements file.
 
 ## Every month
 

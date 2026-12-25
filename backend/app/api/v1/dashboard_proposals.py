@@ -120,7 +120,7 @@ async def read(proposal_id: int, sm: Sm, user: Builder) -> ProposalOut:
             return ProposalOut(status="waiting")
         got = job.result
         names = await proposals.look_up(
-            db, run.id, [n for w in got["widgets"] for n in w["look_up"]]
+            db, run, [(w["config"].get("measure"), n) for w in got["widgets"] for n in w["look_up"]]
         )
     widgets = []
     for w in got["widgets"]:

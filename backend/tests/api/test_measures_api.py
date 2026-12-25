@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dashboards.fields import FIELDS
 from app.dashboards.measures import DIMENSIONS, MEASURES
 from app.db import measures
 from app.db.kpi_lists import list_devices
@@ -136,6 +137,7 @@ def test_equal_counts_keep_their_order_and_sorts_are_as_asked(portal: Portal, ru
             return [(r["label"], r["count"]) for r in got["rows"] if r["kind"] == "value"]
 
     down, up, label = (asyncio.run(read(s)) for s in ("value_desc", "value_asc", "label"))
+    assert asyncio.run(read("label_desc")) == label[::-1]
     assert down == sorted(down, key=lambda r: (-r[1], r[0] or ""))
     assert up == sorted(up, key=lambda r: (r[1], r[0] or ""))
     assert label == sorted(label, key=lambda r: r[0] or "")
@@ -149,7 +151,17 @@ def test_the_registry_is_published(portal: Portal) -> None:
     assert got["unexplained"]["fixed_outcome"] == "unexplained"
     assert got["open_cases"]["as_of"] == "today"
     dims = {d["key"]: d for d in body["dimensions"]}
-    assert list(dims) == list(DIMENSIONS)
+    assert list(dims) == [*DIMENSIONS, *FIELDS]
+    assert dims["ax.network_provider"] == {
+        "key": "ax.network_provider",
+        "several": True,
+        "can_be_blank": True,
+        "values": None,
+    }
+    assert "ax.network_provider" in got["connections"]["breakdowns"]
+    assert "unit.make" not in got["connections"]["filters"]  # not in the agreements file
+    assert "unit.make" in got["match_pct"]["filters"]
+    assert got["customers_gap"]["filters"] == []
     assert dims["service"]["several"] is True
     assert dims["region"]["values"] == ["greece", "international"]
     assert dims["product"]["values"] is None

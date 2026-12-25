@@ -3,16 +3,17 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { formatNumber } from "../i18n/format";
+import { isColumn } from "../route";
+import { dimensionName } from "./widgets/common";
 
 type Found = components["schemas"]["FilterValuesOut"];
-/** The dimensions whose values are looked up in the run; the others have fixed ones. */
-export type Looked = components["schemas"]["FilterValuesIn"]["dimension"];
-export const isLooked = (d: string): d is Looked => ["customer", "company", "product", "service"].includes(d);
+/** Whether its values are looked up in the run's files; the other dimensions have fixed ones. */
+export const isLooked = (d: string) => ["customer", "company", "product", "service"].includes(d) || isColumn(d);
 
 /** Picks a filter's value from those the run has, by name or key, so nobody types one exactly.
  * It is one button until it is opened. */
-export function ValuePicker({ dimension, run, value, blank, allowBlank = false, onPick }: {
-  dimension: Looked; run?: number; value: string | null; blank: boolean; allowBlank?: boolean;
+export function ValuePicker({ dimension, measure, run, value, blank, allowBlank = false, onPick }: {
+  dimension: string; /** What the filter is for: connections have other values than devices. */ measure?: string; run?: number; value: string | null; blank: boolean; allowBlank?: boolean;
   onPick: (value: string | null, blank: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -22,12 +23,12 @@ export function ValuePicker({ dimension, run, value, blank, allowBlank = false, 
   const [saved, setSaved] = useState<{ key: string; label: string | null } | null>(null); // label null: not in this run
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const name = t(`dashboards.dimension.${dimension}`);
+  const name = dimensionName(t, dimension);
 
   async function look(text: string): Promise<Found | "failed"> {
     try {
       const { data } = await api.POST("/api/v1/runs/{run_id}/filter-values", {
-        params: { path: { run_id: run! } }, body: { dimension, search: text },
+        params: { path: { run_id: run! } }, body: { dimension, search: text, measure },
       });
       return data ?? "failed";
     } catch {
@@ -40,7 +41,7 @@ export function ValuePicker({ dimension, run, value, blank, allowBlank = false, 
     let live = true;
     const wait = setTimeout(() => void look(search).then((f) => live && setFound(f)), search ? 300 : 0);
     return () => { live = false; clearTimeout(wait); };
-  }, [open, search, run, dimension]);
+  }, [open, search, run, dimension, measure]);
 
   // The saved value's name, or that this month has no such value.
   useEffect(() => {

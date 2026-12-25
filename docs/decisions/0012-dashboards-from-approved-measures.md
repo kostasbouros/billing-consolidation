@@ -1,6 +1,8 @@
 # 0012. Dashboards from approved measures instead of a fixed widget catalogue
 
-- Status: accepted (2026-12-24: the owner accepted it as written)
+- Status: accepted (2026-12-24: the owner accepted it as written); partly superseded by
+  [ADR 0014](0014-growth-and-splits-on-the-fly.md) (2026-12-25: a breakdown by a column of the loaded files
+  no longer needs its own approval)
 - Date: 2026-12-24
 
 ## Context

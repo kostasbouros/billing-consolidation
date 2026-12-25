@@ -15,10 +15,10 @@ from app.api.problems import Problem
 from app.api.v1.runs import readable_run
 from app.auth.deps import require
 from app.auth.models import User
+from app.dashboards.fields import FIELDS, can_be_blank
 from app.db import kpi_lists, marks, results
 from app.db.models import ActiveUnitFinding, BillingOverdueLine, CustomerResult, DeviceResult
 from app.dimensions import (
-    BlankDimension,
     DeviceListName,
     OutcomeName,
     Region,
@@ -204,6 +204,16 @@ async def run_kpis(run_id: int, sm: Sm, user: Reader) -> KpisOut:
     return KpisOut(period=run.period.strftime("%Y-%m"), **totals)
 
 
+def _columns(given: list[str]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for text in given:
+        key, _, value = text.partition("=")
+        if key not in FIELDS or not value or key in out:
+            raise Problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "A field is a column=value, once")
+        out[key] = value
+    return out
+
+
 @router.get("/{run_id}/devices", responses={404: {}, 422: {}})
 async def run_devices(
     run_id: int,
@@ -220,8 +230,12 @@ async def run_devices(
     business_line: Annotated[str | None, Query(description="AX sheet, e.g. 41 or 49")] = None,
     unexplained_group: UnexplainedGroup | None = None,
     blank: Annotated[
-        list[BlankDimension] | None,
-        Query(description="Only devices with no value for it; may repeat"),
+        list[str] | None,
+        Query(description="Only devices with no value for this filter or field; may repeat"),
+    ] = None,
+    field: Annotated[
+        list[str] | None,
+        Query(description="A column of the files, as ax.network_provider=COSMOTE; may repeat"),
     ] = None,
     kpi_list: Annotated[
         DeviceListName | None,
@@ -233,6 +247,8 @@ async def run_devices(
     cursor: pages.Cursor = None,
     limit: pages.Limit = 200,
 ) -> pages.Page[DeviceOut]:
+    if not all(can_be_blank(b) for b in blank or ()):
+        raise Problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "No such filter to be blank")
     f = results.DeviceFilter(
         outcome,
         company,
@@ -245,6 +261,7 @@ async def run_devices(
         business_line,
         unexplained_group,
         tuple(blank or ()),
+        _columns(field or []),
     )
     if f.contradicts():
         raise Problem(status.HTTP_422_UNPROCESSABLE_CONTENT, BLANK_AND_VALUE)

@@ -21,6 +21,7 @@ from app.api.v1.runs import readable_run
 from app.auth.deps import require
 from app.auth.models import User
 from app.dashboards.catalogue import Filters
+from app.dashboards.fields import FIELDS, can_be_blank
 from app.db import audit, batches, jobs, runs
 from app.db.exports import (
     EXPORT_JOB,
@@ -35,7 +36,7 @@ from app.db.exports import (
 )
 from app.db.models import Job
 from app.db.results import DeviceFilter
-from app.dimensions import BlankDimension, DeviceListName, UnexplainedGroup
+from app.dimensions import DeviceListName, UnexplainedGroup
 
 router = APIRouter(tags=["exports"])
 
@@ -59,7 +60,8 @@ class ListFilters(Filters):
     """The widgets' filters and the two only the device grid has."""
 
     unexplained_group: UnexplainedGroup | None = None
-    blank: list[BlankDimension] | None = None
+    blank: list[str] | None = None
+    fields: dict[str, str] | None = None  # columns of the files: "ax.network_provider"
 
 
 class ListExportIn(BaseModel):
@@ -73,6 +75,11 @@ class ListExportIn(BaseModel):
         given = self.filters.model_dump(exclude_none=True)
         if given and self.list not in get_args(DeviceListName):
             raise ValueError("only a device list takes filters")
+        columns = given.get("fields", {})
+        if columns.keys() - FIELDS.keys() or not all(columns.values()):
+            raise ValueError("no such column")
+        if not all(can_be_blank(b) for b in given.get("blank", [])):
+            raise ValueError("no such filter to be blank")
         if any(str(v).startswith(PART) and k not in TYPED for k, v in given.items()):
             raise ValueError("that filter takes a whole value")
         if DeviceFilter(**given).contradicts():

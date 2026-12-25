@@ -326,3 +326,14 @@ test("the list behind the matched card has its own title", async () => {
   expect(await screen.findByRole("heading", { name: "Matched, on the 3DT invoice" })).toBeTruthy();
   expect(asked[0]!.get("list")).toBe("matched");
 });
+
+test("a column of the files that a widget opened is asked of the server, shown, and can be taken away", async () => {
+  const asked = pagedApi(1);
+  openAt("/devices?period=2026-11&run=12&ax.service_start.year=2024&unit.make=BMW&blank=ax.sector");
+  expect(await screen.findByText("100 devices loaded")).toBeTruthy();
+  expect(asked[0]!.getAll("field")).toEqual(["ax.service_start.year=2024", "unit.make=BMW"]);
+  expect(asked[0]!.getAll("blank")).toEqual(["ax.sector"]);
+  expect((screen.getByLabelText("With no value for") as HTMLSelectElement).selectedOptions[0]!.textContent).toBe("Customer sector");
+  fireEvent.click(screen.getByRole("button", { name: /Service start: year: 2024/ }));
+  await waitFor(() => expect(window.location.hash).toBe("#/devices?period=2026-11&run=12&unit.make=BMW&blank=ax.sector"));
+});

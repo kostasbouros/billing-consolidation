@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from app.dashboards import proposals
+from app.dashboards.fields import FIELDS
 from app.dashboards.measures import DIMENSIONS, MEASURES
 
 
@@ -16,6 +17,9 @@ def _w(**given: Any) -> dict[str, Any]:
         "measure": "",
         "break_down_by": "",
         "months": 0,
+        "years": 0,
+        "change": "",
+        "sort": "",
         "chart": "",
         "rows": 0,
         "filters": [],
@@ -37,9 +41,16 @@ def test_the_ai_is_told_every_approved_number_and_dimension_and_nothing_else() -
     assert {m["key"] for m in told["measures"]} == set(MEASURES)
     assert {d["key"] for d in told["dimensions"]} == set(DIMENSIONS)
     assert all(m["counts"] for m in told["measures"]) and all(d["is"] for d in told["dimensions"])
+    assert set(told["columns"]) == set(FIELDS) and all(told["columns"].values())
+    takes = {m["key"]: m["columns"] for m in told["measures"]}
+    assert (takes["devices"], takes["customers_gap"]) == ("all", "none")
+    assert takes["connections"] == "only those that start with ax."
     asked = proposals.schema()["properties"]["widgets"]["items"]["properties"]
     assert set(asked["measure"]["enum"]) == {"", *MEASURES}
+    assert set(asked["break_down_by"]["enum"]) == {"", *DIMENSIONS, *FIELDS}
     assert asked["months"]["enum"] == [0, 3, 6, 12, 24]
+    assert asked["years"]["enum"] == [0, 2, 3, 5]
+    assert asked["change"]["enum"] == ["", "previous", "year_before"]
 
 
 def test_every_object_of_the_schema_is_closed_and_complete() -> None:
@@ -85,6 +96,56 @@ def test_a_valid_widget_keeps_only_the_settings_that_are_used() -> None:
     assert got["refused"] == []
 
 
+def test_the_owners_request_for_growth_by_year_month_and_product() -> None:
+    """ "The per year, month and product growth or loss in percentage and values" was answered with
+    "Not possible" on 25 December 2026. One widget holds all of it."""
+    got = _read(
+        _w(measure="connections", break_down_by="product", months=12, years=2, change="previous")
+    )
+    assert got["refused"] == []
+    assert got["widgets"][0]["config"] == {
+        "measure": "connections",
+        "break_down_by": "product",
+        "months": 12,
+        "years": 2,
+        "change": "previous",
+    }
+
+
+def test_a_column_of_the_files_is_a_split_or_a_filter() -> None:
+    got = _read(
+        _w(
+            measure="connections",
+            break_down_by="ax.service_start.year",
+            sort="label",
+            filters=[_f("ax.billing_frequency", "Ετήσια"), _f("ax.network_provider", blank=True)],
+        ),
+        _w(measure="connections", break_down_by="unit.make"),  # not in the agreements file
+        _w(measure="devices", break_down_by="ax.job_number"),  # it names a connection
+        _w(type="top_customers_by_gap", filters=[_f("unit.make", "BMW")]),
+    )
+    (w,) = got["widgets"]
+    assert w["config"] == {
+        "measure": "connections",
+        "break_down_by": "ax.service_start.year",
+        "sort": "label",
+        "blank": ["ax.network_provider"],
+    }
+    assert w["look_up"] == [{"dimension": "ax.billing_frequency", "text": "Ετήσια"}]
+    assert [r["reason"] for r in got["refused"]] == [
+        "breakdown_not_allowed",
+        "unknown_choice",
+        "filter_not_allowed",
+    ]
+
+
+def test_an_order_is_kept_for_a_split_and_means_nothing_without_one() -> None:
+    falls = {"measure": "td_devices", "change": "year_before", "sort": "change_asc"}
+    split, alone = _read(_w(**falls, break_down_by="customer", rows=20), _w(**falls))["widgets"]
+    assert split["config"] == {**falls, "break_down_by": "customer", "limit": 20}
+    assert alone["config"] == {"measure": "td_devices", "change": "year_before"}
+
+
 def test_a_name_is_left_for_the_portal_to_look_up() -> None:
     got = _read(
         _w(measure="unexplained", filters=[_f("customer", " Alpha "), _f("region", "greece")])
@@ -104,6 +165,11 @@ def test_a_blank_filter() -> None:
     [
         (_w(measure="open_cases", break_down_by="product"), "breakdown_not_allowed"),
         (_w(measure="open_cases", months=12), "months_not_allowed"),
+        (_w(measure="open_cases", change="previous"), "months_not_allowed"),
+        (_w(measure="devices", years=4), "unknown_choice"),
+        (_w(measure="devices", break_down_by="product", sort="change_asc"), "sort_needs_change"),
+        (_w(type="connections_b2b", years=2), "months_not_allowed"),
+        (_w(type="trend_12m", change="previous"), "months_not_allowed"),
         (_w(measure="open_cases", filters=[_f("customer", "Alpha")]), "filter_not_allowed"),
         (_w(measure="unexplained", filters=[_f("outcome", "ax_only")]), "outcome_fixed_by_measure"),
         (

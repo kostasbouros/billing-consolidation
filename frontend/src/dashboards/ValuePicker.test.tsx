@@ -80,3 +80,12 @@ test("Esc closes the list and not the panel around it", async () => {
   expect(document.activeElement).toBe(open);
   document.removeEventListener("keydown", outside);
 });
+
+test("a column of the files is looked up for what the widget counts", async () => {
+  const api = fakeApi({ [URL]: values([["Cosmote", "Cosmote", 90]]) });
+  const onPick = show({ dimension: "ax.network_provider", measure: "connections" });
+  fireEvent.click(screen.getByRole("button", { name: "Network provider: Any" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Cosmote/ }));
+  expect(api.calls[0]!.body).toEqual({ dimension: "ax.network_provider", search: "", measure: "connections" });
+  expect(onPick).toHaveBeenCalledWith("Cosmote", false);
+});

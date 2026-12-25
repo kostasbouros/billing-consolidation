@@ -51,7 +51,7 @@ async def outcome_segments(db: AsyncSession, run_id: int, f: DeviceFilter) -> di
     d = DeviceResult
     rows = await db.execute(
         select(d.outcome, func.count())
-        .where(d.run_id == run_id, d.on_invoice, *f.clauses())
+        .where(d.run_id == run_id, d.on_invoice, *await f.clauses(db, run_id))
         .group_by(d.outcome)
         .order_by(d.outcome)
     )
@@ -83,7 +83,7 @@ async def customer_gaps(
             func.count().filter(d.on_ax),
             gap,
         )
-        .where(d.run_id == run_id, *f.clauses())
+        .where(d.run_id == run_id, *await f.clauses(db, run_id))
         .group_by(d.customer_key)
         .order_by(func.abs(gap).desc(), d.customer_key)
         .limit(n)

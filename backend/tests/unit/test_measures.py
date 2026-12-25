@@ -2,9 +2,11 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from app.dashboards.catalogue import RefusedWidget, validate_widget
 from app.dashboards.measures import DIMENSIONS, MEASURES, refusal
 
 I18N = Path(__file__).resolve().parents[3] / "frontend" / "src" / "i18n"
@@ -24,6 +26,9 @@ APPROVED = {
     "overdue_lines",
     "active_not_billed",
     "open_cases",
+    # ADR 0014
+    "connections",
+    "subscriptions",
 }
 
 
@@ -96,6 +101,39 @@ def test_months_are_for_device_numbers_and_match_percent(
     measure: str, split: str | None, chart: str | None, code: str | None
 ) -> None:
     assert refusal(MEASURES[measure], split, {}, (), chart, months=12) == code
+
+
+@pytest.mark.parametrize(
+    ("config", "code"),
+    [
+        ({"measure": "connections", "break_down_by": "product", "months": 12, "years": 2}, None),
+        ({"measure": "connections", "break_down_by": "product", "change": "previous"}, None),
+        ({"measure": "subscriptions", "break_down_by": "business_line"}, None),
+        ({"measure": "unexplained", "years": 5, "change": "year_before", "chart": "bar"}, None),
+        ({"measure": "match_pct", "months": 3, "change": "previous"}, None),
+        ({"measure": "devices", "break_down_by": "customer", "change": "previous",
+          "sort": "change_asc"}, None),
+        ({"measure": "open_cases", "years": 2}, "months_not_allowed"),
+        ({"measure": "open_cases", "change": "previous"}, "months_not_allowed"),
+        ({"measure": "devices", "years": 2, "chart": "number"}, "chart_needs_no_months"),
+        ({"measure": "devices", "change": "previous", "chart": "number"}, "chart_needs_no_change"),
+        ({"measure": "devices", "break_down_by": "product", "change": "previous", "chart": "bar"},
+         "change_split_needs_table"),
+        ({"measure": "devices", "break_down_by": "product", "months": 3, "sort": "change_desc"},
+         "sort_needs_change"),
+        ({"measure": "connections", "break_down_by": "outcome"}, "breakdown_not_allowed"),
+        ({"measure": "connections", "filters": {"region": "greece"}}, "filter_not_allowed"),
+    ],
+)  # fmt: skip
+def test_growth_and_years_are_allowed_or_refused_with_their_reason(
+    config: dict[str, Any], code: str | None
+) -> None:
+    if code is None:
+        validate_widget("measure", 1, config)
+        return
+    with pytest.raises(RefusedWidget) as refused:
+        validate_widget("measure", 1, config)
+    assert refused.value.reason == code
 
 
 @pytest.mark.parametrize("lang", ["el", "en"])

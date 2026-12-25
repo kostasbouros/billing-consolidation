@@ -177,6 +177,13 @@ curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"widgets":[{"id":"m2","type":"measure","version":1,"config":{"measure":"unexplained","break_down_by":"product","months":6}}]}' \
      $API/runs/1/widget-data                        # months (period, run_id, value) and table: each product with a count for each month
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"widgets":[{"id":"m3","type":"measure","version":1,"config":{"measure":"connections","break_down_by":"product","months":12,"years":2,"change":"previous"}}]}' \
+     $API/runs/1/widget-data                        # growth: each month and year also has compared_with, change and percent; each product changes and percents
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
+     -d '{"widgets":[{"id":"m4","type":"measure","version":1,"config":{"measure":"td_devices","break_down_by":"ax.network_provider","filters":{"ax.service_start.year":"2024"}}}]}' \
+     $API/runs/1/widget-data                        # a split and a filter by columns of the files
+curl -b jar "$API/runs/1/devices?field=ax.network_provider=COSMOTE&blank=unit.make"   # the devices behind such a part
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -d '{"dimension":"customer","search":"alpha"}' \
      $API/runs/1/filter-values                      # {"values":[{"key":"542655552","label":"...","devices":44}],"more":false,"blank":0}
 ```
@@ -192,6 +199,13 @@ The type `measure` (ADR 0012) needs `DASHBOARD_BUILDER=true` on the server; unti
 `retired`, cannot be saved, and the web app keeps the older editor. A combination that is not allowed
 answers `invalid` with a `reason`, for example `breakdown_not_allowed`. With `months` (3, 6, 12 or 24)
 each earlier month is counted from its published run; a month without one has `null`, not 0.
+
+`change` (`previous` or `year_before`) adds growth or loss, and `years` (2, 3 or 5) the last years, each as
+its last loaded month (ADR 0014). `percent` is `null` where there is no month to compare with or it was 0.
+`connections` and `subscriptions` are counted from a month's confirmed agreements files, with or without a
+run. `GET /dashboard-measures` lists the columns of the files each measure can be split and filtered by:
+`ax.*`, `unit.*` and `invoice.*`, and dates as `.year`, `.quarter` or `.month` (`2026`, `2026-Q4`, `2026-11`).
+A device takes the values of its rows in its run's files, so one with several AX lines can be in several parts.
 
 With the AI on as well (`AI_SUMMARY_PROVIDER` and its key), it proposes widgets from a request in your own
 words (ADR 0013). The worker asks it; read the answer until `status` is `ready` or `failed`. Only the text
@@ -258,7 +272,7 @@ BACKUP_DIR=/var/backups/portal deploy/restore_drill.sh   # restores the newest d
 #   2026-12-23T01:07:14Z portal-...dump restore 2s passed: 1 published months identical
 uv run python -m app.run_totals                          # published runs' totals as JSON (backend; the drill compares these)
 uv run pytest -m load tests/api -s                       # twelve months at the real files' size, timed (backend, slow)
-uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of measures, and widgets over twelve months (backend, two minutes)
+uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of measures, and widgets over twelve months (backend, about five minutes)
 ```
 
 - **Retention:** the worker deletes, once a day, months older than `retention_months` (setting,
@@ -392,7 +406,8 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
    arrow resizes it. Then Save. If someone else saved first, your changes stay on screen until you
    choose Reload. **Undo** and **Redo** go through your changes, ⧉ duplicates a widget, and leaving
    with unsaved changes asks first. With `DASHBOARD_BUILDER=true`, **Add widget** opens a gallery and
-   the settings open in a panel beside the dashboard, which shows each change at once. With the AI on
+   the settings open in a panel beside the dashboard, which shows each change at once: what to count,
+   the split (also by any column of the files), months, years, and growth or loss. With the AI on
    too, **Ask the AI** there proposes widgets from what you type.
 4. **New dashboard** starts an empty one and **Rename** renames your own. **Copy** any dashboard you can see, **Share** your own with a person or a role (they can view,
    not change it), **Delete** your own, or **Reset to the default** to drop your copy of it. Delete

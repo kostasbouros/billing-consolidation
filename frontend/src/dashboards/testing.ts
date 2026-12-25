@@ -41,11 +41,14 @@ export function dashboards(hash: string) {
   });
 }
 
+/** Three of the files' columns; the server sends all of them. */
+const AX = ["ax.network_provider", "ax.service_start.year"];
+const COLUMNS = [...AX, "unit.make"];
 const measure = (key: string, extra: Record<string, unknown> = {}) => ({
-  key, unit: "device", fixed_outcome: null, breakdowns: DIMS, filters: DIMS, charts: ["number", "bar", "table"],
+  key, unit: "device", fixed_outcome: null, breakdowns: [...DIMS, ...COLUMNS], filters: [...DIMS, ...COLUMNS], charts: ["number", "bar", "table"],
   better: null, by_month: true, as_of: "run", status: "active", replaced_by: null, ...extra,
 });
-const NOT_OUTCOME = DIMS.filter((d) => d !== "outcome");
+const NOT_OUTCOME = [...DIMS.filter((d) => d !== "outcome"), ...COLUMNS];
 const outcome = (key: string) => measure(key, { fixed_outcome: key, breakdowns: NOT_OUTCOME, filters: NOT_OUTCOME });
 const alone = (key: string) => measure(key, { breakdowns: [], filters: [], charts: ["number"] });
 const dimension = (key: string, values: string[] | null, can_be_blank: boolean) => ({ key, several: false, can_be_blank, values });
@@ -54,10 +57,11 @@ export const REGISTRY = {
   enabled: true,
   ai: false,
   measures: [measure("td_devices"), outcome("unexplained"), outcome("ax_only"), outcome("new_unexplained"), outcome("stuck_unexplained"),
-    outcome("silent_unexplained"), alone("match_pct"), { ...alone("open_cases"), by_month: false }],
+    outcome("silent_unexplained"), measure("connections", { unit: "connection", breakdowns: ["customer", "product", "business_line", ...AX], filters: ["customer", "product", "business_line", ...AX] }), alone("match_pct"), { ...alone("open_cases"), by_month: false }],
   dimensions: [
     dimension("customer", null, false), dimension("company", null, true), dimension("product", null, true), dimension("service", null, true),
     dimension("region", ["greece", "international"], true), dimension("business_line", ["41", "49"], true),
     dimension("unit_status", ["Active", "Inactive", "not_in_listing"], false), dimension("outcome", ["matched_id", "unexplained", "ax_only"], false),
+    ...COLUMNS.map((key) => dimension(key, null, true)),
   ],
 };

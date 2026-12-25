@@ -246,3 +246,61 @@ their first listing row. "No product" is 5 with a blank Product Info and 5 not i
 | Total | 169 | 146 | 233 | 103 | 130 |
 
 B2C (WITH U CAR + WITH U MOTO) is 9 + 22 = 31 connections; B2B is 146 - 31 = 115.
+
+### Growth (25 December 2026)
+
+Worked by hand from the Connections table above; no portal code. Two earlier months are made in the test
+from November's agreements lines, and have no run:
+
+- **October 2026**: without the 23 WITH U CAR lines, and with the 18 CIT lines renamed to OLD PRODUCT.
+- **December 2025**: without the 2 SVT lines.
+
+No connection of the fixture is in two products (the products add up to 146), so taking a product away
+takes its connections away.
+
+| Connections | Dec 2025 | Oct 2026 | Nov 2026 | Nov against Oct | 2026 against 2025 |
+|---|---:|---:|---:|---|---|
+| All | 146 − 2 = 144 | 146 − 9 = 137 | 146 | +9, 9 ÷ 137 = 6.6% | +2, 2 ÷ 144 = 1.4% |
+| WITH U CAR | 9 | 0 | 9 | +9, no % (from 0) | 0, 0.0% |
+| OLD PRODUCT | 0 | 12 | 0 | −12, −100.0% | 0, no % (from 0) |
+| CIT | 12 | 0 | 12 | +12, no % | 0, 0.0% |
+| SVT | 0 | 2 | 2 | 0, 0.0% | +2, no % |
+
+Subscriptions: 233 − 2 = 231, 233 − 23 = 210, 233. November against October +23, 23 ÷ 210 = 11.0%; 2026
+against 2025 +2, 2 ÷ 231 = 0.9%.
+
+Devices, from "Widgets by month": Unexplained 22 in September and 34 in November is +12, 12 ÷ 22 = 54.5%,
+but the two are not neighbours, so by month nothing is compared. With September's run moved to November
+2025, "the same month a year before" gives exactly that. Match % goes from 70.00 to 62.13: −7.87 points,
+and no %.
+
+### Splits by a column of the files (25 December 2026)
+
+Counted from the three raw workbooks with a script that uses no portal code (openpyxl only). It first gave
+the known totals: 233 agreement lines, 146 connections and 169 invoiced devices. "None" is an empty cell, or
+the date 1900-01-01, which AX writes for "no end".
+
+Connections (unique job numbers) and subscriptions (lines), from the agreements file:
+
+| Column | Subscriptions | Connections |
+|---|---|---|
+| Πάροχος Δικτύου | VODAFONE G 110, none 89, VODAFONE 17, COSMOTE 14, NO SIM 3 | 73, 52, 11, 7, 3 |
+| Περ.Τιμ/σης | Τρίμηνη 106, Ετήσια 101, Μηνιαίο 24, Διετία 1, Εξαμηνιαία 1 | 83, 37, 24, 1, 1 |
+| Έναρξη Υπηρεσίας, year | 2024 67, 2026 63, 2025 45, 2023 27, 2022 18, 2021 5, 2020 4, 2019 3, 2017 1 | 37, 37, 27, 27, 11, 5, 2, 1, 1 |
+| Λήξη Υπηρεσίας, month | none 215, 2026-10 11, 2026-09 4, 2026-11 3 | 128, 11, 4, 3 |
+| Ημ.Τελ.Τιμ., quarter | 2026-Q4 132, 2026-Q1 68, 2026-Q3 18, 2026-Q2 11, none 4 | 107, 24, 8, 3, 4 |
+| Κωδ.Πελ.Τιμ., the three largest | 542655552 34, 797858490 10, 317052623 9 | 542655552 34, 523498197 6, 797858490 5 |
+
+Connections of SFM alone (90) by Πάροχος Δικτύου: VODAFONE G 47, none 28, VODAFONE 9, COSMOTE 3, NO SIM 3.
+
+The 169 invoiced devices, by a column of the unit listing (the row with the device's Identifier) or of the AX
+lines with its SERIAL, whether charged or ended:
+
+| Column | Devices |
+|---|---|
+| Unit Model, the four largest | FMC920 17, FMB120 15, FMB920 14, FMC130 13; none 50 |
+| Product Type | SFM 93, WITH U MOTO 30, SAM 12, WITH U CAR 10, CIT 8, SSC 7, People 2, DEMO 1; none 6 |
+| Created Date, year | 2023 39, 2024 37, 2025 33, 2026 26, 2022 12, 2020 12, 2021 5; none 5 |
+| Πάροχος Δικτύου | VODAFONE G 64, VODAFONE 10, COSMOTE 7; none 88 |
+| Περ.Τιμ/σης | Τρίμηνη 69, Ετήσια 32, Μηνιαίο 14, Εξαμηνιαία 1; none 54 (one device is in two) |
+| Start Utc, year | 2026 95, 2025 23, 2023 20, 2024 18, 2022 13; none 1 (one device is in two) |

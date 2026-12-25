@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.api.deps import get_builder_enabled, get_summary_enabled
 from app.auth.deps import require
-from app.dashboards.measures import DIMENSIONS, MEASURES, Chart
+from app.dashboards.measures import MEASURES, SPLITS, Chart, Measure
 
 router = APIRouter(prefix="/dashboard-measures", tags=["dashboards"])
 
@@ -17,7 +17,7 @@ class MeasureOut(BaseModel):
     key: str
     unit: str
     fixed_outcome: str | None
-    breakdowns: tuple[str, ...]
+    breakdowns: tuple[str, ...]  # keys of dimensions, the columns of the files among them
     filters: tuple[str, ...]
     charts: tuple[Chart, ...]
     by_month: bool  # can be shown for several months
@@ -26,9 +26,14 @@ class MeasureOut(BaseModel):
     status: str
     replaced_by: str | None
 
+    @classmethod
+    def of(cls, m: Measure) -> "MeasureOut":
+        out = cls.model_validate(m, from_attributes=True)
+        return out.model_copy(update={"breakdowns": m.splits, "filters": m.takes})
+
 
 class DimensionOut(BaseModel):
-    key: str
+    key: str  # with a dot: a column of a file, such as "ax.network_provider"
     several: bool
     can_be_blank: bool
     values: tuple[str, ...] | None  # null: ask POST /runs/{id}/filter-values
@@ -49,8 +54,6 @@ async def list_measures(
     return MeasuresOut(
         enabled=enabled,
         ai=enabled and ai,
-        measures=[MeasureOut.model_validate(m, from_attributes=True) for m in MEASURES.values()],
-        dimensions=[
-            DimensionOut.model_validate(d, from_attributes=True) for d in DIMENSIONS.values()
-        ],
+        measures=[MeasureOut.of(m) for m in MEASURES.values()],
+        dimensions=[DimensionOut.model_validate(d, from_attributes=True) for d in SPLITS.values()],
     )

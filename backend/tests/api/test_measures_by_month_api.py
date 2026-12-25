@@ -143,7 +143,7 @@ def test_every_month_of_every_measure_and_split_equals_the_list_it_opens(
                 return len(await list_devices(db, run, opens["list"], f, after_id=None, limit=None))
 
             for m in MEASURES.values():
-                if not m.by_month:
+                if not m.by_month or m.family == "agreement":  # those have no list
                     continue
                 for split in (None, *m.breakdowns):
                     got = await measures.over_months(

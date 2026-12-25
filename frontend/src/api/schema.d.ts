@@ -2268,11 +2268,10 @@ export interface components {
         };
         /** FilterValuesIn */
         FilterValuesIn: {
-            /**
-             * Dimension
-             * @enum {string}
-             */
-            dimension: "customer" | "company" | "product" | "service";
+            /** Dimension */
+            dimension: string;
+            /** Measure */
+            measure?: string | null;
             /**
              * Search
              * @default
@@ -2492,13 +2491,17 @@ export interface components {
          */
         ListFilters: {
             /** Blank */
-            blank?: ("company" | "product" | "service" | "region" | "business_line")[] | null;
+            blank?: string[] | null;
             /** Business Line */
             business_line?: string | null;
             /** Company */
             company?: string | null;
             /** Customer */
             customer?: string | null;
+            /** Fields */
+            fields?: {
+                [key: string]: string;
+            } | null;
             /** Outcome */
             outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | null;
             /** Product */
@@ -2980,7 +2983,7 @@ export interface components {
             /** Measure */
             measure: string | null;
             /** Reason */
-            reason: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value" | "months_not_allowed" | "chart_needs_no_months" | "months_split_needs_table") | ("unknown_choice" | "one_value_only");
+            reason: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value" | "months_not_allowed" | "chart_needs_no_months" | "months_split_needs_table" | "sort_needs_change" | "chart_needs_no_change" | "change_split_needs_table") | ("unknown_choice" | "one_value_only");
             /** Type */
             type: string;
         };
@@ -3582,7 +3585,7 @@ export interface components {
             /** Id */
             id: string;
             /** Reason */
-            reason?: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value" | "months_not_allowed" | "chart_needs_no_months" | "months_split_needs_table") | null;
+            reason?: ("breakdown_not_allowed" | "filter_not_allowed" | "never_blank" | "outcome_fixed_by_measure" | "chart_needs_split" | "chart_needs_no_split" | "already_filtered" | "blank_and_value" | "months_not_allowed" | "chart_needs_no_months" | "months_split_needs_table" | "sort_needs_change" | "chart_needs_no_change" | "change_split_needs_table") | null;
             /**
              * Status
              * @enum {string}
@@ -6848,8 +6851,10 @@ export interface operations {
                 /** @description AX sheet, e.g. 41 or 49 */
                 business_line?: string | null;
                 unexplained_group?: ("company_in_ax" | "company_not_in_ax") | null;
-                /** @description Only devices with no value for it; may repeat */
-                blank?: ("company" | "product" | "service" | "region" | "business_line")[] | null;
+                /** @description Only devices with no value for this filter or field; may repeat */
+                blank?: string[] | null;
+                /** @description A column of the files, as ax.network_provider=COSMOTE; may repeat */
+                field?: string[] | null;
                 /** @description A KPI card's list; resolved_unexplained: last month's rows */
                 list?: ("invoiced" | "matched" | "unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | null;
                 /** @description next_cursor of the previous page */

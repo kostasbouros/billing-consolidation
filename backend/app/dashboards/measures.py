@@ -2,18 +2,22 @@
 filtered and drawn. Pure: no database, no HTTP. The names and definitions are texts of the web app
 (frontend/src/i18n, dashboards.kpi and dashboards.measure).
 
-Adding a measure or a breakdown needs the owner's approval and an expected number worked out by
-hand. A key is never renamed or used again; a measure no longer offered becomes "retired".
+Adding a measure needs the owner's approval and an expected number worked out by hand. It can be
+split and filtered by its approved dimensions and by the columns of the files it is counted from
+(app.dashboards.fields, ADR 0014). A key is never renamed or used again; a measure no longer
+offered becomes "retired".
 """
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Literal, get_args
 
-from app.dimensions import BlankDimension, OutcomeName, Region, UnitStatus
+from app.dashboards.fields import FIELDS, can_be_blank
+from app.dashboards.periods import Change
+from app.dimensions import OutcomeName, Region, UnitStatus
 
 Chart = Literal["number", "bar", "table"]
-Sort = Literal["value_desc", "value_asc", "label"]
+Sort = Literal["value_desc", "value_asc", "label", "label_desc", "change_desc", "change_asc"]
 Dimension = Literal[
     "customer",
     "company",
@@ -28,13 +32,13 @@ Dimension = Literal[
 
 @dataclass(frozen=True, slots=True)
 class Dim:
-    key: Dimension
+    key: str  # a Dimension, or in SPLITS also a column of a file
     several: bool  # a device can have more than one value, so the parts can exceed the total
     values: tuple[str, ...] | None  # None: looked up in the run
 
     @property
     def can_be_blank(self) -> bool:
-        return self.key in get_args(BlankDimension)
+        return can_be_blank(self.key)
 
 
 DIMENSIONS: dict[str, Dim] = {
@@ -50,6 +54,11 @@ DIMENSIONS: dict[str, Dim] = {
         Dim("outcome", False, get_args(OutcomeName)),
     )
 }
+# Everything a count can be split or filtered by; Measure.splits and .takes say which it allows.
+SPLITS: dict[str, Dim] = {
+    **DIMENSIONS,
+    **{f.key: Dim(f.key, f.several, None) for f in FIELDS.values()},
+}
 _ALL = tuple(DIMENSIONS)
 _BUT_OUTCOME = tuple(d for d in _ALL if d != "outcome")
 
@@ -57,22 +66,47 @@ _BUT_OUTCOME = tuple(d for d in _ALL if d != "outcome")
 @dataclass(frozen=True, slots=True)
 class Measure:
     key: str
-    family: Literal["device", "ratio", "single"]  # which function of app.db.measures counts it
-    unit: Literal["device", "percent", "customer", "ax_line", "unit", "case"]
+    # Which function counts it: app.db.measures, or for "agreement" app.db.connections.
+    family: Literal["device", "ratio", "single", "agreement"]
+    unit: Literal[
+        "device", "percent", "customer", "ax_line", "unit", "case", "connection", "subscription"
+    ]
     # The list with its rows: app.dimensions.DeviceListName, or one of another screen.
     list: str | None = None
     fixed_outcome: str | None = None
-    breakdowns: tuple[str, ...] = ()
-    filters: tuple[str, ...] = ()
+    breakdowns: tuple[str, ...] = ()  # the dimensions; splits has the columns too
+    filters: tuple[str, ...] = ()  # the dimensions; takes has the columns too
     better: Literal["higher", "lower"] | None = None
     as_of: Literal["run", "today"] = "run"
     status: Literal["active", "retired"] = "active"
     replaced_by: str | None = None
 
     @property
+    def columns(self) -> tuple[str, ...]:
+        """The columns of the files it is counted from."""
+        if self.family == "agreement":  # its dimension product is the AX product already
+            return tuple(k for k, f in FIELDS.items() if f.source == "ax" and k != "ax.product")
+        return () if self.family == "single" else tuple(FIELDS)
+
+    @property
+    def splits(self) -> tuple[str, ...]:
+        return (*self.breakdowns, *self.columns) if self.breakdowns else ()
+
+    @property
+    def takes(self) -> tuple[str, ...]:
+        """What it can be filtered by."""
+        return (*self.filters, *self.columns)
+
+    @property
     def by_month(self) -> bool:
-        """Whether it can be shown for several months (ADR 0012, addendum of 2026-12-24)."""
+        """Whether it can be shown over time: months, years and growth (ADR 0012 and 0014)."""
         return self.family != "single"
+
+    def adds_up(self, split: str | None) -> bool:
+        """Whether the parts make the total. A connection can have lines on two products."""
+        if self.family == "agreement":
+            return split is None or self.unit == "subscription"
+        return split is None or not SPLITS[split].several
 
     @property
     def charts(self) -> tuple[Chart, ...]:
@@ -91,6 +125,17 @@ def _outcome(key: str) -> Measure:
 
 def _single(key: str, unit: Literal["customer", "ax_line", "unit"]) -> Measure:
     return Measure(key, "single", unit, key, better="lower")
+
+
+def _agreement(key: str, unit: Literal["connection", "subscription"]) -> Measure:
+    return Measure(
+        key,
+        "agreement",
+        unit,
+        breakdowns=("customer", "product", "business_line"),
+        filters=("customer", "product", "business_line"),
+        better="higher",
+    )
 
 
 MEASURES: dict[str, Measure] = {
@@ -114,6 +159,9 @@ MEASURES: dict[str, Measure] = {
         _single("overdue_lines", "ax_line"),
         _single("active_not_billed", "unit"),
         Measure("open_cases", "single", "case", "live_cases", better="lower", as_of="today"),
+        # From the agreements files alone, so a month needs no run (ADR 0014). They have no list.
+        _agreement("connections", "connection"),
+        _agreement("subscriptions", "subscription"),
     )
 }
 
@@ -129,6 +177,9 @@ Refusal = Literal[
     "months_not_allowed",
     "chart_needs_no_months",
     "months_split_needs_table",
+    "sort_needs_change",
+    "chart_needs_no_change",
+    "change_split_needs_table",
 ]
 
 
@@ -139,27 +190,35 @@ def refusal(
     blank: Collection[str],
     chart: str | None,
     months: int | None = None,
+    years: int | None = None,
+    change: Change | None = None,
+    sort: Sort = "value_desc",
 ) -> Refusal | None:
     """Why this combination is not offered, or None. The web app has a text for each reason."""
     used = {*filters, *blank}
     if m.fixed_outcome and "outcome" in {split, *used}:
         return "outcome_fixed_by_measure"
-    if split is not None and split not in m.breakdowns:
+    if split is not None and split not in m.splits:
         return "breakdown_not_allowed"
-    if used - set(m.filters):
+    if used - set(m.takes):
         return "filter_not_allowed"
-    if any(not DIMENSIONS[b].can_be_blank for b in blank):
+    if any(not SPLITS[b].can_be_blank for b in blank):
         return "never_blank"
     if set(filters) & set(blank):
         return "blank_and_value"
     if split in used:
         return "already_filtered"
-    if months is not None:
+    if change is None and sort in ("change_desc", "change_asc"):
+        return "sort_needs_change"
+    if (months, years, change) != (None, None, None):
         if not m.by_month:
             return "months_not_allowed"
+        alone = months is None and years is None
         if chart == "number":
-            return "chart_needs_no_months"
-        return "months_split_needs_table" if split is not None and chart == "bar" else None
+            return "chart_needs_no_change" if alone else "chart_needs_no_months"
+        if split is not None and chart == "bar":
+            return "change_split_needs_table" if alone else "months_split_needs_table"
+        return None
     if split is None and chart not in (None, "number"):
         return "chart_needs_split"
     if split is not None and chart == "number":

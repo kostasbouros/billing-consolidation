@@ -8,22 +8,24 @@ There are no user-defined measures. A stored widget whose type or version is not
 """
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+from app.dashboards.fields import FIELDS
 from app.dashboards.measures import (
     DIMENSIONS as MEASURE_DIMENSIONS,
 )
 from app.dashboards.measures import (
     MEASURES,
+    SPLITS,
     Chart,
-    Dimension,
     Refusal,
     Sort,
     refusal,
 )
-from app.dimensions import BlankDimension, OutcomeName, Region, UnitStatus
+from app.dashboards.periods import Change
+from app.dimensions import OutcomeName, Region, UnitStatus
 
 DIMENSIONS = tuple(MEASURE_DIMENSIONS)
 MEASURE = "measure"
@@ -87,13 +89,33 @@ class DeviceList(_Strict):
     filters: Filters = Filters()
 
 
+def _known(split: str) -> str:
+    if split not in SPLITS:
+        raise ValueError("no such dimension or column")
+    return split
+
+
+def _measure_filters(given: dict[str, str | None]) -> dict[str, str]:
+    """The dimensions take what Filters takes; a column of a file takes any text."""
+    Filters.model_validate({k: v for k, v in given.items() if k not in FIELDS})
+    return {k: v for k, v in given.items() if v is not None}
+
+
+Split = Annotated[str, AfterValidator(_known)]
+
+
 class MeasureConfig(_Strict):
     measure: str
-    break_down_by: Dimension | None = None
-    filters: Filters = Filters()
-    blank: list[BlankDimension] = []
+    break_down_by: Split | None = None
+    filters: Annotated[dict[str, str | None], AfterValidator(_measure_filters)] = {}
+    blank: list[Split] = []
     # Up to the month on screen, one figure for each. None: that month only.
     months: Literal[3, 6, 12, 24] | None = None
+    # Up to the year on screen, each as its last loaded month; after the months, if both are set.
+    years: Literal[2, 3, 5] | None = None
+    # The change in value and in %, against the month before or the same month a year before. A year
+    # is compared with the year before. With no months or years: for the month on screen.
+    change: Change | None = None
     # None: a number; bars for a breakdown or months; a table for both.
     chart: Chart | None = None
     sort: Sort = "value_desc"
@@ -152,8 +174,10 @@ def _measure(config: dict[str, Any]) -> MeasureConfig:
     if m is None or m.status == "retired":
         raise UnknownWidget("measure")
     c = MeasureConfig.model_validate(config)
-    given = c.filters.model_dump(exclude_none=True)
-    reason = refusal(m, c.break_down_by, given, c.blank, c.chart, c.months)
+    given = {k: v for k, v in c.filters.items() if v is not None}
+    reason = refusal(
+        m, c.break_down_by, given, c.blank, c.chart, c.months, c.years, c.change, c.sort
+    )
     if reason is not None:
         raise RefusedWidget(reason)
     return c
