@@ -20,11 +20,13 @@ LIVE = ("open", "investigating")
 
 async def link_published_run(db: AsyncSession, run: ReconRun, actor_id: int) -> None:
     """In the caller's transaction: replace the month's case links with this run's."""
-    replaced = set(
-        await db.scalars(
-            delete(CasePeriod).where(CasePeriod.period == run.period).returning(CasePeriod.case_id)
-        )
+    links = await db.execute(
+        delete(CasePeriod)
+        .where(CasePeriod.period == run.period)
+        .returning(CasePeriod.case_id, CasePeriod.outcome)
     )
+    was = dict(links.tuples().all())
+    replaced = set(was)
     unexplained = (
         select(DeviceResult.device_key, DeviceResult.outcome)
         .where(DeviceResult.run_id == run.id, DeviceResult.outcome == "unexplained")
@@ -44,7 +46,25 @@ async def link_published_run(db: AsyncSession, run: ReconRun, actor_id: int) -> 
         .tuples()
         .all()
     )
-    new_keys = [k for k in await db.scalars(select(unexplained.c.device_key)) if k not in live]
+    # Closed cases that already had the device as unexplained in this month: they keep it.
+    closed = (
+        await db.execute(
+            select(ReviewCase.subject_key, ReviewCase.id).where(
+                ReviewCase.id.in_([i for i, outcome in was.items() if outcome == "unexplained"]),
+                ReviewCase.subject_type == "device",
+                ReviewCase.state.in_(CLOSED),
+                ReviewCase.subject_key.in_(select(unexplained.c.device_key)),
+            )
+        )
+    ).all()
+    # Inactive and not billed in a newer month: nothing to do any more (ADR 0015).
+    inactive_since = await db.scalars(
+        select(unexplained.c.device_key).where(
+            _in_newer_month(unexplained.c.device_key, "inactive_not_billed", run)
+        )
+    )
+    no_case = {*live, *(key for key, _ in closed), *inactive_since}
+    new_keys = [k for k in await db.scalars(select(unexplained.c.device_key)) if k not in no_case]
     if new_keys:
         opened = await db.execute(
             insert(ReviewCase).returning(ReviewCase.subject_key, ReviewCase.id),
@@ -59,16 +79,27 @@ async def link_published_run(db: AsyncSession, run: ReconRun, actor_id: int) -> 
             [{"case_id": i, "to_state": "open", "actor_id": actor_id} for i in new_ids.values()],
         )
         live |= new_ids
-    if live:
+    linked = [*live.values(), *(i for _, i in closed)]
+    if linked:
         await db.execute(
             insert(CasePeriod),
             [
                 {"case_id": i, "period": run.period, "run_id": run.id, "outcome": "unexplained"}
-                for i in live.values()
+                for i in linked
             ],
         )
     await _drop_untouched(db, replaced - set(live.values()), run)
     await _close_inactive(db, replaced, run, actor_id)
+
+
+def _in_newer_month(device_key: Any, outcome: str, run: ReconRun) -> Any:
+    """Whether a published month after the run's has the device with that outcome."""
+    d = DeviceResult
+    return (
+        exists()
+        .where(d.run_id == ReconRun.id, d.device_key == device_key, d.outcome == outcome)
+        .where(ReconRun.status == "published", ReconRun.period > run.period)
+    )
 
 
 async def _close_inactive(
@@ -77,12 +108,7 @@ async def _close_inactive(
     """Link the month to the case of each device that is inactive and not billed, and resolve the
     case, unless a newer published month still has the device as unexplained."""
     d = DeviceResult
-    newer = (
-        exists()
-        .where(d.run_id == ReconRun.id, d.device_key == ReviewCase.subject_key)
-        .where(d.outcome == "unexplained")
-        .where(ReconRun.status == "published", ReconRun.period > run.period)
-    )
+    newer = _in_newer_month(ReviewCase.subject_key, "unexplained", run)
     inactive = select(d.device_key).where(d.run_id == run.id, d.outcome == "inactive_not_billed")
     found = (
         await db.execute(
