@@ -62,41 +62,39 @@ CONNECTIONS = {
 }
 DEVICES = {
     "unit.product_type": {
-        "SFM": 93,
-        "WITH U MOTO": 30,
-        "SAM": 12,
-        "WITH U CAR": 10,
+        "SFM": 88,
+        "WITH U MOTO": 26,
+        "SAM": 11,
+        "WITH U CAR": 9,
         "CIT": 8,
         "SSC": 7,
         "People": 2,
-        "DEMO": 1,
         None: 6,
     },
     "unit.created_date.year": {
-        "2023": 39,
-        "2024": 37,
-        "2025": 33,
+        "2023": 35,
+        "2024": 35,
+        "2025": 31,
         "2026": 26,
-        "2022": 12,
-        "2020": 12,
-        "2021": 5,
+        "2022": 10,
+        "2020": 11,
+        "2021": 4,
         None: 5,
     },
-    "ax.network_provider": {"VODAFONE G": 64, "VODAFONE": 10, "COSMOTE": 7, None: 88},
+    "ax.network_provider": {"VODAFONE G": 64, "VODAFONE": 10, "COSMOTE": 7, None: 76},
     "ax.billing_frequency": {
         "Τρίμηνη": 69,
         "Ετήσια": 32,
         "Μηνιαίο": 14,
         "Εξαμηνιαία": 1,
-        None: 54,
+        None: 42,
     },
     "invoice.service_start.year": {
-        "2026": 95,
+        "2026": 91,
         "2025": 23,
-        "2023": 20,
-        "2024": 18,
-        "2022": 13,
-        None: 1,
+        "2023": 16,
+        "2024": 16,
+        "2022": 12,
     },
 }
 
@@ -128,19 +126,19 @@ def test_invoiced_devices_by_a_column_equal_the_hand_counts(portal: Portal, run_
     models = _parts(portal, run_id, "td_devices", "unit.unit_model")
     assert [models[k] for k in ("FMC920", "FMB120", "FMB920", "FMC130", None)] == [
         17,
-        15,
         14,
+        11,
         13,
-        50,
+        44,
     ]
     # One row per device in the unit listing, so the rest is one figure; not so for AX lines.
     few: dict[str, Any] = {"measure": "td_devices", "limit": 2}
     unit = _ask(portal, run_id, break_down_by="unit.product_type", **few)
     assert [(r["kind"], r["count"]) for r in unit["rows"]] == [
-        ("value", 93),
-        ("value", 30),
+        ("value", 88),
+        ("value", 26),
         ("blank", 6),
-        ("other", 40),
+        ("other", 37),
     ]
     assert unit["parts_add_up"] is True
     lines = _ask(portal, run_id, break_down_by="ax.network_provider", **few)
@@ -283,7 +281,7 @@ def test_a_newer_invoice_file_replaces_the_same_lines(portal: Portal, run_id: in
     )
     after = _parts(portal, run_id, "td_devices", split)
     assert after["2019"] == 1
-    assert after["2022"] == before["2022"] - 1 == 12
+    assert after["2022"] == before["2022"] - 1 == 11
 
 
 def test_the_devices_screen_and_its_excel_take_the_same_filters(
@@ -295,7 +293,7 @@ def test_the_devices_screen_and_its_excel_take_the_same_filters(
         both = {"field": ["ax.network_provider=VODAFONE G", "unit.product_type=SFM"]}
         by_two = _paged(c, path, list="invoiced", **both)
         none = _paged(c, path, list="invoiced", blank="ax.network_provider")
-        assert (len(by_value), len(none)) == (64, 88)
+        assert (len(by_value), len(none)) == (64, 76)
         assert 0 < len(by_two) < 64
         for bad in (
             {"field": "ax.job_number=1"},  # it names a connection

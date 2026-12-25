@@ -110,10 +110,10 @@ def test_csv_views_have_their_headers_and_rows(portal: Portal) -> None:
     # Every 3DT device is on the Greek invoice; the 19 AX-side devices not invoiced stay.
     assert len(international) - 1 == 19
     assert unexplained[0] == DEVICE_HEADER
-    assert len(unexplained) - 1 == 34
+    assert len(unexplained) - 1 == 22
     assert {row[1] for row in unexplained[1:]} == {"unexplained"}
     assert customers[0] == CUSTOMER_HEADER
-    assert len(customers) - 1 == 108
+    assert len(customers) - 1 == 100
     # Πελάτης Τιμολόγησης of billing code 542655552 in tests/fixtures/ax.xlsx (raw cells).
     named = {(r[0], r[1]): r[2] for r in customers[1:]}
     assert named[("542655552", "true")] == (
@@ -181,18 +181,19 @@ def test_xlsx_has_todays_sheets_and_headers_filled_from_the_run(portal: Portal) 
         else:
             assert header == sheet["header"], sheet["name"]
 
-    # Fixture run, by hand (EXPECTED.md): 169 3DT devices, all Greek, and 19 AX-side devices.
+    # Fixture run, by hand (EXPECTED.md): 169 3DT devices, all Greek, 12 of them in no figure,
+    # and 19 AX-side devices.
     assert book["Device detail"].max_row - 1 == 188
-    assert book["By customer"].max_row - 1 == 108
+    assert book["By customer"].max_row - 1 == 100
     summary = {r[0].value: r[1].value for r in book["Summary"].iter_rows(min_row=2)}
     assert (summary["Period"], summary["Scope"], summary["3DT invoiced devices"]) == (
         "2026-11",
         "greece",
-        169,
+        157,
     )
-    assert summary["unexplained (3DT devices)"] == 34
+    assert summary["unexplained (3DT devices)"] == 22
     total = [c.value for c in book["By region"][book["By region"].max_row]]
-    assert total[0] == "Total" and total[-1] == 188
+    assert total[0] == "Total" and total[-1] == 188 - 12
     assert international["Device detail"].max_row - 1 == 19  # only the devices on no invoice
     assert invalid.status_code == 422
 

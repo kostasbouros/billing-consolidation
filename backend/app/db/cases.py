@@ -1,12 +1,13 @@
 """Review cases (plan 4.4, phase-7 spec). A case is keyed by device or customer, not by run;
-publishing a month links each unexplained device to its live case, or opens one."""
+publishing a month links each unexplained device to its live case, or opens one, and closes the
+case of a device that is inactive and not billed (ADR 0015)."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from sqlalchemy import delete, exists, func, insert, select, tuple_
+from sqlalchemy import delete, exists, func, insert, select, tuple_, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -67,6 +68,61 @@ async def link_published_run(db: AsyncSession, run: ReconRun, actor_id: int) -> 
             ],
         )
     await _drop_untouched(db, replaced - set(live.values()), run)
+    await _close_inactive(db, replaced, run, actor_id)
+
+
+async def _close_inactive(
+    db: AsyncSession, replaced: set[int], run: ReconRun, actor_id: int
+) -> None:
+    """Link the month to the case of each device that is inactive and not billed, and resolve the
+    case, unless a newer published month still has the device as unexplained."""
+    d = DeviceResult
+    newer = (
+        exists()
+        .where(d.run_id == ReconRun.id, d.device_key == ReviewCase.subject_key)
+        .where(d.outcome == "unexplained")
+        .where(ReconRun.status == "published", ReconRun.period > run.period)
+    )
+    inactive = select(d.device_key).where(d.run_id == run.id, d.outcome == "inactive_not_billed")
+    found = (
+        await db.execute(
+            select(ReviewCase.id, ReviewCase.state, newer).where(
+                ReviewCase.subject_type == "device",
+                ReviewCase.subject_key.in_(inactive),
+                ReviewCase.state.in_(LIVE) | ReviewCase.id.in_(replaced),
+            )
+        )
+    ).tuples()
+    rows = found.all()
+    if not rows:
+        return
+    await db.execute(
+        insert(CasePeriod),
+        [
+            {
+                "case_id": i,
+                "period": run.period,
+                "run_id": run.id,
+                "outcome": "inactive_not_billed",
+            }
+            for i, _, _ in rows
+        ],
+    )
+    closing = [(i, state) for i, state, needed in rows if state in LIVE and not needed]
+    if not closing:
+        return
+    await db.execute(
+        update(ReviewCase)
+        .where(ReviewCase.id.in_([i for i, _ in closing]))
+        .values(state="resolved", resolution_code="not_billable")
+    )
+    await db.execute(
+        insert(CaseEvent),
+        [
+            {"case_id": i, "from_state": state, "to_state": "resolved", "actor_id": actor_id}
+            for i, state in closing
+        ],
+    )
 
 
 async def _drop_untouched(db: AsyncSession, case_ids: set[int], run: ReconRun) -> None:

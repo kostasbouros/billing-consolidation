@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.kpi_lists import MATCHED
 from app.db.models import ActiveUnitFinding, DeviceResult, ImportBatch, ImportIssue, ReconRun
-from app.db.results import DeviceFilter, count_devices
+from app.db.results import COUNTED, IN_FIGURES, DeviceFilter, count_devices
 
 SOURCES = ("invoice_3dt", "ax", "unit_listing")
 
@@ -30,10 +30,10 @@ async def kpi(db: AsyncSession, run_id: int, name: str, f: DeviceFilter) -> Kpi:
     if name == "devices":
         return Kpi(await count_devices(db, run_id, f))
     if name == "td_devices":
-        return Kpi(await count_devices(db, run_id, f, d.on_invoice.is_(True)))
+        return Kpi(await count_devices(db, run_id, f, COUNTED))
     if name == "matched":
-        matched = await count_devices(db, run_id, f, d.on_invoice.is_(True), d.outcome.in_(MATCHED))
-        td = await count_devices(db, run_id, f, d.on_invoice.is_(True))
+        matched = await count_devices(db, run_id, f, COUNTED, d.outcome.in_(MATCHED))
+        td = await count_devices(db, run_id, f, COUNTED)
         return Kpi(matched, round(matched / td * 100, 2) if td else None)
     if name == "active_not_billed":
         n = await db.scalar(
@@ -47,11 +47,11 @@ async def kpi(db: AsyncSession, run_id: int, name: str, f: DeviceFilter) -> Kpi:
 
 
 async def outcome_segments(db: AsyncSession, run_id: int, f: DeviceFilter) -> dict[str, int]:
-    """3DT-side devices by outcome: where the invoice lands."""
+    """Counted 3DT devices by outcome: where the invoice lands."""
     d = DeviceResult
     rows = await db.execute(
         select(d.outcome, func.count())
-        .where(d.run_id == run_id, d.on_invoice, *await f.clauses(db, run_id))
+        .where(d.run_id == run_id, COUNTED, *await f.clauses(db, run_id))
         .group_by(d.outcome)
         .order_by(d.outcome)
     )
@@ -83,7 +83,7 @@ async def customer_gaps(
             func.count().filter(d.on_ax),
             gap,
         )
-        .where(d.run_id == run_id, *await f.clauses(db, run_id))
+        .where(d.run_id == run_id, IN_FIGURES, *await f.clauses(db, run_id))
         .group_by(d.customer_key)
         .order_by(func.abs(gap).desc(), d.customer_key)
         .limit(n)

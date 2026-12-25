@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { dimensionName, valueName } from "../dashboards/widgets/common";
-import { OUTCOMES } from "../dashboards/widgets/OutcomeBar";
+import { LEFT_OUT, OUTCOMES } from "../dashboards/widgets/OutcomeBar";
 import { CODES } from "../cases/CasesScreen";
 import { BLANKS, blanksOf, isColumn, useRoute } from "../route";
 import { typedText, typedValue } from "./typed";
 
 /** The dimensions picked from a list; the others are typed. */
 const CHOICES: Record<string, readonly string[]> = {
-  outcome: OUTCOMES,
+  outcome: [...OUTCOMES, LEFT_OUT],
   unit_status: ["Active", "Inactive", "not_in_listing"],
   region: ["greece", "international"],
   business_line: ["41", "49"],

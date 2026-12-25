@@ -37,7 +37,8 @@ def test_device_filters_return_the_hand_counted_numbers(portal: Portal) -> None:
     with portal.client("analyst") as c:
         assert _n(c, run_id, "outcome=matched_id") == 97
         assert _n(c, run_id, "outcome=ax_only") == 12
-        assert _n(c, run_id, "outcome=unexplained") == 34
+        assert _n(c, run_id, "outcome=unexplained") == 22
+        assert _n(c, run_id, "outcome=inactive_not_billed") == 12
         assert _n(c, run_id, "company=PKEA_BBP") == 24
         assert _n(c, run_id, "customer=542655552") == 44
         assert _n(c, run_id, "product=SFM") == 90
@@ -89,27 +90,27 @@ def test_breakdowns(portal: Portal) -> None:
         overdue = _all(c, f"{base}/overdue")
         ended = _all(c, f"{base}/ended-lines")
 
-    assert kpis["kpi"]["match_pct"] == 62.13
-    assert kpis["td_outcomes"]["unexplained"] == 34
-    assert len(customers) == 108
-    assert sum(1 for row in customers if row["flag"] == "ok") == 63
-    assert products["SFM"]["devices"] == 90
-    assert sum(products["SFM"]["outcomes"].values()) == 90
+    assert kpis["kpi"]["match_pct"] == 66.88
+    assert kpis["td_outcomes"]["unexplained"] == 22
+    assert "inactive_not_billed" not in kpis["td_outcomes"]
+    assert kpis["outcomes"]["inactive_not_billed"] == 12
+    assert len(customers) == 100
+    assert sum(1 for row in customers if row["flag"] == "ok") == 64
+    assert products["SFM"]["devices"] == 86
+    assert sum(products["SFM"]["outcomes"].values()) == 86
     assert {s: v["devices"] for s, v in services.items()} == {
-        "Google": 124,
-        "Ultimate": 121,
-        "SVR": 24,
-        "Advanced": 12,
-        "Base": 11,
-        "Media Enabled": 3,
+        "Google": 116,
+        "Ultimate": 113,
+        "SVR": 23,
+        "Advanced": 11,
+        "Base": 10,
+        "Media Enabled": 2,
     }
     assert services["Google"]["outcomes"]["matched_id"] == 70
     matrix = {(u["unexplained_group"], u["unit_status"]): u["devices"] for u in unexplained}
     assert matrix == {
         ("company_in_ax", "Active"): 10,
-        ("company_in_ax", "Inactive"): 4,
         ("company_not_in_ax", "Active"): 9,
-        ("company_not_in_ax", "Inactive"): 8,
         ("company_not_in_ax", "not_in_listing"): 3,
     }
     assert [f["finding"] for f in findings] == ["g4s_internal"] * 9

@@ -234,4 +234,4 @@ uv run pytest -q tests/unit                              # fast tests
 uv run pytest -q tests/api                               # database tests (Postgres running)
 ```
 
-**Outcome names** are the engine's own: for example `matched_id`, `matched_vehicle` and `unexplained`. A full glossary of outcomes is not in this edition (see the review notes).
+**Outcome names** are the engine's own: for example `matched_id`, `matched_vehicle` and `unexplained`. `inactive_not_billed` is a device on the 3DT invoice that AX does not bill and that is Inactive in the unit listing; no figure counts it. A full glossary of outcomes is not in this edition (see the review notes).

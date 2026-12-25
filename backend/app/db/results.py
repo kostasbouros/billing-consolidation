@@ -4,7 +4,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from sqlalchemy import ColumnElement, func, select, tuple_
+from sqlalchemy import ColumnElement, and_, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dashboards.fields import FIELDS
@@ -19,6 +19,9 @@ from app.db.models import (
 from app.recon.kpis import GAP_FLAGS
 
 NOT_IN_LISTING = "not_in_listing"
+# In the month's figures at all, and the 3DT invoice's side of them (ADR 0015).
+IN_FIGURES = DeviceResult.outcome != "inactive_not_billed"
+COUNTED = and_(DeviceResult.on_invoice.is_(True), IN_FIGURES)
 WITH_GAP = "with_gap"  # any of GAP_FLAGS, as the "customers with a gap" KPI counts them
 
 
@@ -207,21 +210,21 @@ def _groups(rows: Sequence[Any]) -> list[Group]:
 
 
 async def by_product(db: AsyncSession, run_id: int) -> list[Group]:
-    """Every device of the run by its unit listing Product Info."""
+    """The run's devices by unit listing Product Info, without those in no figure."""
     d = DeviceResult
     rows = await db.execute(
         select(d.product_info, d.outcome, func.count())
-        .where(d.run_id == run_id)
+        .where(d.run_id == run_id, IN_FIGURES)
         .group_by(d.product_info, d.outcome)
     )
     return _groups(rows.all())
 
 
 async def by_service(db: AsyncSession, run_id: int) -> list[Group]:
-    """3DT devices by service name; a device with two services counts under both."""
+    """Counted 3DT devices by service name; a device with two services counts under both."""
     d = DeviceResult
     service = func.unnest(d.td_services).label("service")
-    inner = select(service, d.outcome).where(d.run_id == run_id).subquery()
+    inner = select(service, d.outcome).where(d.run_id == run_id, IN_FIGURES).subquery()
     rows = await db.execute(
         select(inner.c.service, inner.c.outcome, func.count()).group_by(
             inner.c.service, inner.c.outcome

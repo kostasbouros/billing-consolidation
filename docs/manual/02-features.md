@@ -84,7 +84,7 @@ Everyone sees the default dashboard and those shared with them or with their rol
 
 ![A dashboard with the seven widget types it can hold besides the three connections tables](img/F-02-seven-widgets.jpg)
 
-![The Unexplained card opens Devices with 34 devices, the card's number](img/F-03-kpi-to-devices.jpg)
+![The Unexplained card opens Devices with 22 devices, the card's number](img/F-03-kpi-to-devices.jpg)
 
 ### Building a widget
 
@@ -181,7 +181,9 @@ It holds three tables, counted from the AX agreements file. A **connection** is 
 
 ## 2.7 Review cases
 
-Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it. A case is Open, Investigating, Resolved or Approved exception. Closing it, as resolved or as an approved exception, needs a reason: billed in AX, not billable, terminated, duplicate or other. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once). Each case shows its subject as the newest published month saw it: a device's 3DT company and unit name in the list, and in the drawer what the 3DT invoice, AX and the unit listing said, with a line on where to fix it (from the unexplained group and unit status). A customer case shows the customer's name. A case opened by hand reads the published run of the month it was opened in. If a month's results are removed, its cases stay and show *Waiting for new data* until the month is published again. Setting a status by hand on Devices also resolves the devices' open cases, up to 5,000 at once (section 2.5).
+Publishing a month opens a case for each unexplained device, or adds the month to the case the device already has. A case stays open across months until someone resolves it, with one exception. A device that is on the 3DT invoice, is not billed in AX and is Inactive in the unit listing gets the outcome **Inactive, not billed**: it opens no case, publishing closes its open case as Not billable, and no figure counts it. "3DT invoiced devices" is therefore lower than the number of devices on the invoice; the workbook's Summary says by how many. A case is Open, Investigating, Resolved or Approved exception. Closing it, as resolved or as an approved exception, needs a reason: billed in AX, not billable, terminated, duplicate or other. Cases carry notes, a history of state changes, an assignee, and bulk actions (up to 500 at once). Each case shows its subject as the newest published month saw it: a device's 3DT company and unit name in the list, and in the drawer what the 3DT invoice, AX and the unit listing said, with a line on where to fix it (from the unexplained group and unit status). A customer case shows the customer's name. A case opened by hand reads the published run of the month it was opened in. If a month's results are removed, its cases stay and show *Waiting for new data* until the month is published again. Setting a status by hand on Devices also resolves the devices' open cases, up to 5,000 at once (section 2.5).
+
+![A device that is Inactive, not billed](img/U-63-inactive-not-billed.jpg)
 
 ## 2.8 Rules and mappings
 

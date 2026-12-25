@@ -39,6 +39,7 @@ OUTCOMES = (
     "ended_line_still_invoiced",
     "unexplained",
     "ax_only",
+    "inactive_not_billed",
 )
 # app.recon.engine.ActiveFinding
 ACTIVE_FINDINGS = (

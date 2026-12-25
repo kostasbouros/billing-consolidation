@@ -6,6 +6,7 @@ import { Drawer } from "../analysis/Drawer";
 import type { Language } from "../i18n";
 import { valueName } from "../dashboards/widgets/common";
 import { formatDateTime, formatPeriod } from "../i18n/format";
+import { LEFT_OUT } from "../dashboards/widgets/OutcomeBar";
 import { DeviceFacts } from "../devices/DeviceDrawer";
 import type { Device } from "../devices/pages";
 import { CODES, STATES, type User } from "./CasesScreen";
@@ -152,7 +153,8 @@ export function CaseDrawer({ caseId, me, users, onChanged, onClose }: {
 /** Advice on where the gap can be put right, from the device's unexplained group and unit
  * status as the newest month's run found them. */
 function fixes(d: Device): string[] {
-  const advice = [d.unexplained_group === "company_in_ax" || d.unexplained_group === "company_not_in_ax"
+  const advice = [d.review_reason === "ax_line_not_charged" ? "cases.fix.ax_line_not_charged"
+    : d.unexplained_group === "company_in_ax" || d.unexplained_group === "company_not_in_ax"
     ? `cases.fix.${d.unexplained_group}` : "cases.fix.other"];
   // No unit listing row: the run stores no status (the devices filter calls it not_in_listing).
   if (d.unit_status === null) advice.push("cases.fix.not_in_listing");
@@ -167,10 +169,12 @@ function CaseDevice({ device, seenIn, waiting }: { device: Device | null; seenIn
   if (!device) return <p className="muted">{t("cases.notInRun", { month: seenIn })}</p>;
   return (
     <>
-      <section aria-label={t("cases.fix.title")}>
-        <h3>{t("cases.fix.title")}</h3>
-        <ul>{fixes(device).map((k) => <li key={k}>{t(k)}</li>)}</ul>
-      </section>
+      {device.outcome === LEFT_OUT ? <p>{t("analysis.device.leftOut")}</p> : (
+        <section aria-label={t("cases.fix.title")}>
+          <h3>{t("cases.fix.title")}</h3>
+          <ul>{fixes(device).map((k) => <li key={k}>{t(k)}</li>)}</ul>
+        </section>
+      )}
       <p className="muted">{t("cases.seenIn", { month: seenIn })}</p>
       <DeviceFacts device={device} />
     </>

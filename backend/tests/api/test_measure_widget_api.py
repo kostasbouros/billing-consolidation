@@ -67,7 +67,7 @@ def test_a_refused_combination_says_why_and_the_others_answer(builder: Portal) -
         "data": None,
         "reason": "breakdown_not_allowed",
     }
-    assert (ok["status"], ok["data"]["value"], ok["data"]["chart"]) == ("ok", 169, "number")
+    assert (ok["status"], ok["data"]["value"], ok["data"]["chart"]) == ("ok", 157, "number")
     assert retired["status"] == "retired"
 
 

@@ -66,15 +66,15 @@ def test_products_equal_the_hand_counts(portal: Portal, run_id: int) -> None:
         ("CIT", 8, 12, 18, 13, 5),
         ("International Markets", 0, 1, 1, 1, 0),
         ("PEOPLE", 2, 0, 0, 0, 0),
-        ("SAM", 13, 9, 14, 4, 10),
-        ("SFM", 90, 90, 103, 55, 48),
+        ("SAM", 12, 9, 14, 4, 10),
+        ("SFM", 86, 90, 103, 55, 48),
         ("SSC", 7, 1, 1, 1, 0),
         ("SVT", 0, 2, 2, 0, 2),
-        ("WITH U CAR", 10, 9, 23, 7, 16),
-        ("WITH U MOTO", 29, 22, 71, 22, 49),
-        (None, 10, 0, 0, 0, 0),
+        ("WITH U CAR", 9, 9, 23, 7, 16),
+        ("WITH U MOTO", 25, 22, 71, 22, 49),
+        (None, 8, 0, 0, 0, 0),
     ]
-    assert tuple(data["total"][k] for k in keys) == (None, 169, 146, 233, 103, 130)
+    assert tuple(data["total"][k] for k in keys) == (None, 157, 146, 233, 103, 130)
 
 
 def test_the_first_month_loaded_has_a_closing_and_nothing_to_compare(

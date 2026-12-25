@@ -18,7 +18,8 @@ const customer = (key: string, fromAx: boolean, outcomes: Record<string, number>
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-/** C1 is listed twice: once from AX (2 devices), once from the invoice side (1 device). */
+/** C1 is listed twice: once from AX (2 devices), once from the invoice side (1 device, and one
+ * inactive and not billed, which no figure counts). */
 const ROWS = [
   customer("C1", true, { matched_id: 1, ax_only: 1 }, { customer_name: "ACME SA", ax_devices: 2, flag: "ax_bills_more", gap: -1 }),
   customer("C1", false, { unexplained: 1 }, { td_devices: 1, flag: "3dt_bills_more", gap: 1 }),
@@ -28,6 +29,7 @@ const C1_DEVICES = [
   device("A1", { customer_from_ax: true, outcome: "matched_id", customer_name: "ACME SA" }),
   device("A2", { customer_from_ax: true, outcome: "ax_only", customer_name: "ACME SA" }),
   device("T1", { customer_from_ax: false, outcome: "unexplained" }),
+  device("T2", { customer_from_ax: false, outcome: "inactive_not_billed" }),
 ];
 
 function customersApi(opts: { customers?: (q: URLSearchParams) => Response } = {}) {

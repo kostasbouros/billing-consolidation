@@ -6,6 +6,7 @@ import { PAGE, paged } from "../analysis/fetch";
 import { useStatusText } from "../analysis/ListView";
 import { SortableTable } from "../analysis/SortableTable";
 import { hasId, useLoadAll, type PageAnswer } from "../analysis/table";
+import { LEFT_OUT } from "../dashboards/widgets/OutcomeBar";
 import { deviceColumns } from "../devices/DeviceGrid";
 import type { Device } from "../devices/pages";
 import { buildRoute } from "../route";
@@ -16,7 +17,8 @@ export const customerLabel = (c: Customer) =>
   c.customer_from_ax && c.customer_name !== c.customer_key ? `${c.customer_name} (${c.customer_key})` : c.customer_name;
 
 /** One customer row: its figures and its devices. A key can be listed twice (from AX and from the
- * invoice side), so only the devices on this row's side are kept, and the count matches the row. */
+ * invoice side), so only the devices on this row's side are kept, and the count matches the row. Devices in no
+ * figure are left out for the same reason; Devices lists them. */
 export function CustomerDrawer({ customer: c, runId, period, onClose }: {
   customer: Customer; runId: number; period?: string; onClose: () => void;
 }) {
@@ -26,7 +28,7 @@ export function CustomerDrawer({ customer: c, runId, period, onClose }: {
     const answer = await paged(api.GET("/api/v1/runs/{run_id}/devices", {
       params: { path: { run_id: runId }, query: { customer: c.customer_key, cursor, limit: PAGE } },
     }));
-    return "failed" in answer ? answer : { ...answer, items: answer.items.filter((d) => d.customer_from_ax === c.customer_from_ax) };
+    return "failed" in answer ? answer : { ...answer, items: answer.items.filter((d) => d.customer_from_ax === c.customer_from_ax && d.outcome !== LEFT_OUT) };
   };
   const { rows, status } = useLoadAll(`${runId}|${c.customer_key}|${c.customer_from_ax}`, page);
   const message = useStatusText(status);

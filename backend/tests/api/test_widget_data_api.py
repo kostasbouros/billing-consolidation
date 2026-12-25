@@ -57,7 +57,7 @@ def test_a_kpi_widget_count_equals_the_grid_for_every_dimension(
             (result,) = _data(c, run_id, _kpi("devices", **{dimension: value}))
             assert result["status"] == "ok", (dimension, result)
             assert result["data"]["value"] == _n(c, run_id, f"{dimension}={value}"), dimension
-        hand = {"customer": 44, "outcome": 34, "region": 169}
+        hand = {"customer": 44, "outcome": 22, "region": 169}
         for dimension, value in FILTERS:
             if dimension in hand:
                 (result,) = _data(c, run_id, _kpi("devices", **{dimension: value}))
@@ -76,9 +76,9 @@ def test_unfiltered_kpis_equal_the_hand_counts(portal: Portal, run_id: int) -> N
             _kpi("ax_only"),
         )
     values = [r["data"]["value"] for r in results]
-    # EXPECTED.md, 3DT side: matched = 97 matched_id + 8 matched_vehicle; match_pct 105 / 169
-    assert values == [188, 169, 105, 34, 12]
-    assert results[2]["data"]["percent"] == 62.13
+    # EXPECTED.md, 3DT side: matched = 97 matched_id + 8 matched_vehicle; match_pct 105 / 157
+    assert values == [188, 157, 105, 22, 12]
+    assert results[2]["data"]["percent"] == 66.88
     assert {r["data"]["previous"] for r in results} == {None}  # no earlier published run
 
 
@@ -94,7 +94,7 @@ def test_a_retired_widget_does_not_break_the_others(portal: Portal, run_id: int)
         gone, kpi = _data(c, run_id, retired, _kpi("unexplained"))
     assert gone == {"id": "old", "status": "retired", "data": None}
     assert kpi["status"] == "ok"
-    assert kpi["data"]["value"] == 34
+    assert kpi["data"]["value"] == 22
 
 
 def test_an_invalid_config_is_invalid_not_422(portal: Portal, run_id: int) -> None:
@@ -109,10 +109,11 @@ def test_outcome_bar_segments_sum_to_td_devices(portal: Portal, run_id: int) -> 
     with portal.client("analyst") as c:
         (result,) = _data(c, run_id, bar)
     segments = result["data"]["segments"]
-    assert sum(segments.values()) == 169
+    assert sum(segments.values()) == 157
     assert segments["matched_id"] == 97
     assert segments["matched_vehicle"] == 8  # 3DT side (the AX side has 7)
-    assert segments["unexplained"] == 34
+    assert segments["unexplained"] == 22
+    assert "inactive_not_billed" not in segments  # in no figure
     assert "ax_only" not in segments  # not on the invoice
 
 
@@ -132,7 +133,7 @@ def test_every_widget_type_answers_on_the_fixture_run(portal: Portal, run_id: in
     gaps = [abs(r["gap"]) for r in top["data"]["customers"]]
     assert gaps == sorted(gaps, reverse=True)
     assert matrix["data"]["rows"] == grid
-    assert sum(r["devices"] for r in matrix["data"]["rows"]) == 34
+    assert sum(r["devices"] for r in matrix["data"]["rows"]) == 22
     assert {s["source_type"]: s["ready"] for s in imports["data"]["sources"]} == {
         "invoice_3dt": 1,
         "ax": 1,
@@ -223,7 +224,7 @@ def test_previous_is_the_latest_published_run_of_an_earlier_month(
     portal: Portal, run_id: int
 ) -> None:
     # September, published: the November devices less the 19 Active unexplained (EXPECTED.md),
-    # so 15 unexplained, 150 on the invoice, 105 matched (105 / 150 = 70 %).
+    # so 3 unexplained, 138 counted on the invoice, 105 matched (105 / 138 = 76.09 %).
     no_active_unexplained = (
         "NOT (outcome = 'unexplained' AND unit_status IS NOT DISTINCT FROM 'Active')"
     )
@@ -238,12 +239,12 @@ def test_previous_is_the_latest_published_run_of_an_earlier_month(
             _kpi("matched"),
             _kpi("unexplained", unit_status="Active"),
         )
-    assert unexplained["data"] == {"value": 34, "previous": 15}
+    assert unexplained["data"] == {"value": 22, "previous": 3}
     assert matched["data"] == {
         "value": 105,
         "previous": 105,
-        "percent": 62.13,
-        "previous_percent": 70.0,
+        "percent": 66.88,
+        "previous_percent": 76.09,
     }
     assert active["data"] == {"value": 19, "previous": 0}
 

@@ -13,6 +13,7 @@ OutcomeName = Literal[
     "ended_line_still_invoiced",
     "unexplained",
     "ax_only",
+    "inactive_not_billed",
 ]
 Region = Literal["greece", "international"]
 UnitStatus = Literal["Active", "Inactive", "not_in_listing"]

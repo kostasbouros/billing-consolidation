@@ -81,13 +81,14 @@ def _counts(outcomes: list[Outcome]) -> dict[str, int]:
 
 
 def totals(result: Reconciliation) -> dict[str, Any]:
+    """td_devices and td_outcomes leave out inactive_not_billed (ADR 0015); outcomes counts it."""
     devices = result.devices
     return {
         "devices": len(devices),
-        "td_devices": sum(d.on_invoice for d in devices),
+        "td_devices": sum(d.counted for d in devices),
         "ax_devices": sum(d.on_ax for d in devices),
         "outcomes": _counts([d.outcome for d in devices]),
-        "td_outcomes": _counts([d.outcome for d in devices if d.on_invoice]),
+        "td_outcomes": _counts([d.outcome for d in devices if d.counted]),
         "ax_outcomes": _counts([d.outcome for d in devices if d.on_ax]),
         "probable_swaps": sum(d.probable_swap for d in devices),
         "blank_imei_lines": result.blank_imei_lines,
@@ -140,7 +141,11 @@ def _customer_rows(run_id: int, result: Reconciliation) -> list[dict[str, Any]]:
             "customer_from_ax": c.from_ax,
             "td_devices": c.td_devices,
             "ax_devices": c.ax_devices,
-            **{o.value: c.outcomes.get(o, 0) for o in Outcome},
+            **{
+                o.value: c.outcomes.get(o, 0)
+                for o in Outcome
+                if o is not Outcome.INACTIVE_NOT_BILLED
+            },
             "gap": c.gap,
             "flag": c.flag,
         }

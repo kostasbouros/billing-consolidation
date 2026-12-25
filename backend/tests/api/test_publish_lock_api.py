@@ -19,10 +19,10 @@ KPI_COLUMNS = (
     " customers_gap, customers_routes, match_pct"
 )
 FIXTURE_KPIS = (
-    169,
+    157,
     116,
     97,
-    34,
+    22,
     12,
     6,
     3,
@@ -33,12 +33,12 @@ FIXTURE_KPIS = (
     14,
     0,
     0,
-    7,
-    8,
-    63,
-    28,
     2,
-    Decimal("62.13"),
+    8,
+    64,
+    19,
+    2,
+    Decimal("66.88"),
 )
 
 
@@ -99,7 +99,7 @@ def test_publishing_replaces_a_history_loaded_month(portal: Portal) -> None:
     )
     with portal.client("billing_manager") as c:
         assert _publish(c, run_id).status_code == 200
-    assert portal.query("SELECT run_id, td_units FROM recon.period_kpi") == [(run_id, 169)]
+    assert portal.query("SELECT run_id, td_units FROM recon.period_kpi") == [(run_id, 157)]
 
 
 def test_only_a_succeeded_run_with_integrity_ok_can_be_published(portal: Portal) -> None:

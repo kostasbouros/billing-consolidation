@@ -57,7 +57,8 @@ def test_a_run_on_the_fixtures_gives_the_golden_outcomes(portal: Portal) -> None
         "standby": 6,
         "once": 2,
         "matched_vehicle": 8,
-        "unexplained": 34,
+        "unexplained": 22,
+        "inactive_not_billed": 12,
     }
     assert _counts(portal, run_id, "on_ax") == {
         "matched_id": 97,
@@ -82,8 +83,8 @@ def test_a_run_on_the_fixtures_gives_the_golden_outcomes(portal: Portal) -> None
 
     with portal.client("analyst") as c:
         totals = c.get(f"/api/v1/runs/{run_id}").json()["totals"]
-    # Both sides joined: 169 + 116 - 97 devices on both.
-    assert (totals["devices"], totals["td_devices"], totals["ax_devices"]) == (188, 169, 116)
+    # Both sides joined: 169 + 116 - 97 devices on both. 12 of the 169 are in no figure.
+    assert (totals["devices"], totals["td_devices"], totals["ax_devices"]) == (188, 157, 116)
     assert totals["probable_swaps"] == 14
 
 

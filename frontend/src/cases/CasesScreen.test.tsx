@@ -282,3 +282,31 @@ test("cases sort inside each assignee's group, blanks last, and bulk changes go 
   fireEvent.click(screen.getByRole("button", { name: "Assign" }));
   await waitFor(() => expect(api.calls.find((c) => c.path === "/api/v1/cases/bulk")?.body).toEqual({ ids: [3], assignee_id: null }));
 });
+
+test("a device on lines AX does not charge is advised to have them checked", async () => {
+  fakeApi({
+    "GET /api/v1/cases": { status: 200, body: LIST },
+    "GET /api/v1/cases/1": { status: 200, body: { ...DETAIL, device: { ...DETAIL.device, unit_status: "Active", review_reason: "ax_line_not_charged" } } },
+  });
+  openAt("/cases/1", READER);
+  const fix = await screen.findByRole("region", { name: "Where to fix it" });
+  const advice = within(fix).getAllByRole("listitem").map((li) => li.textContent);
+  expect(advice).toHaveLength(1);
+  expect(advice[0]).toMatch(/why the line is not charged/);
+});
+
+test("a case closed because its device is inactive and not billed asks for nothing", async () => {
+  fakeApi({
+    "GET /api/v1/cases": { status: 200, body: LIST },
+    "GET /api/v1/cases/1": { status: 200, body: {
+      ...DETAIL, state: "resolved", resolution_code: "not_billable",
+      device: { ...DETAIL.device, outcome: "inactive_not_billed", unexplained_group: null },
+      history: [{ period: "2026-12-01", run_id: 7, outcome: "inactive_not_billed" }],
+    } },
+  });
+  openAt("/cases/1", READER);
+  const drawer = await screen.findByRole("dialog", { name: "Device D2" });
+  expect(within(drawer).getByText("December 2026: Inactive, not billed")).toBeTruthy();
+  expect(within(drawer).getByText(/No follow-up is needed/)).toBeTruthy();
+  expect(within(drawer).queryByRole("region", { name: "Where to fix it" })).toBeNull();
+});

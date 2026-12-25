@@ -86,27 +86,27 @@ def test_hand_counted_totals_and_parts(portal: Portal, run_id: int) -> None:
     def get(key: str, split: str | None = None, **f: Any) -> measures.Data:
         return asyncio.run(read(key, split, **f))
 
-    values = {"devices": 188, "td_devices": 169, "matched": 105, "unexplained": 34, "ax_only": 12}
+    values = {"devices": 188, "td_devices": 157, "matched": 105, "unexplained": 22, "ax_only": 12}
     assert {k: get(k)["value"] for k in values} == values
-    assert get("match_pct")["value"] == 62.13
-    assert get("match_pct")["opens"]["count"] == 64  # the devices that are not matched
-    assert get("customers_gap")["value"] == 28
+    assert get("match_pct")["value"] == 66.88
+    assert get("match_pct")["opens"]["count"] == 52  # the devices that are not matched
+    assert get("customers_gap")["value"] == 19
     assert get("unexplained", unit_status="Active")["value"] == 19
     by_outcome = {r["key"]: r["count"] for r in get("matched", "outcome")["rows"]}
     assert by_outcome == {"matched_id": 97, "matched_vehicle": 8}
 
-    # 169 on the invoice: SFM 90, SAM 13, CIT 8 are not the three largest, so read them all.
+    # 157 counted on the invoice: SFM 86, SAM 12, CIT 8 are not the three largest, so read them all.
     split = get("td_devices", "product")
-    assert split["value"] == 169
-    assert split["rows"][0] == {"key": "SFM", "label": "SFM", "kind": "value", "count": 90}
+    assert split["value"] == 157
+    assert split["rows"][0] == {"key": "SFM", "label": "SFM", "kind": "value", "count": 86}
     assert [r["kind"] for r in split["rows"]] == ["value", "value", "value", "blank", "other"]
-    assert split["rows"][3]["count"] == 10
-    assert sum(r["count"] for r in split["rows"]) == 169
+    assert split["rows"][3]["count"] == 8
+    assert sum(r["count"] for r in split["rows"]) == 157
     assert split["rows_not_shown"] > 0
 
     # A device can have several services: no "Other", and the total is not the sum of the bars.
     services = get("td_devices", "service")
-    assert services["value"] == 169
+    assert services["value"] == 157
     assert services["parts_add_up"] is False
     assert "other" not in {r["kind"] for r in services["rows"]}
 

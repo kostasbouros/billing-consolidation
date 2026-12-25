@@ -174,12 +174,12 @@ def test_devices_against_the_same_month_a_year_before(portal: Portal, run_id: in
     )
     got = _ask(portal, run_id, measure="unexplained", months=3, years=2, change="year_before")
     assert _columns(got) == [
-        ("2026-11", None, 34, "2025-11", 12, 54.5),
-        ("2025-11", 2025, 22, None, None, None),
-        ("2026-11", 2026, 34, "2025-11", 12, 54.5),
+        ("2026-11", None, 22, "2025-11", 12, 120.0),
+        ("2025-11", 2025, 10, None, None, None),
+        ("2026-11", 2026, 22, "2025-11", 12, 120.0),
     ]
     points = _ask(portal, run_id, measure="match_pct", change="year_before")
-    assert _columns(points) == [("2026-11", None, 62.13, "2025-11", -7.87, None)]
+    assert _columns(points) == [("2026-11", None, 66.88, "2025-11", -9.21, None)]
 
 
 def test_an_unconfirmed_file_is_not_a_month(portal: Portal, run_id: int) -> None:

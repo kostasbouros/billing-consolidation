@@ -281,3 +281,70 @@ def test_a_customer_case_is_named_from_the_month_it_was_opened_in(portal: Portal
     assert detail["device"] is None
     assert detail["seen_in_period"] == "2026-12-01"
     assert (unknown["subject_name"], unknown["unit_name"]) == (None, None)
+
+
+INACTIVE = "inactive_not_billed"
+
+
+def _state(portal: Portal, key: str) -> list[tuple[str, str | None]]:
+    rows = portal.query(
+        "SELECT state, resolution_code FROM core.review_case WHERE subject_key = :k ORDER BY id",
+        k=key,
+    )
+    return [tuple(r) for r in rows]
+
+
+def test_an_inactive_unbilled_device_opens_no_case_and_closes_its_old_one(portal: Portal) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    d2 = _case_id(portal, "D2")
+    with portal.client("analyst") as c:
+        c.post(f"/api/v1/cases/{d2}/notes", json={"body": "Asked the reseller"})
+        c.patch(f"/api/v1/cases/{d2}", json={"state": "investigating"})
+    december = [("D2", INACTIVE, "C1"), ("D3", "unexplained", "C2"), ("D5", INACTIVE, "C1")]
+    _publish(portal, _run(portal, DEC, december, {}))
+    assert _state(portal, "D2") == [("resolved", "not_billable")]
+    assert _state(portal, "D3") == [("open", None)]
+    assert _state(portal, "D5") == []
+    with portal.client("analyst") as c:
+        detail = c.get(f"/api/v1/cases/{d2}").json()
+    assert [(p["period"], p["outcome"]) for p in detail["history"]] == [
+        ("2026-11-01", "unexplained"),
+        ("2026-12-01", INACTIVE),
+    ]
+    assert [n["body"] for n in detail["notes"]] == ["Asked the reseller"]
+    last = detail["events"][-1]
+    assert (last["from_state"], last["to_state"]) == ("investigating", "resolved")
+    assert last["actor_id"] == portal.user_ids["billing_manager"]
+
+
+def test_republishing_the_month_that_closed_a_case_keeps_its_month_and_adds_no_event(
+    portal: Portal,
+) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    _publish(portal, _run(portal, DEC, [("D2", INACTIVE, "C1")], {}))
+    _publish(portal, _run(portal, DEC, [("D2", INACTIVE, "C1")], {}))
+    assert _cases(portal)["D2"] == [NOV, DEC]
+    ((events,),) = portal.query(
+        "SELECT count(*) FROM core.case_event e JOIN core.review_case c ON c.id = e.case_id"
+        " WHERE c.subject_key = 'D2'"
+    )
+    assert events == 2  # opened, closed
+
+
+def test_an_untouched_case_of_the_replaced_run_goes_when_the_device_is_now_inactive(
+    portal: Portal,
+) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    _publish(portal, _run(portal, NOV, [("D2", INACTIVE, "C1")], {}))
+    assert _state(portal, "D2") == []
+
+
+def test_an_older_month_does_not_close_a_case_that_a_newer_month_still_needs(
+    portal: Portal,
+) -> None:
+    _publish(portal, _run(portal, NOV, NOV_DEVICES, {}))
+    _publish(portal, _run(portal, DEC, DEC_FIRST, {}))
+    _publish(portal, _run(portal, NOV, [("D2", INACTIVE, "C1"), ("D3", INACTIVE, "C2")], {}))
+    assert _state(portal, "D2") == [("open", None)]
+    assert _cases(portal)["D2"] == [NOV, DEC]
+    assert _state(portal, "D3") == []

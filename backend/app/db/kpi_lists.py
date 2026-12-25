@@ -22,7 +22,7 @@ from app.db.models import (
     DeviceResult,
     ReconRun,
 )
-from app.db.results import DeviceFilter, count_devices
+from app.db.results import COUNTED, DeviceFilter, count_devices
 from app.recon.kpis import GAP_FLAGS
 
 MATCHED = ("matched_id", "matched_vehicle")
@@ -74,11 +74,11 @@ async def device_scope(db: AsyncSession, run: ReconRun, name: str) -> Scope | No
     d = DeviceResult
     unexplained = d.outcome == "unexplained"
     if name == "invoiced":
-        return Scope(run.id, (d.on_invoice.is_(True),))
+        return Scope(run.id, (COUNTED,))
     if name == "matched":
-        return Scope(run.id, (d.on_invoice.is_(True), d.outcome.in_(MATCHED)))
+        return Scope(run.id, (COUNTED, d.outcome.in_(MATCHED)))
     if name == "unmatched":
-        return Scope(run.id, (d.on_invoice.is_(True), d.outcome.not_in(MATCHED)))
+        return Scope(run.id, (COUNTED, d.outcome.not_in(MATCHED)))
     if name == "probable_swaps":
         return Scope(run.id, (d.probable_swap.is_(True),))
     if name == "silent_unexplained":
@@ -135,7 +135,7 @@ async def number(
 ) -> dict[str, Any]:
     """A team KPI's number for one run, without the month before."""
     if name == "match_pct":
-        td = await count_devices(db, run.id, f, DeviceResult.on_invoice.is_(True))
+        td = await count_devices(db, run.id, f, COUNTED)
         unmatched = await _count(db, run, "unmatched", f) or 0
         return {
             "value": round((td - unmatched) / td * 100, 2) if td else None,

@@ -3,7 +3,7 @@ mapped onto the engine's outcomes (Phase 4 spec, open risks), plus ended lines a
 
 Old name -> new meaning: matched = matched_id; td_only = unexplained; name_matched =
 matched_vehicle on the 3DT side; templates = template. Counts of "the 3DT side" are over
-devices on the invoice.
+devices on the invoice, without the Inactive ones that AX does not bill (ADR 0015).
 """
 
 from collections import Counter
@@ -27,7 +27,7 @@ GAP_FLAGS = {"3dt_bills_more", "ax_bills_more", "same_count_different_units"}
 def kpis(
     result: Reconciliation, ax_lines: Sequence[AxLine], silent_unit_days: int
 ) -> dict[str, int | float]:
-    td = [d for d in result.devices if d.on_invoice]
+    td = [d for d in result.devices if d.counted]
     on_td = Counter(d.outcome for d in td)
     unexplained = [d for d in td if d.outcome is Outcome.UNEXPLAINED]
     ax_only = [d for d in result.devices if d.outcome is Outcome.AX_ONLY]

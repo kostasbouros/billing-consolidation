@@ -538,7 +538,7 @@
     },
     "measure": {
       "devices": "Every device of the month, on the 3DT invoice or in AX.",
-      "td_devices": "Devices on the 3DT invoice.",
+      "td_devices": "Devices on the 3DT invoice, without the inactive ones that AX does not bill.",
       "matched": "Devices on the 3DT invoice that match an AX line by ID or by vehicle.",
       "unexplained": "Devices on the 3DT invoice with no matching AX line and no rule that explains them.",
       "ended_line_still_invoiced": "Devices 3DT still invoices although all their AX lines ended before the month.",
@@ -564,7 +564,8 @@
       "once": "Once",
       "ended_line_still_invoiced": "Ended line still invoiced",
       "unexplained": "Unexplained",
-      "ax_only": "AX only"
+      "ax_only": "AX only",
+      "inactive_not_billed": "Inactive, not billed"
     },
     "region": {
       "greece": "Greece",
@@ -988,7 +989,18 @@
       "review": "Review reason",
       "swap": "Probable swap",
       "month": "Month",
-      "noHistory": "No months yet"
+      "noHistory": "No months yet",
+      "notCharged": "Only on lines that are not charged",
+      "leftOut": "The unit is Inactive in 3DTracking and AX does not bill it. It is left out of the month's figures. No follow-up is needed."
+    },
+    "reason": {
+      "ax_line_not_started": "The AX line starts after this month",
+      "ax_line_not_charged": "AX has this serial only on lines it does not charge",
+      "vehicle_on_ax_only_serial": "Its vehicle is on an AX line with another serial, which is not on the invoice",
+      "vehicle_on_other_serial": "Its vehicle is on an AX line with another serial",
+      "vehicle_on_line_without_serial": "Its vehicle is on an AX line that has no serial",
+      "vehicle_on_3dt_only_device": "Its vehicle is on an invoiced device that has no AX line",
+      "vehicle_on_other_3dt_device": "Its vehicle is on another invoiced device"
     },
     "flag": {
       "ok": "No difference",
@@ -1115,6 +1127,7 @@
       "title": "Where to fix it",
       "company_in_ax": "3DT invoices this device and its company is an AX customer, but no AX line carries this serial. Add or correct the agreement line in AX (SERIAL), or check the IMEI in 3DT if the unit was swapped.",
       "company_not_in_ax": "3DT invoices this device, but its company is not an AX customer. Check the company under Mappings, or set up the customer and its agreement in AX.",
+      "ax_line_not_charged": "AX has this serial, but only on lines with ΜΗ_ΧΡΕΩΣΗ. Check in AX why the line is not charged, and whether 3DT should still invoice the device.",
       "other": "Compare the three files below to see which one is wrong.",
       "Inactive": "The unit listing says the unit is inactive: check in 3DT whether it should still be invoiced.",
       "not_in_listing": "The unit is not in the unit listing: check its identifier in 3DT."

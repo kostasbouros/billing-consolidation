@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Drawer } from "../analysis/Drawer";
 import { valueName } from "../dashboards/widgets/common";
+import { LEFT_OUT } from "../dashboards/widgets/OutcomeBar";
 import type { Language } from "../i18n";
 import { formatDate, formatPeriod } from "../i18n/format";
 import { markText } from "./DeviceGrid";
@@ -20,7 +21,8 @@ export function DeviceDrawer({ device: d, onClose }: { device: Device; onClose: 
         {valueName(t, "outcome", d.outcome)} · {t("dashboards.dimension.customer")}: {d.customer_name === d.customer_key ? d.customer_key : `${d.customer_name} (${d.customer_key})`}
         {d.probable_swap && ` · ${t("analysis.device.swap")}`}
       </p>
-      {d.review_reason && <p>{t("analysis.device.review")}: {d.review_reason}</p>}
+      {d.review_reason && <p>{t("analysis.device.review")}: {t(`analysis.reason.${d.review_reason}`, { defaultValue: d.review_reason })}</p>}
+      {d.outcome === LEFT_OUT && <p>{t("analysis.device.leftOut")}</p>}
       <DeviceFacts device={d} />
       <DeviceMark device={d} />
       <DeviceHistory deviceKey={d.device_key} />
@@ -46,7 +48,7 @@ export function DeviceFacts({ device: d }: { device: Device }) {
           [t("analysis.device.invoiceNo"), d.td_invoice_no],
         ]} />
         <Side title={t("analysis.device.ax")} rows={[
-          [t("analysis.device.onAx"), yes(d.on_ax)],
+          [t("analysis.device.onAx"), !d.on_ax && d.review_reason === "ax_line_not_charged" ? t("analysis.device.notCharged") : yes(d.on_ax)],
           [t("analysis.device.billingCode"), d.ax_billing_customer_code],
           [t("analysis.device.billingName"), d.ax_billing_customer_name],
           [t("analysis.col.vehicle"), d.ax_vehicle],

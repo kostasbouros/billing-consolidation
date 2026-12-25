@@ -1,6 +1,6 @@
 """One widget that fails must not take the others down (widget-data, status 'error').
 
-Hand values: tests/fixtures/EXPECTED.md (34 unexplained, 169 devices on the invoice).
+Hand values: tests/fixtures/EXPECTED.md (22 unexplained, 157 counted devices on the invoice).
 """
 
 import logging
@@ -47,9 +47,9 @@ def test_a_failed_query_leaves_the_widgets_around_it_right(
     _break(monkeypatch, "SELECT CAST(:customer AS text) FROM no_such_table")
     with caplog.at_level(logging.INFO), portal.client("analyst") as c:
         before, bad, after = _data(c, run_id, _kpi("unexplained"), MATRIX, _kpi("td_devices"))
-    assert (before["status"], before["data"]["value"]) == ("ok", 34)
+    assert (before["status"], before["data"]["value"]) == ("ok", 22)
     assert bad == {"id": "bad", "status": "error", "data": None, "error": "query_failed"}
-    assert (after["status"], after["data"]["value"]) == ("ok", 169)
+    assert (after["status"], after["data"]["value"]) == ("ok", 157)
     (line,) = [r.getMessage() for r in caplog.records if r.name == "app.widgets"]
     assert "unexplained_matrix" in line
     assert "query_failed" in line
@@ -70,9 +70,9 @@ def test_a_query_past_its_time_limit_leaves_the_widgets_around_it_right(
     with portal.client("analyst") as c:
         portal.app.dependency_overrides[get_sm] = lambda: limited
         before, bad, after = _data(c, run_id, _kpi("unexplained"), MATRIX, _kpi("td_devices"))
-    assert (before["status"], before["data"]["value"]) == ("ok", 34)
+    assert (before["status"], before["data"]["value"]) == ("ok", 22)
     assert bad == {"id": "bad", "status": "error", "data": None, "error": "timeout"}
-    assert (after["status"], after["data"]["value"]) == ("ok", 169)
+    assert (after["status"], after["data"]["value"]) == ("ok", 157)
 
 
 def test_widgets_past_the_requests_time_budget_are_not_started(
@@ -83,5 +83,5 @@ def test_widgets_past_the_requests_time_budget_are_not_started(
     monkeypatch.setattr(endpoint, "_clock", lambda: next(ticks))
     with portal.client("analyst") as c:
         first, late = _data(c, run_id, _kpi("unexplained"), _kpi("td_devices"))
-    assert (first["status"], first["data"]["value"]) == ("ok", 34)
+    assert (first["status"], first["data"]["value"]) == ("ok", 22)
     assert (late["status"], late["data"], late["error"]) == ("error", None, "time_budget")
