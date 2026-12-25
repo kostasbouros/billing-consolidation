@@ -38,8 +38,8 @@ test("the default is the newest month that is not locked, put in the address wit
   const entries = window.history.length;
   render(<MonthBar me={READER} onMonth={onMonth} />);
   await waitFor(() => expect(window.location.hash).toBe("#/imports?period=2026-11"));
+  await waitFor(() => expect(onMonth).toHaveBeenLastCalledWith({ period: "2026-11", status: "in_review" }));
   expect(window.history.length).toBe(entries);
-  expect(onMonth).toHaveBeenLastCalledWith({ period: "2026-11", status: "in_review" });
 });
 
 test("when every month is locked the default is the newest", async () => {
