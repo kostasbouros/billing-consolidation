@@ -14,7 +14,7 @@ from app.dashboards.measures import DIMENSIONS, SPLITS, Measure
 from app.dashboards.periods import Change, Column, columns, earliest
 from app.db import connections, fields, kpi_lists, widgets
 from app.db.kpi_lists import Scope
-from app.db.models import DeviceResult, ReconRun
+from app.db.models import DeviceResult, ReconRun, RuleCategory
 from app.db.results import NOT_IN_LISTING, DeviceFilter, count_devices
 
 
@@ -112,7 +112,8 @@ async def values(
     db: AsyncSession, scope: Scope, f: DeviceFilter, split: str
 ) -> list[tuple[str, str, int]]:
     """(key, label, devices) for each value of a dimension. The key is what the grid's filter
-    takes; only a customer's label differs from it. Devices with no value are left out."""
+    takes; only the label of a customer or a category differs from it. Devices with no value are
+    left out."""
     d = DeviceResult
     where = (d.run_id == scope.run_id, *await f.clauses(db, scope.run_id), *scope.clauses)
     if split in FIELDS:
@@ -149,6 +150,16 @@ async def values(
             )
         )
         return [(k, (name or "").strip() or k, n) for k, name, n in found]
+    if split == "category":
+        # The English name; the web app shows the name in its own language, by the key.
+        named_rows = await db.execute(
+            select(RuleCategory.key, RuleCategory.name_en, func.count())
+            .select_from(d)
+            .join(RuleCategory, RuleCategory.id == d.category_id)
+            .where(*where)
+            .group_by(RuleCategory.id)
+        )
+        return [(k, name, n) for k, name, n in named_rows]
     key: Any = {
         "company": d.td_company,
         "product": d.product_info,

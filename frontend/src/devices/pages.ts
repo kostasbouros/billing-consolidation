@@ -15,7 +15,7 @@ type State = { gen: number; key: string; rows: Device[]; cursor: string | null; 
  * number; an answer for an older load is dropped, even when the filters come back to the same. */
 export function useDevicePages(runId: number | undefined, filters: Record<string, string>, list?: DeviceList, version = 0) {
   const query: Record<string, string> = {};
-  for (const d of [...DIMENSIONS, "unexplained_group", "category", "blank"]) if (filters[d]) query[d] = filters[d];
+  for (const d of [...DIMENSIONS, "unexplained_group", "blank"]) if (filters[d]) query[d] = filters[d];
   for (const key of Object.keys(filters).filter(isColumn).sort()) if (filters[key]) query[key] = filters[key];
   if (list) query.list = list;
   // A new version is a new load of the same list, after a change to its devices.

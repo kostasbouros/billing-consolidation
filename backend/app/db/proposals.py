@@ -18,6 +18,7 @@ from app.dashboards.measures import MEASURES
 from app.db import jobs, measures
 from app.db.exports import fold
 from app.db.models import Job, ReconRun
+from app.db.rules import all_categories
 from app.ui_languages import LANGUAGES
 
 PROPOSAL_JOB = "widget_proposal"
@@ -91,6 +92,7 @@ async def look_up(
     """Each name with the measure of its widget, which says where its values are. The same name can
     be in several widgets, so each dimension is read once from each place."""
     found: dict[tuple[bool, str], list[tuple[str, str, int]]] = {}
+    greek: dict[str, str] = {}
     out = []
     for key, name in names:
         dimension, text = name["dimension"], name["text"]
@@ -99,10 +101,16 @@ async def look_up(
         if at not in found:
             found[at], _ = await measures.choices(db, run, measure, dimension)
         want = fold(text)
-        hits = [r for r in found[at] if want in fold(r[1]) or want in fold(r[0])]
+        # What each value is called: a category has two names, and its key means nothing.
+        if dimension == "category":
+            greek = greek or {c.key: c.name_el for c in await all_categories(db)}
+            called = {r[0]: (fold(r[1]), fold(greek[r[0]])) for r in found[at]}
+        else:
+            called = {r[0]: (fold(r[1].strip()), fold(r[0])) for r in found[at]}
+        hits = [r for r in found[at] if any(want in name for name in called[r[0]])]
         hits.sort(key=lambda r: (-r[2], r[1], r[0]))
         # "Alpha" means the customer ALPHA, although ALPHA TRANS holds the word too.
-        exact = [r for r in hits if want in (fold(r[1].strip()), fold(r[0]))]
+        exact = [r for r in hits if want in called[r[0]]]
         sure = exact if len(exact) == 1 else hits
         out.append(
             Name(

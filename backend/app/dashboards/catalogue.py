@@ -2,7 +2,8 @@
 
 A fixed set of widget types, each with a version and a config model, and one general type,
 "measure", that shows any approved measure (ADR 0012, app.dashboards.measures). Filters are limited
-to the eight dimensions of ADR 0006 and take the same values as the device grid's query parameters.
+to the dimensions of ADR 0006 and the category of ADR 0016, and take the same values as the device
+grid's query parameters.
 There are no user-defined measures. A stored widget whose type or version is not here is
 'retired': the page shows a placeholder instead of breaking.
 """
@@ -44,6 +45,7 @@ class Filters(_Strict):
     business_line: str | None = None
     unit_status: UnitStatus | None = None
     outcome: OutcomeName | None = None
+    category: str | None = None  # the key of one that users made
 
 
 Kpi = Literal[

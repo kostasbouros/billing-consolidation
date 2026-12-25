@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../i18n/format";
 import { isElsewhere, opensHref, type Opens } from "../drill";
 import { FROM_FILES } from "../registry";
-import { FilterLine, MaybeLink, dimensionName, valueName, widgetName, type ViewProps } from "./common";
+import { FilterLine, MaybeLink, dimensionName, useValueName, widgetName, type ViewProps } from "./common";
 import { MeasureByMonth, type Month, type MonthsRow } from "./MeasureByMonth";
 import { Change } from "./TeamKpiCard";
 
@@ -91,6 +91,7 @@ function Parts({ label, counts, split, rows, bars, href }: {
   label: string; counts: string; split: string; rows: Row[]; bars: boolean; href: (row: Row) => string | null;
 }) {
   const { t } = useTranslation();
+  const named = useValueName();
   const longest = Math.max(...rows.map((r) => r.count), 1);
   return (
     <table className={bars ? "widget-table bars" : "widget-table"} aria-label={label}>
@@ -104,7 +105,7 @@ function Parts({ label, counts, split, rows, bars, href }: {
         {rows.map((r) => (
           <tr key={`${r.kind}-${r.key ?? ""}`}>
             <th scope="row">
-              <MaybeLink href={href(r)}>{r.kind === "value" ? valueName(t, split, r.label ?? r.key ?? "") : t(`dashboards.measured.${r.kind}`)}</MaybeLink>
+              <MaybeLink href={href(r)}>{r.kind === "value" ? named(split, r.key ?? "", r.label) : t(`dashboards.measured.${r.kind}`)}</MaybeLink>
               {bars && <span className={`bar ${r.kind}`} aria-hidden="true" style={{ width: `${(r.count / longest) * 100}%` }} />}
             </th>
             <td className="num">{formatNumber(r.count)}</td>

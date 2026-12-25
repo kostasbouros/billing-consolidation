@@ -28,7 +28,7 @@ def test_the_catalogue_has_the_ten_types() -> None:
     }
 
 
-def test_the_dimensions_are_the_eight_of_adr_0006() -> None:
+def test_the_dimensions_are_the_eight_of_adr_0006_and_the_category_of_adr_0016() -> None:
     assert DIMENSIONS == (
         "customer",
         "company",
@@ -38,6 +38,7 @@ def test_the_dimensions_are_the_eight_of_adr_0006() -> None:
         "business_line",
         "unit_status",
         "outcome",
+        "category",
     )
 
 
@@ -53,6 +54,7 @@ def test_a_kpi_card_with_every_dimension_is_valid() -> None:
             "business_line": "41",
             "unit_status": "Active",
             "outcome": "unexplained",
+            "category": "example-group",
         },
     }
     validate_widget("kpi_card", 1, config)

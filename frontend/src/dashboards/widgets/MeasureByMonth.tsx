@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Language } from "../../i18n";
 import { formatNumber, formatPeriod, shortPeriod } from "../../i18n/format";
 import { opensHref, type Opens } from "../drill";
-import { MaybeLink, dimensionName, signed, valueName } from "./common";
+import { MaybeLink, dimensionName, signed, useValueName } from "./common";
 
 /** One month, or with `year` a year as its last loaded month (`period`). The change is against
  * `compared_with`; without one there is nothing to compare with. */
@@ -23,6 +23,7 @@ export function MeasureByMonth({ label, counts, split, months, table, bars, open
   opens: Opens; change?: string | null; better: string | null; /** Match %, which grows in points. */ percent: boolean;
 }) {
   const { t, i18n } = useTranslation();
+  const named = useValueName();
   const full = (period: string) => formatPeriod(period, i18n.language as Language);
   const name = (m: Month) => (!m.year ? full(m.period!) : m.period ? t("dashboards.measured.yearTo", { year: m.year, month: full(m.period) }) : String(m.year));
   // A month against the month before needs no words; anything else says what it is against.
@@ -97,7 +98,7 @@ export function MeasureByMonth({ label, counts, split, months, table, bars, open
       </thead>
       <tbody>
         {table.map((r) => {
-          const row = r.kind === "value" ? valueName(t, split, r.label ?? r.key ?? "") : t(`dashboards.measured.${r.kind}`);
+          const row = r.kind === "value" ? named(split, r.key ?? "", r.label) : t(`dashboards.measured.${r.kind}`);
           const part: Record<string, string> = r.kind === "blank" ? { blank: split } : { [split]: r.key ?? "" };
           return (
             <tr key={`${r.kind}-${r.key ?? ""}`}>

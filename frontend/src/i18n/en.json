@@ -740,6 +740,7 @@
       "business_line": "by business line",
       "unit_status": "by unit status",
       "outcome": "by outcome",
+      "category": "by category",
       "column": "by “{{name}}”"
     },
     "months": {

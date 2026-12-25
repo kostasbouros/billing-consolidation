@@ -3,13 +3,19 @@
 Expected counts are typed by hand from tests/fixtures/EXPECTED.md, section "Own categories".
 """
 
+import asyncio
 import json
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.deps import get_builder_enabled
+from app.dashboards.proposals import LookUp
+from app.db.models import ReconRun
+from app.db.proposals import look_up
 from tests.api.portal import Portal
+from tests.api.test_exports_api import _csv, _xlsx
 from tests.api.test_results_api import _all
 from tests.api.test_rules_api import _moves, _published, _rules
 from tests.api.test_run_job import _started
@@ -269,3 +275,91 @@ def test_an_excel_list_can_be_filtered_by_category(portal: Portal) -> None:
     # The 3DT side only: the 6 that were unexplained. The 4 AX ones are on no invoice, and the 2
     # inactive ones are in no figure.
     assert done["rows"] == 6
+
+
+def _in_two_groups(portal: Portal, c: TestClient) -> int:
+    """A run where customer 542655552 is in "group"; "demo" has a rule that reaches nothing."""
+    assert _save(c, [GROUP, DEMO], [_own(), _own("demo", "ACME")]).status_code == 201
+    run_id: int = c.post("/api/v1/runs", json={"period": "2026-11"}).json()["run_id"]
+    portal.run_jobs()
+    return run_id
+
+
+def _widget(c: TestClient, run_id: int, **config: Any) -> dict[str, Any]:
+    widget = {"id": "w", "type": "measure", "version": 1, "config": config}
+    answer = c.post(f"/api/v1/runs/{run_id}/widget-data", json={"widgets": [widget]})
+    (result,) = answer.json()["results"]
+    return dict(result)
+
+
+def test_a_widget_split_by_category_counts_by_hand_and_the_rest_is_blank(portal: Portal) -> None:
+    portal.app.dependency_overrides[get_builder_enabled] = lambda: True
+    _published(portal)
+    with portal.client("billing_manager") as c:
+        run_id = _in_two_groups(portal, c)
+        split = {
+            key: _widget(c, run_id, measure=key, break_down_by="category")["data"]
+            for key in ("devices", "td_devices", "matched", "ax_only")
+        }
+        alone = _widget(c, run_id, measure="devices", filters={"category": "group"})["data"]
+        refused = _widget(c, run_id, measure="connections", break_down_by="category")
+        url = f"/api/v1/runs/{run_id}/devices"
+        assert len(_all(c, f"{url}?category=group")) == 44
+    # 22 + 10 matched, 6 + 4 moved, 2 inactive (EXPECTED.md, "Own categories"), of 188.
+    first = split["devices"]["rows"]
+    assert first == [
+        {"key": "group", "label": "Group", "kind": "value", "count": 44},
+        {"key": None, "label": None, "kind": "blank", "count": 144},
+    ]
+    assert split["devices"]["parts_add_up"] is True
+    assert [r["kind"] for r in split["ax_only"]["rows"]] == ["blank"]  # its 4 moved
+    for data in split.values():
+        assert sum(r["count"] for r in data["rows"]) == data["value"]
+    assert alone["value"] == 44
+    assert alone["opens"]["filters"] == {"category": "group"}
+    assert (refused["status"], refused["reason"]) == ("invalid", "breakdown_not_allowed")
+
+
+def test_a_category_is_looked_up_by_either_name(portal: Portal) -> None:
+    _published(portal)
+    with portal.client("billing_manager") as c:
+        run_id = _in_two_groups(portal, c)
+
+    async def look(text: str) -> Any:
+        async with portal.sm() as db:
+            run = await db.get_one(ReconRun, run_id)
+            name = LookUp(dimension="category", text=text)
+            return await look_up(db, run, [("devices", name)])
+
+    for text in ("group", "ΟΜΙΛΟΣ"):
+        ((found),) = asyncio.run(look(text))
+        assert (found["key"], found["options"]) == (
+            "group",
+            [{"key": "group", "label": "Group", "devices": 44}],
+        ), text
+
+
+def test_every_export_shows_the_category(portal: Portal) -> None:
+    with portal.client("billing_manager") as c:
+        assert _save(c, [GROUP], [_own()]).status_code == 201
+        run_id = _published(portal)
+        devices = _csv(portal, c, run_id, "devices", "all")
+        customers = _csv(portal, c, run_id, "customers", "all")
+        book, _ = _xlsx(portal, c, run_id, region="all")
+    assert sum(row[-1] == "Group" for row in devices) == 44
+    ((moved),) = [row[-1] for row in customers if row[:2] == ["542655552", "true"]]
+    assert moved == "10"
+    rows = [[c.value for c in row] for row in book["By category"].iter_rows()]
+    counted = {k: v for k, v in zip(rows[0], rows[1], strict=True) if v}
+    assert len(rows) == 2
+    assert counted == {  # EXPECTED.md, "Own categories"
+        "category": "Group",
+        "matched_id": 22,
+        "matched_vehicle": 10,
+        "inactive_not_billed": 2,
+        "own_category": 10,
+        "Total": 44,
+    }
+    summary = {r[0].value: r[1].value for r in book["Summary"].iter_rows(min_row=2)}
+    assert summary["own_category (3DT devices)"] == 6
+    assert summary["own_category (AX devices)"] == 4
