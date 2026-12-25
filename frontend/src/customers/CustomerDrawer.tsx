@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import { Drawer } from "../analysis/Drawer";
 import { PAGE, paged } from "../analysis/fetch";
 import { useStatusText } from "../analysis/ListView";
 import { SortableTable } from "../analysis/SortableTable";
-import { useLoadAll, type PageAnswer } from "../analysis/table";
+import { hasId, useLoadAll, type PageAnswer } from "../analysis/table";
 import { deviceColumns } from "../devices/DeviceGrid";
 import type { Device } from "../devices/pages";
 import { buildRoute } from "../route";
@@ -20,6 +21,7 @@ export function CustomerDrawer({ customer: c, runId, period, onClose }: {
   customer: Customer; runId: number; period?: string; onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const [device, setDevice] = useState("");
   const page = async (cursor: string | undefined): Promise<PageAnswer<Device>> => {
     const answer = await paged(api.GET("/api/v1/runs/{run_id}/devices", {
       params: { path: { run_id: runId }, query: { customer: c.customer_key, cursor, limit: PAGE } },
@@ -28,6 +30,7 @@ export function CustomerDrawer({ customer: c, runId, period, onClose }: {
   };
   const { rows, status } = useLoadAll(`${runId}|${c.customer_key}|${c.customer_from_ax}`, page);
   const message = useStatusText(status);
+  const shown = (rows ?? []).filter((d) => hasId(d.device_key, device));
   const devices = `#${buildRoute({ screen: "devices", period, run: runId, filters: { customer: c.customer_key } })}`;
 
   return (
@@ -43,8 +46,15 @@ export function CustomerDrawer({ customer: c, runId, period, onClose }: {
       {message ? <p className={status === "error" ? "error" : "muted"}>{message}</p> : (
         <>
           <h3>{t("analysis.customer.devices", { count: rows!.length })}</h3>
-          <SortableTable columns={deviceColumns(t)} rows={rows!} rowKey={(d) => d.device_key}
-            caption={t("analysis.customer.list", { key: customerLabel(c) })} />
+          <div className="toolbar">
+            <label>
+              {t("analysis.col.device")}{" "}
+              <input type="search" value={device} onChange={(e) => setDevice(e.target.value)} />
+            </label>
+          </div>
+          {shown.length === 0 ? <p className="muted">{t("analysis.empty")}</p>
+            : <SortableTable columns={deviceColumns(t)} rows={shown} rowKey={(d) => d.device_key}
+                caption={t("analysis.customer.list", { key: customerLabel(c) })} />}
         </>
       )}
     </Drawer>

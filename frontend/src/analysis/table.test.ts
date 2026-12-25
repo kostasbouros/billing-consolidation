@@ -101,3 +101,10 @@ describe("useLoadAll", () => {
     expect(result.current.rows).toEqual(["new"]);
   });
 });
+
+test("a device ID is found with spaces in it; other columns keep their spaces", () => {
+  const ID: Column<R> = { ...S, id: true };
+  const r = [{ n: 0, s: "350000000000017" }, { n: 0, s: "350000000000025" }];
+  expect(filterRows(r, [ID], "35 000000 000001 7").map((x) => x.s)).toEqual(["350000000000017"]);
+  expect(filterRows([{ n: 0, s: "ACMEFLEET" }], [S], "acme fleet")).toEqual([]);
+});

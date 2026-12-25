@@ -223,3 +223,36 @@ test("a case whose month was removed waits for new data, in the list and in its 
   expect(await screen.findByText("November 2026: Waiting for new data")).toBeTruthy();
   expect(screen.getByText(/The case is updated when the month is published again/)).toBeTruthy();
 });
+
+test("a case is found by part of its device ID, and only what is shown stays ticked", async () => {
+  const api = fakeApi({
+    "GET /api/v1/cases": { status: 200, body: LIST },
+    "GET /api/v1/dashboards/grantees": { status: 200, body: GRANTEES },
+    "POST /api/v1/cases/bulk": { status: 200, body: { updated: 1 } },
+  });
+  openAt("/cases");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Select D2" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select D3" }));
+  fireEvent.change(screen.getByRole("searchbox", { name: "Device" }), { target: { value: "d 3" } });
+  expect(screen.queryByRole("link", { name: "Device D2" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Device D3" })).toBeTruthy();
+  const bar = screen.getByRole("group", { name: "1 selected" });
+  fireEvent.change(within(bar).getByLabelText("Reason"), { target: { value: "other" } });
+  fireEvent.click(within(bar).getByRole("button", { name: "Resolve" }));
+  await waitFor(() => expect(api.calls.find((c) => c.path === "/api/v1/cases/bulk")?.body)
+    .toEqual({ ids: [2], state: "resolved", resolution_code: "other" }));
+});
+
+test("a device with no case in this state can be looked for in all of them", async () => {
+  const api = fakeApi({ "GET /api/v1/cases": { status: 200, body: LIST } });
+  openAt("/cases", READER);
+  await screen.findByRole("table");
+  fireEvent.change(screen.getByRole("searchbox", { name: "Device" }), { target: { value: "999" } });
+  expect(screen.getByText("No case for this device in this state.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Search all states" }));
+  await waitFor(() => expect(api.calls.filter((c) => c.path === "/api/v1/cases")).toHaveLength(2));
+  expect(api.calls.at(-1)!.query).not.toContain("state=");
+  expect((screen.getByRole("searchbox", { name: "Device" }) as HTMLInputElement).value).toBe("999");
+  expect(await screen.findByText("No case for this device.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Search all states" })).toBeNull();
+});

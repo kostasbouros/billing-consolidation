@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { PAGE, paged } from "../analysis/fetch";
 import { useStatusText } from "../analysis/ListView";
-import { useLoadAll } from "../analysis/table";
+import { hasId, useLoadAll } from "../analysis/table";
 import { TableBox } from "../analysis/TableBox";
 import type { Language } from "../i18n";
 import { formatDate, formatPeriod } from "../i18n/format";
@@ -43,6 +43,7 @@ export function CasesScreen({ me }: { me: Me }) {
   const works = me.permissions.includes("cases:work");
   const users = useUsers(works);
   const [state, setState] = useState<Shown>(FROM_LIST[route.list ?? ""] ?? "open");
+  const [device, setDevice] = useState("");
   const [reload, setReload] = useState(0);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [assignTo, setAssignTo] = useState("");
@@ -68,9 +69,11 @@ export function CasesScreen({ me }: { me: Me }) {
     setReload((n) => n + 1);
   }
 
-  const ids = [...picked];
+  const shown = (rows ?? []).filter((c) => !device.trim() || (c.subject_type === "device" && hasId(c.subject_key, device)));
+  // Only cases on screen are changed: one ticked before the search hid it is left out.
+  const ids = shown.filter((c) => picked.has(c.id)).map((c) => c.id);
   const groups = new Map<string, Case[]>();
-  for (const c of rows ?? []) {
+  for (const c of shown) {
     const name = c.assignee_name ?? t("cases.unassigned");
     groups.set(name, [...(groups.get(name) ?? []), c]);
   }
@@ -92,6 +95,10 @@ export function CasesScreen({ me }: { me: Me }) {
             <option value="overdue">{t("cases.states.overdue")}</option>
             {STATES.map((s) => <option key={s} value={s}>{t(`cases.states.${s}`)}</option>)}
           </select>
+        </label>
+        <label>
+          {t("analysis.col.device")}{" "}
+          <input type="search" value={device} onChange={(e) => setDevice(e.target.value)} />
         </label>
       </div>
       {works && ids.length > 0 && (
@@ -122,7 +129,13 @@ export function CasesScreen({ me }: { me: Me }) {
       )}
       {error && <p className="error" role="alert">{error}</p>}
       {message ? <p className={status === "error" ? "error" : "muted"}>{message}</p>
-        : !rows?.length ? <p className="muted">{t("cases.none")}</p>
+        : !shown.length && device.trim() ? (
+          <p className="muted">
+            {t(state ? "cases.noDevice" : "cases.noDeviceAnywhere")}{" "}
+            {state && <button type="button" className="secondary" onClick={() => setState("")}>{t("cases.allStates")}</button>}
+          </p>
+        )
+        : !shown.length ? <p className="muted">{t("cases.none")}</p>
         : (
           <TableBox label={t("frame.nav.cases")} tall>
           <table className="grid">

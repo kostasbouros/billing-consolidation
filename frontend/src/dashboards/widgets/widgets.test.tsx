@@ -189,3 +189,14 @@ test("connections per month show dashes, not zeros, where there is nothing to co
   expect(screen.getByText("WITH U CAR and WITH U MOTO.")).toBeTruthy();
   expect(screen.queryByText(/has no confirmed agreements file/)).toBeNull();
 });
+
+test("the device list's search opens Devices with that device and the widget's own filters", () => {
+  show(w("device_list", { limit: 20, filters: { region: "greece" } }), ok({ devices: [
+    { device_key: "ABC123", outcome: "unexplained", customer_key: "C1", ax_billing_customer_name: null },
+  ] }));
+  const box = screen.getByRole("searchbox", { name: "Device" });
+  fireEvent.change(box, { target: { value: " 0017 " } });
+  fireEvent.submit(box);
+  expect(window.location.hash).toBe("#/devices?period=2026-11&run=12&device=%7E0017&region=greece");
+  window.history.replaceState(null, "", "/");
+});

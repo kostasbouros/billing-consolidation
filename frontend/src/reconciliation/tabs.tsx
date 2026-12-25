@@ -61,7 +61,7 @@ export function tabSpec(id: TabId, t: TFunction, runId: number): ListSpec<never>
     case "active-units": return spec<Finding>({
       caption, rowKey: (r) => `${r.device_key}|${r.finding}`,
       columns: [
-        { key: "device", label: t("analysis.col.device"), value: (r) => r.device_key },
+        { key: "device", label: t("analysis.col.device"), value: (r) => r.device_key, id: true },
         { key: "finding", label: t("analysis.col.finding"), value: (r) => t(`analysis.finding.${r.finding}`) },
         { key: "company", label: t("dashboards.dimension.company"), value: (r) => r.company },
         { key: "unit", label: t("analysis.col.unitName"), value: (r) => r.unit_name },
@@ -89,7 +89,7 @@ export function tabSpec(id: TabId, t: TFunction, runId: number): ListSpec<never>
     case "swaps": return spec<Device>({
       caption, rowKey: (r) => r.device_key,
       columns: [
-        { key: "device", label: t("analysis.col.device"), value: (r) => r.device_key },
+        { key: "device", label: t("analysis.col.device"), value: (r) => r.device_key, id: true },
         { key: "outcome", label: t("dashboards.dimension.outcome"), value: (r) => valueName(t, "outcome", r.outcome) },
         { key: "customer", label: t("dashboards.dimension.customer"), value: (r) => r.customer_key },
         { key: "company", label: t("dashboards.dimension.company"), value: (r) => r.td_company ?? null },

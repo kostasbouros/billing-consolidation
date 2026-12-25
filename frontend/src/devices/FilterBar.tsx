@@ -30,6 +30,7 @@ export function FilterBar({ products }: { /** The products set by hand on the lo
 
   return (
     <div className="toolbar filters" role="group" aria-label={t("analysis.devices.filters")}>
+      <Typed name="device" value={route.filters.device ?? ""} onApply={(v) => set("device", v)} />
       {Object.entries(CHOICES).map(([key, values]) => (
         <label key={key}>
           {t(`dashboards.dimension.${key}`)}{" "}
@@ -83,11 +84,11 @@ function Typed({ name, value, onApply }: { name: string; value: string; onApply:
   useEffect(() => setText(applied), [applied]);
   // Left as it was, a link's exact value stays exact; anything typed matches part of the name.
   const apply = () => { if (text.trim() !== applied) onApply(typedValue(text)); };
-  const label = t(`dashboards.dimension.${name}`);
+  const label = name === "device" ? t("analysis.col.device") : t(`dashboards.dimension.${name}`);
   return (
     <label>
       {exact ? t("analysis.devices.exact", { name: label }) : label}{" "}
-      <input type="search" title={t("analysis.devices.typedHint")} value={text} onChange={(e) => setText(e.target.value)}
+      <input type="search" title={t(name === "device" ? "analysis.devices.idHint" : "analysis.devices.typedHint")} value={text} onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") apply(); }} onBlur={apply} />
     </label>
   );

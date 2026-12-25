@@ -54,7 +54,7 @@ export function DevicesScreen({ me }: { me: components["schemas"]["Me"] }) {
               <h2>{t(`analysis.list.names.${list}`)}</h2>
               <button type="button" className="secondary" onClick={() => go({ list: undefined })}>{t("analysis.list.all")}</button>
               <ListDownload me={me} runId={route.run} list={list} filters={route.filters} columns={deviceColumns(t)} rows={rows}
-                ready={done && status === "ready"} narrowed={Boolean(route.filters.mark)} />
+                ready={done && status === "ready"} narrowed={Boolean(route.filters.mark || route.filters.device)} />
               {list === "resolved_unexplained" && <p className="muted">{t("analysis.list.resolvedNote")}</p>}
             </div>
           )}

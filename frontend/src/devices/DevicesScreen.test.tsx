@@ -337,3 +337,47 @@ test("a column of the files that a widget opened is asked of the server, shown, 
   fireEvent.click(screen.getByRole("button", { name: /Service start: year: 2024/ }));
   await waitFor(() => expect(window.location.hash).toBe("#/devices?period=2026-11&run=12&unit.make=BMW&blank=ax.sector"));
 });
+
+/** A fetch answering one page with the given devices. */
+function onePage(...items: ReturnType<typeof device>[]) {
+  const asked: URLSearchParams[] = [];
+  vi.stubGlobal("fetch", async (input: Request) => {
+    const url = new URL(input.url);
+    if (url.pathname.endsWith("/history")) return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+    asked.push(url.searchParams);
+    return new Response(JSON.stringify({ items, next_cursor: null }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  return asked;
+}
+
+test.each([
+  ["the whole ID", "350000000000017", ["350000000000017"]],
+  ["its last digits", "0017", ["350000000000017"]],
+  ["an ID pasted with spaces", " 35 000000 000001 7 ", ["350000000000017"]],
+  ["letters in another case", "ab-9", ["AB-900"]],
+])("the Device box finds a device by %s, on the loaded rows", async (_, typed, found) => {
+  const asked = onePage(device("350000000000017"), device("350000000000025"), device("AB-900"));
+  openAt("/devices?period=2026-11&run=12");
+  await screen.findByText("AB-900");
+  const box = screen.getByRole("searchbox", { name: "Device" });
+  fireEvent.change(box, { target: { value: typed } });
+  fireEvent.keyDown(box, { key: "Enter" });
+  expect(await screen.findByText("1 device found")).toBeTruthy();
+  expect(screen.getAllByRole("row").slice(1).map((r) => r.querySelector("button")!.textContent)).toEqual(found);
+  expect(asked.every((q) => q.get("device") === null)).toBe(true);
+});
+
+test("a device that is not in the month's run says so", async () => {
+  onePage(device("350000000000017"));
+  openAt("/devices?period=2026-11&run=12&device=~999");
+  expect(await screen.findByText("No rows")).toBeTruthy();
+  expect((screen.getByRole("searchbox", { name: "Device" }) as HTMLInputElement).value).toBe("999");
+});
+
+test("a card's list narrowed to a device can be copied, but Excel, which holds the whole list, waits", async () => {
+  onePage(device("350000000000017"), device("350000000000025"));
+  openAt("/devices?period=2026-11&run=12&list=new_unexplained&device=~0017");
+  expect(await screen.findByText("1 device found")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Copy" })).toHaveProperty("disabled", false);
+  expect(screen.getByRole("button", { name: "Download Excel" })).toHaveProperty("disabled", true);
+});

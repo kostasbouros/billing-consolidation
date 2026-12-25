@@ -643,6 +643,7 @@
     },
     "devices": {
       "key": "Device",
+      "search": "Find a device in Devices",
       "all": "All in Devices"
     },
     "screen": {
@@ -958,6 +959,7 @@
       "blank": "With no value for",
       "unexplainedGroup": "Unexplained: company",
       "typedHint": "Part of the name is enough. Press Enter to apply.",
+      "idHint": "Part of the ID is enough, and spaces do not matter. Press Enter to apply.",
       "found_one": "{{n}} device found",
       "found_other": "{{n}} devices found"
     },
@@ -1119,6 +1121,9 @@
     "pick": "Select",
     "pickOne": "Select {{key}}",
     "none": "No cases in this state.",
+    "noDevice": "No case for this device in this state.",
+    "noDeviceAnywhere": "No case for this device.",
+    "allStates": "Search all states",
     "notes": "Notes",
     "noNotes": "No notes yet.",
     "newNote": "New note",
