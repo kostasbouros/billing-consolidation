@@ -200,3 +200,14 @@ test("the device list's search opens Devices with that device and the widget's o
   expect(window.location.hash).toBe("#/devices?period=2026-11&run=12&device=%7E0017&region=greece");
   window.history.replaceState(null, "", "/");
 });
+
+test("the device list sorts the devices it shows", () => {
+  const d = (device_key: string, outcome: string) => ({ device_key, outcome, customer_key: "C1", ax_billing_customer_name: null });
+  show(w("device_list", { limit: 20 }), ok({ devices: [d("B", "unexplained"), d("A", "ax_only")] }));
+  const keys = () => screen.getAllByRole("row").slice(1).map((r) => r.children[0]!.textContent);
+  expect(keys()).toEqual(["B", "A"]);
+  fireEvent.click(screen.getByRole("button", { name: "Device" }));
+  expect(keys()).toEqual(["A", "B"]);
+  fireEvent.click(screen.getByRole("button", { name: "Device" }));
+  expect(keys()).toEqual(["B", "A"]);
+});

@@ -256,3 +256,29 @@ test("a device with no case in this state can be looked for in all of them", asy
   expect(await screen.findByText("No case for this device.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Search all states" })).toBeNull();
 });
+
+test("cases sort inside each assignee's group, blanks last, and bulk changes go to the ticked ones", async () => {
+  const api = fakeApi({
+    "GET /api/v1/cases": { status: 200, body: { next_cursor: null, items: [
+      aCase(1, "D9", { due_date: "2027-01-15" }),
+      aCase(2, "D7"),
+      aCase(3, "D8", { due_date: "2027-01-02" }),
+      aCase(4, "D5", { assignee_id: 9, assignee_name: "Maria" }),
+    ] } },
+    "GET /api/v1/dashboards/grantees": { status: 200, body: GRANTEES },
+    "POST /api/v1/cases/bulk": { status: 200, body: { updated: 1 } },
+  });
+  openAt("/cases");
+  await screen.findByRole("table");
+  const keys = () => screen.getAllByRole("link").map((a) => a.textContent);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select D8" }));
+  fireEvent.click(screen.getByRole("button", { name: "Subject" }));
+  expect(keys()).toEqual(["Device D7", "Device D8", "Device D9", "Device D5"]);
+  fireEvent.click(screen.getByRole("button", { name: "Due" }));
+  expect(keys()).toEqual(["Device D8", "Device D9", "Device D7", "Device D5"]);
+  fireEvent.click(screen.getByRole("button", { name: "Due" }));
+  expect(keys()).toEqual(["Device D9", "Device D8", "Device D7", "Device D5"]);
+  expect(screen.getByRole("columnheader", { name: "Due" }).getAttribute("aria-sort")).toBe("descending");
+  fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+  await waitFor(() => expect(api.calls.find((c) => c.path === "/api/v1/cases/bulk")?.body).toEqual({ ids: [3], assignee_id: null }));
+});

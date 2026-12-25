@@ -960,6 +960,7 @@
       "unexplainedGroup": "Unexplained: company",
       "typedHint": "Part of the name is enough. Press Enter to apply.",
       "idHint": "Part of the ID is enough, and spaces do not matter. Press Enter to apply.",
+      "sortLater": "sorted once all are loaded",
       "found_one": "{{n}} device found",
       "found_other": "{{n}} devices found"
     },

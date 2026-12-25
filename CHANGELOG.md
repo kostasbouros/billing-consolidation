@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- A sorted column's arrow is no longer read out as part of its name by a screen reader; the sort order is announced instead.
 - "Unexplained for 2+ months" no longer takes seconds just after a run, before the database has gathered statistics on the new rows.
 - The name of a dashboard's copy stops at 100 characters, the most the server takes; a longer one was refused after you sent it.
 - One dashboard widget that fails or takes too long no longer takes the whole dashboard down. It says "This widget could not load." with a Retry button for that widget only; the others show their numbers. In the API, `POST /runs/{id}/widget-data` answers `"status": "error"` for it, with `error` as `timeout`, `query_failed` or `time_budget` (no widget is started after 20 seconds of one request).
@@ -48,6 +49,8 @@
 
 ### Added
 
+- Search by device ID on every screen that lists devices: Devices, Cases, a customer's devices, and the dashboard's device list, whose box opens Devices. Part of the ID is enough, and spaces and letter case do not matter. In Cases, a search that finds nothing in the chosen state offers to look in all states. The two Reconciliation lists of devices find an ID pasted with spaces too.
+- Click a column header to sort Devices, Cases (inside each assignee's group), the dashboard's device list, Mappings, a month's files and Users; click again to reverse. Devices sorts once every device has loaded.
 - Growth or loss, and years (ADR 0014): in the dashboard builder, **Growth or loss** adds to each month its change in value and in %, against the month before or the same month a year before. **Years** shows the last 2, 3 or 5 years; a year is its last loaded month, never a sum. Where there is nothing to compare with, the widget shows "—", never 0%. Match % changes in points. A split can be ordered by the largest rise or fall. API: `change`, `years` and the sorts `change_desc`, `change_asc` in the `measure` widget's settings. No migration.
 - **Connections** and **Subscriptions** can be counted in the builder: unique AX job numbers and agreement lines, as on the Connections dashboard. A month needs only its confirmed agreements file, not a run.
 - Splits and filters by any column of the loaded files (ADR 0014), for example network provider, billing frequency, vehicle make, tracker model or 3DT invoice number, and by the year, quarter or month of any date, such as Service start. Columns that identify a person, a vehicle or a device are not offered. Each part opens its devices, and Devices and the Excel download keep the filter. API: keys such as `ax.network_provider` and `ax.service_start.year` in `break_down_by`, `filters` and `blank`; `field=ax.network_provider=COSMOTE` (may repeat) on `GET /runs/{id}/devices`; `fields` in a list download; `measure` in `POST /runs/{id}/filter-values`. No migration.

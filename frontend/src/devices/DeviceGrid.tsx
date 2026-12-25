@@ -2,6 +2,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { isRow } from "../analysis/keys";
+import { ariaSort, type Sorting } from "../analysis/sorting";
 import type { Column } from "../analysis/table";
 import { valueName } from "../dashboards/widgets/common";
 import type { Device } from "./pages";
@@ -34,13 +35,14 @@ export function markText(t: (k: string) => string, d: Device): string | null {
 }
 
 /** Every loaded device in one scrolling list; only the rows in view are drawn. */
-export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, onNearEnd, picking }: {
-  rows: Device[]; selected: number; focusSelected: boolean; onOpen: (i: number) => void;
+export function DeviceGrid({ rows, columns, sorting, selected, focusSelected, onOpen, onSelect, onNearEnd, picking }: {
+  rows: Device[]; columns: Column<Device>[]; sorting: Sorting; selected: number; focusSelected: boolean; onOpen: (i: number) => void;
   /** End and Home on a row select the last or the first loaded device (the grid scrolls to it). */
   onSelect: (i: number) => void; onNearEnd: () => void; picking?: Picking;
 }) {
   const { t } = useTranslation();
-  const columns = deviceColumns(t);
+  // The selected device, wherever a sort puts it: a new order moves neither the focus nor the list.
+  const chosen = rows[selected]?.device_key;
   const scroller = useRef<HTMLDivElement>(null);
   const v = useVirtualizer({
     count: rows.length, getScrollElement: () => scroller.current, estimateSize: () => ROW, overscan: 10,
@@ -54,7 +56,7 @@ export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, on
 
   useEffect(() => {
     if (selected >= 0) v.scrollToIndex(selected, { align: "auto" });
-  }, [selected, v]);
+  }, [chosen, v]);
 
   // The selected row takes the focus (not while a drawer is open), so Enter opens it and closing
   // the drawer gives focus back to it. A row scrolled into view is drawn a frame later.
@@ -64,7 +66,7 @@ export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, on
     focus();
     const frame = requestAnimationFrame(focus);
     return () => cancelAnimationFrame(frame);
-  }, [selected, focusSelected]);
+  }, [chosen, focusSelected]);
 
   const template = { gridTemplateColumns: `${picking ? "1.5rem " : ""}minmax(9.5rem, 1.1fr) repeat(${columns.length - 1}, minmax(6.75rem, 1fr))` };
   return (
@@ -72,7 +74,11 @@ export function DeviceGrid({ rows, selected, focusSelected, onOpen, onSelect, on
       <div role="rowgroup">
         <div role="row" className="vrow head" style={template}>
           {picking && <span role="columnheader"><span className="sr-only">{t("cases.pick")}</span></span>}
-          {columns.map((c) => <span key={c.key} role="columnheader">{c.label}</span>)}
+          {columns.map((c) => (
+            <span key={c.key} role="columnheader" aria-sort={ariaSort(sorting.sort, c.key)}>
+              <button type="button" className="sort" onClick={() => sorting.sortBy(c.key)}>{c.label}</button>
+            </span>
+          ))}
         </div>
       </div>
       <div ref={scroller} className="vscroll" data-testid="device-scroller" onKeyDown={(e) => {

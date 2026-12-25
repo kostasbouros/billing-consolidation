@@ -71,4 +71,14 @@ test("18,000 devices: the last one shows within a second of End, and few rows ar
 
   await page.keyboard.press("Home");
   await expect(page.getByText(key(1), { exact: true })).toBeVisible({ timeout: 1_000 });
+
+  // Sorted by device, then reversed: the last device comes to the top.
+  const first = page.locator("[role=row][data-row='0']");
+  const header = page.getByRole("columnheader", { name: "Device", exact: true }).getByRole("button");
+  await header.click();
+  await expect(first).toContainText(key(1));
+  const clicked = Date.now();
+  await header.click();
+  await expect(first).toContainText(key(TOTAL), { timeout: 1_000 });
+  console.log(`18,000 devices sorted in ${Date.now() - clicked} ms`);
 });

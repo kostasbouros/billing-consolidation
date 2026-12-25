@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { SortHeads, useSort } from "../analysis/sorting";
 import { TableBox } from "../analysis/TableBox";
+import type { Column } from "../analysis/table";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { formatDateTime } from "../i18n/format";
@@ -8,6 +10,8 @@ import { problemTitle } from "./problem";
 
 type User = components["schemas"]["UserOut"];
 type Role = components["schemas"]["RoleOut"];
+
+const NONE: User[] = [];
 
 export function Users() {
   const { t } = useTranslation();
@@ -31,7 +35,14 @@ export function Users() {
     api.GET("/api/v1/roles").then(({ data }) => data && setRoles(data), () => undefined);
   }, [load]);
 
-  const roleName = (code: string) => roles.find((r) => r.code === code)?.name ?? code;
+  const roleName = useCallback((code: string) => roles.find((r) => r.code === code)?.name ?? code, [roles]);
+  const columns = useMemo((): Column<User>[] => [
+    { key: "name", label: t("admin.users.name"), value: (u) => u.display_name },
+    { key: "email", label: t("admin.users.email"), value: (u) => u.email },
+    { key: "roles", label: t("admin.users.roles"), value: (u) => u.roles.map(roleName).join(", ") },
+    { key: "status", label: t("admin.users.status"), value: (u) => t(u.is_active ? "admin.users.active" : "admin.users.inactive") },
+  ], [t, roleName]);
+  const { shown, sort, sortBy } = useSort(users ?? NONE, columns);
   const replace = (user: User) => setUsers((list) => list?.map((u) => (u.id === user.id ? user : u)) ?? null);
 
   return (
@@ -47,12 +58,12 @@ export function Users() {
         <TableBox label={t("admin.pages.users")}><table aria-label={t("admin.pages.users")} className="grid">
           <thead>
             <tr>
-              <th>{t("admin.users.name")}</th><th>{t("admin.users.email")}</th><th>{t("admin.users.roles")}</th>
-              <th>{t("admin.users.status")}</th><th><span className="sr-only">{t("common.actions")}</span></th>
+              <SortHeads columns={columns} sort={sort} sortBy={sortBy} />
+              <th><span className="sr-only">{t("common.actions")}</span></th>
             </tr>
           </thead>
           <tbody>
-            {users.map((user) => (
+            {shown.map((user) => (
               <UserRow key={user.id} user={user} roles={roles} roleName={roleName}
                 open={open === user.id} onToggle={() => setOpen(open === user.id ? null : user.id)}
                 onChanged={replace} onDeactivated={load} />
