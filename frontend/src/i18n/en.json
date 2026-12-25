@@ -1260,6 +1260,37 @@
       "contains": "contains",
       "starts_with": "starts with",
       "pattern": "matches pattern"
+    },
+    "own": {
+      "title": "Categories",
+      "builtIn": "Built in, tried first: {{names}}.",
+      "hint": "Your own categories are tried in this order, and the first one with a matching rule wins. They never change a match.",
+      "order": "Order",
+      "greek": "Greek name",
+      "english": "English name",
+      "rules": "Rules",
+      "actions": "Actions",
+      "greekOf": "Greek name of category {{n}}",
+      "englishOf": "English name of category {{n}}",
+      "count_one": "{{count}} rule",
+      "count_other": "{{count}} rules",
+      "countKept_one": "{{count}} rule. Remove or move its rules before deleting it.",
+      "countKept_other": "{{count}} rules. Remove or move its rules before deleting it.",
+      "up": "Up",
+      "down": "Down",
+      "delete": "Delete",
+      "upOf": "Move {{name}} up",
+      "downOf": "Move {{name}} down",
+      "deleteOf": "Delete {{name}}",
+      "none": "No own categories yet.",
+      "add": "Add category",
+      "unnamed": "Category {{n}} (no name yet)",
+      "devices": "Devices per category"
+    },
+    "appliesOf": "What rule {{n}} applies to",
+    "applies": {
+      "all": "All devices",
+      "no_match": "Only devices without a match"
     }
   },
   "mappings": {

@@ -9,13 +9,15 @@ import type { Language } from "../i18n";
 import { useLeaveGuard } from "../leaveGuard";
 import { useRoute } from "../route";
 import { choices, type PeriodChoice } from "../frame/runs";
+import { CategoryList, type Category } from "./CategoryList";
+import { useCategories } from "./categories";
 import { RuleEditor, blankRule, type Rule } from "./RuleEditor";
 
 type Me = components["schemas"]["Me"];
 type Version = components["schemas"]["VersionOut"];
 type Preview = components["schemas"]["RulesPreviewOut"];
 /** What is previewed and saved together. */
-type Draft = { categories: components["schemas"]["CategoryIo"][]; rules: Rule[] };
+type Draft = { categories: Category[]; rules: Rule[] };
 
 /** The headline numbers a preview compares (period_kpi names). */
 const KPIS = ["td_only", "matched", "name_matched", "routes", "templates", "standby", "once", "own_category", "ax_only", "match_pct"] as const;
@@ -26,6 +28,7 @@ const SHOWN_DEVICES = 200;
 export function RulesPage({ me }: { me: Me }) {
   const { t, i18n } = useTranslation();
   const [route] = useRoute();
+  const known = useCategories();
   const edits = me.permissions.includes("rules:edit");
   const [versions, setVersions] = useState<Version[]>([]);
   const [shown, setShown] = useState<number | null>(null);
@@ -86,11 +89,19 @@ export function RulesPage({ me }: { me: Me }) {
     }
     setMessage({ error: false, text: t("rules.saved", { version: data.version }) });
     setNote("");
+    known.reload(); // new names, for every other screen
     await load();
     await loadVersions();
   }
 
   if (draft === null) return <p className={message ? "error" : "muted"}>{message?.text ?? t("common.loading")}</p>;
+  // The names of the draft; one dropped from it keeps its saved name.
+  const ownName = (key: string) => {
+    const c = draft.categories.find((d) => d.key === key);
+    return (c && (i18n.language === "el" ? c.name_el : c.name_en)) || known.name(key);
+  };
+  const counts: Record<string, number> = {};
+  for (const r of draft.rules) if (r.own_category) counts[r.own_category] = (counts[r.own_category] ?? 0) + 1;
   return (
     <section aria-label={t("rules.title")}>
       <div className="toolbar">
@@ -108,6 +119,9 @@ export function RulesPage({ me }: { me: Me }) {
         {!editable && edits && <span className="muted">{t("rules.oldVersion")}</span>}
       </div>
       {message && <p className={message.error ? "error" : "muted"} role={message.error ? "alert" : "status"}>{message.text}</p>}
+      <CategoryList categories={draft.categories} ruleCounts={counts}
+        onChange={editable ? (categories) => setDraft((d) => d && { ...d, categories }) : undefined} />
+      <h2>{t("rules.title")}</h2>
       <TableBox label={t("rules.title")}><table className="grid">
         <caption className="sr-only">{t("rules.title")}</caption>
         <thead>
@@ -126,12 +140,12 @@ export function RulesPage({ me }: { me: Me }) {
         </thead>
         <tbody>
           {draft.rules.map((r, i) => (editable ? (
-            <RuleEditor key={i} rule={r} n={i + 1} run={run}
+            <RuleEditor key={i} rule={r} n={i + 1} categories={draft.categories} run={run}
               onChange={(next) => setRules((rules) => rules.map((old, j) => (j === i ? next : old)))}
               onRemove={() => setRules((rules) => rules.filter((_, j) => j !== i))} />
           ) : (
             <tr key={i}>
-              <td>{t(`rules.categories.${r.category}`)}</td>
+              <td>{r.own_category ? `${ownName(r.own_category)} · ${t(`rules.applies.${r.applies_to}`)}` : t(`rules.categories.${r.category}`)}</td>
               <td>
                 {r.conditions.map((c, j) => (
                   <div key={j}>{t(`rules.fields.${c.field}`)} {t(`rules.ops.${c.op}`)} <code>{c.value}</code></div>
@@ -154,7 +168,7 @@ export function RulesPage({ me }: { me: Me }) {
             </label>
             <button type="button" className="secondary" disabled={!period} onClick={() => void runPreview()}>{t("rules.preview")}</button>
           </div>
-          {preview && <PreviewResult result={preview.result} stale={!previewed} />}
+          {preview && <PreviewResult result={preview.result} stale={!previewed} ownName={ownName} />}
           <div className="toolbar">
             <label>
               {t("rules.saveNote")}{" "}
@@ -176,7 +190,7 @@ function problemTitle(error: unknown): string | null {
   return typeof error === "object" && error !== null && "title" in error && typeof error.title === "string" ? error.title : null;
 }
 
-function PreviewResult({ result, stale }: { result: Preview; stale: boolean }) {
+function PreviewResult({ result, stale, ownName }: { result: Preview; stale: boolean; ownName: (key: string) => string }) {
   const { t } = useTranslation();
   const num = (v: number | null | undefined) => (v === null || v === undefined ? "—" : formatNumber(v, Number.isInteger(v) ? 0 : 1));
   return (
@@ -221,6 +235,29 @@ function PreviewResult({ result, stale }: { result: Preview; stale: boolean }) {
           ))}
         </tbody>
       </table></TableBox>
+      {result.categories.length > 0 && (
+        <>
+          <TableBox label={t("rules.own.devices")}><table className="grid" aria-label={t("rules.own.devices")}>
+            <thead>
+              <tr>
+                <th scope="col">{t("rules.category")}</th>
+                <th scope="col" className="num">{t("rules.before")}</th>
+                <th scope="col" className="num">{t("rules.after")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.categories.map((c) => (
+                <tr key={c.key}>
+                  <th scope="row">{ownName(c.key)}</th>
+                  <td className="num">{formatNumber(c.before)}</td>
+                  <td className="num">{formatNumber(c.after)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></TableBox>
+          <p className="muted">{t("analysis.devices.categoryHint")}</p>
+        </>
+      )}
       {result.devices.length > 0 && (
         <details>
           <summary>{t("rules.movedDevices", { count: result.devices.length })}</summary>

@@ -12,8 +12,8 @@ afterEach(() => {
 const MANAGER = { ...ME_ADMIN, id: 4, permissions: ["rules:read", "rules:edit", "mappings:read", "mappings:edit"] };
 const ANALYST = { ...ME_ADMIN, id: 5, permissions: ["rules:read", "mappings:read", "mappings:edit"] };
 const RULES = {
-  version: 3, note: "x", created_by: 1, created_at: "2026-12-20T10:00:00Z",
-  rules: [{ category: "routes", conditions: [{ field: "3dt_company", op: "pattern", value: "^ROUTE" }], valid_from: null, valid_to: null, note: null }],
+  version: 3, note: "x", created_by: 1, created_at: "2026-12-20T10:00:00Z", categories: [],
+  rules: [{ category: "routes", own_category: null, applies_to: "all", conditions: [{ field: "3dt_company", op: "pattern", value: "^ROUTE" }], valid_from: null, valid_to: null, note: null }],
 };
 const VERSIONS = [
   { version: 3, note: "x", created_by: 1, created_at: "2026-12-20T10:00:00Z" },
@@ -29,6 +29,7 @@ const PREVIEW = {
   ],
   kpis_before: KPI,
   kpis_after: { ...KPI, td_only: 32, routes: 8 },
+  categories: [],
 };
 
 function openAt(hash: string, me = MANAGER) {
@@ -300,4 +301,124 @@ test("mappings: both tables sort by a header", async () => {
   expect(column(queue!, 1)).toEqual(["Beta", "Acme Ltd"]);
   fireEvent.click(within(confirmed!).getByRole("button", { name: "3DT company" }));
   expect(column(confirmed!, 0)).toEqual(["Delta", "Gamma"]);
+});
+
+const GROUP = { key: "group", name_el: "Όμιλος", name_en: "Group" };
+const DEMO = { key: "demo", name_el: "Μονάδες demo", name_en: "Demo units" };
+const OWN_RULE = {
+  category: "own", own_category: "group", applies_to: "all", valid_from: null, valid_to: null, note: null,
+  conditions: [{ field: "customer", op: "is", value: "ACME SA" }],
+};
+const WITH_OWN = { ...RULES, categories: [GROUP, DEMO], rules: [...RULES.rules, OWN_RULE] };
+type Sent = { categories: { key: string; name_el: string; name_en: string }[]; rules: Record<string, unknown>[] };
+const sentDraft = (api: ReturnType<typeof rulesApi>) => api.calls.filter((c) => c.path === "/api/v1/rules/preview").at(-1)?.body as Sent;
+const preview = () => fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+
+test("a category is added, named in both languages, and picked in a rule", async () => {
+  const api = rulesApi();
+  openAt("/rules?period=2026-11");
+  fireEvent.click(await screen.findByRole("button", { name: "Add category" }));
+  fireEvent.change(screen.getByLabelText("Greek name of category 1"), { target: { value: "Όμιλος" } });
+  fireEvent.change(screen.getByLabelText("English name of category 1"), { target: { value: "Group" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+  const pick = screen.getByLabelText("Category of rule 2") as HTMLSelectElement;
+  fireEvent.change(pick, { target: { value: within(pick).getByRole<HTMLOptionElement>("option", { name: "Group" }).value } });
+  fireEvent.change(screen.getByLabelText("Field of condition 1 of rule 2"), { target: { value: "customer" } });
+  fireEvent.change(screen.getByLabelText("Value of condition 1 of rule 2"), { target: { value: "ACME SA" } });
+  preview();
+  await screen.findByRole("region", { name: "Preview" });
+  const sent = sentDraft(api);
+  const key = sent.categories[0]!.key;
+  expect(key).toMatch(/^[0-9a-z-]{1,64}$/);
+  expect(sent.categories).toEqual([{ key, name_el: "Όμιλος", name_en: "Group" }]);
+  expect(sent.rules[1]).toMatchObject({ category: "own", own_category: key, applies_to: "all", conditions: [{ field: "customer", value: "ACME SA" }] });
+  // Back in a built-in category it is a plain rule again.
+  fireEvent.change(pick, { target: { value: "once" } });
+  preview();
+  await waitFor(() => expect(sentDraft(api).rules[1]).toMatchObject({ category: "once", own_category: null, applies_to: "all" }));
+});
+
+test("Up and Down change the order sent", async () => {
+  const api = rulesApi({ "GET /api/v1/rules": { status: 200, body: WITH_OWN } });
+  openAt("/rules?period=2026-11");
+  expect(await screen.findByRole("button", { name: "Move Group up" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Move Demo units down" })).toHaveProperty("disabled", true);
+  fireEvent.click(screen.getByRole("button", { name: "Move Group down" }));
+  preview();
+  await waitFor(() => expect(sentDraft(api)?.categories.map((c) => c.key)).toEqual(["demo", "group"]));
+  fireEvent.click(screen.getByRole("button", { name: "Move Group up" }));
+  preview();
+  await waitFor(() => expect(sentDraft(api).categories.map((c) => c.key)).toEqual(["group", "demo"]));
+});
+
+test("a category with rules cannot be deleted, and says why", async () => {
+  const api = rulesApi({ "GET /api/v1/rules": { status: 200, body: WITH_OWN } });
+  openAt("/rules?period=2026-11");
+  expect(await screen.findByRole("button", { name: "Delete Group" })).toHaveProperty("disabled", true);
+  expect(screen.getByText("1 rule. Remove or move its rules before deleting it.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Delete Demo units" }));
+  expect(screen.queryByDisplayValue("Demo units")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Remove rule 2" }));
+  expect(screen.getByRole("button", { name: "Delete Group" })).toHaveProperty("disabled", false);
+  preview();
+  await waitFor(() => expect(sentDraft(api)?.categories.map((c) => c.key)).toEqual(["group"]));
+});
+
+test("Applies to starts at All devices and is offered for own categories only", async () => {
+  const api = rulesApi({ "GET /api/v1/rules": { status: 200, body: WITH_OWN } });
+  openAt("/rules?period=2026-11");
+  const applies = await screen.findByLabelText("What rule 2 applies to");
+  expect((applies as HTMLSelectElement).selectedOptions[0]!.textContent).toBe("All devices");
+  expect(screen.queryByLabelText("What rule 1 applies to")).toBeNull();
+  fireEvent.change(applies, { target: { value: "no_match" } });
+  preview();
+  await waitFor(() => expect(sentDraft(api)?.rules[1]).toMatchObject({ applies_to: "no_match" }));
+});
+
+test("AX product is offered in an own category, which also reaches billed devices", async () => {
+  rulesApi({ "GET /api/v1/rules": { status: 200, body: WITH_OWN } });
+  openAt("/rules?period=2026-11");
+  const field = await screen.findByLabelText("Field of condition 1 of rule 2");
+  expect(within(field).getByRole("option", { name: "AX product" })).toBeTruthy();
+  expect(within(screen.getByLabelText("Field of condition 1 of rule 1")).queryByRole("option", { name: "AX product" })).toBeNull();
+});
+
+test("the preview shows devices per category before and after", async () => {
+  rulesApi({
+    "GET /api/v1/rules": { status: 200, body: WITH_OWN },
+    "POST /api/v1/rules/preview": { status: 200, body: { ...PREVIEW, categories: [{ key: "group", before: 0, after: 44 }, { key: "demo", before: 3, after: 0 }] } },
+  });
+  openAt("/rules?period=2026-11");
+  await screen.findByRole("button", { name: "Delete Group" });
+  preview();
+  const table = await screen.findByRole("table", { name: "Devices per category" });
+  const cells = (name: RegExp) => within(within(table).getByRole("row", { name })).getAllByRole("cell").map((c) => c.textContent);
+  expect(cells(/^Group/)).toEqual(["0", "44"]);
+  expect(cells(/^Demo units/)).toEqual(["3", "0"]);
+});
+
+test("changing only a name still needs a preview before saving", async () => {
+  rulesApi({ "GET /api/v1/rules": { status: 200, body: WITH_OWN } });
+  openAt("/rules?period=2026-11");
+  await screen.findByRole("button", { name: "Delete Group" });
+  preview();
+  await screen.findByRole("region", { name: "Preview" });
+  fireEvent.change(screen.getByLabelText("What changed"), { target: { value: "x" } });
+  const save = screen.getByRole("button", { name: "Save as new version" });
+  expect(save).toHaveProperty("disabled", false);
+  fireEvent.change(screen.getByLabelText("English name of category 1"), { target: { value: "New group" } });
+  expect(save).toHaveProperty("disabled", true);
+  expect(screen.getByText("Unsaved changes")).toBeTruthy();
+});
+
+test("without rules:edit the categories are read-only", async () => {
+  rulesApi({ "GET /api/v1/rules": { status: 200, body: WITH_OWN } });
+  openAt("/rules?period=2026-11", ANALYST);
+  const list = await screen.findByRole("table", { name: "Categories" });
+  expect(within(list).getByRole("row", { name: /Group/ }).textContent).toContain("Όμιλος");
+  expect(within(list).queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Add category" })).toBeNull();
+  const rule = within(screen.getByRole("table", { name: "Rules" })).getByRole("row", { name: /ACME SA/ });
+  expect(rule.textContent).toContain("Group");
+  expect(rule.textContent).toContain("All devices");
 });

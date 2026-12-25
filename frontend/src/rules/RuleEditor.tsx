@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import type { Language } from "../i18n";
 import { formatPeriod } from "../i18n/format";
+import type { Category } from "./CategoryList";
 
 export type Rule = components["schemas"]["RuleIo"];
 export type Condition = components["schemas"]["ConditionIo"];
@@ -16,17 +17,19 @@ const DIMENSION: Record<Condition["field"], string | null> = {
   service: "service", unit_group: "unit.unit_group", tags: "unit.tags", unit_status: null,
 };
 const FIELDS = Object.keys(DIMENSION) as Condition["field"][];
-/** These categories only reach devices that AX does not bill, so none has an AX product. */
-const NOT_BILLED = FIELDS.filter((f) => f !== "ax_product");
 const STATUSES = ["Active", "Inactive"];
 
 export const blankRule = (): Rule =>
   ({ category: "routes", applies_to: "all", conditions: [blankCondition()], valid_from: null, valid_to: null, note: null });
 const blankCondition = (): Condition => ({ field: "3dt_company", op: "contains", value: "" });
 
-/** One rule of the draft, as a table row. run: the published run whose values are suggested. */
-export function RuleEditor({ rule, n, run, onChange, onRemove }: {
-  rule: Rule; n: number; run: number | undefined; onChange: (rule: Rule) => void; onRemove: () => void;
+/** The value of an own category in the category list; the built-in ones are their own value. */
+const OWN = "own:";
+
+/** One rule of the draft, as a table row. categories: those users made. run: the published run whose
+ * values are suggested. */
+export function RuleEditor({ rule, n, categories, run, onChange, onRemove }: {
+  rule: Rule; n: number; categories: Category[]; run: number | undefined; onChange: (rule: Rule) => void; onRemove: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const month = (word: string, m: string | null | undefined) => (m ? `${word} ${formatPeriod(m, i18n.language as Language)}` : "");
@@ -36,24 +39,36 @@ export function RuleEditor({ rule, n, run, onChange, onRemove }: {
   const setCondition = (i: number, c: Condition) =>
     set({ conditions: rule.conditions.map((old, j) => (j === i ? c : old)) });
 
-  function setCategory(category: Rule["category"]) {
+  function setCategory(value: string) {
+    if (value.startsWith(OWN)) return set({ category: "own", own_category: value.slice(OWN.length) });
+    const category = value as Rule["category"];
     const first = rule.conditions[0];
+    const builtIn = { category, own_category: null, applies_to: "all" } as const;
     set(category === "disregard" && first
-      ? { category, conditions: [{ field: "3dt_company", op: "is", value: first.field === "3dt_company" ? first.value : "" }] }
-      : { category });
+      ? { ...builtIn, conditions: [{ field: "3dt_company", op: "is", value: first.field === "3dt_company" ? first.value : "" }] }
+      : builtIn);
   }
 
   return (
     <tr>
       <td>
-        <select aria-label={t("rules.categoryOf", { n })} value={rule.category}
-          onChange={(e) => setCategory(e.target.value as Rule["category"])}>
+        <select aria-label={t("rules.categoryOf", { n })} value={rule.category === "own" ? OWN + rule.own_category : rule.category}
+          onChange={(e) => setCategory(e.target.value)}>
           {CATEGORIES.map((c) => <option key={c} value={c}>{t(`rules.categories.${c}`)}</option>)}
+          {categories.map((c, i) => (
+            <option key={c.key} value={OWN + c.key}>{(i18n.language === "el" ? c.name_el : c.name_en) || t("rules.own.unnamed", { n: i + 1 })}</option>
+          ))}
         </select>
+        {rule.category === "own" && (
+          <select className="applies-to" aria-label={t("rules.appliesOf", { n })} value={rule.applies_to}
+            onChange={(e) => set({ applies_to: e.target.value as Rule["applies_to"] })}>
+            {(["all", "no_match"] as const).map((a) => <option key={a} value={a}>{t(`rules.applies.${a}`)}</option>)}
+          </select>
+        )}
       </td>
       <td className="conditions">
         {rule.conditions.map((c, i) => (
-          <ConditionEditor key={i} condition={c} fixed={disregard} label={{ c: i + 1, n }} run={run}
+          <ConditionEditor key={i} condition={c} fixed={disregard} billed={rule.category === "own"} label={{ c: i + 1, n }} run={run}
             onChange={(next) => setCondition(i, next)}
             onRemove={rule.conditions.length > 1 ? () => set({ conditions: rule.conditions.filter((_, j) => j !== i) }) : undefined} />
         ))}
@@ -81,15 +96,16 @@ export function RuleEditor({ rule, n, run, onChange, onRemove }: {
   );
 }
 
-function ConditionEditor({ condition, fixed, label, run, onChange, onRemove }: {
-  condition: Condition; fixed: boolean; label: { c: number; n: number }; run: number | undefined;
+function ConditionEditor({ condition, fixed, billed, label, run, onChange, onRemove }: {
+  condition: Condition; fixed: boolean; /** The rule also reaches devices that AX bills. */ billed: boolean; label: { c: number; n: number }; run: number | undefined;
   onChange: (c: Condition) => void; onRemove?: () => void;
 }) {
   const { t } = useTranslation();
   const [near, setNear] = useState(false); // the box was entered: only then are values looked up
   const suggestions = useSuggestions(condition.field, condition.value, near ? run : undefined);
   const list = useId();
-  const fields: Condition["field"][] = fixed ? ["3dt_company"] : NOT_BILLED;
+  // A built-in category only reaches devices that AX does not bill, so none has an AX product.
+  const fields: Condition["field"][] = fixed ? ["3dt_company"] : FIELDS.filter((f) => billed || f !== "ax_product" || condition.field === f);
   const ops: Condition["op"][] = fixed ? ["is"] : ["is", "contains", "starts_with"];
   if (!fixed && condition.field === "3dt_company") ops.push("pattern");
 

@@ -407,6 +407,10 @@ h2 { font-size: 1.125rem; margin: 1.5rem 0 0.5rem; }
 /* Analysis screens: reconciliation tabs, customers, devices, drawers. */
 .condition { display: flex; align-items: center; gap: 0.375rem; margin-bottom: 0.375rem; }
 .condition input { width: 13rem; }
+.own-categories { margin-bottom: 1.5rem; }
+.own-categories td input { width: 100%; min-width: 12rem; }
+.row-actions button + button { margin-left: 0.75rem; }
+.applies-to { display: block; margin-top: 0.375rem; }
 .when summary { cursor: pointer; }
 .when label { display: grid; gap: 0.25rem; margin-top: 0.5rem; font-size: 0.875rem; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin-bottom: 1rem; }
