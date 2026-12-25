@@ -231,6 +231,18 @@ Publishing the month again with another run replaces that month's links. Cases a
 `cases:read` (not the Viewer or Operations) and worked with `cases:work` (Administrator, Billing manager, Analyst).
 Rules are edited by Administrators and Billing managers; mappings by Analysts too.
 
+A rule puts the 3DT devices without a match that meet **all** its conditions in its category. A
+condition has a `field` (`3dt_company`, `customer`, `product`, `ax_product`, `service`, `unit_group`,
+`tags`, `unit_status`), an `op` (`is`, `contains`, `starts_with`; they ignore case, accents and extra
+spaces) and a `value`. `pattern`, a regular expression, works on `3dt_company` only. A device without
+the field never meets the condition. A `disregard` rule is one `3dt_company` `is`.
+
+```json
+{"category": "once", "conditions": [
+  {"field": "customer", "op": "is", "value": "Example Transport Ltd"},
+  {"field": "product", "op": "contains", "value": "SFM"}]}
+```
+
 ```sh
 curl -b jar "$API/cases?state=open&period=2026-11"   # the queue, with each case's months, subject_name and unit_name
 curl -b jar $API/cases/7                            # the device as its newest month saw it (device, seen_in_period), history (month, run, outcome), notes, state changes
@@ -443,7 +455,8 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
   resolve them with a reason. A case's drawer (`#/cases/7`) shows its months, notes and history, and
   takes a note, a state change or an assignee. A device's drawer links to its open case.
 - **Rules & mappings:** the rule list of the latest version (older versions read-only). Add, change or
-  remove rules, preview them on a published month (devices that would move, headline numbers now and
+  remove rules, each with one or more conditions whose value box suggests what the preview month
+  has, preview them on a published month (devices that would move, headline numbers now and
   with the rules), then save with a note; Save stays off until the rules as they are now have been
   previewed. **Mappings** lists the latest published month's 3DT companies without an AX customer,
   each with its best suggestion picked; tick and confirm, or clear a confirmed mapping.
