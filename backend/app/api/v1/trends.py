@@ -36,6 +36,7 @@ class TrendPoint(BaseModel):
     once: int | None
     name_matched: int | None
     ended_line_still_invoiced: int | None
+    own_category: int | None  # None for a month published before categories
     probable_swaps: int | None
     td_only_name_match: int | None
     ax_only_name_match: int | None

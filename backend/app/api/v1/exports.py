@@ -57,9 +57,10 @@ class ExportIn(BaseModel):
 
 
 class ListFilters(Filters):
-    """The widgets' filters and the two only the device grid has."""
+    """The widgets' filters and those only the device grid has."""
 
     unexplained_group: UnexplainedGroup | None = None
+    category: str | None = None  # a key of /rule-categories
     blank: list[str] | None = None
     fields: dict[str, str] | None = None  # columns of the files: "ax.network_provider"
 

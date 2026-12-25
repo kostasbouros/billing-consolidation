@@ -7,7 +7,8 @@ one entry per line, with '#' comments and blank lines skipped.
 
 import re
 import unicodedata
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import lru_cache
@@ -86,6 +87,10 @@ def _test(condition: Condition, category: Category | None) -> Callable[[Facts], 
             upper = re.compile(condition.value)
             return lambda facts: upper.match(_company(facts).upper()) is not None
         regex = re.compile(condition.value, re.IGNORECASE)
+        # Own categories also reach AX only devices, which have no company: an empty value never
+        # matches. The built-in ones keep testing it as an empty name, as they always did.
+        if category is None:
+            return lambda facts: bool(_company(facts)) and bool(regex.search(_company(facts)))
         return lambda facts: regex.search(_company(facts)) is not None
     wanted = fold(condition.value)
     if not wanted:
@@ -106,19 +111,41 @@ def _test(condition: Condition, category: Category | None) -> Callable[[Facts], 
 
 
 def _company(facts: Facts) -> str:
-    """A pattern also tests a device without a company, as an empty name."""
+    """A built-in category's pattern also tests a device without a company, as an empty name."""
     return next(iter(facts.get(COMPANY, ())), "").strip()
 
 
-@dataclass(frozen=True)
-class Pattern:
-    """One rule: a device must meet every condition."""
+def _tests(
+    conditions: Sequence[Condition], category: Category | None
+) -> tuple[Callable[[Facts], bool], ...]:
+    if not conditions:
+        raise ValueError("a rule has no condition")
+    return tuple(_test(c, category) for c in conditions)
 
-    category: Category
+
+@dataclass(frozen=True, kw_only=True)
+class _Rule:
+    """A device must meet every condition."""
+
     conditions: tuple[Condition, ...]
     tests: tuple[Callable[[Facts], bool], ...] = field(compare=False, repr=False)
     valid_from: Period | None = None
     valid_to: Period | None = None
+
+    def matches_in(self, period: Period, facts: Facts) -> bool:
+        after_start = self.valid_from is None or period >= self.valid_from
+        before_end = self.valid_to is None or period <= self.valid_to
+        return after_start and before_end and self.matches(facts)
+
+    def matches(self, facts: Facts) -> bool:
+        return all(test(facts) for test in self.tests)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Pattern(_Rule):
+    """A rule of a built-in category."""
+
+    category: Category
 
     @classmethod
     def of(
@@ -129,10 +156,13 @@ class Pattern:
         valid_from: Period | None = None,
         valid_to: Period | None = None,
     ) -> "Pattern":
-        if not conditions:
-            raise ValueError("a rule has no condition")
-        tests = tuple(_test(c, category) for c in conditions)
-        return cls(category, tuple(conditions), tests, valid_from, valid_to)
+        return cls(
+            category=category,
+            conditions=tuple(conditions),
+            tests=_tests(conditions, category),
+            valid_from=valid_from,
+            valid_to=valid_to,
+        )
 
     @classmethod
     def compile(
@@ -147,19 +177,45 @@ class Pattern:
         condition = Condition(COMPANY, "pattern", text)
         return cls.of(category, [condition], valid_from=valid_from, valid_to=valid_to)
 
-    def applies_in(self, period: Period) -> bool:
-        after_start = self.valid_from is None or period >= self.valid_from
-        before_end = self.valid_to is None or period <= self.valid_to
-        return after_start and before_end
 
-    def matches(self, facts: Facts) -> bool:
-        return all(test(facts) for test in self.tests)
+AppliesTo = Literal["all", "no_match"]
+
+
+@dataclass(frozen=True, kw_only=True)
+class OwnRule(_Rule):
+    """A rule of a category that users made: for every device, or only for those without a match."""
+
+    applies_to: AppliesTo
+
+    @classmethod
+    def of(
+        cls,
+        conditions: Sequence[Condition],
+        *,
+        applies_to: AppliesTo,
+        valid_from: Period | None = None,
+        valid_to: Period | None = None,
+    ) -> "OwnRule":
+        return cls(
+            conditions=tuple(conditions),
+            tests=_tests(conditions, None),
+            applies_to=applies_to,
+            valid_from=valid_from,
+            valid_to=valid_to,
+        )
+
+
+@dataclass(frozen=True)
+class OwnCategory:
+    key: str  # never changes, unlike the names people see
+    rules: tuple[OwnRule, ...]
 
 
 @dataclass(frozen=True)
 class RuleSet:
     disregarded: frozenset[str]  # upper-cased, trimmed company names
     patterns: Mapping[Category, tuple[Pattern, ...]] = field(default_factory=dict)
+    own: tuple[OwnCategory, ...] = ()  # in the order they are tried
 
     def is_disregarded(self, company: str) -> bool:
         return company.strip().upper() in self.disregarded
@@ -167,18 +223,28 @@ class RuleSet:
     def classify(self, facts: Facts, period: Period) -> Category | None:
         """The first category, in Category order, with a rule that matches in this period."""
         for category in Category:
-            for pattern in self.patterns.get(category, ()):
-                if pattern.applies_in(period) and pattern.matches(facts):
-                    return category
+            if any(p.matches_in(period, facts) for p in self.patterns.get(category, ())):
+                return category
+        return None
+
+    def own_category(self, facts: Facts, period: Period, *, has_match: bool) -> str | None:
+        """The key of the first own category with a rule that reaches this device."""
+        for category in self.own:
+            for rule in category.rules:
+                if has_match and rule.applies_to == "no_match":
+                    continue
+                if rule.matches_in(period, facts):
+                    return category.key
         return None
 
 
 DISREGARD = "disregard"
+OWN = "own"  # the stored category of every rule in a category users made
 
 
 @dataclass(frozen=True)
 class RuleEntry:
-    """One rule as stored: a category (a Category value or 'disregard'), its place within the
+    """One rule as stored: a category (a Category value, 'disregard' or 'own'), its place within the
     category, its conditions, or else the text of a company pattern, and the periods it applies
     in."""
 
@@ -189,6 +255,8 @@ class RuleEntry:
     valid_to: Period | None = None
     source: str = ""  # where it came from, for error messages
     conditions: tuple[Condition, ...] = ()
+    own_key: str | None = None  # with 'own': which category users made
+    applies_to: AppliesTo = "all"  # with 'own'
 
 
 def _entries(path: Path) -> list[tuple[int, str]]:
@@ -222,15 +290,44 @@ def _disregarded(entry: RuleEntry) -> str:
     return entry.text.upper()
 
 
-def build_rule_set(entries: list[RuleEntry]) -> RuleSet:
+@contextmanager
+def _naming(entry: RuleEntry) -> Iterator[None]:
     """A rule that cannot work raises ValueError naming where the entry came from."""
+    try:
+        yield
+    except re.error as exc:
+        raise ValueError(f"{entry.source}: invalid pattern: {exc}") from exc
+    except ValueError as exc:
+        raise ValueError(f"{entry.source}: {exc}") from exc
+
+
+def _own(entries: list[RuleEntry], keys: Sequence[str]) -> tuple[OwnCategory, ...]:
+    rules: dict[str, list[OwnRule]] = {key: [] for key in keys}
+    for entry in entries:
+        with _naming(entry):
+            if entry.own_key not in rules:
+                raise ValueError("its category is not in the list")
+            rules[entry.own_key].append(
+                OwnRule.of(
+                    entry.conditions,
+                    applies_to=entry.applies_to,
+                    valid_from=entry.valid_from,
+                    valid_to=entry.valid_to,
+                )
+            )
+    return tuple(OwnCategory(key, tuple(own)) for key, own in rules.items())
+
+
+def build_rule_set(entries: list[RuleEntry], own_keys: Sequence[str] = ()) -> RuleSet:
+    """`own_keys`: the categories users made, in the order they are tried. A rule that cannot
+    work raises ValueError naming where the entry came from."""
     ordered = sorted(entries, key=lambda e: e.position)
     disregarded = frozenset(_disregarded(e) for e in ordered if e.category == DISREGARD)
     patterns: dict[Category, tuple[Pattern, ...]] = {}
     for category in Category:
         compiled: list[Pattern] = []
         for entry in (e for e in ordered if e.category == category.value):
-            try:
+            with _naming(entry):
                 compiled.append(
                     Pattern.of(
                         category,
@@ -239,12 +336,9 @@ def build_rule_set(entries: list[RuleEntry]) -> RuleSet:
                         valid_to=entry.valid_to,
                     )
                 )
-            except re.error as exc:
-                raise ValueError(f"{entry.source}: invalid pattern: {exc}") from exc
-            except ValueError as exc:
-                raise ValueError(f"{entry.source}: {exc}") from exc
         patterns[category] = tuple(compiled)
-    return RuleSet(disregarded=disregarded, patterns=patterns)
+    own = _own([e for e in ordered if e.category == OWN], own_keys)
+    return RuleSet(disregarded=disregarded, patterns=patterns, own=own)
 
 
 def load_rule_files(directory: Path) -> RuleSet:

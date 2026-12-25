@@ -1013,6 +1013,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rule-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rule Categories
+         * @description Every category ever saved: a past month may still show one that was deleted.
+         */
+        get: operations["list_rule_categories_api_v1_rule_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rules": {
         parameters: {
             query?: never;
@@ -1904,6 +1924,27 @@ export interface components {
              */
             run_id: number | null;
         };
+        /** CategoryDevicesOut */
+        CategoryDevicesOut: {
+            /** After */
+            after: number;
+            /** Before */
+            before: number;
+            /** Key */
+            key: string;
+        };
+        /**
+         * CategoryIo
+         * @description A category users made. The key is chosen once, by whoever adds it, and never changes.
+         */
+        CategoryIo: {
+            /** Key */
+            key: string;
+            /** Name El */
+            name_el: string;
+            /** Name En */
+            name_en: string;
+        };
         /**
          * ColumnMatchOut
          * @description How the file's columns were matched, when not by their exact names.
@@ -2139,6 +2180,11 @@ export interface components {
             ax_products: string[];
             /** Ax Vehicle */
             ax_vehicle: string | null;
+            /**
+             * Category
+             * @description Key of a category users made, whatever the outcome
+             */
+            category?: string | null;
             /** Created Date */
             created_date: string | null;
             /** Customer From Ax */
@@ -2308,6 +2354,8 @@ export interface components {
         };
         /** FindingOut */
         FindingOut: {
+            /** Category */
+            category?: string | null;
             /** Company */
             company: string | null;
             /** Device Key */
@@ -2430,6 +2478,17 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** KnownCategoryOut */
+        KnownCategoryOut: {
+            /** In Use */
+            in_use: boolean;
+            /** Key */
+            key: string;
+            /** Name El */
+            name_el: string;
+            /** Name En */
+            name_en: string;
+        };
         /** KpisOut */
         KpisOut: {
             /** Ax Devices */
@@ -2506,13 +2565,15 @@ export interface components {
         };
         /**
          * ListFilters
-         * @description The widgets' filters and the two only the device grid has.
+         * @description The widgets' filters and those only the device grid has.
          */
         ListFilters: {
             /** Blank */
             blank?: string[] | null;
             /** Business Line */
             business_line?: string | null;
+            /** Category */
+            category?: string | null;
             /** Company */
             company?: string | null;
             /** Customer */
@@ -2522,7 +2583,7 @@ export interface components {
                 [key: string]: string;
             } | null;
             /** Outcome */
-            outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed") | null;
+            outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed" | "own_category") | null;
             /** Product */
             product?: string | null;
             /** Region */
@@ -3060,10 +3121,17 @@ export interface components {
         /** RuleIo */
         RuleIo: {
             /**
+             * Applies To
+             * @description With category 'own': all devices, or those without a match
+             * @default all
+             * @enum {string}
+             */
+            applies_to: "all" | "no_match";
+            /**
              * Category
              * @enum {string}
              */
-            category: "disregard" | "routes" | "template" | "standby" | "once";
+            category: "disregard" | "routes" | "template" | "standby" | "once" | "own";
             /**
              * Conditions
              * @description All must match
@@ -3071,6 +3139,11 @@ export interface components {
             conditions: components["schemas"]["ConditionIo"][];
             /** Note */
             note?: string | null;
+            /**
+             * Own Category
+             * @description With category 'own': the key of one of `categories`
+             */
+            own_category?: string | null;
             /** Valid From */
             valid_from?: string | null;
             /** Valid To */
@@ -3088,6 +3161,11 @@ export interface components {
         /** RuleSetOut */
         RuleSetOut: {
             /**
+             * Categories
+             * @description In the order they are tried
+             */
+            categories: components["schemas"]["CategoryIo"][];
+            /**
              * Created At
              * Format: date-time
              */
@@ -3104,6 +3182,11 @@ export interface components {
         /** RulesPreviewIn */
         RulesPreviewIn: {
             /**
+             * Categories
+             * @default []
+             */
+            categories: components["schemas"]["CategoryIo"][];
+            /**
              * Period
              * @example 2026-11
              */
@@ -3113,6 +3196,11 @@ export interface components {
         };
         /** RulesPreviewOut */
         RulesPreviewOut: {
+            /**
+             * Categories
+             * @description Devices, whatever their outcome
+             */
+            categories: components["schemas"]["CategoryDevicesOut"][];
             /**
              * Devices
              * @description At most 2000
@@ -3204,6 +3292,11 @@ export interface components {
         SaveIn: {
             /** Base Version */
             base_version: number;
+            /**
+             * Categories
+             * @default []
+             */
+            categories: components["schemas"]["CategoryIo"][];
             /** Note */
             note: string;
             /** Rules */
@@ -3427,6 +3520,8 @@ export interface components {
             name_matched: number | null;
             /** Once */
             once: number | null;
+            /** Own Category */
+            own_category: number | null;
             /** Period */
             period: string;
             /** Probable Swaps */
@@ -6408,6 +6503,37 @@ export interface operations {
             };
         };
     };
+    list_rule_categories_api_v1_rule_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownCategoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_rules_api_v1_rules_get: {
         parameters: {
             query?: {
@@ -6680,7 +6806,7 @@ export interface operations {
     run_active_findings_api_v1_runs__run_id__active_findings_get: {
         parameters: {
             query?: {
-                finding?: ("g4s_internal" | "routes" | "template" | "standby" | "once" | "vehicle_billed_other_serial" | "vehicle_billed_no_serial" | "ax_line_not_charged" | "not_invoiced_anywhere") | null;
+                finding?: ("g4s_internal" | "routes" | "template" | "standby" | "once" | "vehicle_billed_other_serial" | "vehicle_billed_no_serial" | "ax_line_not_charged" | "not_invoiced_anywhere" | "own_category") | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -6766,8 +6892,8 @@ export interface operations {
     compare_devices_api_v1_runs__run_id__compare__other_id__devices_get: {
         parameters: {
             query: {
-                from_outcome: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed") | "absent";
-                to_outcome: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed") | "absent";
+                from_outcome: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed" | "own_category") | "absent";
+                to_outcome: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed" | "own_category") | "absent";
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -6813,7 +6939,7 @@ export interface operations {
     run_customers_api_v1_runs__run_id__customers_get: {
         parameters: {
             query?: {
-                flag?: ("ok" | "routes" | "template" | "standby" | "once" | "matched_vehicle" | "3dt_bills_more" | "ax_bills_more" | "same_count_different_units" | "with_gap") | null;
+                flag?: ("ok" | "routes" | "template" | "standby" | "once" | "matched_vehicle" | "own_category" | "3dt_bills_more" | "ax_bills_more" | "same_count_different_units" | "with_gap") | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -6858,7 +6984,7 @@ export interface operations {
     run_devices_api_v1_runs__run_id__devices_get: {
         parameters: {
             query?: {
-                outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed") | null;
+                outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed" | "own_category") | null;
                 /** @description 3DT company, as written */
                 company?: string | null;
                 /** @description customer_key */
@@ -6873,6 +6999,8 @@ export interface operations {
                 /** @description AX sheet, e.g. 41 or 49 */
                 business_line?: string | null;
                 unexplained_group?: ("company_in_ax" | "company_not_in_ax") | null;
+                /** @description Key, as in /rule-categories */
+                category?: string | null;
                 /** @description Only devices with no value for this filter or field; may repeat */
                 blank?: string[] | null;
                 /** @description A column of the files, as ax.network_provider=COSMOTE; may repeat */

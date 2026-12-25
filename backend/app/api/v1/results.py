@@ -37,6 +37,7 @@ CustomerFlag = Literal[
     "standby",
     "once",
     "matched_vehicle",
+    "own_category",
     "3dt_bills_more",
     "ax_bills_more",
     "same_count_different_units",
@@ -52,6 +53,7 @@ FindingName = Literal[
     "vehicle_billed_no_serial",
     "ax_line_not_charged",
     "not_invoiced_anywhere",
+    "own_category",
 ]
 BLANK_AND_VALUE = "A filter can't be blank and have a value"
 FlagKind = Literal["overdue", "no_last_invoice_date", "unknown_frequency"]
@@ -96,6 +98,9 @@ class DeviceOut(BaseModel):
     unit_model: str | None
     sim: str | None
     created_date: datetime | None
+    category: str | None = Field(
+        default=None, description="Key of a category users made, whatever the outcome"
+    )
     mark: MarkOut | None = None
 
     @classmethod
@@ -155,6 +160,7 @@ class FindingOut(BaseModel):
     company: str | None
     unit_name: str | None
     product_type: str | None
+    category: str | None = None
 
 
 class OverdueOut(BaseModel):
@@ -230,6 +236,7 @@ async def run_devices(
     service: Annotated[str | None, Query(description="3DT service name, as written")] = None,
     business_line: Annotated[str | None, Query(description="AX sheet, e.g. 41 or 49")] = None,
     unexplained_group: UnexplainedGroup | None = None,
+    category: Annotated[str | None, Query(description="Key, as in /rule-categories")] = None,
     blank: Annotated[
         list[str] | None,
         Query(description="Only devices with no value for this filter or field; may repeat"),
@@ -261,6 +268,7 @@ async def run_devices(
         service,
         business_line,
         unexplained_group,
+        category,
         tuple(blank or ()),
         _columns(field or []),
     )

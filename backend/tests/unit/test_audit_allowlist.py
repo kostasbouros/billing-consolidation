@@ -74,7 +74,7 @@ DERIVED: dict[str, set[str]] = {
     "case": {"ids"},  # a bulk change lists the cases it touched
     "case_note": set(),
     "device_mark": {"devices", "cases"},  # counts of a change
-    "rule_set": {"rules"},  # the number of rules in the version
+    "rule_set": {"rules", "categories"},  # how many the version holds
     "customer_alias": {"confirmed", "cleared"},  # counts of a bulk change
     "ui_language": set(),
     "ui_text": {"translate"},  # the number of texts sent to the AI

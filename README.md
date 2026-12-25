@@ -238,6 +238,18 @@ spaces) and a `value`. `pattern`, a regular expression, works on `3dt_company` o
 the field never meets the condition. A `disregard` rule is one
 `3dt_company` `is` with the exact name: only the case is ignored.
 
+Users can add categories of their own (ADR 0016). A version lists them in `categories`, in the order they
+are tried; the first with a matching rule wins. Their rules have the category `own` and name one by its key,
+may also test `ax_product`, and reach every device that meets them, or with `"applies_to": "no_match"` only
+Unexplained and AX only ones. A matched device keeps its outcome and also gets the category; an Unexplained or AX
+only one becomes `own_category`.
+
+```json
+{"categories": [{"key": "example-group", "name_el": "Όμιλος Παράδειγμα", "name_en": "Example group"}],
+ "rules": [{"category": "own", "own_category": "example-group", "applies_to": "all",
+            "conditions": [{"field": "customer", "op": "is", "value": "Example Transport Ltd"}]}]}
+```
+
 ```json
 {"category": "once", "conditions": [
   {"field": "customer", "op": "is", "value": "Example Transport Ltd"},
@@ -257,6 +269,8 @@ curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"period":"2026-11","rules":[...]}' $API/rules/preview   # devices that would move; writes nothing
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"base_version":1,"note":"New Co bills once","rules":[...]}' $API/rules   # 201 {"version":2}
+curl -b jar $API/rule-categories                    # every own category ever saved, with its names
+curl -b jar "$API/runs/1/devices?category=example-group"   # its devices, whatever their outcome
 curl -b jar $API/customer-aliases/unmapped          # 3DT companies without an AX customer, with suggestions
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"items":[{"company":"Acme Ltd","ax_billing_code":"C4"}]}' $API/customer-aliases/bulk
@@ -455,10 +469,10 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
 - **Cases:** the review queue for one state, grouped by assignee. Tick cases to assign them or to
   resolve them with a reason. A case's drawer (`#/cases/7`) shows its months, notes and history, and
   takes a note, a state change or an assignee. A device's drawer links to its open case.
-- **Rules & mappings:** the rule list of the latest version (older versions read-only). Add, change or
+- **Rules & mappings:** your own categories (add, rename, order, delete) and the rule list of the latest version (older versions read-only). Add, change or
   remove rules, each with one or more conditions whose value box suggests what the preview month
-  has, preview them on a published month (devices that would move, headline numbers now and
-  with the rules), then save with a note; Save stays off until the rules as they are now have been
+  has, preview them on a published month (devices that would move, headline numbers and devices
+  per own category, now and with the rules), then save with a note; Save stays off until the rules as they are now have been
   previewed. **Mappings** lists the latest published month's 3DT companies without an AX customer,
   each with its best suggestion picked; tick and confirm, or clear a confirmed mapping.
 

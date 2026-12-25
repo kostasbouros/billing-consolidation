@@ -873,6 +873,54 @@
         "title": "CasePeriodOut",
         "type": "object"
       },
+      "CategoryDevicesOut": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "integer"
+          },
+          "before": {
+            "title": "Before",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "before",
+          "after"
+        ],
+        "title": "CategoryDevicesOut",
+        "type": "object"
+      },
+      "CategoryIo": {
+        "description": "A category users made. The key is chosen once, by whoever adds it, and never changes.",
+        "properties": {
+          "key": {
+            "pattern": "^[0-9a-z-]{1,64}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "name_el": {
+            "title": "Name El",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name_el",
+          "name_en"
+        ],
+        "title": "CategoryIo",
+        "type": "object"
+      },
       "ColumnMatchOut": {
         "description": "How the file's columns were matched, when not by their exact names.",
         "properties": {
@@ -1536,6 +1584,18 @@
             ],
             "title": "Ax Vehicle"
           },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of a category users made, whatever the outcome",
+            "title": "Category"
+          },
           "created_date": {
             "anyOf": [
               {
@@ -2116,6 +2176,17 @@
       },
       "FindingOut": {
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "company": {
             "anyOf": [
               {
@@ -2469,6 +2540,34 @@
         "title": "JobOut",
         "type": "object"
       },
+      "KnownCategoryOut": {
+        "properties": {
+          "in_use": {
+            "title": "In Use",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name_el": {
+            "title": "Name El",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name_el",
+          "name_en",
+          "in_use"
+        ],
+        "title": "KnownCategoryOut",
+        "type": "object"
+      },
       "KpisOut": {
         "properties": {
           "ax_devices": {
@@ -2683,7 +2782,7 @@
       },
       "ListFilters": {
         "additionalProperties": false,
-        "description": "The widgets' filters and the two only the device grid has.",
+        "description": "The widgets' filters and those only the device grid has.",
         "properties": {
           "blank": {
             "anyOf": [
@@ -2709,6 +2808,17 @@
               }
             ],
             "title": "Business Line"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
           },
           "company": {
             "anyOf": [
@@ -2759,7 +2869,8 @@
                   "ended_line_still_invoiced",
                   "unexplained",
                   "ax_only",
-                  "inactive_not_billed"
+                  "inactive_not_billed",
+                  "own_category"
                 ],
                 "type": "string"
               },
@@ -4430,13 +4541,24 @@
       },
       "RuleIo": {
         "properties": {
+          "applies_to": {
+            "default": "all",
+            "description": "With category 'own': all devices, or those without a match",
+            "enum": [
+              "all",
+              "no_match"
+            ],
+            "title": "Applies To",
+            "type": "string"
+          },
           "category": {
             "enum": [
               "disregard",
               "routes",
               "template",
               "standby",
-              "once"
+              "once",
+              "own"
             ],
             "title": "Category",
             "type": "string"
@@ -4461,6 +4583,18 @@
               }
             ],
             "title": "Note"
+          },
+          "own_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With category 'own': the key of one of `categories`",
+            "title": "Own Category"
           },
           "valid_from": {
             "anyOf": [
@@ -4519,6 +4653,14 @@
       },
       "RuleSetOut": {
         "properties": {
+          "categories": {
+            "description": "In the order they are tried",
+            "items": {
+              "$ref": "#/components/schemas/CategoryIo"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -4563,6 +4705,7 @@
           "note",
           "created_by",
           "created_at",
+          "categories",
           "rules"
         ],
         "title": "RuleSetOut",
@@ -4570,6 +4713,15 @@
       },
       "RulesPreviewIn": {
         "properties": {
+          "categories": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CategoryIo"
+            },
+            "maxItems": 50,
+            "title": "Categories",
+            "type": "array"
+          },
           "period": {
             "examples": [
               "2026-11"
@@ -4596,6 +4748,14 @@
       },
       "RulesPreviewOut": {
         "properties": {
+          "categories": {
+            "description": "Devices, whatever their outcome",
+            "items": {
+              "$ref": "#/components/schemas/CategoryDevicesOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "devices": {
             "description": "At most 2000",
             "items": {
@@ -4655,7 +4815,8 @@
           "moves",
           "devices",
           "kpis_before",
-          "kpis_after"
+          "kpis_after",
+          "categories"
         ],
         "title": "RulesPreviewOut",
         "type": "object"
@@ -4899,6 +5060,15 @@
           "base_version": {
             "title": "Base Version",
             "type": "integer"
+          },
+          "categories": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CategoryIo"
+            },
+            "maxItems": 50,
+            "title": "Categories",
+            "type": "array"
           },
           "note": {
             "maxLength": 1000,
@@ -5623,6 +5793,17 @@
             ],
             "title": "Once"
           },
+          "own_category": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Category"
+          },
           "period": {
             "title": "Period",
             "type": "string"
@@ -5742,6 +5923,7 @@
           "once",
           "name_matched",
           "ended_line_still_invoiced",
+          "own_category",
           "probable_swaps",
           "td_only_name_match",
           "ax_only_name_match",
@@ -10560,6 +10742,60 @@
         ]
       }
     },
+    "/api/v1/rule-categories": {
+      "get": {
+        "description": "Every category ever saved: a past month may still show one that was deleted.",
+        "operationId": "list_rule_categories_api_v1_rule_categories_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/KnownCategoryOut"
+                  },
+                  "title": "Response List Rule Categories Api V1 Rule Categories Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Rule Categories",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
     "/api/v1/rules": {
       "get": {
         "operationId": "get_rules_api_v1_rules_get",
@@ -11045,7 +11281,8 @@
                     "vehicle_billed_other_serial",
                     "vehicle_billed_no_serial",
                     "ax_line_not_charged",
-                    "not_invoiced_anywhere"
+                    "not_invoiced_anywhere",
+                    "own_category"
                   ],
                   "type": "string"
                 },
@@ -11245,7 +11482,8 @@
                     "ended_line_still_invoiced",
                     "unexplained",
                     "ax_only",
-                    "inactive_not_billed"
+                    "inactive_not_billed",
+                    "own_category"
                   ],
                   "type": "string"
                 },
@@ -11274,7 +11512,8 @@
                     "ended_line_still_invoiced",
                     "unexplained",
                     "ax_only",
-                    "inactive_not_billed"
+                    "inactive_not_billed",
+                    "own_category"
                   ],
                   "type": "string"
                 },
@@ -11391,6 +11630,7 @@
                     "standby",
                     "once",
                     "matched_vehicle",
+                    "own_category",
                     "3dt_bills_more",
                     "ax_bills_more",
                     "same_count_different_units",
@@ -11513,7 +11753,8 @@
                     "ended_line_still_invoiced",
                     "unexplained",
                     "ax_only",
-                    "inactive_not_billed"
+                    "inactive_not_billed",
+                    "own_category"
                   ],
                   "type": "string"
                 },
@@ -11689,6 +11930,24 @@
                 }
               ],
               "title": "Unexplained Group"
+            }
+          },
+          {
+            "description": "Key, as in /rule-categories",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Key, as in /rule-categories",
+              "title": "Category"
             }
           },
           {

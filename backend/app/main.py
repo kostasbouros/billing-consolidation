@@ -22,6 +22,7 @@ from app.api.v1 import (
     removal,
     results,
     roles,
+    rule_categories,
     rules,
     runs,
     settings,
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
     app.include_router(cases.router, prefix="/api/v1")
     app.include_router(device_marks.router, prefix="/api/v1")
     app.include_router(rules.router, prefix="/api/v1")
+    app.include_router(rule_categories.router, prefix="/api/v1")
     app.include_router(customer_aliases.router, prefix="/api/v1")
     app.include_router(summaries.router, prefix="/api/v1")
     app.include_router(ui_texts.router, prefix="/api/v1")

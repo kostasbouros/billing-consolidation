@@ -28,6 +28,8 @@ EXPECTED: dict[str, set[str]] = {
         "customer_alias",
         "rule_set",
         "rule",
+        "rule_category",
+        "rule_set_category",
         "import_match",
         "import_profile",
         "invoice_region",

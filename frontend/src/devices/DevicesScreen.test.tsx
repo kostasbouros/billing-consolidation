@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { DevicesScreen } from "./DevicesScreen";
-import { ME_ADMIN } from "../testing/fakeApi";
+import { setLanguage } from "../i18n";
+import { CategoriesProvider } from "../rules/categories";
+import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
 import { device } from "./testing";
 
 afterEach(() => {
@@ -452,4 +454,49 @@ test("the inactive devices that AX does not bill can be picked as an outcome", a
   const outcome = await screen.findByLabelText("Outcome") as HTMLSelectElement;
   expect(outcome.value).toBe("inactive_not_billed");
   expect(outcome.selectedOptions[0]!.textContent).toBe("Inactive, not billed");
+});
+
+const CATEGORIES = [
+  { key: "old", name_el: "Όμιλος", name_en: "Group", in_use: false }, // deleted, then made again
+  { key: "group", name_el: "Όμιλος", name_en: "Group", in_use: true },
+];
+
+function openWithCategories(hash: string, categories = CATEGORIES) {
+  const api = fakeApi({
+    "GET /api/v1/rule-categories": { status: 200, body: categories },
+    "GET /api/v1/runs/12/devices": { status: 200, body: { items: [device("D1", { category: "group", outcome: "matched_id" }), device("D2")], next_cursor: null } },
+  });
+  window.history.replaceState(null, "", `/#${hash}`);
+  render(<CategoriesProvider on><DevicesScreen me={{ ...ME_ADMIN, permissions: ["runs:read"] }} /></CategoriesProvider>);
+  return api;
+}
+
+test("a device's own category has a column, named in the interface's language", async () => {
+  openWithCategories("/devices?period=2026-11&run=12");
+  expect(await screen.findByRole("cell", { name: "Group" })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "Category" })).toBeTruthy();
+  await act(() => setLanguage("el"));
+  expect(await screen.findByRole("cell", { name: "Όμιλος" })).toBeTruthy();
+  await act(() => setLanguage("en"));
+});
+
+test("the category filter offers every category, asks the server and says its total holds matched devices", async () => {
+  const api = openWithCategories("/devices?period=2026-11&run=12");
+  const pick = await screen.findByLabelText("Category");
+  expect(Array.from(pick.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["All", "Group", "Group (deleted)"]);
+  expect(screen.queryByText(/can include matched devices/)).toBeNull();
+  fireEvent.change(pick, { target: { value: "group" } });
+  await waitFor(() => expect(api.calls.at(-1)!.query).toContain("category=group"));
+  expect(window.location.hash).toContain("category=group");
+  expect(screen.getByText(/can include matched devices/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("With no value for"), { target: { value: "category" } });
+  await waitFor(() => expect(api.calls.at(-1)!.query).toContain("blank=category"));
+  expect(api.calls.at(-1)!.query).not.toContain("category=group");
+});
+
+test("without any own category there is no column and no filter for it", async () => {
+  openWithCategories("/devices?period=2026-11&run=12", []);
+  await screen.findByText("D1");
+  expect(screen.queryByRole("columnheader", { name: "Category" })).toBeNull();
+  expect(screen.queryByLabelText("Category")).toBeNull();
 });

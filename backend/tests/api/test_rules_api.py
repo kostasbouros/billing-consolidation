@@ -103,7 +103,10 @@ def test_saving_makes_a_new_version_and_leaves_the_old_one(portal: Portal) -> No
     assert latest["version"] == 2
     assert latest["note"] == "New Co bills once"
     added = [r for r in latest["rules"] if r["conditions"][0]["value"] == "^NEW CO$"]
-    assert added == [_rule("once", "^NEW CO$", valid_from="2026-12", valid_to=None, note=None)]
+    built_in: dict[str, Any] = {"own_category": None, "applies_to": "all"}
+    assert added == [
+        _rule("once", "^NEW CO$", valid_from="2026-12", valid_to=None, note=None, **built_in)
+    ]
     assert [v["version"] for v in versions] == [2, 1]
     assert [a["action"] for a in portal.audit()].count("rules.save") == 1
 

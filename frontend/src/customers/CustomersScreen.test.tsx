@@ -210,3 +210,12 @@ test("the drawer's devices can be searched by device ID", async () => {
   expect(within(drawer).queryByRole("table")).toBeNull();
   expect(within(drawer).getByText("No rows")).toBeTruthy();
 });
+
+test("a customer's devices in own categories are counted, and its flag says so", async () => {
+  customersApi({ customers: () => json({ items: [customer("C1", true, { matched_id: 1, own_category: 10 }, { flag: "own_category" })], next_cursor: null }) });
+  openAt("/customers?period=2026-11&run=12");
+  const row = await screen.findByRole("row", { name: /^C1/ });
+  const at = screen.getAllByRole("columnheader").findIndex((h) => h.textContent === "Own category");
+  expect(within(row).getAllByRole("cell")[at]!.textContent).toBe("10");
+  expect(within(row).getAllByText("Own category")).toHaveLength(1);
+});

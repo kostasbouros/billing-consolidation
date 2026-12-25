@@ -10,6 +10,7 @@ import { DashboardScreen } from "../dashboards/DashboardScreen";
 import { DevicesScreen } from "../devices/DevicesScreen";
 import { ImportsScreen } from "../imports/ImportsScreen";
 import { ReconciliationScreen } from "../reconciliation/ReconciliationScreen";
+import { CategoriesProvider } from "../rules/categories";
 import { RulesScreen } from "../rules/RulesScreen";
 import { TrendsScreen } from "../trends/TrendsScreen";
 import { PeriodPicker } from "./PeriodPicker";
@@ -48,7 +49,7 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
           <ApiStatus />
           <UserMenu me={me} onSignOut={() => void signOut()} />
         </header>
-        <main className="content">
+        <main className="content"><CategoriesProvider on={readsRuns}>
           {route.screen === "admin" ? <Administration me={me} path={route.rest} />
             : route.screen === "imports" ? <ImportsScreen me={me} />
             : route.screen === "dashboards" ? <DashboardScreen me={me} />
@@ -59,7 +60,7 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
             : route.screen === "cases" ? <CasesScreen me={me} />
             : route.screen === "rules" ? <RulesScreen me={me} />
             : <Placeholder screen={route.screen} />}
-        </main>
+        </CategoriesProvider></main>
       </div>
     </div>
   );

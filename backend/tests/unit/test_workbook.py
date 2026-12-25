@@ -121,10 +121,10 @@ def test_header_rows_are_frozen_and_filtered() -> None:
 def test_by_region_counts_every_outcome() -> None:
     rows = _rows(_build(), "By region")[1:]
     assert rows == [
-        ["greece", 1, 0, 1, 0, 0, 0, 0, 1, 0, 3],
-        ["international", 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-        ["not_on_3dt", 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
-        ["Total", 2, 0, 1, 0, 0, 0, 0, 1, 1, 5],
+        ["greece", 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 3],
+        ["international", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        ["not_on_3dt", 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+        ["Total", 2, 0, 1, 0, 0, 0, 0, 1, 1, 0, 5],
     ]
 
 

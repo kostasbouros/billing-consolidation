@@ -119,3 +119,12 @@ test("a month's customer rows that fail to load say so, instead of listing half 
   expect(await screen.findByText("Could not load this list")).toBeTruthy();
   expect(screen.queryByRole("list", { name: "New unexplained" })).toBeNull();
 });
+
+test("own categories have a column, with a dash for a month from before them", async () => {
+  open({ "GET /api/v1/trends": { status: 200, body: [point("2026-10", 8, { own_category: null }), point("2026-11", 12, { own_category: 10 })] } });
+  const table = await screen.findByRole("table", { name: "KPIs by month" });
+  const at = within(table).getAllByRole("columnheader").findIndex((h) => h.textContent === "Own category");
+  const cell = (month: RegExp) => within(within(table).getByRole("row", { name: month })).getAllByRole("cell")[at - 1]!.textContent;
+  expect(cell(/October 2026/)).toBe("–");
+  expect(cell(/November 2026/)).toBe("10");
+});

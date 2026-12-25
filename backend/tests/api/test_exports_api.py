@@ -25,6 +25,7 @@ OUTCOME_NAMES = [
     "ended_line_still_invoiced",
     "unexplained",
     "ax_only",
+    "own_category",  # the last one, so that the earlier columns stay in place
 ]
 DEVICE_HEADER = [
     "device_key",

@@ -9,6 +9,7 @@ import { hasId, useLoadAll, type PageAnswer } from "../analysis/table";
 import { LEFT_OUT } from "../dashboards/widgets/OutcomeBar";
 import { deviceColumns } from "../devices/DeviceGrid";
 import type { Device } from "../devices/pages";
+import { useCategories } from "../rules/categories";
 import { buildRoute } from "../route";
 import type { Customer } from "./CustomersScreen";
 
@@ -23,6 +24,7 @@ export function CustomerDrawer({ customer: c, runId, period, onClose }: {
   customer: Customer; runId: number; period?: string; onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const own = useCategories();
   const [device, setDevice] = useState("");
   const page = async (cursor: string | undefined): Promise<PageAnswer<Device>> => {
     const answer = await paged(api.GET("/api/v1/runs/{run_id}/devices", {
@@ -55,7 +57,7 @@ export function CustomerDrawer({ customer: c, runId, period, onClose }: {
             </label>
           </div>
           {shown.length === 0 ? <p className="muted">{t("analysis.empty")}</p>
-            : <SortableTable columns={deviceColumns(t)} rows={shown} rowKey={(d) => d.device_key}
+            : <SortableTable columns={deviceColumns(t, own)} rows={shown} rowKey={(d) => d.device_key}
                 caption={t("analysis.customer.list", { key: customerLabel(c) })} />}
         </>
       )}

@@ -6,14 +6,14 @@ import { FilterLine, useDrill, type ViewProps } from "./common";
 /** The engine's outcomes in the order a reader goes through them: matched, explained, open. */
 export const OUTCOMES = [
   "matched_id", "matched_vehicle", "routes", "template", "standby", "once",
-  "ended_line_still_invoiced", "unexplained", "ax_only",
+  "own_category", "ended_line_still_invoiced", "unexplained", "ax_only",
 ] as const;
 
 /** On the 3DT invoice but in no figure: the unit is Inactive and AX does not bill it (ADR 0015). */
 export const LEFT_OUT = "inactive_not_billed";
 
 export const OUTCOME_TONE: Record<string, Tone> = {
-  matched_id: "ok", matched_vehicle: "ok", routes: "info", template: "info", standby: "info", once: "info",
+  matched_id: "ok", matched_vehicle: "ok", routes: "info", template: "info", standby: "info", once: "info", own_category: "info",
   ended_line_still_invoiced: "warn", unexplained: "bad", ax_only: "warn",
   [LEFT_OUT]: "muted",
 };

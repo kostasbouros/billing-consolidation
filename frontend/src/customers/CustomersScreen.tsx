@@ -13,7 +13,7 @@ type Me = components["schemas"]["Me"];
 export type Customer = components["schemas"]["CustomerOut"];
 
 export const FLAGS = [
-  "ok", "routes", "template", "standby", "once", "matched_vehicle",
+  "ok", "routes", "template", "standby", "once", "matched_vehicle", "own_category",
   "3dt_bills_more", "ax_bills_more", "same_count_different_units",
   "with_gap", // any of the last three
 ] as const;

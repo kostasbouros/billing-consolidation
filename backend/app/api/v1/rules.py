@@ -22,9 +22,18 @@ from app.auth.models import User
 from app.db import audit
 from app.db import rules as repo
 from app.db.models import Rule
-from app.db.reference import conditions_of
+from app.db.reference import categories_of, conditions_of
 from app.recon.period import Period
-from app.recon.rules import Condition, FieldName, Op, RuleEntry, build_rule_set
+from app.recon.rules import (
+    OWN,
+    AppliesTo,
+    Condition,
+    FieldName,
+    Op,
+    RuleEntry,
+    build_rule_set,
+    fold,
+)
 from app.recon.rules import RuleSet as EngineRuleSet
 
 router = APIRouter(prefix="/rules", tags=["rules"])
@@ -33,8 +42,10 @@ Sm = Annotated[async_sessionmaker[AsyncSession], Depends(get_sm)]
 Reader = Annotated[User, Depends(require("rules:read"))]
 Editor = Annotated[User, Depends(require("rules:edit"))]
 Origin = Annotated[audit.Origin, Depends(get_origin)]
-Category = Literal["disregard", "routes", "template", "standby", "once"]
+Category = Literal["disregard", "routes", "template", "standby", "once", "own"]
 MAX_RULES = 2000
+MAX_CATEGORIES = 50
+MAX_NAME = 80
 PREVIEW_DEVICES_MAX = 2000
 
 
@@ -47,17 +58,33 @@ class ConditionIo(BaseModel):
     value: str = Field(max_length=500)
 
 
+class CategoryIo(BaseModel):
+    """A category users made. The key is chosen once, by whoever adds it, and never changes."""
+
+    key: str = Field(pattern=r"^[0-9a-z-]{1,64}$")
+    name_el: str
+    name_en: str
+
+
 class RuleIo(BaseModel):
     category: Category
+    own_category: str | None = Field(
+        default=None, description="With category 'own': the key of one of `categories`"
+    )
+    applies_to: AppliesTo = Field(
+        default="all", description="With category 'own': all devices, or those without a match"
+    )
     conditions: list[ConditionIo] = Field(max_length=10, description="All must match")
     valid_from: str | None = Field(default=None, pattern=PERIOD_PATTERN)
     valid_to: str | None = Field(default=None, pattern=PERIOD_PATTERN)
     note: str | None = Field(default=None, max_length=1000)
 
     @classmethod
-    def of(cls, r: Rule) -> "RuleIo":
+    def of(cls, r: Rule, own_key: dict[int, str]) -> "RuleIo":
         return cls(
             category=r.category,  # type: ignore[arg-type]
+            own_category=None if r.own_category_id is None else own_key[r.own_category_id],
+            applies_to=r.applies_to,  # type: ignore[arg-type]
             conditions=[
                 ConditionIo(field=c.field, op=c.op, value=c.value) for c in conditions_of(r)
             ],
@@ -79,6 +106,7 @@ class RuleSetOut(BaseModel):
     note: str | None
     created_by: int | None
     created_at: datetime
+    categories: list[CategoryIo] = Field(description="In the order they are tried")
     rules: list[RuleIo]
 
 
@@ -90,6 +118,7 @@ class VersionOut(BaseModel):
 
 
 class RulesIn(BaseModel):
+    categories: list[CategoryIo] = Field(default=[], max_length=MAX_CATEGORIES)
     rules: list[RuleIo] = Field(max_length=MAX_RULES)
 
 
@@ -114,12 +143,19 @@ class MovedDeviceOut(BaseModel):
     to_outcome: str
 
 
+class CategoryDevicesOut(BaseModel):
+    key: str
+    before: int
+    after: int
+
+
 class RulesPreviewOut(BaseModel):
     run_id: int
     moves: list[RuleMoveOut]
     devices: list[MovedDeviceOut] = Field(description=f"At most {PREVIEW_DEVICES_MAX}")
     kpis_before: dict[str, float | int | None]
     kpis_after: dict[str, float | int | None]
+    categories: list[CategoryDevicesOut] = Field(description="Devices, whatever their outcome")
 
 
 class RulesSavedOut(BaseModel):
@@ -130,11 +166,35 @@ def _month(text: str | None) -> Period | None:
     return None if text is None else Period(int(text[:4]), int(text[5:7]))
 
 
-def _engine_rules(rules: list[RuleIo]) -> EngineRuleSet:
+def _categories(body: RulesIn) -> list[repo.NewCategory]:
+    """422 naming the category (1-based, in list order) for a name that cannot be used."""
+    found: list[repo.NewCategory] = []
+    keys: set[str] = set()
+    names: set[tuple[str, str]] = set()
+    for number, c in enumerate(body.categories, start=1):
+        if c.key in keys:
+            raise Problem(422, f"category {number}: the same category twice")
+        keys.add(c.key)
+        new = repo.NewCategory(c.key, c.name_el.strip(), c.name_en.strip())
+        for language, name in (("Greek", new.name_el), ("English", new.name_en)):
+            if not 1 <= len(name) <= MAX_NAME:
+                raise Problem(
+                    422, f"category {number}: its {language} name needs 1 to {MAX_NAME} characters"
+                )
+            if (language, fold(name)) in names:
+                raise Problem(
+                    422, f"category {number}: another category has the same {language} name"
+                )
+            names.add((language, fold(name)))
+        found.append(new)
+    return found
+
+
+def _engine_rules(body: RulesIn) -> EngineRuleSet:
     """422 naming the rule (1-based, in list order) for a condition or period range that cannot
     work."""
     entries = []
-    for number, r in enumerate(rules, start=1):
+    for number, r in enumerate(body.rules, start=1):
         start, end = _month(r.valid_from), _month(r.valid_to)
         if start is not None and end is not None and start > end:
             raise Problem(422, f"rule {number}: valid_from is after valid_to")
@@ -142,9 +202,25 @@ def _engine_rules(rules: list[RuleIo]) -> EngineRuleSet:
             raise Problem(422, f"rule {number}: a rule has no condition")
         if not all(c.value for c in r.tested()):
             raise Problem(422, f"rule {number}: a condition has an empty value")
-        entries.append(RuleEntry(r.category, number, "", start, end, f"rule {number}", r.tested()))
+        if r.category != OWN and r.own_category is not None:
+            raise Problem(422, f"rule {number}: a built-in category takes no own category")
+        if r.category != OWN and r.applies_to != "all":
+            raise Problem(422, f"rule {number}: what it applies to is for own categories only")
+        entries.append(
+            RuleEntry(
+                r.category,
+                number,
+                "",
+                start,
+                end,
+                f"rule {number}",
+                r.tested(),
+                own_key=r.own_category,
+                applies_to=r.applies_to,
+            )
+        )
     try:
-        return build_rule_set(entries)
+        return build_rule_set(entries, [c.key for c in body.categories])
     except ValueError as exc:
         raise Problem(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
 
@@ -162,12 +238,17 @@ async def get_rules(
         if rule_set is None:
             raise Problem(status.HTTP_404_NOT_FOUND, "No such rules version")
         rules = await repo.rules_of(db, rule_set.id)
+        categories = await categories_of(db, rule_set.id)
+    own_key = {c.id: c.key for c in categories}
     return RuleSetOut(
         version=rule_set.version,
         note=rule_set.note,
         created_by=rule_set.created_by,
         created_at=rule_set.created_at,
-        rules=[RuleIo.of(r) for r in rules],
+        categories=[
+            CategoryIo(key=c.key, name_el=c.name_el, name_en=c.name_en) for c in categories
+        ],
+        rules=[RuleIo.of(r, own_key) for r in rules],
     )
 
 
@@ -183,7 +264,8 @@ async def list_versions(sm: Sm, _: Reader) -> list[VersionOut]:
 
 @router.post("/preview", responses={409: {}, 422: {}})
 async def preview_rules(body: RulesPreviewIn, sm: Sm, _: Editor) -> RulesPreviewOut:
-    rules = _engine_rules(body.rules)
+    _categories(body)
+    rules = _engine_rules(body)
     async with sm() as db:
         run = await repo.published_run(db, first_day(body.period))
         if run is None:
@@ -202,19 +284,34 @@ async def preview_rules(body: RulesPreviewIn, sm: Sm, _: Editor) -> RulesPreview
         ],
         kpis_before=result.kpis_before,  # type: ignore[arg-type]
         kpis_after=result.kpis_after,  # type: ignore[arg-type]
+        categories=[
+            CategoryDevicesOut(key=key, before=before, after=after)
+            for key, before, after in result.categories
+        ],
     )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, responses={409: {}, 422: {}})
 async def save_rules(body: SaveIn, sm: Sm, user: Editor, origin: Origin) -> RulesSavedOut:
-    _engine_rules(body.rules)
+    categories = _categories(body)
+    _engine_rules(body)
     new = [
-        repo.NewRule(r.category, r.tested(), _day(r.valid_from), _day(r.valid_to), r.note)
+        repo.NewRule(
+            r.category,
+            r.tested(),
+            _day(r.valid_from),
+            _day(r.valid_to),
+            r.note,
+            r.own_category,
+            r.applies_to,
+        )
         for r in body.rules
     ]
     async with sm.begin() as db:
         try:
-            rule_set = await repo.save_version(db, body.base_version, body.note, new, user.id)
+            rule_set = await repo.save_version(
+                db, body.base_version, body.note, categories, new, user.id
+            )
         except repo.StaleVersion as exc:
             raise Problem(status.HTTP_409_CONFLICT, str(exc)) from None
         await audit.record(
@@ -223,7 +320,7 @@ async def save_rules(body: SaveIn, sm: Sm, user: Editor, origin: Origin) -> Rule
             action="rules.save",
             entity="rule_set",
             entity_id=rule_set.id,
-            after=audit.snapshot(rule_set) | {"rules": len(new)},
+            after=audit.snapshot(rule_set) | {"rules": len(new), "categories": len(categories)},
             origin=origin,
         )
     return RulesSavedOut(version=rule_set.version)

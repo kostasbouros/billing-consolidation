@@ -14,13 +14,14 @@ OutcomeName = Literal[
     "unexplained",
     "ax_only",
     "inactive_not_billed",
+    "own_category",
 ]
 Region = Literal["greece", "international"]
 UnitStatus = Literal["Active", "Inactive", "not_in_listing"]
 UnexplainedGroup = Literal["company_in_ax", "company_not_in_ax"]
 # The dimensions a device can have no value for. A separate filter, not a special value such as
 # "(blank)", which could one day be a real product's name. No unit status is not_in_listing.
-BlankDimension = Literal["company", "product", "service", "region", "business_line"]
+BlankDimension = Literal["company", "product", "service", "region", "business_line", "category"]
 
 # The device lists behind the KPI cards (app.db.kpi_lists).
 DeviceListName = Literal[

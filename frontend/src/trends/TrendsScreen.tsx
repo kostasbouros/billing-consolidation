@@ -83,6 +83,7 @@ function Over({ points }: { points: Point[] }) {
     [t("analysis.trends.matched"), (p) => n(matchedOf(p))],
     [t("analysis.trends.tdOnly"), (p) => n(p.td_only)],
     [t("analysis.trends.axOnly"), (p) => n(p.ax_only)],
+    [t("dashboards.outcome.own_category"), (p) => n(p.own_category)],
     [t("dashboards.outcome.ended_line_still_invoiced"), (p) => n(p.ended_line_still_invoiced)],
     [t("analysis.tabs.swaps"), (p) => n(p.probable_swaps)],
     [t("analysis.trends.customersGap"), (p) => n(p.customers_gap)],

@@ -102,7 +102,7 @@ def one_of(column: str, values: tuple[str, ...]) -> CheckConstraint:
 USER_FK = "core.app_user.id"
 PERIOD_STATUSES = ("open", "in_review", "locked")
 SOURCES = ("invoice_3dt", "ax", "unit_listing")  # app.imports.profiles.Source
-RULE_CATEGORIES = ("disregard", "routes", "template", "standby", "once")
+RULE_CATEGORIES = ("disregard", "routes", "template", "standby", "once", "own")
 REGIONS = ("greece", "international")  # app.recon.engine region values
 
 
@@ -165,13 +165,40 @@ class RuleSet(IdTimestamps, Base):
     created_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(USER_FK))
 
 
+class RuleCategory(IdTimestamps, Base):
+    """A category users made (ADR 0016). Its key never changes; a new name shows everywhere."""
+
+    __tablename__ = "rule_category"
+    __table_args__ = {"schema": SCHEMA}
+
+    key: Mapped[str] = mapped_column(Text, unique=True)
+    name_el: Mapped[str] = mapped_column(Text)
+    name_en: Mapped[str] = mapped_column(Text)
+
+
+CATEGORY_FK = "core.rule_category.id"
+
+# The categories a version of the rules holds, in the order they are tried.
+rule_set_category = Table(
+    "rule_set_category",
+    Base.metadata,
+    Column("rule_set_id", ForeignKey("core.rule_set.id", ondelete="CASCADE"), primary_key=True),
+    Column("category_id", ForeignKey(CATEGORY_FK), primary_key=True),
+    Column("position", Integer, nullable=False),
+    schema=SCHEMA,
+)
+
+
 class Rule(IdTimestamps, Base):
-    """One pattern. Within a category, rules are tried in `position` order."""
+    """One rule. Within a category, rules are tried in `position` order; the rules of all own
+    categories share one order."""
 
     __tablename__ = "rule"
     __table_args__ = (
         UniqueConstraint("rule_set_id", "category", "position"),
         one_of("category", RULE_CATEGORIES),
+        one_of("applies_to", ("all", "no_match")),
+        CheckConstraint("(category = 'own') = (own_category_id IS NOT NULL)", name="own_category"),
         CheckConstraint("extract(day from valid_from) = 1", name="valid_from_first_of_month"),
         CheckConstraint("extract(day from valid_to) = 1", name="valid_to_first_of_month"),
         {"schema": SCHEMA},
@@ -186,6 +213,8 @@ class Rule(IdTimestamps, Base):
     field: Mapped[str] = mapped_column(Text, server_default=text("'3dt_company'"))
     # [{field, op, value}]; NULL: only `pattern`, tested on the 3DT company (app.db.reference)
     conditions: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB(none_as_null=True))
+    own_category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(CATEGORY_FK))
+    applies_to: Mapped[str] = mapped_column(Text, server_default=text("'all'"))
     valid_from: Mapped[date | None] = mapped_column(Date)
     valid_to: Mapped[date | None] = mapped_column(Date)
     note: Mapped[str | None] = mapped_column(Text)
