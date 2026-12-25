@@ -8,6 +8,6 @@ export const device = (key: string, more: Partial<Device> = {}): Device => ({
   td_region: null, td_company: null, td_unit_name: null, td_invoice_no: null,
   ax_billing_customer_code: null, ax_billing_customer_name: null, ax_vehicle: null,
   review_reason: null, unexplained_group: null, unit_status: null, last_data_days: null,
-  product_info: null, unit_model: null, sim: null, created_date: null, mark: null,
+  product_info: null, unit_model: null, sim: null, created_date: null, category: null, mark: null,
   ...more,
 });

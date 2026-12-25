@@ -4,6 +4,7 @@ import type { components } from "../api/schema";
 import { valueName } from "../dashboards/widgets/common";
 import { OUTCOMES } from "../dashboards/widgets/OutcomeBar";
 import { PAGE, paged, whole } from "../analysis/fetch";
+import type { CategoryNames } from "../rules/categories";
 import type { ListSpec } from "../analysis/ListView";
 import type { Column } from "../analysis/table";
 import { formatDate } from "../i18n/format";
@@ -21,7 +22,7 @@ export type TabId = (typeof TAB_IDS)[number];
 
 export const FINDINGS = [
   "g4s_internal", "routes", "template", "standby", "once", "vehicle_billed_other_serial",
-  "vehicle_billed_no_serial", "ax_line_not_charged", "not_invoiced_anywhere",
+  "vehicle_billed_no_serial", "ax_line_not_charged", "own_category", "not_invoiced_anywhere",
 ] as const;
 export const KINDS = ["overdue", "no_last_invoice_date", "unknown_frequency"] as const;
 
@@ -30,7 +31,7 @@ function outcomeColumns<T extends { outcomes: Record<string, number> }>(t: TFunc
 }
 
 /** What each tab lists, how it loads, which filter the server applies and how it exports. */
-export function tabSpec(id: TabId, t: TFunction, runId: number): ListSpec<never> {
+export function tabSpec(id: TabId, t: TFunction, runId: number, own: CategoryNames): ListSpec<never> {
   const path = { run_id: runId };
   const caption = t(`analysis.tabs.${id}`);
   const devices = { key: "devices", label: t("analysis.col.devices"), numeric: true };
@@ -62,7 +63,7 @@ export function tabSpec(id: TabId, t: TFunction, runId: number): ListSpec<never>
       caption, rowKey: (r) => `${r.device_key}|${r.finding}`,
       columns: [
         { key: "device", label: t("analysis.col.device"), value: (r) => r.device_key, id: true },
-        { key: "finding", label: t("analysis.col.finding"), value: (r) => t(`analysis.finding.${r.finding}`) },
+        { key: "finding", label: t("analysis.col.finding"), value: (r) => t(`analysis.finding.${r.finding}`) + (r.category ? `: ${own.name(r.category)}` : "") },
         { key: "company", label: t("dashboards.dimension.company"), value: (r) => r.company },
         { key: "unit", label: t("analysis.col.unitName"), value: (r) => r.unit_name },
         { key: "type", label: t("analysis.col.productType"), value: (r) => r.product_type }],

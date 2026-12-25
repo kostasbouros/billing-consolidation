@@ -21,10 +21,10 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.models.base import Base, IdTimestamps
-from app.db.models.core import CATEGORY_FK, REGIONS, USER_FK, one_of
+from app.db.models.core import CATEGORY_FK, REGIONS, USER_FK, RuleCategory, one_of
 
 SCHEMA = "recon"
 RUN_STATUSES = ("queued", "running", "succeeded", "failed", "published")
@@ -142,6 +142,11 @@ class DeviceResult(IdTimestamps, Base):
     created_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The category users made that it falls in, beside its outcome (ADR 0016).
     category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(CATEGORY_FK))
+    own_category: Mapped[RuleCategory | None] = relationship(lazy="joined")
+
+    @property
+    def category(self) -> str | None:
+        return self.own_category.key if self.own_category else None
 
 
 class CustomerResult(IdTimestamps, Base):
@@ -186,6 +191,11 @@ class ActiveUnitFinding(IdTimestamps, Base):
     unit_name: Mapped[str | None] = mapped_column(Text)
     product_type: Mapped[str | None] = mapped_column(Text)
     category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(CATEGORY_FK))
+    own_category: Mapped[RuleCategory | None] = relationship(lazy="joined")
+
+    @property
+    def category(self) -> str | None:
+        return self.own_category.key if self.own_category else None
 
 
 class BillingOverdueLine(IdTimestamps, Base):

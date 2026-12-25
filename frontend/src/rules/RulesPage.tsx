@@ -18,7 +18,7 @@ type Preview = components["schemas"]["RulesPreviewOut"];
 type Draft = { categories: components["schemas"]["CategoryIo"][]; rules: Rule[] };
 
 /** The headline numbers a preview compares (period_kpi names). */
-const KPIS = ["td_only", "matched", "name_matched", "routes", "templates", "standby", "once", "ax_only", "match_pct"] as const;
+const KPIS = ["td_only", "matched", "name_matched", "routes", "templates", "standby", "once", "own_category", "ax_only", "match_pct"] as const;
 const SHOWN_DEVICES = 200;
 
 /** The rule list; with rules:edit, a draft to change, preview against a published month, and

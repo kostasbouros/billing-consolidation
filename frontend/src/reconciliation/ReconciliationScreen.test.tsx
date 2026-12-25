@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { fakeApi, ME_ADMIN, type Reply } from "../testing/fakeApi";
+import { CategoriesProvider } from "../rules/categories";
 import { ReconciliationScreen } from "./ReconciliationScreen";
 
 afterEach(() => {
@@ -143,4 +144,14 @@ test("the tabs are links that keep the month", () => {
 test("an unknown tab opens Products", async () => {
   open("nonsense", { "GET /api/v1/runs/12/products": { status: 200, body: [] } });
   expect(screen.getByRole("link", { name: "Products" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("an active unit in an own category names it", async () => {
+  fakeApi({
+    "GET /api/v1/rule-categories": { status: 200, body: [{ key: "group", name_el: "Όμιλος", name_en: "Group", in_use: true }] },
+    "GET /api/v1/runs/12/active-findings": page([{ device_key: "DEV1", finding: "own_category", company: "Acme", unit_name: null, product_type: null, category: "group" }]),
+  });
+  window.history.replaceState(null, "", "/#/reconciliation/active-units?period=2026-11&run=12");
+  render(<CategoriesProvider on><ReconciliationScreen me={MANAGER} /></CategoriesProvider>);
+  expect(await screen.findByText("Own category: Group")).toBeTruthy();
 });

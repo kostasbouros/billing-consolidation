@@ -123,8 +123,8 @@ def test_by_region_counts_every_outcome() -> None:
     assert rows == [
         ["greece", 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 3],
         ["international", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-        ["not_on_3dt", 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
-        ["Total", 2, 0, 1, 0, 0, 0, 0, 1, 0, 1, 5],
+        ["not_on_3dt", 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+        ["Total", 2, 0, 1, 0, 0, 0, 0, 1, 1, 0, 5],
     ]
 
 

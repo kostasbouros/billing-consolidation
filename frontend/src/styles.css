@@ -36,6 +36,7 @@
   --outcome-template: #0e93c4;
   --outcome-standby: #7c3aed;
   --outcome-once: #64748b;
+  --outcome-own-category: #0f766e;
   --outcome-ended-line-still-invoiced: #d97706;
   --outcome-unexplained: #b91c1c;
   --outcome-ax-only: #c026a3;
@@ -62,6 +63,7 @@
   --outcome-template: #67e8f9;
   --outcome-standby: #a78bfa;
   --outcome-once: #94a3b8;
+  --outcome-own-category: #2dd4bf;
   --outcome-ended-line-still-invoiced: #fcd34d;
   --outcome-unexplained: #f87171;
   --outcome-ax-only: #f0abfc;
@@ -86,6 +88,7 @@
     --outcome-template: #67e8f9;
     --outcome-standby: #a78bfa;
     --outcome-once: #94a3b8;
+    --outcome-own-category: #2dd4bf;
     --outcome-ended-line-still-invoiced: #fcd34d;
     --outcome-unexplained: #f87171;
     --outcome-ax-only: #f0abfc;

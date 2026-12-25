@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeApi } from "../testing/fakeApi";
+import { CategoriesProvider } from "../rules/categories";
 import { DeviceDrawer } from "./DeviceDrawer";
 import { device } from "./testing";
 
@@ -84,4 +85,11 @@ test("an inactive device that AX does not bill says that nothing needs to be don
   render(<DeviceDrawer device={{ ...D, outcome: "inactive_not_billed", on_ax: false, unit_status: "Inactive" }} onClose={() => {}} />);
   expect(screen.getByText(/^Inactive, not billed/)).toBeTruthy();
   expect(screen.getByText(/No follow-up is needed/)).toBeTruthy();
+});
+
+test("a matched device shows both its outcome and its own category", async () => {
+  fakeApi({ "GET /api/v1/rule-categories": { status: 200, body: [{ key: "group", name_el: "Όμιλος", name_en: "Group", in_use: true }] } });
+  render(<CategoriesProvider on><DeviceDrawer device={{ ...D, category: "group" }} onClose={() => {}} /></CategoriesProvider>);
+  expect(await screen.findByText("Category: Group")).toBeTruthy();
+  expect(screen.getByText(/^Matched by ID/)).toBeTruthy();
 });

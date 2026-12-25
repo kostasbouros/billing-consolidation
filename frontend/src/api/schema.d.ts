@@ -2180,6 +2180,11 @@ export interface components {
             ax_products: string[];
             /** Ax Vehicle */
             ax_vehicle: string | null;
+            /**
+             * Category
+             * @description Key of a category users made, whatever the outcome
+             */
+            category?: string | null;
             /** Created Date */
             created_date: string | null;
             /** Customer From Ax */
@@ -2349,6 +2354,8 @@ export interface components {
         };
         /** FindingOut */
         FindingOut: {
+            /** Category */
+            category?: string | null;
             /** Company */
             company: string | null;
             /** Device Key */
@@ -2558,13 +2565,15 @@ export interface components {
         };
         /**
          * ListFilters
-         * @description The widgets' filters and the two only the device grid has.
+         * @description The widgets' filters and those only the device grid has.
          */
         ListFilters: {
             /** Blank */
             blank?: string[] | null;
             /** Business Line */
             business_line?: string | null;
+            /** Category */
+            category?: string | null;
             /** Company */
             company?: string | null;
             /** Customer */
@@ -6990,6 +6999,8 @@ export interface operations {
                 /** @description AX sheet, e.g. 41 or 49 */
                 business_line?: string | null;
                 unexplained_group?: ("company_in_ax" | "company_not_in_ax") | null;
+                /** @description Key, as in /rule-categories */
+                category?: string | null;
                 /** @description Only devices with no value for this filter or field; may repeat */
                 blank?: string[] | null;
                 /** @description A column of the files, as ax.network_provider=COSMOTE; may repeat */

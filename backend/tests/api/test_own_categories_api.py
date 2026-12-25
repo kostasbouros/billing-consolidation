@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tests.api.portal import Portal
+from tests.api.test_results_api import _all
 from tests.api.test_rules_api import _moves, _published, _rules
 from tests.api.test_run_job import _started
 
@@ -149,6 +150,9 @@ def test_an_active_unit_on_no_invoice_is_listed_under_its_category(portal: Porta
         r=run_id,
     )
     assert rows == [("own_category", "group", 9)]
+    with portal.client("billing_manager") as c:
+        findings = _all(c, f"/api/v1/runs/{run_id}/active-findings?finding=own_category")
+    assert [f["category"] for f in findings] == ["group"] * 9
 
 
 def test_a_rename_shows_for_past_versions_too(portal: Portal) -> None:
@@ -227,3 +231,41 @@ def test_names_and_values_stay_out_of_the_audit_log(portal: Portal) -> None:
     assert GROUP["name_el"] not in text
     assert GROUP["name_en"] not in text
     assert CUSTOMER not in text
+
+
+def test_devices_are_listed_and_filtered_by_category(portal: Portal) -> None:
+    before = _published(portal)  # stored without any category
+    with portal.client("billing_manager") as c:
+        assert _save(c, [GROUP], [_own()]).status_code == 201
+        run_id = c.post("/api/v1/runs", json={"period": "2026-11"}).json()["run_id"]
+        portal.run_jobs()
+        url = f"/api/v1/runs/{run_id}/devices"
+        in_group = _all(c, f"{url}?category=group")
+        others = _all(c, f"{url}?blank=category")
+        moved = _all(c, f"{url}?category=group&outcome=own_category")
+        assert _all(c, f"{url}?category=nothing") == []
+        assert c.get(f"{url}?category=group&blank=category").status_code == 422
+        old = _all(c, f"/api/v1/runs/{before}/devices")
+        customers = _all(c, f"/api/v1/runs/{run_id}/customers")
+    assert (len(in_group), len(others), len(moved)) == (44, 144, 10)  # 188 devices in all
+    assert {d["category"] for d in in_group} == {"group"}
+    assert {d["category"] for d in [*others, *old]} == {None}
+    (group,) = [r for r in customers if r["customer_key"] == "542655552"]
+    assert group["outcomes"]["own_category"] == 10
+    assert group["flag"] == "own_category"
+
+
+def test_an_excel_list_can_be_filtered_by_category(portal: Portal) -> None:
+    with portal.client("billing_manager") as c:
+        assert _save(c, [GROUP], [_own()]).status_code == 201
+        run_id = _published(portal)
+        started = c.post(
+            f"/api/v1/runs/{run_id}/list-exports",
+            json={"list": "unmatched", "filters": {"category": "group"}},
+        )
+        assert started.status_code == 202, started.text
+        portal.run_jobs()
+        done = c.get(f"/api/v1/exports/{started.json()['export_id']}").json()
+    # The 3DT side only: the 6 that were unexplained. The 4 AX ones are on no invoice, and the 2
+    # inactive ones are in no figure.
+    assert done["rows"] == 6

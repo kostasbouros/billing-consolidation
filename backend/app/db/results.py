@@ -15,6 +15,7 @@ from app.db.models import (
     CustomerResult,
     DeviceResult,
     ReconRun,
+    RuleCategory,
 )
 from app.recon.kpis import GAP_FLAGS
 
@@ -37,6 +38,7 @@ class DeviceFilter:
     service: str | None = None  # one of the device's 3DT services
     business_line: str | None = None  # one of the device's AX sheets (41, 49)
     unexplained_group: str | None = None
+    category: str | None = None  # the key of one that users made
     # What the device has no value for: a dimensions.BlankDimension, or a column of a file.
     blank: Sequence[str] = ()
     fields: Mapping[str, str] = field(default_factory=dict)  # by a key of app.dashboards.fields
@@ -80,12 +82,16 @@ class DeviceFilter:
             out.append(d.ax_entities.any_() == self.business_line)
         if self.unexplained_group is not None:
             out.append(d.unexplained_group == self.unexplained_group)
+        if self.category is not None:
+            key = select(RuleCategory.id).where(RuleCategory.key == self.category)
+            out.append(d.category_id == key.scalar_subquery())
         none: dict[str, ColumnElement[bool]] = {
             "company": d.td_company.is_(None),
             "product": d.product_info.is_(None),
             "service": func.cardinality(d.td_services) == 0,
             "region": d.td_region.is_(None),
             "business_line": func.cardinality(d.ax_entities) == 0,
+            "category": d.category_id.is_(None),
         }
         out += [none[name] for name in self.blank if name in none]
         columns = [name for name in self.blank if name not in none]

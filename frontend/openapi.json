@@ -1584,6 +1584,18 @@
             ],
             "title": "Ax Vehicle"
           },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Key of a category users made, whatever the outcome",
+            "title": "Category"
+          },
           "created_date": {
             "anyOf": [
               {
@@ -2164,6 +2176,17 @@
       },
       "FindingOut": {
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "company": {
             "anyOf": [
               {
@@ -2759,7 +2782,7 @@
       },
       "ListFilters": {
         "additionalProperties": false,
-        "description": "The widgets' filters and the two only the device grid has.",
+        "description": "The widgets' filters and those only the device grid has.",
         "properties": {
           "blank": {
             "anyOf": [
@@ -2785,6 +2808,17 @@
               }
             ],
             "title": "Business Line"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
           },
           "company": {
             "anyOf": [
@@ -11896,6 +11930,24 @@
                 }
               ],
               "title": "Unexplained Group"
+            }
+          },
+          {
+            "description": "Key, as in /rule-categories",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Key, as in /rule-categories",
+              "title": "Category"
             }
           },
           {

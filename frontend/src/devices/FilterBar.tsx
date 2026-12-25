@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { dimensionName, valueName } from "../dashboards/widgets/common";
 import { LEFT_OUT, OUTCOMES } from "../dashboards/widgets/OutcomeBar";
 import { CODES } from "../cases/CasesScreen";
+import { useCategories } from "../rules/categories";
 import { BLANKS, blanksOf, isColumn, useRoute } from "../route";
 import { typedText, typedValue } from "./typed";
 
@@ -19,6 +20,10 @@ const TYPED = ["customer", "company", "product", "service"] as const;
 export function FilterBar({ products }: { /** The products set by hand on the loaded devices. */ products: string[] }) {
   const { t } = useTranslation();
   const [route, go] = useRoute();
+  const own = useCategories();
+  const category = route.filters.category ?? "";
+  // One the server no longer knows, or not loaded yet, still shows that a filter is on.
+  const categories = [...new Set([...own.known.map((c) => c.key), ...(category ? [category] : [])])];
   const mark = route.filters.mark ?? "";
   // The product being filtered by stays in the list while the devices load.
   const named = [...new Set([...products, ...(mark.startsWith("product:") ? [mark.slice(8)] : [])])].sort();
@@ -40,13 +45,22 @@ export function FilterBar({ products }: { /** The products set by hand on the lo
           </select>
         </label>
       ))}
+      {categories.length > 0 && (
+        <label>
+          {dimension("category")}{" "}
+          <select value={category} onChange={(e) => set("category", e.target.value)}>
+            <option value="">{t("analysis.all")}</option>
+            {categories.map((key) => <option key={key} value={key}>{own.name(key)}</option>)}
+          </select>
+        </label>
+      )}
       {TYPED.map((key) => <Typed key={key} name={key} value={route.filters[key] ?? ""} onApply={(v) => set(key, v)} />)}
       <label>
         {t("analysis.devices.blank")}{" "}
         <select value={blanks.join(",")} onChange={(e) => go({ filters: { ...route.filters, [e.target.value]: "", blank: e.target.value } })}>
           <option value="">–</option>
           {(blanks.length > 1 || blanks.some(isColumn)) && <option value={blanks.join(",")}>{blanks.map(dimension).join(", ")}</option>}
-          {BLANKS.map((b) => <option key={b} value={b}>{dimension(b)}</option>)}
+          {BLANKS.filter((b) => b !== "category" || own.known.length > 0).map((b) => <option key={b} value={b}>{dimension(b)}</option>)}
         </select>
       </label>
       <label>
@@ -73,6 +87,7 @@ export function FilterBar({ products }: { /** The products set by hand on the lo
         </button>
       ))}
       <button type="button" className="secondary" onClick={() => go({ filters: {} })}>{t("analysis.devices.clear")}</button>
+      {category && <p className="muted">{t("analysis.devices.categoryHint")}</p>}
     </div>
   );
 }

@@ -33,8 +33,8 @@ class Outcome(StrEnum):
     ENDED_LINE_STILL_INVOICED = "ended_line_still_invoiced"
     INACTIVE_NOT_BILLED = "inactive_not_billed"  # on the invoice, in no figure (ADR 0015)
     UNEXPLAINED = "unexplained"
-    OWN_CATEGORY = "own_category"  # explained by a category users made (ADR 0016)
     AX_ONLY = "ax_only"
+    OWN_CATEGORY = "own_category"  # explained by a category users made (ADR 0016)
 
 
 @dataclass(frozen=True)

@@ -565,7 +565,8 @@
       "ended_line_still_invoiced": "Ended line still invoiced",
       "unexplained": "Unexplained",
       "ax_only": "AX only",
-      "inactive_not_billed": "Inactive, not billed"
+      "inactive_not_billed": "Inactive, not billed",
+      "own_category": "Own category"
     },
     "region": {
       "greece": "Greece",
@@ -615,7 +616,8 @@
       "invoice": {
         "number": "3DT invoice number",
         "service_start": "Service start on the 3DT invoice"
-      }
+      },
+      "category": "Category"
     },
     "trend": {
       "matched": "Matched",
@@ -942,7 +944,8 @@
       "vehicle_billed_other_serial": "Vehicle billed with another serial",
       "vehicle_billed_no_serial": "Vehicle billed without a serial",
       "ax_line_not_charged": "AX line not charged",
-      "not_invoiced_anywhere": "Not invoiced anywhere"
+      "not_invoiced_anywhere": "Not invoiced anywhere",
+      "own_category": "Own category"
     },
     "kind": {
       "overdue": "Overdue",
@@ -963,7 +966,8 @@
       "idHint": "Part of the ID is enough, and spaces do not matter. Press Enter to apply.",
       "sortLater": "sorted once all are loaded",
       "found_one": "{{n}} device found",
-      "found_other": "{{n}} devices found"
+      "found_other": "{{n}} devices found",
+      "categoryHint": "The total can include matched devices: a category sits beside the match result."
     },
     "drawer": {
       "close": "Close"
@@ -1012,7 +1016,8 @@
       "3dt_bills_more": "3DT bills more",
       "ax_bills_more": "AX bills more",
       "same_count_different_units": "Same count, different units",
-      "with_gap": "Any gap"
+      "with_gap": "Any gap",
+      "own_category": "Own category"
     },
     "customer": {
       "title": "Customer {{key}}",
@@ -1225,7 +1230,8 @@
       "standby": "Standby",
       "once": "Once",
       "ax_only": "AX only",
-      "match_pct": "Match %"
+      "match_pct": "Match %",
+      "own_category": "Own category"
     },
     "unsaved": "Unsaved changes",
     "leaveAsk": "The rule changes are not saved. Leave without saving?",
