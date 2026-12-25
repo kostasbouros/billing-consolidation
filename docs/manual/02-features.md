@@ -187,7 +187,7 @@ Publishing a month opens a case for each unexplained device, or adds the month t
 
 ## 2.8 Rules and mappings
 
-- **Rules:** classification rules are versioned. Edit them, preview them on a published month (devices that would move, headline numbers now and with the rules), then save with a note. A save is refused if another version was saved meanwhile. The next run uses the latest version; published runs never change.
+- **Rules:** a rule puts devices in a category by one or more conditions on the 3DT company, customer, product, 3DT service, unit group, tags or unit status. Classification rules are versioned. Edit them, preview them on a published month (devices that would move, headline numbers now and with the rules), then save with a note. A save is refused if another version was saved meanwhile. The next run uses the latest version; published runs never change.
 - **Mappings:** 3DT companies with no AX customer are listed with suggestions. A confirmed mapping puts the company's devices under that AX customer in later runs' customer roll-up. It never changes a device's outcome or a published run.
 
 ## 2.9 Exports and Power BI

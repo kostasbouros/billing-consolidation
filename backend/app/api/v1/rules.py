@@ -22,8 +22,9 @@ from app.auth.models import User
 from app.db import audit
 from app.db import rules as repo
 from app.db.models import Rule
+from app.db.reference import conditions_of
 from app.recon.period import Period
-from app.recon.rules import RuleEntry, build_rule_set
+from app.recon.rules import Condition, FieldName, Op, RuleEntry, build_rule_set
 from app.recon.rules import RuleSet as EngineRuleSet
 
 router = APIRouter(prefix="/rules", tags=["rules"])
@@ -37,9 +38,18 @@ MAX_RULES = 2000
 PREVIEW_DEVICES_MAX = 2000
 
 
+class ConditionIo(BaseModel):
+    """'pattern' is a regular expression, for the 3DT company only; the others ignore case,
+    accents and extra spaces. A disregarded company ignores only case."""
+
+    field: FieldName
+    op: Op
+    value: str = Field(max_length=500)
+
+
 class RuleIo(BaseModel):
     category: Category
-    pattern: str = Field(min_length=1, max_length=500)
+    conditions: list[ConditionIo] = Field(max_length=10, description="All must match")
     valid_from: str | None = Field(default=None, pattern=PERIOD_PATTERN)
     valid_to: str | None = Field(default=None, pattern=PERIOD_PATTERN)
     note: str | None = Field(default=None, max_length=1000)
@@ -48,10 +58,19 @@ class RuleIo(BaseModel):
     def of(cls, r: Rule) -> "RuleIo":
         return cls(
             category=r.category,  # type: ignore[arg-type]
-            pattern=r.pattern,
+            conditions=[
+                ConditionIo(field=c.field, op=c.op, value=c.value) for c in conditions_of(r)
+            ],
             valid_from=None if r.valid_from is None else f"{r.valid_from:%Y-%m}",
             valid_to=None if r.valid_to is None else f"{r.valid_to:%Y-%m}",
             note=r.note,
+        )
+
+    def tested(self) -> tuple[Condition, ...]:
+        # A disregarded name is compared exactly, so spaces around it would make it match nothing.
+        trim = self.category == "disregard"
+        return tuple(
+            Condition(c.field, c.op, c.value.strip() if trim else c.value) for c in self.conditions
         )
 
 
@@ -112,13 +131,18 @@ def _month(text: str | None) -> Period | None:
 
 
 def _engine_rules(rules: list[RuleIo]) -> EngineRuleSet:
-    """422 naming the rule (1-based, in list order) for a bad pattern or period range."""
+    """422 naming the rule (1-based, in list order) for a condition or period range that cannot
+    work."""
     entries = []
     for number, r in enumerate(rules, start=1):
         start, end = _month(r.valid_from), _month(r.valid_to)
         if start is not None and end is not None and start > end:
             raise Problem(422, f"rule {number}: valid_from is after valid_to")
-        entries.append(RuleEntry(r.category, number, r.pattern, start, end, f"rule {number}"))
+        if not r.conditions:
+            raise Problem(422, f"rule {number}: a rule has no condition")
+        if not all(c.value for c in r.tested()):
+            raise Problem(422, f"rule {number}: a condition has an empty value")
+        entries.append(RuleEntry(r.category, number, "", start, end, f"rule {number}", r.tested()))
     try:
         return build_rule_set(entries)
     except ValueError as exc:
@@ -185,7 +209,7 @@ async def preview_rules(body: RulesPreviewIn, sm: Sm, _: Editor) -> RulesPreview
 async def save_rules(body: SaveIn, sm: Sm, user: Editor, origin: Origin) -> RulesSavedOut:
     _engine_rules(body.rules)
     new = [
-        repo.NewRule(r.category, r.pattern, _day(r.valid_from), _day(r.valid_to), r.note)
+        repo.NewRule(r.category, r.tested(), _day(r.valid_from), _day(r.valid_to), r.note)
         for r in body.rules
     ]
     async with sm.begin() as db:

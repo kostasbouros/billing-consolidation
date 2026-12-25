@@ -10,7 +10,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import DeviceResult, ReconRun, Rule, RuleSet
+from app.db.reference import stored
 from app.db.run_job import reconcile_run
+from app.recon.rules import Condition
 from app.recon.rules import RuleSet as EngineRuleSet
 
 # Shown in this order: the disregard list first, then the engine's category order.
@@ -60,7 +62,7 @@ async def rules_of(db: AsyncSession, rule_set_id: int) -> list[Rule]:
 @dataclass(frozen=True)
 class NewRule:
     category: str
-    pattern: str
+    conditions: tuple[Condition, ...]
     valid_from: date | None
     valid_to: date | None
     note: str | None
@@ -85,12 +87,14 @@ async def save_version(
     position: Counter[str] = Counter()
     for r in rules:
         position[r.category] += 1
+        pattern, conditions = stored(r.category, r.conditions)
         db.add(
             Rule(
                 rule_set_id=rule_set.id,
                 category=r.category,
                 position=position[r.category],
-                pattern=r.pattern,
+                pattern=pattern,
+                conditions=conditions,
                 valid_from=r.valid_from,
                 valid_to=r.valid_to,
                 note=r.note,

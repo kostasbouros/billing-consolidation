@@ -1,19 +1,25 @@
 """Steps 4 and 5: classification rules, then the second review by vehicle."""
 
+from dataclasses import replace
 from typing import Any
 
+import pytest
+
 from app.recon.engine import Outcome, Reconciliation, reconcile
-from app.recon.rules import RuleSet
-from tests.unit.recon.rows import NOV, ax, ax_file, inv, invoice_file, listing, rules
+from app.recon.rules import Category, Condition, FieldName, Pattern, RuleSet
+from tests.unit.recon.rows import NOV, ax, ax_file, inv, invoice_file, listing, rules, unit
 
 
 def run(
-    invoice_lines: list[Any], ax_lines: list[Any], rule_set: RuleSet | None = None
+    invoice_lines: list[Any],
+    ax_lines: list[Any],
+    rule_set: RuleSet | None = None,
+    units: list[Any] | None = None,
 ) -> Reconciliation:
     return reconcile(
         invoices=[invoice_file(*invoice_lines)],
         ax=ax_file(*ax_lines),
-        units=listing(),
+        units=listing(*units or []),
         rules=rule_set or rules(),
         period=NOV,
     )
@@ -122,3 +128,64 @@ def test_short_vehicle_names_never_match() -> None:
 def test_probable_swap_flags_both_devices_by_plate() -> None:
     result = run([inv("1", unit="Truck ΙΚΑ-1234 north")], [ax("2", vehicle="ika 1234")])
     assert {d.device_key: d.probable_swap for d in result.devices} == {"1": True, "2": True}
+
+
+def once(name: FieldName, value: str) -> RuleSet:
+    rule = Pattern.of(Category.ONCE, [Condition(name, "is", value)])
+    return RuleSet(frozenset(), {Category.ONCE: (rule,)})
+
+
+def test_a_rule_can_test_the_customer_a_company_belongs_to() -> None:
+    # Device 1 is matched, so ACME belongs to customer C1, and device 2 with it.
+    result = run([inv("1"), inv("2")], [ax("1")], once("customer", "Customer C1"))
+    assert {k: o for k, (o, _) in by_key(result).items()} == {
+        "1": Outcome.MATCHED_ID,
+        "2": Outcome.ONCE,
+    }
+
+
+def test_a_company_without_an_ax_customer_is_its_own_customer() -> None:
+    result = run([inv("1", company="NEW CO")], [], once("customer", "New Co"))
+    assert by_key(result)["1"][0] is Outcome.ONCE
+
+
+def test_a_rule_can_test_a_3dt_service() -> None:
+    result = run([inv("1", service_name="Basic"), inv("1")], [], once("service", "google"))
+    assert by_key(result)["1"][0] is Outcome.ONCE
+
+
+@pytest.mark.parametrize(
+    ("name", "column"),
+    [
+        ("product", "product_info"),
+        ("unit_group", "unit_group"),
+        ("tags", "tags"),
+        ("unit_status", "status"),
+    ],
+)
+def test_a_rule_can_test_a_field_of_the_unit_listing(name: FieldName, column: str) -> None:
+    given: dict[str, Any] = {column: "X1"}
+    row = replace(unit("1"), **given)
+    assert by_key(run([inv("1")], [], once(name, "X1"), [row]))["1"][0] is Outcome.ONCE
+    assert by_key(run([inv("1")], [], once(name, "X2"), [row]))["1"][0] is Outcome.UNEXPLAINED
+
+
+def test_an_active_unit_on_no_invoice_is_tested_on_the_same_fields() -> None:
+    row = replace(unit("9"), product_info="X1")
+    (found,) = run([], [], once("product", "X1"), [row]).active_units
+    assert found.finding == "once"
+
+
+def test_the_customer_of_an_active_unit_follows_its_company() -> None:
+    result = run([inv("1")], [ax("1")], once("customer", "Customer C1"), [unit("9")])
+    (found,) = result.active_units
+    assert found.finding == "once"
+
+
+def test_a_customer_with_two_names_has_the_last_in_sort_order_as_on_customers() -> None:
+    lines = [
+        replace(ax("1"), billing_customer_name="B LTD"),
+        replace(ax("3"), billing_customer_name="A LTD"),
+    ]
+    result = run([inv("1"), inv("2"), inv("3")], lines, once("customer", "B Ltd"))
+    assert by_key(result)["2"][0] is Outcome.ONCE

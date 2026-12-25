@@ -345,7 +345,8 @@ test("Phase 7: work a case, edit the rules with a preview, the mapping queue, wi
     const page = await as(browser, users.billing);
     await menu(page).getByRole("link", { name: "Rules & mappings" }).click();
     await page.getByRole("button", { name: "Add rule" }).click();
-    await page.getByLabel(/^Pattern of rule \d+$/).last().fill("^NO SUCH COMPANY$");
+    await page.getByLabel(/^Field of condition 1 of rule \d+$/).last().selectOption("customer");
+    await page.getByLabel(/^Value of condition 1 of rule \d+$/).last().fill("No such customer");
     await page.getByLabel("Preview on").fill(PERIOD);
     await page.getByRole("button", { name: "Preview", exact: true }).click();
     await expect(page.getByText("No device would change outcome.")).toBeVisible({ timeout: 60_000 });

@@ -1,0 +1,137 @@
+import { useEffect, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import type { Language } from "../i18n";
+import { formatPeriod } from "../i18n/format";
+
+export type Rule = components["schemas"]["RuleIo"];
+export type Condition = components["schemas"]["ConditionIo"];
+
+export const CATEGORIES = ["disregard", "routes", "template", "standby", "once"] as const;
+const MAX_CONDITIONS = 10;
+/** Where the server finds a field's values (filter-values); null: they are fixed. */
+const DIMENSION: Record<Condition["field"], string | null> = {
+  "3dt_company": "company", customer: "customer", product: "product", ax_product: "ax.product",
+  service: "service", unit_group: "unit.unit_group", tags: "unit.tags", unit_status: null,
+};
+const FIELDS = Object.keys(DIMENSION) as Condition["field"][];
+/** These categories only reach devices that AX does not bill, so none has an AX product. */
+const NOT_BILLED = FIELDS.filter((f) => f !== "ax_product");
+const STATUSES = ["Active", "Inactive"];
+
+export const blankRule = (): Rule =>
+  ({ category: "routes", conditions: [blankCondition()], valid_from: null, valid_to: null, note: null });
+const blankCondition = (): Condition => ({ field: "3dt_company", op: "contains", value: "" });
+
+/** One rule of the draft, as a table row. run: the published run whose values are suggested. */
+export function RuleEditor({ rule, n, run, onChange, onRemove }: {
+  rule: Rule; n: number; run: number | undefined; onChange: (rule: Rule) => void; onRemove: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const month = (word: string, m: string | null | undefined) => (m ? `${word} ${formatPeriod(m, i18n.language as Language)}` : "");
+  const when = [month(t("rules.from"), rule.valid_from), month(t("rules.to"), rule.valid_to)].filter(Boolean).join(" ") || t("rules.always");
+  const disregard = rule.category === "disregard"; // dropped by name, before a device has any other field
+  const set = (change: Partial<Rule>) => onChange({ ...rule, ...change });
+  const setCondition = (i: number, c: Condition) =>
+    set({ conditions: rule.conditions.map((old, j) => (j === i ? c : old)) });
+
+  function setCategory(category: Rule["category"]) {
+    const first = rule.conditions[0];
+    set(category === "disregard" && first
+      ? { category, conditions: [{ field: "3dt_company", op: "is", value: first.field === "3dt_company" ? first.value : "" }] }
+      : { category });
+  }
+
+  return (
+    <tr>
+      <td>
+        <select aria-label={t("rules.categoryOf", { n })} value={rule.category}
+          onChange={(e) => setCategory(e.target.value as Rule["category"])}>
+          {CATEGORIES.map((c) => <option key={c} value={c}>{t(`rules.categories.${c}`)}</option>)}
+        </select>
+      </td>
+      <td className="conditions">
+        {rule.conditions.map((c, i) => (
+          <ConditionEditor key={i} condition={c} fixed={disregard} label={{ c: i + 1, n }} run={run}
+            onChange={(next) => setCondition(i, next)}
+            onRemove={rule.conditions.length > 1 ? () => set({ conditions: rule.conditions.filter((_, j) => j !== i) }) : undefined} />
+        ))}
+        {disregard && <p className="muted">{t("rules.disregardHint")}</p>}
+        {!disregard && rule.conditions.length < MAX_CONDITIONS && (
+          <button type="button" className="link" aria-label={t("rules.addConditionOf", { n })}
+            onClick={() => set({ conditions: [...rule.conditions, blankCondition()] })}>{t("rules.addCondition")}</button>
+        )}
+      </td>
+      <td>
+        <details className="when">
+          <summary>{[when, rule.note].filter(Boolean).join(" · ")}</summary>
+          <label>{t("rules.from")} <input type="month" aria-label={t("rules.fromOf", { n })} value={rule.valid_from ?? ""}
+            onChange={(e) => set({ valid_from: e.target.value || null })} /></label>
+          <label>{t("rules.to")} <input type="month" aria-label={t("rules.toOf", { n })} value={rule.valid_to ?? ""}
+            onChange={(e) => set({ valid_to: e.target.value || null })} /></label>
+          <label>{t("rules.note")} <input aria-label={t("rules.noteOf", { n })} value={rule.note ?? ""}
+            onChange={(e) => set({ note: e.target.value || null })} /></label>
+        </details>
+      </td>
+      <td>
+        <button type="button" className="link" aria-label={t("rules.removeOf", { n })} onClick={onRemove}>{t("rules.remove")}</button>
+      </td>
+    </tr>
+  );
+}
+
+function ConditionEditor({ condition, fixed, label, run, onChange, onRemove }: {
+  condition: Condition; fixed: boolean; label: { c: number; n: number }; run: number | undefined;
+  onChange: (c: Condition) => void; onRemove?: () => void;
+}) {
+  const { t } = useTranslation();
+  const [near, setNear] = useState(false); // the box was entered: only then are values looked up
+  const suggestions = useSuggestions(condition.field, condition.value, near ? run : undefined);
+  const list = useId();
+  const fields: Condition["field"][] = fixed ? ["3dt_company"] : NOT_BILLED;
+  const ops: Condition["op"][] = fixed ? ["is"] : ["is", "contains", "starts_with"];
+  if (!fixed && condition.field === "3dt_company") ops.push("pattern");
+
+  function setField(field: Condition["field"]) {
+    const op = condition.op === "pattern" && field !== "3dt_company" ? "is" : condition.op;
+    onChange({ ...condition, field, op });
+  }
+
+  return (
+    <div className="condition">
+      <select aria-label={t("rules.fieldOf", label)} value={condition.field}
+        onChange={(e) => setField(e.target.value as Condition["field"])}>
+        {fields.map((f) => <option key={f} value={f}>{t(`rules.fields.${f}`)}</option>)}
+      </select>
+      <select aria-label={t("rules.opOf", label)} value={condition.op}
+        onChange={(e) => onChange({ ...condition, op: e.target.value as Condition["op"] })}>
+        {ops.map((o) => <option key={o} value={o}>{t(`rules.ops.${o}`)}</option>)}
+      </select>
+      <input aria-label={t("rules.valueOf", label)} value={condition.value} required maxLength={500} list={list}
+        onFocus={() => setNear(true)} onChange={(e) => onChange({ ...condition, value: e.target.value })} />
+      <datalist id={list}>{suggestions.map((v) => <option key={v} value={v} />)}</datalist>
+      {onRemove && (
+        <button type="button" className="link" aria-label={t("rules.removeConditionOf", label)} onClick={onRemove}>{t("rules.remove")}</button>
+      )}
+    </div>
+  );
+}
+
+/** Values of the field in that run that hold the text typed; only a help, so a failure gives none. */
+function useSuggestions(field: Condition["field"], text: string, run: number | undefined): string[] {
+  const [found, setFound] = useState<string[]>([]);
+  const dimension = DIMENSION[field];
+  useEffect(() => {
+    setFound([]);
+    if (dimension === null || run === undefined) return;
+    let live = true;
+    const wait = setTimeout(() => {
+      api.POST("/api/v1/runs/{run_id}/filter-values", { params: { path: { run_id: run } }, body: { dimension, search: text } })
+        .then(({ data }) => { if (live && data) setFound([...new Set(data.values.map((v) => v.label))]); })
+        .catch(() => undefined);
+    }, 300);
+    return () => { live = false; clearTimeout(wait); };
+  }, [dimension, text, run]);
+  return dimension === null ? STATUSES : found;
+}

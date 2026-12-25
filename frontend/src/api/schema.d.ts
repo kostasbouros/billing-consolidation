@@ -1990,6 +1990,25 @@ export interface components {
             /** Devices */
             devices: components["schemas"]["DeviceMove"][];
         };
+        /**
+         * ConditionIo
+         * @description 'pattern' is a regular expression, for the 3DT company only; the others ignore case,
+         *     accents and extra spaces. A disregarded company ignores only case.
+         */
+        ConditionIo: {
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "3dt_company" | "customer" | "product" | "ax_product" | "service" | "unit_group" | "tags" | "unit_status";
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "is" | "contains" | "starts_with" | "pattern";
+            /** Value */
+            value: string;
+        };
         /** ConfirmedOut */
         ConfirmedOut: {
             /** Ax Billing Code */
@@ -3045,10 +3064,13 @@ export interface components {
              * @enum {string}
              */
             category: "disregard" | "routes" | "template" | "standby" | "once";
+            /**
+             * Conditions
+             * @description All must match
+             */
+            conditions: components["schemas"]["ConditionIo"][];
             /** Note */
             note?: string | null;
-            /** Pattern */
-            pattern: string;
             /** Valid From */
             valid_from?: string | null;
             /** Valid To */

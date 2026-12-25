@@ -1,14 +1,18 @@
-"""Classification rules for 3DT-only devices (plan section 2, step 4), matched on the 3DT company.
+"""Classification rules for 3DT-only devices (plan section 2, step 4). A rule is one or more
+conditions, each on a field of the device: its 3DT company, customer, product and so on.
 
 The rules start as five .txt files in default_rules/, which the seed loads into the database:
 one entry per line, with '#' comments and blank lines skipped.
 """
 
 import re
-from collections.abc import Mapping
+import unicodedata
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from app.recon.period import Period
 
@@ -33,12 +37,102 @@ DISREGARDED_FILE = "disregarded_companies.txt"
 DEFAULT_RULES_DIR = Path(__file__).parent / "default_rules"
 
 
+FieldName = Literal[
+    "3dt_company",
+    "customer",
+    "product",
+    "ax_product",
+    "service",
+    "unit_group",
+    "tags",
+    "unit_status",
+]
+COMPANY: FieldName = "3dt_company"
+Op = Literal["is", "contains", "starts_with", "pattern"]
+# What the rules can test of one device; a missing field, or an empty value, is no value.
+Facts = Mapping[FieldName, tuple[str, ...]]
+
+
+def company_facts(company: str | None) -> Facts:
+    return {COMPANY: (company,)} if company else {}
+
+
+@lru_cache(maxsize=65536)  # the same few thousand names are compared with every rule
+def fold(text: str) -> str:
+    """For comparing: without accents, in one case, runs of spaces made one."""
+    letters = unicodedata.normalize("NFD", text)
+    plain = "".join(c for c in letters if not unicodedata.combining(c))
+    return " ".join(plain.casefold().split())
+
+
+@dataclass(frozen=True)
+class Condition:
+    field: FieldName
+    op: Op
+    value: str
+
+
+def _test(condition: Condition, category: Category | None) -> Callable[[Facts], bool]:
+    """Whether a device meets the condition. ValueError (re.error for a bad pattern) if the
+    condition cannot work."""
+    name, op = condition.field, condition.op
+    if op == "pattern":
+        if name != COMPANY:
+            raise ValueError("a pattern can only test the 3DT company")
+        if not condition.value:  # it would match every device
+            raise ValueError("a condition has an empty value")
+        # Standby (STBY_PAT) is matched on the upper-cased name, so its patterns are case-sensitive.
+        if category is Category.STANDBY:
+            upper = re.compile(condition.value)
+            return lambda facts: upper.match(_company(facts).upper()) is not None
+        regex = re.compile(condition.value, re.IGNORECASE)
+        return lambda facts: regex.search(_company(facts)) is not None
+    wanted = fold(condition.value)
+    if not wanted:
+        raise ValueError("a condition has an empty value")
+    compare: Callable[[str], bool]
+    if op == "is":
+        compare = wanted.__eq__
+    elif op == "contains":
+
+        def compare(text: str) -> bool:
+            return wanted in text
+    else:
+
+        def compare(text: str) -> bool:
+            return text.startswith(wanted)
+
+    return lambda facts: any(compare(fold(v)) for v in facts.get(name, ()))
+
+
+def _company(facts: Facts) -> str:
+    """A pattern also tests a device without a company, as an empty name."""
+    return next(iter(facts.get(COMPANY, ())), "").strip()
+
+
 @dataclass(frozen=True)
 class Pattern:
-    regex: re.Pattern[str]
+    """One rule: a device must meet every condition."""
+
     category: Category
+    conditions: tuple[Condition, ...]
+    tests: tuple[Callable[[Facts], bool], ...] = field(compare=False, repr=False)
     valid_from: Period | None = None
     valid_to: Period | None = None
+
+    @classmethod
+    def of(
+        cls,
+        category: Category,
+        conditions: Sequence[Condition],
+        *,
+        valid_from: Period | None = None,
+        valid_to: Period | None = None,
+    ) -> "Pattern":
+        if not conditions:
+            raise ValueError("a rule has no condition")
+        tests = tuple(_test(c, category) for c in conditions)
+        return cls(category, tuple(conditions), tests, valid_from, valid_to)
 
     @classmethod
     def compile(
@@ -49,20 +143,17 @@ class Pattern:
         valid_from: Period | None = None,
         valid_to: Period | None = None,
     ) -> "Pattern":
-        # Standby (STBY_PAT) is matched on the upper-cased name, so its patterns are case-sensitive.
-        flags = 0 if category is Category.STANDBY else re.IGNORECASE
-        return cls(re.compile(text, flags), category, valid_from, valid_to)
+        """A rule with one pattern on the 3DT company."""
+        condition = Condition(COMPANY, "pattern", text)
+        return cls.of(category, [condition], valid_from=valid_from, valid_to=valid_to)
 
     def applies_in(self, period: Period) -> bool:
         after_start = self.valid_from is None or period >= self.valid_from
         before_end = self.valid_to is None or period <= self.valid_to
         return after_start and before_end
 
-    def matches(self, company: str) -> bool:
-        name = company.strip()
-        if self.category is Category.STANDBY:
-            return self.regex.match(name.upper()) is not None
-        return self.regex.search(name) is not None
+    def matches(self, facts: Facts) -> bool:
+        return all(test(facts) for test in self.tests)
 
 
 @dataclass(frozen=True)
@@ -73,11 +164,11 @@ class RuleSet:
     def is_disregarded(self, company: str) -> bool:
         return company.strip().upper() in self.disregarded
 
-    def classify(self, company: str, period: Period) -> Category | None:
-        """The first category, in Category order, with a pattern that matches in this period."""
+    def classify(self, facts: Facts, period: Period) -> Category | None:
+        """The first category, in Category order, with a rule that matches in this period."""
         for category in Category:
             for pattern in self.patterns.get(category, ()):
-                if pattern.applies_in(period) and pattern.matches(company):
+                if pattern.applies_in(period) and pattern.matches(facts):
                     return category
         return None
 
@@ -88,7 +179,8 @@ DISREGARD = "disregard"
 @dataclass(frozen=True)
 class RuleEntry:
     """One rule as stored: a category (a Category value or 'disregard'), its place within the
-    category, the pattern text and the periods it applies in."""
+    category, its conditions, or else the text of a company pattern, and the periods it applies
+    in."""
 
     category: str
     position: int
@@ -96,6 +188,7 @@ class RuleEntry:
     valid_from: Period | None = None
     valid_to: Period | None = None
     source: str = ""  # where it came from, for error messages
+    conditions: tuple[Condition, ...] = ()
 
 
 def _entries(path: Path) -> list[tuple[int, str]]:
@@ -117,25 +210,39 @@ def read_rule_files(directory: Path) -> list[RuleEntry]:
     ]
 
 
+def _disregarded(entry: RuleEntry) -> str:
+    """An exact company name, as its lines are dropped before a device has any other field."""
+    if entry.conditions:
+        if len(entry.conditions) != 1 or (entry.conditions[0].field, entry.conditions[0].op) != (
+            COMPANY,
+            "is",
+        ):
+            raise ValueError(f"{entry.source}: a disregarded company is one exact 3DT company")
+        return entry.conditions[0].value.upper()
+    return entry.text.upper()
+
+
 def build_rule_set(entries: list[RuleEntry]) -> RuleSet:
-    """An invalid regex raises ValueError naming where the entry came from."""
+    """A rule that cannot work raises ValueError naming where the entry came from."""
     ordered = sorted(entries, key=lambda e: e.position)
-    disregarded = frozenset(e.text.upper() for e in ordered if e.category == DISREGARD)
+    disregarded = frozenset(_disregarded(e) for e in ordered if e.category == DISREGARD)
     patterns: dict[Category, tuple[Pattern, ...]] = {}
     for category in Category:
         compiled: list[Pattern] = []
         for entry in (e for e in ordered if e.category == category.value):
             try:
                 compiled.append(
-                    Pattern.compile(
-                        entry.text,
+                    Pattern.of(
                         category,
+                        entry.conditions or (Condition(COMPANY, "pattern", entry.text),),
                         valid_from=entry.valid_from,
                         valid_to=entry.valid_to,
                     )
                 )
             except re.error as exc:
                 raise ValueError(f"{entry.source}: invalid pattern: {exc}") from exc
+            except ValueError as exc:
+                raise ValueError(f"{entry.source}: {exc}") from exc
         patterns[category] = tuple(compiled)
     return RuleSet(disregarded=disregarded, patterns=patterns)
 
