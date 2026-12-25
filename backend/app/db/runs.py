@@ -101,6 +101,7 @@ KPI_FIELDS = (
     "once",
     "name_matched",
     "ended_line_still_invoiced",
+    "own_category",
     "probable_swaps",
     "td_only_name_match",
     "ax_only_name_match",

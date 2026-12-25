@@ -143,6 +143,8 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/api/v1/device-marks/{batch_id}/undo"): CASE_WORKERS,
     # Rules: plan 6.5, the Analyst reads but does not edit them.
     ("GET", "/api/v1/rules"): REVIEW_READ,
+    # Category names, for everyone who sees a run's devices.
+    ("GET", "/api/v1/rule-categories"): EVERYONE,
     ("GET", "/api/v1/rules/versions"): REVIEW_READ,
     ("POST", "/api/v1/rules/preview"): MANAGERS,
     ("POST", "/api/v1/rules"): MANAGERS,

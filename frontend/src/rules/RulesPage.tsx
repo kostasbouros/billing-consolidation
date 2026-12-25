@@ -14,6 +14,8 @@ import { RuleEditor, blankRule, type Rule } from "./RuleEditor";
 type Me = components["schemas"]["Me"];
 type Version = components["schemas"]["VersionOut"];
 type Preview = components["schemas"]["RulesPreviewOut"];
+/** What is previewed and saved together. */
+type Draft = { categories: components["schemas"]["CategoryIo"][]; rules: Rule[] };
 
 /** The headline numbers a preview compares (period_kpi names). */
 const KPIS = ["td_only", "matched", "name_matched", "routes", "templates", "standby", "once", "ax_only", "match_pct"] as const;
@@ -28,7 +30,7 @@ export function RulesPage({ me }: { me: Me }) {
   const [versions, setVersions] = useState<Version[]>([]);
   const [shown, setShown] = useState<number | null>(null);
   const [latest, setLatest] = useState<number | null>(null);
-  const [draft, setDraft] = useState<Rule[] | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [savedAs, setSavedAs] = useState(""); // the rules as loaded, to tell a changed draft
   const [period, setPeriod] = useState(route.period ?? "");
   const [preview, setPreview] = useState<{ of: string; result: Preview } | null>(null);
@@ -39,8 +41,9 @@ export function RulesPage({ me }: { me: Me }) {
   async function load(version?: number) {
     const { data } = await api.GET("/api/v1/rules", { params: { query: { version } } });
     if (!data) { setMessage({ error: true, text: t("analysis.error") }); return; }
-    setDraft(data.rules);
-    setSavedAs(JSON.stringify(data.rules));
+    const loaded: Draft = { categories: data.categories, rules: data.rules };
+    setDraft(loaded);
+    setSavedAs(JSON.stringify(loaded));
     setShown(data.version);
     if (version === undefined) setLatest(data.version);
     setPreview(null);
@@ -64,18 +67,19 @@ export function RulesPage({ me }: { me: Me }) {
   const dirty = editable && snapshot !== savedAs;
   useLeaveGuard(dirty, t("rules.leaveAsk"));
   const previewed = preview?.of === snapshot;
+  const setRules = (change: (rules: Rule[]) => Rule[]) => setDraft((d) => d && { ...d, rules: change(d.rules) });
 
   async function runPreview() {
     if (!draft) return;
     setMessage(null);
-    const { data, error, response } = await api.POST("/api/v1/rules/preview", { body: { period, rules: draft } });
+    const { data, error, response } = await api.POST("/api/v1/rules/preview", { body: { period, ...draft } });
     if (data) { setPreview({ of: snapshot, result: data }); return; }
     setMessage({ error: true, text: response.status === 409 ? t("rules.noPublishedRun") : problemTitle(error) ?? t("analysis.error") });
   }
 
   async function save() {
     if (!draft || latest === null) return;
-    const { data, error, response } = await api.POST("/api/v1/rules", { body: { base_version: latest, note, rules: draft } });
+    const { data, error, response } = await api.POST("/api/v1/rules", { body: { base_version: latest, note, ...draft } });
     if (!data) {
       setMessage({ error: true, text: response.status === 409 ? t("rules.stale") : problemTitle(error) ?? t("analysis.error") });
       return;
@@ -121,10 +125,10 @@ export function RulesPage({ me }: { me: Me }) {
           </tr>
         </thead>
         <tbody>
-          {draft.map((r, i) => (editable ? (
+          {draft.rules.map((r, i) => (editable ? (
             <RuleEditor key={i} rule={r} n={i + 1} run={run}
-              onChange={(next) => setDraft((d) => d && d.map((old, j) => (j === i ? next : old)))}
-              onRemove={() => setDraft((d) => d && d.filter((_, j) => j !== i))} />
+              onChange={(next) => setRules((rules) => rules.map((old, j) => (j === i ? next : old)))}
+              onRemove={() => setRules((rules) => rules.filter((_, j) => j !== i))} />
           ) : (
             <tr key={i}>
               <td>{t(`rules.categories.${r.category}`)}</td>
@@ -143,7 +147,7 @@ export function RulesPage({ me }: { me: Me }) {
       {editable && (
         <>
           <div className="toolbar">
-            <button type="button" className="secondary" onClick={() => setDraft([...draft, blankRule()])}>{t("rules.add")}</button>
+            <button type="button" className="secondary" onClick={() => setRules((rules) => [...rules, blankRule()])}>{t("rules.add")}</button>
             <label>
               {t("rules.previewMonth")}{" "}
               <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />

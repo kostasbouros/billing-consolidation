@@ -29,6 +29,7 @@ from app.db.models import (
     CustomerResult,
     DeviceResult,
     ReconRun,
+    RuleCategory,
 )
 from app.db.reference import load_rule_set
 from app.imports.keys import device_key
@@ -99,7 +100,9 @@ def totals(result: Reconciliation) -> dict[str, Any]:
     }
 
 
-def _device_rows(run_id: int, result: Reconciliation) -> list[dict[str, Any]]:
+def _device_rows(
+    run_id: int, result: Reconciliation, category_id: dict[str, int]
+) -> list[dict[str, Any]]:
     return [
         {
             "run_id": run_id,
@@ -128,6 +131,7 @@ def _device_rows(run_id: int, result: Reconciliation) -> list[dict[str, Any]]:
             "unit_model": d.unit_model,
             "sim": d.sim,
             "created_date": d.created_date,
+            "category_id": None if d.category is None else category_id[d.category],
         }
         for d in result.devices
     ]
@@ -153,7 +157,9 @@ def _customer_rows(run_id: int, result: Reconciliation) -> list[dict[str, Any]]:
     ]
 
 
-def _active_rows(run_id: int, result: Reconciliation, units: UnitListing) -> list[dict[str, Any]]:
+def _active_rows(
+    run_id: int, result: Reconciliation, units: UnitListing, category_id: dict[str, int]
+) -> list[dict[str, Any]]:
     product_type: dict[str, str | None] = {}
     for unit in units.units:
         if unit.identifier and (key := device_key(unit.identifier)):
@@ -166,6 +172,7 @@ def _active_rows(run_id: int, result: Reconciliation, units: UnitListing) -> lis
             "company": a.company,
             "unit_name": a.unit_name,
             "product_type": product_type.get(a.device_key),
+            "category_id": None if a.category is None else category_id[a.category],
         }
         for a in result.active_units
     ]
@@ -209,9 +216,10 @@ async def _store(
 ) -> None:
     for model in RESULT_TABLES:
         await db.execute(delete(model).where(model.run_id == run.id))
-    await copy_rows(db, DeviceResult, _device_rows(run.id, result))
+    category_id = dict((await db.execute(select(RuleCategory.key, RuleCategory.id))).tuples().all())
+    await copy_rows(db, DeviceResult, _device_rows(run.id, result, category_id))
     await copy_rows(db, CustomerResult, _customer_rows(run.id, result))
-    await copy_rows(db, ActiveUnitFinding, _active_rows(run.id, result, units))
+    await copy_rows(db, ActiveUnitFinding, _active_rows(run.id, result, units, category_id))
     await copy_rows(db, BillingOverdueLine, await _overdue_rows(db, run, result))
     run.totals = totals(result) | {"kpi": kpi}
     run.integrity_ok = report.passed

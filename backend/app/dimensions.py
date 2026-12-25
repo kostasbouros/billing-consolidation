@@ -14,6 +14,7 @@ OutcomeName = Literal[
     "unexplained",
     "ax_only",
     "inactive_not_billed",
+    "own_category",
 ]
 Region = Literal["greece", "international"]
 UnitStatus = Literal["Active", "Inactive", "not_in_listing"]

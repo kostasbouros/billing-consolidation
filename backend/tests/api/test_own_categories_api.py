@@ -1,0 +1,229 @@
+"""Categories made by users (ADR 0016): saved with the rules, previewed, stored by a run.
+
+Expected counts are typed by hand from tests/fixtures/EXPECTED.md, section "Own categories".
+"""
+
+import json
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.api.portal import Portal
+from tests.api.test_rules_api import _moves, _published, _rules
+from tests.api.test_run_job import _started
+
+# The anonymised name of customer 542655552.
+CUSTOMER = "TTOTHON ΒΑΨΒΧΝΜΖΓ & ΙΡΖΤΧΦΥΟΖΗΠ ΒΦΥΥΗΑΟΖΘΡΜΠ ΤΕΜΥΘΗΟΦΛΦΧ ΗΖ"
+GROUP = {"key": "group", "name_el": "Όμιλος", "name_en": "Group"}
+DEMO = {"key": "demo", "name_el": "Μονάδες demo", "name_en": "Demo units"}
+
+
+def _own(key: str = "group", value: str = CUSTOMER, **more: Any) -> dict[str, Any]:
+    condition = {"field": "customer", "op": "is", "value": value}
+    return {"category": "own", "own_category": key, "conditions": [condition], **more}
+
+
+def _save(
+    c: TestClient,
+    categories: list[dict[str, str]],
+    own: list[dict[str, Any]],
+    base: int = 1,
+) -> Any:
+    kept = [r for r in _rules(c)["rules"] if r["category"] != "own"]
+    return c.post(
+        "/api/v1/rules",
+        json={
+            "base_version": base,
+            "note": "own categories",
+            "categories": categories,
+            "rules": [*kept, *own],
+        },
+    )
+
+
+def _known(c: TestClient) -> dict[str, dict[str, Any]]:
+    return {r["key"]: r for r in c.get("/api/v1/rule-categories").json()}
+
+
+def test_a_category_and_its_rule_are_saved_together_and_kept_per_version(portal: Portal) -> None:
+    with portal.client("billing_manager") as c:
+        first = _save(c, [DEMO, GROUP], [_own(), _own("demo", "ACME", applies_to="no_match")])
+        assert first.status_code == 201, first.text
+        assert _save(c, [GROUP, DEMO], [_own()], base=2).status_code == 201
+        old = c.get("/api/v1/rules", params={"version": 2}).json()
+        new = _rules(c)
+        seeded = c.get("/api/v1/rules", params={"version": 1}).json()
+    assert seeded["categories"] == []
+    assert old["categories"] == [DEMO, GROUP]
+    assert new["categories"] == [GROUP, DEMO]
+    own = [r for r in old["rules"] if r["category"] == "own"]
+    assert [(r["own_category"], r["applies_to"]) for r in own] == [
+        ("group", "all"),
+        ("demo", "no_match"),
+    ]
+    assert own[0]["conditions"] == _own()["conditions"]
+    # The version of the portal before this one would read such a rule as matching nothing.
+    patterns = portal.query("SELECT DISTINCT pattern FROM core.rule WHERE category = 'own'")
+    assert patterns == [("(?!)",)]
+
+
+@pytest.mark.parametrize(("applies_to", "devices"), [("all", 44), ("no_match", 10)])
+def test_the_preview_counts_devices_per_category_and_match_pct_stays(
+    portal: Portal, applies_to: str, devices: int
+) -> None:
+    _published(portal)
+    with portal.client("billing_manager") as c:
+        body = c.post(
+            "/api/v1/rules/preview",
+            json={
+                "period": "2026-11",
+                "categories": [GROUP, DEMO],
+                "rules": [*_rules(c)["rules"], _own(applies_to=applies_to)],
+            },
+        ).json()
+    assert body["categories"] == [
+        {"key": "group", "before": 0, "after": devices},
+        {"key": "demo", "before": 0, "after": 0},
+    ]
+    assert _moves(body) == {("unexplained", "own_category"): 6, ("ax_only", "own_category"): 4}
+    before, after = body["kpis_before"], body["kpis_after"]
+    assert (after["td_only"], after["ax_only"], after["own_category"]) == (16, 8, 10)
+    for same in ("td_units", "ax_units", "matched", "name_matched", "match_pct"):
+        assert after[same] == before[same]
+    assert portal.query("SELECT count(*) FROM core.rule_category") == [(0,)]
+
+
+def test_a_run_stores_the_category_and_publishing_opens_no_case_for_it(portal: Portal) -> None:
+    with portal.client("billing_manager") as c:
+        assert _save(c, [GROUP], [_own()]).status_code == 201
+    run_id = _published(portal)
+    stored = portal.query(
+        "SELECT d.outcome, count(*) FROM recon.device_result d"
+        " JOIN core.rule_category c ON c.id = d.category_id AND c.key = 'group'"
+        " WHERE d.run_id = :r GROUP BY d.outcome",
+        r=run_id,
+    )
+    assert dict(stored) == {
+        "matched_id": 22,
+        "matched_vehicle": 10,
+        "own_category": 10,
+        "inactive_not_billed": 2,
+    }
+    customer = portal.query(
+        "SELECT own_category, unexplained, ax_only, gap, flag FROM recon.customer_result"
+        " WHERE run_id = :r AND customer_key = '542655552' AND customer_from_ax",
+        r=run_id,
+    )
+    assert customer == [(10, 0, 0, 0, "own_category")]
+    assert portal.query("SELECT count(*) FROM core.review_case") == [(16,)]
+    assert portal.query(
+        "SELECT count(*) FROM core.review_case r JOIN recon.device_result d"
+        " ON d.device_key = r.subject_key AND d.run_id = :r WHERE d.outcome = 'own_category'",
+        r=run_id,
+    ) == [(0,)]
+    with portal.client("viewer") as c:
+        ((point),) = c.get("/api/v1/trends").json()
+    assert (point["own_category"], point["td_only"], point["match_pct"]) == (10, 16, 66.88)
+
+
+def test_an_active_unit_on_no_invoice_is_listed_under_its_category(portal: Portal) -> None:
+    """The 9 Active units on neither side are all of a disregarded company (EXPECTED.md, Phase 2),
+    so without the disregard list a rule on their status takes all 9."""
+    unit = {"field": "unit_status", "op": "is", "value": "Active"}
+    with portal.client("billing_manager") as c:
+        rules = [r for r in _rules(c)["rules"] if r["category"] != "disregard"]
+        body = {
+            "base_version": 1,
+            "note": "active units",
+            "categories": [GROUP],
+            "rules": [*rules, _own() | {"conditions": [unit]}],
+        }
+        assert c.post("/api/v1/rules", json=body).status_code == 201
+    run_id = _started(portal)
+    portal.run_jobs()
+    rows = portal.query(
+        "SELECT a.finding, c.key, count(*) FROM recon.active_unit_finding a"
+        " LEFT JOIN core.rule_category c ON c.id = a.category_id WHERE a.run_id = :r"
+        " GROUP BY a.finding, c.key",
+        r=run_id,
+    )
+    assert rows == [("own_category", "group", 9)]
+
+
+def test_a_rename_shows_for_past_versions_too(portal: Portal) -> None:
+    renamed = GROUP | {"name_el": "Νέος όμιλος", "name_en": "New group"}
+    with portal.client("billing_manager") as c:
+        assert _save(c, [GROUP], [_own()]).status_code == 201
+        assert _save(c, [renamed], [_own()], base=2).status_code == 201
+        assert c.get("/api/v1/rules", params={"version": 2}).json()["categories"] == [renamed]
+
+
+def test_a_dropped_category_is_not_in_use_but_keeps_its_name(portal: Portal) -> None:
+    with portal.client("billing_manager") as c:
+        assert _save(c, [GROUP, DEMO], [_own()]).status_code == 201
+        assert _save(c, [DEMO], [], base=2).status_code == 201
+    with portal.client("viewer") as c:
+        known = _known(c)
+    assert known == {"group": GROUP | {"in_use": False}, "demo": DEMO | {"in_use": True}}
+
+
+def test_a_stale_save_renames_nothing(portal: Portal) -> None:
+    with portal.client("billing_manager") as c:
+        assert _save(c, [GROUP], [_own()]).status_code == 201
+        assert _save(c, [GROUP | {"name_en": "Other"}], [_own()], base=1).status_code == 409
+        assert _known(c)["group"]["name_en"] == "Group"
+
+
+def test_names_are_trimmed(portal: Portal) -> None:
+    with portal.client("billing_manager") as c:
+        spaced = GROUP | {"name_el": "  Όμιλος ", "name_en": " Group  "}
+        assert _save(c, [spaced], [_own()]).status_code == 201
+        assert _rules(c)["categories"] == [GROUP]
+
+
+BUILT_IN = _own() | {"category": "once", "own_category": None}
+
+
+@pytest.mark.parametrize(
+    ("categories", "rule", "says"),
+    [
+        ([GROUP], _own("gone"), "category"),
+        ([GROUP], _own() | {"own_category": None}, "category"),
+        ([GROUP | {"name_en": "  "}], _own(), "name"),
+        ([GROUP | {"name_el": "x" * 81}], _own(), "name"),
+        ([GROUP, DEMO | {"name_en": "gróup"}], _own(), "name"),
+        ([GROUP, DEMO | {"key": "group"}], _own(), "category"),
+        ([GROUP], BUILT_IN | {"applies_to": "no_match"}, "applies"),
+        ([GROUP], _own() | {"category": "once"}, "category"),
+        ([GROUP], _own() | {"conditions": []}, "no condition"),
+    ],
+)
+def test_categories_that_cannot_work_are_refused(
+    portal: Portal, categories: list[dict[str, str]], rule: dict[str, Any], says: str
+) -> None:
+    with portal.client("billing_manager") as c:
+        saved = _save(c, categories, [rule])
+        body = {"period": "2026-11", "categories": categories, "rules": [rule]}
+        preview = c.post("/api/v1/rules/preview", json=body)
+    assert (saved.status_code, preview.status_code) == (422, 422)
+    assert says in saved.json()["title"]
+    assert portal.query("SELECT count(*) FROM core.rule_category") == [(0,)]
+
+
+def test_at_most_50_categories(portal: Portal) -> None:
+    many = [{"key": f"c{i}", "name_el": f"Κ{i}", "name_en": f"C{i}"} for i in range(51)]
+    with portal.client("billing_manager") as c:
+        assert _save(c, many, []).status_code == 422
+        assert _save(c, many[:50], []).status_code == 201
+
+
+def test_names_and_values_stay_out_of_the_audit_log(portal: Portal) -> None:
+    with portal.client("billing_manager") as c:
+        assert _save(c, [GROUP], [_own()]).status_code == 201
+    (row,) = [a for a in portal.audit() if a["action"] == "rules.save"]
+    assert row["after"]["categories"] == 1
+    text = json.dumps(row, ensure_ascii=False)
+    assert GROUP["name_el"] not in text
+    assert GROUP["name_en"] not in text
+    assert CUSTOMER not in text

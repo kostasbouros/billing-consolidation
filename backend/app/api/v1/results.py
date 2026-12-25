@@ -37,6 +37,7 @@ CustomerFlag = Literal[
     "standby",
     "once",
     "matched_vehicle",
+    "own_category",
     "3dt_bills_more",
     "ax_bills_more",
     "same_count_different_units",
@@ -52,6 +53,7 @@ FindingName = Literal[
     "vehicle_billed_no_serial",
     "ax_line_not_charged",
     "not_invoiced_anywhere",
+    "own_category",
 ]
 BLANK_AND_VALUE = "A filter can't be blank and have a value"
 FlagKind = Literal["overdue", "no_last_invoice_date", "unknown_frequency"]

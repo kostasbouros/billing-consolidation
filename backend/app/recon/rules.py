@@ -7,7 +7,8 @@ one entry per line, with '#' comments and blank lines skipped.
 
 import re
 import unicodedata
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import lru_cache
@@ -234,11 +235,12 @@ class RuleSet:
 
 
 DISREGARD = "disregard"
+OWN = "own"  # the stored category of every rule in a category users made
 
 
 @dataclass(frozen=True)
 class RuleEntry:
-    """One rule as stored: a category (a Category value or 'disregard'), its place within the
+    """One rule as stored: a category (a Category value, 'disregard' or 'own'), its place within the
     category, its conditions, or else the text of a company pattern, and the periods it applies
     in."""
 
@@ -249,6 +251,8 @@ class RuleEntry:
     valid_to: Period | None = None
     source: str = ""  # where it came from, for error messages
     conditions: tuple[Condition, ...] = ()
+    own_key: str | None = None  # with 'own': which category users made
+    applies_to: AppliesTo = "all"  # with 'own'
 
 
 def _entries(path: Path) -> list[tuple[int, str]]:
@@ -282,15 +286,44 @@ def _disregarded(entry: RuleEntry) -> str:
     return entry.text.upper()
 
 
-def build_rule_set(entries: list[RuleEntry]) -> RuleSet:
+@contextmanager
+def _naming(entry: RuleEntry) -> Iterator[None]:
     """A rule that cannot work raises ValueError naming where the entry came from."""
+    try:
+        yield
+    except re.error as exc:
+        raise ValueError(f"{entry.source}: invalid pattern: {exc}") from exc
+    except ValueError as exc:
+        raise ValueError(f"{entry.source}: {exc}") from exc
+
+
+def _own(entries: list[RuleEntry], keys: Sequence[str]) -> tuple[OwnCategory, ...]:
+    rules: dict[str, list[OwnRule]] = {key: [] for key in keys}
+    for entry in entries:
+        with _naming(entry):
+            if entry.own_key not in rules:
+                raise ValueError("its category is not in the list")
+            rules[entry.own_key].append(
+                OwnRule.of(
+                    entry.conditions,
+                    applies_to=entry.applies_to,
+                    valid_from=entry.valid_from,
+                    valid_to=entry.valid_to,
+                )
+            )
+    return tuple(OwnCategory(key, tuple(own)) for key, own in rules.items())
+
+
+def build_rule_set(entries: list[RuleEntry], own_keys: Sequence[str] = ()) -> RuleSet:
+    """`own_keys`: the categories users made, in the order they are tried. A rule that cannot
+    work raises ValueError naming where the entry came from."""
     ordered = sorted(entries, key=lambda e: e.position)
     disregarded = frozenset(_disregarded(e) for e in ordered if e.category == DISREGARD)
     patterns: dict[Category, tuple[Pattern, ...]] = {}
     for category in Category:
         compiled: list[Pattern] = []
         for entry in (e for e in ordered if e.category == category.value):
-            try:
+            with _naming(entry):
                 compiled.append(
                     Pattern.of(
                         category,
@@ -299,12 +332,9 @@ def build_rule_set(entries: list[RuleEntry]) -> RuleSet:
                         valid_to=entry.valid_to,
                     )
                 )
-            except re.error as exc:
-                raise ValueError(f"{entry.source}: invalid pattern: {exc}") from exc
-            except ValueError as exc:
-                raise ValueError(f"{entry.source}: {exc}") from exc
         patterns[category] = tuple(compiled)
-    return RuleSet(disregarded=disregarded, patterns=patterns)
+    own = _own([e for e in ordered if e.category == OWN], own_keys)
+    return RuleSet(disregarded=disregarded, patterns=patterns, own=own)
 
 
 def load_rule_files(directory: Path) -> RuleSet:

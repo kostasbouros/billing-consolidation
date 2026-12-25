@@ -21,7 +21,7 @@ const NOT_BILLED = FIELDS.filter((f) => f !== "ax_product");
 const STATUSES = ["Active", "Inactive"];
 
 export const blankRule = (): Rule =>
-  ({ category: "routes", conditions: [blankCondition()], valid_from: null, valid_to: null, note: null });
+  ({ category: "routes", applies_to: "all", conditions: [blankCondition()], valid_from: null, valid_to: null, note: null });
 const blankCondition = (): Condition => ({ field: "3dt_company", op: "contains", value: "" });
 
 /** One rule of the draft, as a table row. run: the published run whose values are suggested. */

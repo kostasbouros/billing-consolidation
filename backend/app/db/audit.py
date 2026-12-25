@@ -112,7 +112,8 @@ ALLOWED: dict[str, frozenset[str]] = {
     # Counts only: a device key is an IMEI, and a note may name people.
     "device_mark": frozenset(_COMMON | {"batch_id", "product", "status", "devices", "cases"}),
     # rules: how many the version holds; patterns may name customers, so they stay out.
-    "rule_set": frozenset(_COMMON | {"version", "note", "created_by", "rules"}),
+    # The same goes for category names, so only their number is kept.
+    "rule_set": frozenset(_COMMON | {"version", "note", "created_by", "rules", "categories"}),
     # Company names stay out; a bulk change records how many it confirmed and cleared.
     "customer_alias": frozenset(
         _COMMON | {"source", "customer_id", "match_type", "confirmed_by", "confirmed", "cleared"}

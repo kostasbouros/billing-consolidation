@@ -24,7 +24,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.models.base import Base, IdTimestamps
-from app.db.models.core import REGIONS, USER_FK, one_of
+from app.db.models.core import CATEGORY_FK, REGIONS, USER_FK, one_of
 
 SCHEMA = "recon"
 RUN_STATUSES = ("queued", "running", "succeeded", "failed", "published")
@@ -40,6 +40,7 @@ OUTCOMES = (
     "unexplained",
     "ax_only",
     "inactive_not_billed",
+    "own_category",
 )
 # app.recon.engine.ActiveFinding
 ACTIVE_FINDINGS = (
@@ -52,6 +53,7 @@ ACTIVE_FINDINGS = (
     "vehicle_billed_no_serial",
     "ax_line_not_charged",
     "not_invoiced_anywhere",
+    "own_category",
 )
 BILLING_FLAG_KINDS = ("overdue", "no_last_invoice_date", "unknown_frequency")
 RUN_FK = "recon.recon_run.id"
@@ -138,6 +140,8 @@ class DeviceResult(IdTimestamps, Base):
     unit_model: Mapped[str | None] = mapped_column(Text)
     sim: Mapped[str | None] = mapped_column(Text)
     created_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The category users made that it falls in, beside its outcome (ADR 0016).
+    category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(CATEGORY_FK))
 
 
 class CustomerResult(IdTimestamps, Base):
@@ -164,6 +168,7 @@ class CustomerResult(IdTimestamps, Base):
     ended_line_still_invoiced: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     unexplained: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     ax_only: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    own_category: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     gap: Mapped[int] = mapped_column(Integer)  # unexplained - ax_only
     flag: Mapped[str] = mapped_column(Text)
 
@@ -180,6 +185,7 @@ class ActiveUnitFinding(IdTimestamps, Base):
     company: Mapped[str | None] = mapped_column(Text)
     unit_name: Mapped[str | None] = mapped_column(Text)
     product_type: Mapped[str | None] = mapped_column(Text)
+    category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(CATEGORY_FK))
 
 
 class BillingOverdueLine(IdTimestamps, Base):
@@ -228,4 +234,5 @@ class PeriodKpi(IdTimestamps, Base):
     customers_ok: Mapped[int | None] = mapped_column(Integer)
     customers_gap: Mapped[int | None] = mapped_column(Integer)
     customers_routes: Mapped[int | None] = mapped_column(Integer)
+    own_category: Mapped[int | None] = mapped_column(Integer)
     match_pct: Mapped[float | None] = mapped_column(Numeric(5, 2))

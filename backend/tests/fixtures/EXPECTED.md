@@ -332,3 +332,29 @@ gave every old value below, then the new ones. The 12 devices are the Inactive o
 
 Unchanged: matched_id 97, matched_vehicle 8 / 7, ended 13, routes / template / standby / once 6 / 3 / 6 / 2,
 ax_only 12, probable swaps 14, 188 devices in the run and in the unfiltered device grid.
+
+## Own categories (25 December 2026)
+
+What a category made by users does to the fixtures (ADR 0016). No value above changes, because no category exists
+until someone makes one.
+
+Counted by Claude from the raw fixture cells with openpyxl, importing nothing from `app/`. The script first gave the
+values above, then listed each device under its customer: the code (`Κωδ.Πελ.Τιμ.`) of its active charged AX line, or
+else the code its 3DT company is most often matched to by ID, or else the 3DT company.
+
+The category has one rule: customer is the AX name of 542655552. That customer has 44 devices:
+
+| matched_id | matched_vehicle | unexplained | inactive_not_billed | ax_only | All |
+|---:|---:|---:|---:|---:|---:|
+| 22 | 10 | 6 | 2 | 4 | 44 |
+
+| Value | No category | All devices | Only without a match |
+|---|---:|---:|---:|
+| Devices in the category | 0 | 44 | 10 (6 + 4) |
+| Outcome own_category | 0 | 10 | 10 |
+| Unexplained | 22 | 16 | 16 |
+| ax_only | 12 | 8 | 8 |
+| 3DT devices / match % | 157 / 66.88 | 157 / 66.88 | 157 / 66.88 |
+
+With a second condition, product is SFM, it has 35 devices: matched_id 22, matched_vehicle 5, unexplained 6,
+inactive_not_billed 2.
