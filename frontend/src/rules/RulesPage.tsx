@@ -110,9 +110,13 @@ export function RulesPage({ me }: { me: Me }) {
           <tr>
             <th scope="col">{t("rules.category")}</th>
             <th scope="col">{t("rules.conditions")}</th>
-            <th scope="col">{t("rules.from")}</th>
-            <th scope="col">{t("rules.to")}</th>
-            <th scope="col">{t("rules.note")}</th>
+            {editable ? <th scope="col">{t("rules.when")}</th> : (
+              <>
+                <th scope="col">{t("rules.from")}</th>
+                <th scope="col">{t("rules.to")}</th>
+                <th scope="col">{t("rules.note")}</th>
+              </>
+            )}
             {editable && <th scope="col"><span className="sr-only">{t("rules.remove")}</span></th>}
           </tr>
         </thead>

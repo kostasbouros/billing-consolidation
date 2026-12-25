@@ -1230,8 +1230,10 @@
     "unsaved": "Unsaved changes",
     "leaveAsk": "The rule changes are not saved. Leave without saving?",
     "conditions": "Conditions (all must match)",
+    "when": "Months and note",
+    "always": "Every month",
     "addCondition": "Add condition",
-    "addConditionOf": "Add a condition to rule {{n}}",
+    "addConditionOf": "Add condition to rule {{n}}",
     "fieldOf": "Field of condition {{c}} of rule {{n}}",
     "opOf": "Comparison of condition {{c}} of rule {{n}}",
     "valueOf": "Value of condition {{c}} of rule {{n}}",
@@ -1250,7 +1252,7 @@
       "is": "is",
       "contains": "contains",
       "starts_with": "starts with",
-      "pattern": "matches the pattern (regex)"
+      "pattern": "matches pattern"
     }
   },
   "mappings": {

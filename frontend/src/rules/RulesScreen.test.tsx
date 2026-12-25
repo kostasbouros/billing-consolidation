@@ -120,11 +120,25 @@ test("a second condition can be added and removed, but not the only one", async 
   openAt("/rules");
   await screen.findByLabelText("Value of condition 1 of rule 1");
   expect(screen.queryByRole("button", { name: "Remove condition 1 of rule 1" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Add a condition to rule 1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add condition to rule 1" }));
   fireEvent.change(screen.getByLabelText("Value of condition 2 of rule 1"), { target: { value: "second" } });
   fireEvent.click(screen.getByRole("button", { name: "Remove condition 1 of rule 1" }));
   expect((screen.getByLabelText("Value of condition 1 of rule 1") as HTMLInputElement).value).toBe("second");
   expect(screen.queryByLabelText("Value of condition 2 of rule 1")).toBeNull();
+});
+
+test("the months and the note are folded behind a summary that says what they hold", async () => {
+  rulesApi();
+  openAt("/rules");
+  const from = await screen.findByLabelText("From month of rule 1");
+  const folded = from.closest("details")!;
+  expect(folded.open).toBe(false);
+  expect(folded.querySelector("summary")!.textContent).toBe("Every month");
+  fireEvent.change(from, { target: { value: "2026-12" } });
+  fireEvent.change(screen.getByLabelText("Note of rule 1"), { target: { value: "new contract" } });
+  expect(folded.querySelector("summary")!.textContent).toBe("From December 2026 · new contract");
+  fireEvent.change(screen.getByLabelText("To month of rule 1"), { target: { value: "2027-01" } });
+  expect(folded.querySelector("summary")!.textContent).toBe("From December 2026 To January 2027 · new contract");
 });
 
 const options = (label: string) => [...(screen.getByLabelText(label) as HTMLSelectElement).options].map((o) => o.value);
@@ -142,11 +156,11 @@ test("a pattern is offered for the 3DT company only", async () => {
 test("a disregarded company is one exact 3DT company", async () => {
   const api = rulesApi();
   openAt("/rules?period=2026-11");
-  fireEvent.click(await screen.findByRole("button", { name: "Add a condition to rule 1" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Add condition to rule 1" }));
   fireEvent.change(screen.getByLabelText("Category of rule 1"), { target: { value: "disregard" } });
   expect(options("Field of condition 1 of rule 1")).toEqual(["3dt_company"]);
   expect(options("Comparison of condition 1 of rule 1")).toEqual(["is"]);
-  expect(screen.queryByRole("button", { name: "Add a condition to rule 1" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Add condition to rule 1" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Preview" }));
   await screen.findByRole("region", { name: "Preview" });
   expect(previewed(api)[0]!.conditions).toEqual([{ field: "3dt_company", op: "is", value: "^ROUTE" }]);

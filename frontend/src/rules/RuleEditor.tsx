@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import type { Language } from "../i18n";
+import { formatPeriod } from "../i18n/format";
 
 export type Rule = components["schemas"]["RuleIo"];
 export type Condition = components["schemas"]["ConditionIo"];
@@ -24,7 +26,9 @@ const blankCondition = (): Condition => ({ field: "3dt_company", op: "contains",
 export function RuleEditor({ rule, n, run, onChange, onRemove }: {
   rule: Rule; n: number; run: number | undefined; onChange: (rule: Rule) => void; onRemove: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const month = (word: string, m: string | null | undefined) => (m ? `${word} ${formatPeriod(m, i18n.language as Language)}` : "");
+  const when = [month(t("rules.from"), rule.valid_from), month(t("rules.to"), rule.valid_to)].filter(Boolean).join(" ") || t("rules.always");
   const disregard = rule.category === "disregard"; // dropped by name, before a device has any other field
   const set = (change: Partial<Rule>) => onChange({ ...rule, ...change });
   const setCondition = (i: number, c: Condition) =>
@@ -56,12 +60,17 @@ export function RuleEditor({ rule, n, run, onChange, onRemove }: {
             onClick={() => set({ conditions: [...rule.conditions, blankCondition()] })}>{t("rules.addCondition")}</button>
         )}
       </td>
-      <td><input type="month" aria-label={t("rules.fromOf", { n })} value={rule.valid_from ?? ""}
-        onChange={(e) => set({ valid_from: e.target.value || null })} /></td>
-      <td><input type="month" aria-label={t("rules.toOf", { n })} value={rule.valid_to ?? ""}
-        onChange={(e) => set({ valid_to: e.target.value || null })} /></td>
-      <td><input aria-label={t("rules.noteOf", { n })} value={rule.note ?? ""}
-        onChange={(e) => set({ note: e.target.value || null })} /></td>
+      <td>
+        <details className="when">
+          <summary>{[when, rule.note].filter(Boolean).join(" · ")}</summary>
+          <label>{t("rules.from")} <input type="month" aria-label={t("rules.fromOf", { n })} value={rule.valid_from ?? ""}
+            onChange={(e) => set({ valid_from: e.target.value || null })} /></label>
+          <label>{t("rules.to")} <input type="month" aria-label={t("rules.toOf", { n })} value={rule.valid_to ?? ""}
+            onChange={(e) => set({ valid_to: e.target.value || null })} /></label>
+          <label>{t("rules.note")} <input aria-label={t("rules.noteOf", { n })} value={rule.note ?? ""}
+            onChange={(e) => set({ note: e.target.value || null })} /></label>
+        </details>
+      </td>
       <td>
         <button type="button" className="link" aria-label={t("rules.removeOf", { n })} onClick={onRemove}>{t("rules.remove")}</button>
       </td>
