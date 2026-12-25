@@ -8,18 +8,16 @@ import { formatNumber, formatPeriod } from "../i18n/format";
 import type { Language } from "../i18n";
 import { useLeaveGuard } from "../leaveGuard";
 import { useRoute } from "../route";
+import { choices, type PeriodChoice } from "../frame/runs";
+import { RuleEditor, blankRule, type Rule } from "./RuleEditor";
 
 type Me = components["schemas"]["Me"];
-type Rule = components["schemas"]["RuleIo"];
 type Version = components["schemas"]["VersionOut"];
 type Preview = components["schemas"]["RulesPreviewOut"];
 
-export const CATEGORIES = ["disregard", "routes", "template", "standby", "once"] as const;
 /** The headline numbers a preview compares (period_kpi names). */
 const KPIS = ["td_only", "matched", "name_matched", "routes", "templates", "standby", "once", "ax_only", "match_pct"] as const;
 const SHOWN_DEVICES = 200;
-
-const blank = (): Rule => ({ category: "routes", pattern: "", valid_from: null, valid_to: null, note: null });
 
 /** The rule list; with rules:edit, a draft to change, preview against a published month, and
  * save as a new version. Save stays off until the draft as it is now has been previewed. */
@@ -35,6 +33,7 @@ export function RulesPage({ me }: { me: Me }) {
   const [period, setPeriod] = useState(route.period ?? "");
   const [preview, setPreview] = useState<{ of: string; result: Preview } | null>(null);
   const [note, setNote] = useState("");
+  const [months, setMonths] = useState<PeriodChoice[]>([]);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
 
   async function load(version?: number) {
@@ -52,13 +51,19 @@ export function RulesPage({ me }: { me: Me }) {
   }
   useEffect(() => { void load(); void loadVersions(); }, []); // once, on open
 
+  // Whose values the conditions suggest; without them a value is only typed.
+  useEffect(() => {
+    if (!edits) return;
+    api.GET("/api/v1/runs", { params: { query: { limit: 200 } } })
+      .then(({ data }) => setMonths(data ? choices(data.items, false) : []), () => undefined);
+  }, [edits]);
+  const run = months.find((m) => m.period === period)?.runId;
+
   const editable = edits && shown !== null && shown === latest;
   const snapshot = JSON.stringify(draft);
   const dirty = editable && snapshot !== savedAs;
   useLeaveGuard(dirty, t("rules.leaveAsk"));
   const previewed = preview?.of === snapshot;
-  const update = (i: number, change: Partial<Rule>) =>
-    setDraft((d) => d && d.map((r, j) => (j === i ? { ...r, ...change } : r)));
 
   async function runPreview() {
     if (!draft) return;
@@ -104,7 +109,7 @@ export function RulesPage({ me }: { me: Me }) {
         <thead>
           <tr>
             <th scope="col">{t("rules.category")}</th>
-            <th scope="col">{t("rules.pattern")}</th>
+            <th scope="col">{t("rules.conditions")}</th>
             <th scope="col">{t("rules.from")}</th>
             <th scope="col">{t("rules.to")}</th>
             <th scope="col">{t("rules.note")}</th>
@@ -112,46 +117,29 @@ export function RulesPage({ me }: { me: Me }) {
           </tr>
         </thead>
         <tbody>
-          {draft.map((r, i) => (
+          {draft.map((r, i) => (editable ? (
+            <RuleEditor key={i} rule={r} n={i + 1} run={run}
+              onChange={(next) => setDraft((d) => d && d.map((old, j) => (j === i ? next : old)))}
+              onRemove={() => setDraft((d) => d && d.filter((_, j) => j !== i))} />
+          ) : (
             <tr key={i}>
-              {editable ? (
-                <>
-                  <td>
-                    <select aria-label={t("rules.categoryOf", { n: i + 1 })} value={r.category}
-                      onChange={(e) => update(i, { category: e.target.value as Rule["category"] })}>
-                      {CATEGORIES.map((c) => <option key={c} value={c}>{t(`rules.categories.${c}`)}</option>)}
-                    </select>
-                  </td>
-                  <td><input aria-label={t("rules.patternOf", { n: i + 1 })} value={r.pattern} required
-                    onChange={(e) => update(i, { pattern: e.target.value })} /></td>
-                  <td><input type="month" aria-label={t("rules.fromOf", { n: i + 1 })} value={r.valid_from ?? ""}
-                    onChange={(e) => update(i, { valid_from: e.target.value || null })} /></td>
-                  <td><input type="month" aria-label={t("rules.toOf", { n: i + 1 })} value={r.valid_to ?? ""}
-                    onChange={(e) => update(i, { valid_to: e.target.value || null })} /></td>
-                  <td><input aria-label={t("rules.noteOf", { n: i + 1 })} value={r.note ?? ""}
-                    onChange={(e) => update(i, { note: e.target.value || null })} /></td>
-                  <td>
-                    <button type="button" className="link" aria-label={t("rules.removeOf", { n: i + 1 })}
-                      onClick={() => setDraft(draft.filter((_, j) => j !== i))}>{t("rules.remove")}</button>
-                  </td>
-                </>
-              ) : (
-                <>
-                  <td>{t(`rules.categories.${r.category}`)}</td>
-                  <td><code>{r.pattern}</code></td>
-                  <td>{r.valid_from ? formatPeriod(r.valid_from, i18n.language as Language) : ""}</td>
-                  <td>{r.valid_to ? formatPeriod(r.valid_to, i18n.language as Language) : ""}</td>
-                  <td>{r.note ?? ""}</td>
-                </>
-              )}
+              <td>{t(`rules.categories.${r.category}`)}</td>
+              <td>
+                {r.conditions.map((c, j) => (
+                  <div key={j}>{t(`rules.fields.${c.field}`)} {t(`rules.ops.${c.op}`)} <code>{c.value}</code></div>
+                ))}
+              </td>
+              <td>{r.valid_from ? formatPeriod(r.valid_from, i18n.language as Language) : ""}</td>
+              <td>{r.valid_to ? formatPeriod(r.valid_to, i18n.language as Language) : ""}</td>
+              <td>{r.note ?? ""}</td>
             </tr>
-          ))}
+          )))}
         </tbody>
       </table></TableBox>
       {editable && (
         <>
           <div className="toolbar">
-            <button type="button" className="secondary" onClick={() => setDraft([...draft, blank()])}>{t("rules.add")}</button>
+            <button type="button" className="secondary" onClick={() => setDraft([...draft, blankRule()])}>{t("rules.add")}</button>
             <label>
               {t("rules.previewMonth")}{" "}
               <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />

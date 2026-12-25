@@ -10,6 +10,7 @@ ended_line_still_invoiced do not move.
 
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.api.portal import Portal
@@ -24,6 +25,11 @@ CATCH_ALL_MOVES = {
     ("matched_vehicle", "routes"): 8,
     ("matched_vehicle", "ax_only"): 7,
 }
+
+
+def _rule(category: str, pattern: str, **more: Any) -> dict[str, Any]:
+    condition = {"field": "3dt_company", "op": "pattern", "value": pattern}
+    return {"category": category, "conditions": [condition], **more}
 
 
 def _published(portal: Portal) -> int:
@@ -67,7 +73,7 @@ def test_previewing_the_current_rules_moves_nothing(portal: Portal) -> None:
 def test_a_catch_all_routes_pattern_moves_the_hand_counted_devices(portal: Portal) -> None:
     run_id = _published(portal)
     with portal.client("billing_manager") as c:
-        rules = _rules(c)["rules"] + [{"category": "routes", "pattern": ".*"}]
+        rules = _rules(c)["rules"] + [_rule("routes", ".*")]
         body = c.post("/api/v1/rules/preview", json={"period": "2026-11", "rules": rules}).json()
     assert body["run_id"] == run_id
     assert _moves(body) == CATCH_ALL_MOVES
@@ -85,9 +91,7 @@ def test_a_catch_all_routes_pattern_moves_the_hand_counted_devices(portal: Porta
 def test_saving_makes_a_new_version_and_leaves_the_old_one(portal: Portal) -> None:
     with portal.client("billing_manager") as c:
         old = _rules(c)
-        rules = old["rules"] + [
-            {"category": "once", "pattern": "^NEW CO$", "valid_from": "2026-12"}
-        ]
+        rules = old["rules"] + [_rule("once", "^NEW CO$", valid_from="2026-12")]
         saved = c.post(
             "/api/v1/rules", json={"base_version": 1, "note": "New Co bills once", "rules": rules}
         )
@@ -98,16 +102,8 @@ def test_saving_makes_a_new_version_and_leaves_the_old_one(portal: Portal) -> No
         versions = c.get("/api/v1/rules/versions").json()
     assert latest["version"] == 2
     assert latest["note"] == "New Co bills once"
-    added = [r for r in latest["rules"] if r["pattern"] == "^NEW CO$"]
-    assert added == [
-        {
-            "category": "once",
-            "pattern": "^NEW CO$",
-            "valid_from": "2026-12",
-            "valid_to": None,
-            "note": None,
-        }
-    ]
+    added = [r for r in latest["rules"] if r["conditions"][0]["value"] == "^NEW CO$"]
+    assert added == [_rule("once", "^NEW CO$", valid_from="2026-12", valid_to=None, note=None)]
     assert [v["version"] for v in versions] == [2, 1]
     assert [a["action"] for a in portal.audit()].count("rules.save") == 1
 
@@ -128,7 +124,7 @@ def test_the_next_run_uses_the_new_version(portal: Portal) -> None:
 def test_an_invalid_pattern_is_refused_with_its_position(portal: Portal) -> None:
     with portal.client("billing_manager") as c:
         rules = _rules(c)["rules"]
-        rules = rules + [{"category": "routes", "pattern": "([unclosed"}]
+        rules = rules + [_rule("routes", "([unclosed")]
         body = {"base_version": 1, "note": "bad", "rules": rules}
         saved = c.post("/api/v1/rules", json=body)
         preview = c.post("/api/v1/rules/preview", json={"period": "2026-11", "rules": rules})
@@ -156,3 +152,72 @@ def test_preview_needs_a_published_run_of_the_month(portal: Portal) -> None:
         rules = _rules(c)["rules"]
         preview = c.post("/api/v1/rules/preview", json={"period": "2026-11", "rules": rules})
     assert preview.status_code == 409
+
+
+def test_the_seeded_rules_read_as_company_conditions(portal: Portal) -> None:
+    with portal.client("auditor") as c:
+        rules = _rules(c)["rules"]
+    for rule in rules:
+        (condition,) = rule["conditions"]
+        assert condition["field"] == "3dt_company"
+        assert condition["op"] == ("is" if rule["category"] == "disregard" else "pattern")
+        assert condition["value"]
+
+
+def test_a_saved_rule_comes_back_with_its_conditions(portal: Portal) -> None:
+    conditions = [
+        {"field": "customer", "op": "is", "value": "ACME"},
+        {"field": "product", "op": "contains", "value": "SFM"},
+    ]
+    with portal.client("billing_manager") as c:
+        old = _rules(c)["rules"]
+        rules = [*old, {"category": "once", "conditions": conditions}]
+        body = {"base_version": 1, "note": "two conditions", "rules": rules}
+        assert c.post("/api/v1/rules", json=body).status_code == 201
+        assert [r["conditions"] for r in _rules(c)["rules"]][-1] == conditions
+        assert c.get("/api/v1/rules", params={"version": 1}).json()["rules"] == old
+    # The version of the portal before this one would read this rule as matching nothing.
+    ((pattern,),) = portal.query("SELECT pattern FROM core.rule WHERE conditions IS NOT NULL")
+    assert pattern == "(?!)"
+
+
+SFM = {"field": "product", "op": "is", "value": "SFM"}
+
+
+def test_a_rule_on_the_product_reaches_the_devices_without_a_match(portal: Portal) -> None:
+    """The moved devices are the unexplained and inactive ones the Devices list has as SFM."""
+    run_id = _published(portal)
+    with portal.client("billing_manager") as c:
+        rules = [*_rules(c)["rules"], {"category": "once", "conditions": [SFM]}]
+        body = c.post("/api/v1/rules/preview", json={"period": "2026-11", "rules": rules}).json()
+    assert body["kpis_after"]["matched"] == body["kpis_before"]["matched"]
+    listed = portal.query(
+        "SELECT outcome, count(*) FROM recon.device_result WHERE run_id = :r"
+        " AND product_info = 'SFM' AND outcome IN ('unexplained', 'inactive_not_billed')"
+        " GROUP BY outcome",
+        r=run_id,
+    )
+    moves = _moves(body)
+    assert listed
+    assert {(o, "once"): n for o, n in listed}.items() <= moves.items()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"category": "once", "conditions": []},
+        {"category": "once", "conditions": [SFM | {"value": "  "}]},
+        {"category": "once", "conditions": [SFM | {"op": "pattern"}]},
+        {"category": "disregard", "conditions": [SFM]},
+        {"category": "disregard", "conditions": [SFM | {"field": "3dt_company", "op": "contains"}]},
+        {"category": "disregard", "conditions": [SFM | {"field": "3dt_company", "value": " "}]},
+    ],
+)
+def test_a_rule_that_cannot_work_is_refused_with_its_number(
+    portal: Portal, bad: dict[str, Any]
+) -> None:
+    with portal.client("billing_manager") as c:
+        body = {"base_version": 1, "note": "bad", "rules": [_rule("once", "X"), bad]}
+        saved = c.post("/api/v1/rules", json=body)
+    assert saved.status_code == 422, saved.text
+    assert saved.json()["title"].startswith("rule 2: ")

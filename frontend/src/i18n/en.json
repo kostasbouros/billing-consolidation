@@ -1178,7 +1178,6 @@
     "version": "Version",
     "oldVersion": "An older version is read-only.",
     "category": "Category",
-    "pattern": "Pattern (regex on the 3DT company)",
     "from": "From",
     "to": "To",
     "note": "Note",
@@ -1206,7 +1205,6 @@
     "movedDevices": "Devices that would move ({{count}})",
     "absent": "Not in the month",
     "categoryOf": "Category of rule {{n}}",
-    "patternOf": "Pattern of rule {{n}}",
     "fromOf": "From month of rule {{n}}",
     "toOf": "To month of rule {{n}}",
     "noteOf": "Note of rule {{n}}",
@@ -1230,7 +1228,30 @@
       "match_pct": "Match %"
     },
     "unsaved": "Unsaved changes",
-    "leaveAsk": "The rule changes are not saved. Leave without saving?"
+    "leaveAsk": "The rule changes are not saved. Leave without saving?",
+    "conditions": "Conditions (all must match)",
+    "addCondition": "Add condition",
+    "addConditionOf": "Add a condition to rule {{n}}",
+    "fieldOf": "Field of condition {{c}} of rule {{n}}",
+    "opOf": "Comparison of condition {{c}} of rule {{n}}",
+    "valueOf": "Value of condition {{c}} of rule {{n}}",
+    "removeConditionOf": "Remove condition {{c}} of rule {{n}}",
+    "fields": {
+      "3dt_company": "3DT company",
+      "customer": "Customer",
+      "product": "Product",
+      "ax_product": "AX product",
+      "service": "3DT service",
+      "unit_group": "Unit group",
+      "tags": "Tags",
+      "unit_status": "Unit status"
+    },
+    "ops": {
+      "is": "is",
+      "contains": "contains",
+      "starts_with": "starts with",
+      "pattern": "matches the pattern (regex)"
+    }
   },
   "mappings": {
     "title": "Mappings",

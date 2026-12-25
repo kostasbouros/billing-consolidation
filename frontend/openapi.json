@@ -1076,6 +1076,47 @@
         "title": "CompareOut",
         "type": "object"
       },
+      "ConditionIo": {
+        "description": "'pattern' is a regular expression, for the 3DT company only; the others ignore case,\naccents and extra spaces.",
+        "properties": {
+          "field": {
+            "enum": [
+              "3dt_company",
+              "customer",
+              "product",
+              "ax_product",
+              "service",
+              "unit_group",
+              "tags",
+              "unit_status"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "is",
+              "contains",
+              "starts_with",
+              "pattern"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 500,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "op",
+          "value"
+        ],
+        "title": "ConditionIo",
+        "type": "object"
+      },
       "ConfirmedOut": {
         "properties": {
           "ax_billing_code": {
@@ -4400,6 +4441,15 @@
             "title": "Category",
             "type": "string"
           },
+          "conditions": {
+            "description": "All must match",
+            "items": {
+              "$ref": "#/components/schemas/ConditionIo"
+            },
+            "maxItems": 10,
+            "title": "Conditions",
+            "type": "array"
+          },
           "note": {
             "anyOf": [
               {
@@ -4411,12 +4461,6 @@
               }
             ],
             "title": "Note"
-          },
-          "pattern": {
-            "maxLength": 500,
-            "minLength": 1,
-            "title": "Pattern",
-            "type": "string"
           },
           "valid_from": {
             "anyOf": [
@@ -4445,7 +4489,7 @@
         },
         "required": [
           "category",
-          "pattern"
+          "conditions"
         ],
         "title": "RuleIo",
         "type": "object"

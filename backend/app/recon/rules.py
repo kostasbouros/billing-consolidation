@@ -112,8 +112,9 @@ def _company(facts: Facts) -> str:
 class Pattern:
     """One rule: a device must meet every condition."""
 
-    tests: tuple[Callable[[Facts], bool], ...]
     category: Category
+    conditions: tuple[Condition, ...]
+    tests: tuple[Callable[[Facts], bool], ...] = field(compare=False, repr=False)
     valid_from: Period | None = None
     valid_to: Period | None = None
 
@@ -128,7 +129,8 @@ class Pattern:
     ) -> "Pattern":
         if not conditions:
             raise ValueError("a rule has no condition")
-        return cls(tuple(_test(c, category) for c in conditions), category, valid_from, valid_to)
+        tests = tuple(_test(c, category) for c in conditions)
+        return cls(category, tuple(conditions), tests, valid_from, valid_to)
 
     @classmethod
     def compile(
@@ -206,10 +208,26 @@ def read_rule_files(directory: Path) -> list[RuleEntry]:
     ]
 
 
+def _disregarded(entry: RuleEntry) -> str:
+    """An exact company name, as its lines are dropped before a device has any other field."""
+    if entry.conditions:
+        if len(entry.conditions) != 1 or (entry.conditions[0].field, entry.conditions[0].op) != (
+            COMPANY,
+            "is",
+        ):
+            raise ValueError(f"{entry.source}: a disregarded company is one exact 3DT company")
+        name = entry.conditions[0].value.strip()
+    else:
+        name = entry.text
+    if not name:
+        raise ValueError(f"{entry.source}: a condition has an empty value")
+    return name.upper()
+
+
 def build_rule_set(entries: list[RuleEntry]) -> RuleSet:
-    """An invalid regex raises ValueError naming where the entry came from."""
+    """A rule that cannot work raises ValueError naming where the entry came from."""
     ordered = sorted(entries, key=lambda e: e.position)
-    disregarded = frozenset(e.text.upper() for e in ordered if e.category == DISREGARD)
+    disregarded = frozenset(_disregarded(e) for e in ordered if e.category == DISREGARD)
     patterns: dict[Category, tuple[Pattern, ...]] = {}
     for category in Category:
         compiled: list[Pattern] = []

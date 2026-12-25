@@ -13,7 +13,7 @@ const MANAGER = { ...ME_ADMIN, id: 4, permissions: ["rules:read", "rules:edit", 
 const ANALYST = { ...ME_ADMIN, id: 5, permissions: ["rules:read", "mappings:read", "mappings:edit"] };
 const RULES = {
   version: 3, note: "x", created_by: 1, created_at: "2026-12-20T10:00:00Z",
-  rules: [{ category: "routes", pattern: "^ROUTE", valid_from: null, valid_to: null, note: null }],
+  rules: [{ category: "routes", conditions: [{ field: "3dt_company", op: "pattern", value: "^ROUTE" }], valid_from: null, valid_to: null, note: null }],
 };
 const VERSIONS = [
   { version: 3, note: "x", created_by: 1, created_at: "2026-12-20T10:00:00Z" },
@@ -50,7 +50,7 @@ test("save stays off until the draft as it is now has been previewed", async () 
   const api = rulesApi();
   openAt("/rules?period=2026-11");
   fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
-  fireEvent.change(screen.getByLabelText("Pattern of rule 2"), { target: { value: "^NEW" } });
+  fireEvent.change(screen.getByLabelText("Value of condition 1 of rule 2"), { target: { value: "^NEW" } });
   fireEvent.change(screen.getByLabelText("What changed"), { target: { value: "New routes customer" } });
   const save = screen.getByRole("button", { name: "Save as new version" });
   expect(save).toHaveProperty("disabled", true);
@@ -66,7 +66,7 @@ test("save stays off until the draft as it is now has been previewed", async () 
   expect(sent.rules).toHaveLength(2);
 
   // Changing the draft after the preview turns save off again.
-  fireEvent.change(screen.getByLabelText("Pattern of rule 2"), { target: { value: "^NEWER" } });
+  fireEvent.change(screen.getByLabelText("Value of condition 1 of rule 2"), { target: { value: "^NEWER" } });
   expect(save).toHaveProperty("disabled", true);
   fireEvent.click(screen.getByRole("button", { name: "Preview" }));
   await waitFor(() => expect(save).toHaveProperty("disabled", false));
@@ -92,6 +92,89 @@ test("without rules:edit the rules are read-only", async () => {
   await screen.findByText("^ROUTE");
   expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
   expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+const RUNS = [{ id: 12, period: "2026-11", status: "published", integrity_ok: true }];
+const previewed = (api: ReturnType<typeof fakeApi>) =>
+  (api.calls.find((c) => c.path === "/api/v1/rules/preview")?.body as { rules: { category: string; conditions: unknown[] }[] }).rules;
+
+test("the preview sends the field, comparison and value picked", async () => {
+  const api = rulesApi();
+  openAt("/rules?period=2026-11");
+  fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
+  fireEvent.change(screen.getByLabelText("Category of rule 2"), { target: { value: "once" } });
+  fireEvent.change(screen.getByLabelText("Field of condition 1 of rule 2"), { target: { value: "customer" } });
+  fireEvent.change(screen.getByLabelText("Comparison of condition 1 of rule 2"), { target: { value: "is" } });
+  fireEvent.change(screen.getByLabelText("Value of condition 1 of rule 2"), { target: { value: "G4S Kenya Limited" } });
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+  await screen.findByRole("region", { name: "Preview" });
+  expect(previewed(api)[1]).toMatchObject({
+    category: "once", conditions: [{ field: "customer", op: "is", value: "G4S Kenya Limited" }],
+  });
+  // The rule from before is sent as it came.
+  expect(previewed(api)[0]).toEqual(RULES.rules[0]);
+});
+
+test("a second condition can be added and removed, but not the only one", async () => {
+  rulesApi();
+  openAt("/rules");
+  await screen.findByLabelText("Value of condition 1 of rule 1");
+  expect(screen.queryByRole("button", { name: "Remove condition 1 of rule 1" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Add a condition to rule 1" }));
+  fireEvent.change(screen.getByLabelText("Value of condition 2 of rule 1"), { target: { value: "second" } });
+  fireEvent.click(screen.getByRole("button", { name: "Remove condition 1 of rule 1" }));
+  expect((screen.getByLabelText("Value of condition 1 of rule 1") as HTMLInputElement).value).toBe("second");
+  expect(screen.queryByLabelText("Value of condition 2 of rule 1")).toBeNull();
+});
+
+const options = (label: string) => [...(screen.getByLabelText(label) as HTMLSelectElement).options].map((o) => o.value);
+
+test("a pattern is offered for the 3DT company only", async () => {
+  rulesApi();
+  openAt("/rules");
+  const field = await screen.findByLabelText("Field of condition 1 of rule 1");
+  expect(options("Comparison of condition 1 of rule 1")).toContain("pattern");
+  fireEvent.change(field, { target: { value: "customer" } });
+  expect((screen.getByLabelText("Comparison of condition 1 of rule 1") as HTMLSelectElement).value).toBe("is");
+  expect(options("Comparison of condition 1 of rule 1")).toEqual(["is", "contains", "starts_with"]);
+});
+
+test("a disregarded company is one exact 3DT company", async () => {
+  const api = rulesApi();
+  openAt("/rules?period=2026-11");
+  fireEvent.click(await screen.findByRole("button", { name: "Add a condition to rule 1" }));
+  fireEvent.change(screen.getByLabelText("Category of rule 1"), { target: { value: "disregard" } });
+  expect(options("Field of condition 1 of rule 1")).toEqual(["3dt_company"]);
+  expect(options("Comparison of condition 1 of rule 1")).toEqual(["is"]);
+  expect(screen.queryByRole("button", { name: "Add a condition to rule 1" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+  await screen.findByRole("region", { name: "Preview" });
+  expect(previewed(api)[0]!.conditions).toEqual([{ field: "3dt_company", op: "is", value: "^ROUTE" }]);
+});
+
+test("the value box suggests the customers of the preview month, by name", async () => {
+  const api = rulesApi({
+    "GET /api/v1/runs": { status: 200, body: { items: RUNS, next_cursor: null } },
+    "POST /api/v1/runs/12/filter-values": { status: 200, body: {
+      values: [{ key: "C1", label: "G4S Kenya Limited", devices: 90 }], more: false, blank: 0 } },
+  });
+  openAt("/rules?period=2026-11");
+  fireEvent.change(await screen.findByLabelText("Field of condition 1 of rule 1"), { target: { value: "customer" } });
+  const value = screen.getByLabelText("Value of condition 1 of rule 1") as HTMLInputElement;
+  fireEvent.focus(value);
+  fireEvent.change(value, { target: { value: "kenya" } });
+  await waitFor(() => expect([...(value.list?.options ?? [])].map((o) => o.value)).toEqual(["G4S Kenya Limited"]));
+  expect(api.calls.filter((c) => c.path.endsWith("/filter-values")).at(-1)?.body).toEqual({ dimension: "customer", search: "kenya" });
+});
+
+test("without a published run the value can still be typed", async () => {
+  const api = rulesApi({ "GET /api/v1/runs": { status: 200, body: { items: [], next_cursor: null } } });
+  openAt("/rules?period=2026-11");
+  const value = await screen.findByLabelText("Value of condition 1 of rule 1") as HTMLInputElement;
+  fireEvent.focus(value);
+  fireEvent.change(value, { target: { value: "x" } });
+  expect(value.value).toBe("x");
+  expect(api.calls.some((c) => c.path.endsWith("/filter-values"))).toBe(false);
 });
 
 const QUEUE = {
@@ -147,7 +230,7 @@ test("a changed draft says it is not saved, and leaving asks: No stays with the 
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);
   openAt("/rules");
-  const pattern = await screen.findByLabelText("Pattern of rule 1");
+  const pattern = await screen.findByLabelText("Value of condition 1 of rule 1");
   expect(screen.queryByText("Unsaved changes")).toBeNull();
   fireEvent.change(pattern, { target: { value: "^CHANGED" } });
   expect(screen.getByText("Unsaved changes")).toBeTruthy();
@@ -159,12 +242,12 @@ test("a changed draft says it is not saved, and leaving asks: No stays with the 
   leave();
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(window.location.hash).toBe("#/rules");
-  expect((screen.getByLabelText("Pattern of rule 1") as HTMLInputElement).value).toBe("^CHANGED");
+  expect((screen.getByLabelText("Value of condition 1 of rule 1") as HTMLInputElement).value).toBe("^CHANGED");
 
   confirm.mockReturnValue(true);
   leave();
   expect(window.location.hash).toBe("#/rules/mappings");
-  expect(screen.queryByLabelText("Pattern of rule 1")).toBeNull();
+  expect(screen.queryByLabelText("Value of condition 1 of rule 1")).toBeNull();
 });
 
 test("an unchanged rule list lets you leave without a question", async () => {
@@ -172,11 +255,11 @@ test("an unchanged rule list lets you leave without a question", async () => {
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);
   openAt("/rules");
-  await screen.findByLabelText("Pattern of rule 1");
+  await screen.findByLabelText("Value of condition 1 of rule 1");
   window.history.pushState(null, "", "/#/rules/mappings");
   act(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
   expect(confirm).not.toHaveBeenCalled();
-  expect(screen.queryByLabelText("Pattern of rule 1")).toBeNull();
+  expect(screen.queryByLabelText("Value of condition 1 of rule 1")).toBeNull();
 });
 
 test("mappings: both tables sort by a header", async () => {

@@ -184,6 +184,8 @@ class Rule(IdTimestamps, Base):
     position: Mapped[int] = mapped_column(Integer)
     pattern: Mapped[str] = mapped_column(Text)
     field: Mapped[str] = mapped_column(Text, server_default=text("'3dt_company'"))
+    # [{field, op, value}]; NULL: only `pattern`, tested on the 3DT company (app.db.reference)
+    conditions: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB(none_as_null=True))
     valid_from: Mapped[date | None] = mapped_column(Date)
     valid_to: Mapped[date | None] = mapped_column(Date)
     note: Mapped[str | None] = mapped_column(Text)
