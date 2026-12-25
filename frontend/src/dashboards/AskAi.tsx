@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import type { Start } from "./Gallery";
+import { useCategories } from "../rules/categories";
 import { START } from "./layout";
 import { PARTS, NUMBER, WIDE } from "./ready";
 import { FROM_FILES, type Registry } from "./registry";
 import { ValuePicker, isLooked } from "./ValuePicker";
-import { FilterLine, dimensionName, widgetName } from "./widgets/common";
+import { FilterLine, dimensionName, useValueName, widgetName } from "./widgets/common";
 
 type Answer = components["schemas"]["ProposalOut"];
 type Proposed = Answer["widgets"][number];
@@ -112,9 +113,10 @@ export function AskAi({ registry, run, onAdd, pollMs = 1500 }: {
         <>
           <ul aria-label={t("dashboards.ask.proposed")}>
             {widgets.map((w, i) => {
-              // A settled name is shown as the customer's name, not as its key.
+              // A settled name is shown as the customer's name, not as its key. A category's key
+              // stays: FilterLine names it in the interface's language.
               const labels = Object.fromEntries(w.names.flatMap((n) =>
-                n.options.filter((o) => o.key === n.key).map((o) => [n.dimension, o.label])));
+                n.options.filter((o) => o.key === n.key).map((o) => [n.dimension, n.dimension === "category" ? o.key : o.label])));
               const shown = { ...w, id: "", x: 0, y: 0, w: 0, h: 0,
                 config: { ...w.config, filters: { ...(w.config.filters as object), ...labels } } };
               return (
@@ -156,13 +158,18 @@ export function AskAi({ registry, run, onAdd, pollMs = 1500 }: {
 /** A name of the request that fits several values of the run, or none: the reader says which. */
 function Unsettled({ name, measure, run, value, onPick }: { name: Name; measure?: string; run: number; value: string | null; onPick: (key: string | null) => void }) {
   const { t } = useTranslation();
+  const named = useValueName();
+  const own = useCategories();
   const dimension = dimensionName(t, name.dimension);
-  if (name.options.length && !name.more) {
+  // The user's own categories are few and known here, so all of them are offered, also those with no
+  // device in this month; the search box of the other dimensions knows only this month's values.
+  const options = name.dimension === "category" && (name.more || !name.options.length) ? own.choices(value) : name.more ? [] : name.options;
+  if (options.length) {
     return (
       <label>{t("dashboards.ask.which", { dimension, text: name.text })}
         <select value={value ?? ""} onChange={(e) => onPick(e.target.value || null)}>
           <option value="">{t("dashboards.ask.choose")}</option>
-          {name.options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+          {options.map((o) => <option key={o.key} value={o.key}>{named(name.dimension, o.key, o.label)}</option>)}
         </select>
       </label>
     );

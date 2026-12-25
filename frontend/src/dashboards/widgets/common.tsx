@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { DIMENSIONS, isColumn } from "../../route";
+import { useCategories } from "../../rules/categories";
 import type { Widget } from "../api";
 import { widgetHref } from "../drill";
 
@@ -36,11 +37,12 @@ export function dimensionName(t: TFunction, key: string): string {
 /** The widget's own filters in words, e.g. "Customer 542655552 · Region Greece". */
 export function FilterLine({ widget }: { widget: Widget }) {
   const { t } = useTranslation();
+  const named = useValueName();
   const filters = (widget.config?.filters ?? {}) as Record<string, unknown>;
   // In the catalogue's order, whatever order they were saved in.
   const parts = [...DIMENSIONS, ...Object.keys(filters).filter(isColumn).sort()].flatMap((k) => {
     const v = filters[k];
-    return typeof v === "string" && v !== "" ? [`${dimensionName(t, k)} ${valueName(t, k, v)}`] : [];
+    return typeof v === "string" && v !== "" ? [`${dimensionName(t, k)} ${named(k, v)}`] : [];
   });
   const blank = (widget.config?.blank ?? []) as string[];
   parts.push(...blank.map((b) => `${dimensionName(t, b)} ${t("dashboards.measured.blank")}`));
@@ -53,6 +55,15 @@ export function valueName(t: (key: string) => string, dimension: string, value: 
     return t(`dashboards.${dimension}.${value}`);
   }
   return value;
+}
+
+/** valueName(), and a category users made by its name: the server sends its key. `label` is the
+ * server's own name for the value, such as a customer's. */
+export function useValueName() {
+  const { t } = useTranslation();
+  const own = useCategories();
+  return (dimension: string, value: string, label?: string | null) =>
+    dimension === "category" ? own.label(value) : valueName(t, dimension, label ?? value);
 }
 
 /** What a widget is called on screen: a KPI card by its KPI, a measure by its own title or by what

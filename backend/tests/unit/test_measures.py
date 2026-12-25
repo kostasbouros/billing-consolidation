@@ -34,7 +34,7 @@ APPROVED = {
 
 def test_the_registry_holds_the_measures_of_adr_0012() -> None:
     assert set(MEASURES) == APPROVED
-    assert len(DIMENSIONS) == 8
+    assert len(DIMENSIONS) == 9  # the eight, and the category of ADR 0016
 
 
 def test_a_measure_that_fixes_the_outcome_neither_splits_nor_filters_by_it() -> None:
@@ -144,3 +144,10 @@ def test_every_measure_has_a_name_and_a_definition(lang: str) -> None:
         assert texts["measure"].get(key), key
     for key in DIMENSIONS:
         assert texts["dimension"].get(key), key
+
+
+def test_a_category_splits_and_filters_devices_but_not_connections() -> None:
+    assert "category" in MEASURES["devices"].breakdowns
+    assert "category" in MEASURES["match_pct"].filters
+    assert "category" not in MEASURES["connections"].splits
+    assert "category" not in MEASURES["subscriptions"].takes

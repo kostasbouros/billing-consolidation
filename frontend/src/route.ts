@@ -9,13 +9,13 @@ export type Screen = (typeof SCREENS)[number];
 
 /** The dashboard catalogue's filter dimensions (slice 1), in the order an address lists them. */
 export const DIMENSIONS = [
-  "customer", "company", "product", "service", "region", "business_line", "unit_status", "outcome",
+  "customer", "company", "product", "service", "region", "business_line", "unit_status", "outcome", "category",
 ] as const;
 
 /** What an address may filter by: a typed device ID, the dimensions, the group of an unexplained
- * device, the category users made, and "mark" (set by hand). The Devices screen applies "device" and "mark" itself, to the
+ * device, and "mark" (set by hand). The Devices screen applies "device" and "mark" itself, to the
  * rows it has loaded. */
-const FILTERS = ["device", ...DIMENSIONS, "unexplained_group", "category", "mark"] as const;
+const FILTERS = ["device", ...DIMENSIONS, "unexplained_group", "mark"] as const;
 
 /** The dimensions a device can have no value for. In the address "blank" repeats
  * ("blank=product&blank=region"); in a route's filters it is one text, "product,region". */

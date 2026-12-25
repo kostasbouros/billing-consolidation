@@ -70,6 +70,9 @@ add, so the previous version still runs on the upgraded schema while the new one
 Migration 0021 (own categories) cannot be downgraded while a rule or a result uses an own category; to go back
 after that, restore the backup.
 
+Migration 0022 adds the category to the Power BI views, as last columns, and the view `reporting.rule_category`;
+reports made before keep working.
+
 ## 4. Backups
 
 Add both jobs to root's crontab (`sudo crontab -e`):

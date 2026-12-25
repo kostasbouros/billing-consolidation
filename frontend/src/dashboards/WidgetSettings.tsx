@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useCategories } from "../rules/categories";
 import type { Widget, WidgetType } from "./api";
 import { settingsShape } from "./schema";
 import { ValuePicker, isLooked } from "./ValuePicker";
@@ -12,6 +13,7 @@ export function WidgetSettings({ widget, type, name, picker = false, run, onAppl
   picker?: boolean; run?: number; widget: Widget; type: WidgetType; name: string; onApply: (config: Record<string, unknown>) => void; onCancel: () => void;
 }) {
   const { t } = useTranslation();
+  const own = useCategories();
   const shape = settingsShape(type);
   const config = widget.config ?? {};
   const [kpi, setKpi] = useState(String(config.kpi ?? shape.kpis?.[0] ?? ""));
@@ -47,7 +49,14 @@ export function WidgetSettings({ widget, type, name, picker = false, run, onAppl
           <input type="number" min={shape.count.min} max={shape.count.max} value={count} onChange={(e) => setCount(e.target.value)} />
         </label>
       )}
-      {shape.filters.map(({ dimension, values }) => picker && isLooked(dimension) ? (
+      {shape.filters.map(({ dimension, values }) => dimension === "category" ? (own.known.length > 0 || filters.category) && (
+        <label key={dimension}>{t("dashboards.dimension.category")}
+          <select value={filters.category ?? ""} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
+            <option value="">{t("dashboards.edit.any")}</option>
+            {own.choices(filters.category || null).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+          </select>
+        </label>
+      ) : picker && isLooked(dimension) ? (
         <ValuePicker key={dimension} dimension={dimension} run={run} value={filters[dimension] || null} blank={false}
           onPick={(v) => setFilters({ ...filters, [dimension]: v ?? "" })} />
       ) : (

@@ -27,6 +27,7 @@ Dimension = Literal[
     "business_line",
     "unit_status",
     "outcome",
+    "category",
 ]
 
 
@@ -52,6 +53,7 @@ DIMENSIONS: dict[str, Dim] = {
         Dim("business_line", True, ("41", "49")),
         Dim("unit_status", False, get_args(UnitStatus)),
         Dim("outcome", False, get_args(OutcomeName)),
+        Dim("category", False, None),  # one that users made (ADR 0016)
     )
 }
 # Everything a count can be split or filtered by; Measure.splits and .takes say which it allows.

@@ -7,7 +7,7 @@ engine's names), and columns the engine does not produce stay as headers with em
 """
 
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from openpyxl import Workbook
@@ -40,6 +40,7 @@ BY_CUSTOMER = [
     "td_only_silent_90d",
     "gap_3dT_minus_AX",
     "flag",
+    "own_category",
 ]
 DEVICE_DETAIL = [
     "IMEI/SERIAL",
@@ -61,9 +62,13 @@ DEVICE_DETAIL = [
     "days_silent",
     "probable_swap",
     "review2",
+    "category",
 ]
 PROBABLE_SWAPS = ["k_3dT", "unit", "td_co", "k_AX", "veh_AX", "ax_cust_AX", "p_td"]
 CUSTOMER_NAME_MAP = ["td_co", "ax_cust", "n"]
+# A category users made sits beside the outcome (ADR 0016), so here every outcome is counted, the
+# one left out of the figures too: for all regions, Total is what the Devices screen lists for it.
+BY_CATEGORY = ["category", *(o.value for o in Outcome), "Total"]
 GAP_FLAGS = {"3dt_bills_more", "ax_bills_more", "same_count_different_units"}
 Key = tuple[str, bool]
 
@@ -135,6 +140,9 @@ def _summary(
             )
         else:
             rows.append([f"{outcome.value} (3DT devices)", on_td[outcome]])
+        if outcome is Outcome.OWN_CATEGORY:  # from Unexplained and from AX only
+            on_ax = sum(d.outcome is outcome and not d.on_invoice for d in devices)
+            rows.append([f"{outcome.value} (AX devices)", on_ax])
     rows += [
         ["Probable device swaps (devices)", sum(d.probable_swap for d in devices)],
         [
@@ -201,12 +209,22 @@ def _by_customer(devices: Sequence[DeviceResult], silent: int) -> list[Any]:
                 ),
                 c.gap,
                 c.flag,
+                o.get(Outcome.OWN_CATEGORY, 0),
             ]
         )
     return sorted(rows, key=lambda r: (-r[4], -r[10], str(r[0])))
 
 
-def _device_detail(devices: Sequence[DeviceResult]) -> list[Any]:
+def _by_category(devices: Sequence[DeviceResult], names: Mapping[str, str]) -> list[Any]:
+    counts: dict[str, Counter[Outcome]] = {}
+    for d in devices:
+        if d.category is not None:
+            counts.setdefault(d.category, Counter())[d.outcome] += 1
+    rows = [[names[k], *(n[o] for o in Outcome), n.total()] for k, n in counts.items()]
+    return sorted(rows, key=lambda r: str(r[0]))
+
+
+def _device_detail(devices: Sequence[DeviceResult], categories: Mapping[str, str]) -> list[Any]:
     names = _names(devices)
     rows = [
         [
@@ -229,6 +247,7 @@ def _device_detail(devices: Sequence[DeviceResult]) -> list[Any]:
             d.last_data_days,
             d.probable_swap,
             d.review_reason,
+            None if d.category is None else categories[d.category],
         ]
         for d in devices
     ]
@@ -271,18 +290,24 @@ def _name_map(devices: Sequence[DeviceResult]) -> list[Any]:
 
 
 def build_workbook(
-    devices: Iterable[DeviceResult], *, period: Period, region: str, silent_unit_days: int
+    devices: Iterable[DeviceResult],
+    *,
+    period: Period,
+    region: str,
+    silent_unit_days: int,
+    category_names: Mapping[str, str],
 ) -> Workbook:
-    """region: greece, international or all."""
+    """region: greece, international or all. category_names: of the users' categories, by key."""
     kept = _kept(devices, region)
     counted = [d for d in kept if d.outcome is not LEFT_OUT]
     sheets: list[tuple[str, list[str], list[Any]]] = [
         ("Summary", SUMMARY, _summary(kept, period, region, silent_unit_days)),
         ("By region", BY_REGION, _by_region(counted)),
         ("By customer", BY_CUSTOMER, _by_customer(counted, silent_unit_days)),
-        ("Device detail", DEVICE_DETAIL, _device_detail(kept)),
+        ("Device detail", DEVICE_DETAIL, _device_detail(kept, category_names)),
         ("Probable swaps", PROBABLE_SWAPS, _probable_swaps(kept)),
         ("Customer name map", CUSTOMER_NAME_MAP, _name_map(kept)),
+        ("By category", BY_CATEGORY, _by_category(kept, category_names)),
     ]
     book = Workbook()
     book.remove(book.active)
