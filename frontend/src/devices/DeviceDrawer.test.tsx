@@ -70,3 +70,18 @@ test("a device with a live case links to it; without one, nothing is shown", asy
   await screen.findByText("November 2026");
   expect(screen.queryByRole("link", { name: /Review case/ })).toBeNull();
 });
+
+test("the review reason is in words, and AX says when it has the device without charging it", () => {
+  fakeApi({ "GET /api/v1/devices/DEV1/history": { status: 200, body: HISTORY } });
+  render(<DeviceDrawer device={{ ...D, outcome: "unexplained", on_ax: false, review_reason: "ax_line_not_charged" }} onClose={() => {}} />);
+  expect(screen.getByText("Review reason: AX has this serial only on lines it does not charge")).toBeTruthy();
+  const ax = screen.getByRole("region", { name: "AX" });
+  expect(within(ax).getByText("Only on lines that are not charged")).toBeTruthy();
+});
+
+test("an inactive device that AX does not bill says that nothing needs to be done", () => {
+  fakeApi({ "GET /api/v1/devices/DEV1/history": { status: 200, body: HISTORY } });
+  render(<DeviceDrawer device={{ ...D, outcome: "inactive_not_billed", on_ax: false, unit_status: "Inactive" }} onClose={() => {}} />);
+  expect(screen.getByText(/^Inactive, not billed/)).toBeTruthy();
+  expect(screen.getByText(/No follow-up is needed/)).toBeTruthy();
+});

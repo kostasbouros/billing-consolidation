@@ -37,7 +37,7 @@ def test_the_views_show_a_published_month(portal: Portal, db_url: str) -> None:
     customers = _as_reporting(db_url, "SELECT count(*) FROM reporting.customer_month")
     cases = _as_reporting(db_url, "SELECT count(*) FROM reporting.review_case")
 
-    assert [(str(p), td, m) for p, td, m in kpi] == [("2026-11-01", 169, 97)]  # EXPECTED.md
+    assert [(str(p), td, m) for p, td, m in kpi] == [("2026-11-01", 157, 97)]  # EXPECTED.md
     assert devices[0][0] == portal.query("SELECT count(*) FROM recon.device_result")[0][0]
     assert customers[0][0] == portal.query("SELECT count(*) FROM recon.customer_result")[0][0]
     assert cases[0][0] == portal.query("SELECT count(*) FROM core.review_case")[0][0]

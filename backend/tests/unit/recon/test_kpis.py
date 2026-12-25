@@ -22,3 +22,14 @@ def test_no_3dt_devices_gives_zero_match_and_counts_only_active_lines_without_se
     assert values["match_pct"] == 0.0
     assert values["td_units"] == 0
     assert values["ax_vehicles_without_serial"] == 2
+
+
+def test_inactive_unbilled_devices_are_in_no_figure() -> None:
+    devices = [
+        DeviceResult("A", Outcome.MATCHED_ID, on_invoice=True, on_ax=True),
+        _unexplained("B", 1),
+        DeviceResult("C", Outcome.INACTIVE_NOT_BILLED, on_invoice=True, last_data_days=500),
+    ]
+    values = kpis(Reconciliation(NOV, devices, customers=roll_up(devices)), [], 90)
+    assert (values["td_units"], values["td_only"], values["match_pct"]) == (2, 1, 50.0)
+    assert values["td_only_silent_90d"] == 0

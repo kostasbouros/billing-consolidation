@@ -125,7 +125,7 @@ def test_the_session_length_is_read_from_the_table(portal: Portal) -> None:
 
 
 def test_the_next_run_reads_the_silent_unit_days(portal: Portal) -> None:
-    # Worked by hand from the definition (fixtures/EXPECTED.md): with 90 days, 7 unexplained
+    # Worked by hand from the definition (fixtures/EXPECTED.md): with 90 days, 2 unexplained
     # devices are silent; no listing row says more than 36500 days (100 years) ago, so none is.
     with portal.client("administrator") as c:
         _, etag = item(c, "silent_unit_days")

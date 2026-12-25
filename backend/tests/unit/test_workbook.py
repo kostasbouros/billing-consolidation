@@ -20,7 +20,8 @@ HEADERS = json.loads(
         encoding="utf-8"
     )
 )
-OUTCOMES = [o.value for o in Outcome]
+# Every outcome but the one that no figure counts (ADR 0015).
+OUTCOMES = [o.value for o in Outcome if o is not Outcome.INACTIVE_NOT_BILLED]
 
 
 def _device(key: str, outcome: Outcome, **kw: Any) -> DeviceResult:
@@ -205,3 +206,22 @@ def test_text_that_looks_like_a_formula_stays_text() -> None:
     book = _build([evil])
     cell = next(c for c in book["Device detail"][2] if c.value == "=1+1")
     assert cell.data_type == "s"
+
+
+def test_an_inactive_unbilled_device_is_only_a_detail_row_and_one_summary_line() -> None:
+    left_out = _device(
+        "D8",
+        Outcome.INACTIVE_NOT_BILLED,
+        on_invoice=True,
+        customer_id="ACME",
+        td_region="international",
+        td_company="ACME",
+        unit_status="Inactive",
+    )
+    book = _build([*DEVICES, left_out])
+    for sheet in ("By region", "By customer", "Probable swaps", "Customer name map"):
+        assert _rows(book, sheet) == _rows(_build(), sheet), sheet
+    summary = {row[0]: row[1] for row in _rows(book, "Summary")[1:]}
+    assert summary["3DT invoiced devices"] == 4
+    assert summary["inactive_not_billed (on the 3DT invoice, left out of every figure)"] == 1
+    assert "D8" in {row[0] for row in _rows(book, "Device detail")[1:]}

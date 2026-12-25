@@ -16,7 +16,7 @@ def test_published_totals_count_the_rows_and_carry_the_kpis(portal: Portal) -> N
     month = out["2026-11"]
     # Rows counted from device_result agree with the totals the run stored.
     assert month["device_rows"] == month["totals"]["outcomes"]
-    assert month["kpi"]["td_units"] == "169"  # tests/fixtures/EXPECTED.md, Phase 4
+    assert month["kpi"]["td_units"] == "157"  # tests/fixtures/EXPECTED.md, Phase 4
     assert month["customer_rows"] == month["totals"]["customers"]
 
 

@@ -3,7 +3,9 @@
 from datetime import date
 from typing import Any
 
-from app.recon.engine import ActiveFinding, Outcome, Reconciliation, reconcile
+import pytest
+
+from app.recon.engine import ActiveFinding, Outcome, Reconciliation, check_integrity, reconcile
 from app.recon.rules import RuleSet
 from tests.unit.recon.rows import (
     NO_CHARGE,
@@ -110,6 +112,66 @@ def test_g4s_internal_wins_over_a_rule_and_rules_go_in_plan_order() -> None:
     assert finding(result) == {"1": ActiveFinding.G4S_INTERNAL, "2": ActiveFinding.ROUTES}
 
 
-def test_unexplained_outcome_is_unchanged_by_unit_data() -> None:
+def test_an_active_unit_with_no_ax_line_stays_unexplained() -> None:
     result = run([inv("1")], [], [unit("1")])
     assert result.devices[0].outcome is Outcome.UNEXPLAINED
+
+
+def test_an_inactive_unit_that_ax_does_not_bill_has_its_own_outcome() -> None:
+    result = run([inv("1")], [], [unit("1", " Inactive ")])
+    (device,) = result.devices
+    assert device.outcome is Outcome.INACTIVE_NOT_BILLED
+    assert device.on_invoice
+    assert device.unexplained_group is None
+
+
+def test_a_unit_that_is_not_in_the_listing_stays_unexplained() -> None:
+    assert run([inv("1")], [], []).devices[0].outcome is Outcome.UNEXPLAINED
+
+
+@pytest.mark.parametrize(
+    ("line", "ax_line", "outcome"),
+    [
+        (inv("1"), ax("1"), Outcome.MATCHED_ID),
+        (inv("1"), ax("1", end=date(2026, 10, 31)), Outcome.ENDED_LINE_STILL_INVOICED),
+        (inv("1"), ax("1", start=date(2026, 12, 1)), Outcome.UNEXPLAINED),
+        (inv("1", unit="IKA-1234"), ax(None, vehicle="IKA-1234"), Outcome.MATCHED_VEHICLE),
+        (inv("1", company="XPO"), ax("9"), Outcome.ROUTES),
+    ],
+)
+def test_an_inactive_unit_that_something_else_explains_keeps_that_outcome(
+    line: Any, ax_line: Any, outcome: Outcome
+) -> None:
+    result = run([line], [ax_line], [unit("1", "Inactive")], rules(routes="^XPO"))
+    assert {d.device_key: d.outcome for d in result.devices}["1"] is outcome
+
+
+def test_an_inactive_unbilled_unit_is_left_out_of_the_customer_rows_and_integrity_passes() -> None:
+    result = run(
+        [inv("1", company="BOTH"), inv("2", company="BOTH"), inv("3", company="ONLY INACTIVE")],
+        [],
+        [unit("1", "Inactive"), unit("2"), unit("3", "Inactive")],
+    )
+    (row,) = result.customers
+    assert (row.customer_id, row.td_devices, row.gap) == ("BOTH", 1, 1)
+    assert row.outcomes == {Outcome.UNEXPLAINED: 1}
+    report = check_integrity(result)
+    assert report.passed, report.failures
+
+
+def test_an_inactive_unbilled_unit_is_not_flagged_as_a_probable_swap() -> None:
+    # The plates agree but the vehicle keys do not, so this is a swap and not a vehicle match.
+    result = run(
+        [inv("1", unit="IKA-1234 VAN")],
+        [ax("2", vehicle="IKA-1234")],
+        [unit("1", "Inactive")],
+    )
+    swaps = {d.device_key: d.probable_swap for d in result.devices}
+    assert swaps == {"1": False, "2": True}
+
+
+@pytest.mark.parametrize("status", ["Active", "Inactive"])
+def test_a_device_only_on_lines_ax_does_not_charge_says_so(status: str) -> None:
+    result = run([inv("1"), inv("2")], [ax("1", charge=NO_CHARGE)], [unit("1", status)])
+    reasons = {d.device_key: d.review_reason for d in result.devices}
+    assert reasons == {"1": "ax_line_not_charged", "2": None}

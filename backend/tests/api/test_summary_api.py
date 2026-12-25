@@ -71,7 +71,7 @@ def test_a_summary_is_written_from_counts_only_and_shown_to_everyone(portal: Por
     sent = json.loads(facts_json)
     assert lang == "el"
     assert sent["period"] == "2026-11"
-    assert sent["kpis"]["td_units"] == 169  # tests/fixtures/EXPECTED.md, Phase 4
+    assert sent["kpis"]["td_units"] == 157  # tests/fixtures/EXPECTED.md, Phase 4
     assert sent["previous"] is None
     # Nothing that identifies a device, a vehicle or a customer leaves the portal.
     keys = portal.query("SELECT device_key FROM recon.device_result LIMIT 50")

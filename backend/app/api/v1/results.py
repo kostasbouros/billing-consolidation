@@ -135,7 +135,8 @@ class CustomerOut(BaseModel):
 
     @classmethod
     def of(cls, c: CustomerResult, name: str) -> "CustomerOut":
-        names: tuple[str, ...] = get_args(OutcomeName)
+        # An inactive device that AX does not bill is in no customer row (ADR 0015).
+        names = [o for o in get_args(OutcomeName) if o != "inactive_not_billed"]
         return cls(
             customer_key=c.customer_key,
             customer_from_ax=c.customer_from_ax,

@@ -2717,7 +2717,8 @@
                   "once",
                   "ended_line_still_invoiced",
                   "unexplained",
-                  "ax_only"
+                  "ax_only",
+                  "inactive_not_billed"
                 ],
                 "type": "string"
               },
@@ -11199,7 +11200,8 @@
                     "once",
                     "ended_line_still_invoiced",
                     "unexplained",
-                    "ax_only"
+                    "ax_only",
+                    "inactive_not_billed"
                   ],
                   "type": "string"
                 },
@@ -11227,7 +11229,8 @@
                     "once",
                     "ended_line_still_invoiced",
                     "unexplained",
-                    "ax_only"
+                    "ax_only",
+                    "inactive_not_billed"
                   ],
                   "type": "string"
                 },
@@ -11465,7 +11468,8 @@
                     "once",
                     "ended_line_still_invoiced",
                     "unexplained",
-                    "ax_only"
+                    "ax_only",
+                    "inactive_not_billed"
                   ],
                   "type": "string"
                 },

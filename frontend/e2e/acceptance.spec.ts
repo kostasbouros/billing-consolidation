@@ -214,13 +214,13 @@ test("Phase 6: imports, a run, dashboards, sharing and reset, with axe on every 
 // counts: backend/tests/fixtures/EXPECTED.md, Team KPIs. One month only, so the month-to-month
 // cards show a dash; two months are in backend/tests/api/test_team_kpis_api.py.
 const TEAMS: Record<string, Record<string, string>> = {
-  Sales: { "Overdue AX lines": "0", "Customers with a gap": "28", "New unexplained": "—" },
-  Support: { "Unexplained and silent": "7", "Unexplained for 2+ months": "—", "Open cases": String(34) },
+  Sales: { "Overdue AX lines": "0", "Customers with a gap": "19", "New unexplained": "—" },
+  Support: { "Unexplained and silent": "2", "Unexplained for 2+ months": "—", "Open cases": String(22) },
   Implementation: { "Probable swaps": "14", "New unexplained": "—", "Active units not billed": "0" },
-  Management: { "Match %": "62,13%", "New unexplained": "—", "Customers with a gap": "28", "Open cases": String(34) },
+  Management: { "Match %": "66,88%", "New unexplained": "—", "Customers with a gap": "19", "Open cases": String(22) },
 };
 const DEVICE_CARDS = new Set(["Match %", "Unexplained and silent", "Probable swaps"]);
-const UNMATCHED = 64;
+const UNMATCHED = 52;
 
 test("Team KPIs: Operations opens each dashboard, each card opens its list, and downloads it", async ({ browser }) => {
   test.setTimeout(300_000);
@@ -294,9 +294,9 @@ test("Team KPIs: Operations opens each dashboard, each card opens its list, and 
 
 // The Phase 7 scenario (docs/specs/phase-7.json) on the month Phase 6 published. Two months are
 // covered by backend/tests/api/test_cases_api.py: the fixtures hold one month only.
-// Hand-counted in backend/tests/fixtures/EXPECTED.md (Phase 2): 34 unexplained devices, so
-// publishing November opened 34 cases, none assigned yet.
-const UNEXPLAINED = 34;
+// Hand-counted in backend/tests/fixtures/EXPECTED.md (Phase 2): 22 unexplained devices, so
+// publishing November opened 22 cases, none assigned yet.
+const UNEXPLAINED = 22;
 
 test("Phase 7: work a case, edit the rules with a preview, the mapping queue, with axe", async ({ browser }) => {
   test.setTimeout(300_000);

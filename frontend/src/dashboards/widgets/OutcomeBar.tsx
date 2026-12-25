@@ -9,9 +9,13 @@ export const OUTCOMES = [
   "ended_line_still_invoiced", "unexplained", "ax_only",
 ] as const;
 
+/** On the 3DT invoice but in no figure: the unit is Inactive and AX does not bill it (ADR 0015). */
+export const LEFT_OUT = "inactive_not_billed";
+
 export const OUTCOME_TONE: Record<string, Tone> = {
   matched_id: "ok", matched_vehicle: "ok", routes: "info", template: "info", standby: "info", once: "info",
   ended_line_still_invoiced: "warn", unexplained: "bad", ax_only: "warn",
+  [LEFT_OUT]: "muted",
 };
 
 export function OutcomeBar({ widget, data, period, run }: ViewProps) {

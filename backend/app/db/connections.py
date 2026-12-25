@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dashboards.fields import FIELDS
 from app.db import fields
 from app.db.models import AxAgreementLine, DeviceResult, ImportBatch, ReconRun
-from app.db.results import DeviceFilter
+from app.db.results import COUNTED, DeviceFilter
 
 B2C_PRODUCTS = ("WITH U CAR", "WITH U MOTO")
 
@@ -111,7 +111,7 @@ async def by_product(db: AsyncSession, run: ReconRun) -> tuple[list[ProductRow],
         k: (name, int(n))
         for k, name, n in await db.execute(
             select(key, func.mode().within_group(product_name(d.product_info)), func.count())
-            .where(d.run_id == run.id, d.on_invoice.is_(True))
+            .where(d.run_id == run.id, COUNTED)
             .group_by(key)
         )
     }

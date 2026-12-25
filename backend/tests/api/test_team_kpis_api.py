@@ -28,7 +28,7 @@ def _published(portal: Portal, run_id: int) -> None:
 
 
 def _september(portal: Portal, run_id: int) -> None:
-    """The month EXPECTED.md builds by hand: 22 unexplained."""
+    """The month EXPECTED.md builds by hand: 10 unexplained."""
     not_active = "NOT (outcome = 'unexplained' AND unit_status IS NOT DISTINCT FROM 'Active')"
     _clone_run(portal, run_id, SEPTEMBER, "published", not_active)
     ((sept,),) = portal.query(
@@ -80,20 +80,20 @@ def test_the_months_own_kpis_equal_the_hand_counts_and_their_lists(
 ) -> None:
     with portal.client("analyst") as c:
         assert _value(c, run_id, "match_pct") == {
-            "value": 62.13,
-            "unmatched": 64,
+            "value": 66.88,
+            "unmatched": 52,
             "previous": None,
             "better": "higher",
         }
-        assert len(_list(c, run_id, "unmatched")) == 64
+        assert len(_list(c, run_id, "unmatched")) == 52
         silent = _value(c, run_id, "silent_unexplained")
-        assert (silent["value"], silent["days"]) == (7, 90)
-        assert len(_list(c, run_id, "silent_unexplained")) == 7
+        assert (silent["value"], silent["days"]) == (2, 90)
+        assert len(_list(c, run_id, "silent_unexplained")) == 2
         assert _value(c, run_id, "probable_swaps")["value"] == 14
         assert len(_list(c, run_id, "probable_swaps")) == 14
         gap = _value(c, run_id, "customers_gap")
-        assert (gap["value"], gap["total"]) == (28, 108)
-        assert len(_rows(c, f"/api/v1/runs/{run_id}/customers", flag="with_gap")) == 28
+        assert (gap["value"], gap["total"]) == (19, 100)
+        assert len(_rows(c, f"/api/v1/runs/{run_id}/customers", flag="with_gap")) == 19
         assert _value(c, run_id, "overdue_lines")["value"] == 0
 
 
@@ -141,10 +141,10 @@ def test_month_to_month_kpis_equal_the_hand_counts_and_their_lists(
         new = _value(c, run_id, "new_unexplained")
         # September has no month before it, so its own "new" is unknown.
         assert (new["value"], new["resolved"], new["previous"]) == (19, 7, None)
-        assert _value(c, run_id, "stuck_unexplained")["value"] == 15
+        assert _value(c, run_id, "stuck_unexplained")["value"] == 3
         assert {d["unit_status"] for d in _list(c, run_id, "new_unexplained")} == {"Active"}
         assert len(_list(c, run_id, "new_unexplained")) == 19
-        assert len(_list(c, run_id, "stuck_unexplained")) == 15
+        assert len(_list(c, run_id, "stuck_unexplained")) == 3
         resolved = _list(c, run_id, "resolved_unexplained")
         assert len(resolved) == 7
         assert "GONE-1" in {d["device_key"] for d in resolved}
@@ -226,7 +226,7 @@ def test_operations_downloads_exactly_the_rows_on_screen(portal: Portal, run_id:
             shown = [d["device_key"] for d in _list(c, run_id, name)]
             assert [str(r[0]) for r in rows[1:]] == shown, name
         gap = _download(portal, c, run_id, list="customers_gap")
-        assert len(gap) - 1 == 28
+        assert len(gap) - 1 == 19
         assert gap[0][:3] == ("Customer key", "Customer from AX", "Customer name")
         assert all(r[2] for r in gap[1:])
         assert len(_download(portal, c, run_id, list="overdue_lines")) - 1 == 0

@@ -20,7 +20,7 @@ from app.recon.rules import Category, RuleSet
 
 CHARGE = "ΧΡΕΩΣΗ"
 # Recorded on each run. Raise it with any change that can alter a result.
-ENGINE_VERSION = "1"
+ENGINE_VERSION = "2"
 
 
 class Outcome(StrEnum):
@@ -31,6 +31,7 @@ class Outcome(StrEnum):
     STANDBY = "standby"
     ONCE = "once"
     ENDED_LINE_STILL_INVOICED = "ended_line_still_invoiced"
+    INACTIVE_NOT_BILLED = "inactive_not_billed"  # on the invoice, in no figure (ADR 0015)
     UNEXPLAINED = "unexplained"
     AX_ONLY = "ax_only"
 
@@ -62,6 +63,11 @@ class DeviceResult:
     unit_model: str | None = None
     sim: str | None = None
     created_date: datetime | None = None
+
+    @property
+    def counted(self) -> bool:
+        """On the 3DT invoice and part of the month's figures."""
+        return self.on_invoice and self.outcome is not Outcome.INACTIVE_NOT_BILLED
 
 
 class ActiveFinding(StrEnum):
@@ -129,7 +135,9 @@ def check_integrity(result: Reconciliation) -> IntegrityReport:
         failures["3dt_devices_add_up"] = (
             f"matched plus every category is {counted}, 3DT devices are {len(on_invoice)}"
         )
-    device_totals = Counter(d.outcome for d in result.devices)
+    device_totals = Counter(
+        d.outcome for d in result.devices if d.outcome is not Outcome.INACTIVE_NOT_BILLED
+    )
     customer_totals: Counter[Outcome] = Counter()
     for row in result.customers:
         customer_totals.update(row.outcomes)
@@ -358,6 +366,18 @@ def reconcile(
         elif ax_vehicle[key] in td_any_names:
             reason[key] = "vehicle_on_other_3dt_device"
 
+    # What is still unexplained: an Inactive unit that AX does not bill needs no follow-up, unless
+    # its AX line is still to start (ADR 0015).
+    on_any_ax_line = {k for line in ax.lines if (k := _key(line.serial)) is not None}
+    for key in td_only:
+        if outcome[key] is not Outcome.UNEXPLAINED or key in not_started:
+            continue
+        if key in on_any_ax_line:
+            reason[key] = "ax_line_not_charged"
+        if key in unit_rows and (unit_rows[key].status or "").strip() == "Inactive":
+            outcome[key] = Outcome.INACTIVE_NOT_BILLED
+            swaps.discard(key)
+
     # Step 6: split what is left by whether the 3DT company is billed in AX at all.
     in_ax = {
         td[key].company
@@ -404,7 +424,6 @@ def reconcile(
     ]
 
     # Step 7: Active units on no invoice line (disregarded lines included) and not on the AX side.
-    on_any_ax_line = {k for line in ax.lines if (k := _key(line.serial)) is not None}
     active_units = []
     for key, row in unit_rows.items():
         if (row.status or "").strip() != "Active" or key in td or key in disregarded:
@@ -463,9 +482,12 @@ _QUIET_FLAGS = (
 
 
 def roll_up(devices: Sequence[DeviceResult]) -> list[CustomerResult]:
-    """Customer rows from device rows; the flags follow monthly_recon.py."""
+    """Customer rows from device rows; the flags follow monthly_recon.py. Inactive units that AX
+    does not bill are in no row."""
     by_customer: dict[tuple[str, bool], list[DeviceResult]] = {}
     for device in devices:
+        if device.outcome is Outcome.INACTIVE_NOT_BILLED:
+            continue
         by_customer.setdefault((device.customer_id, device.customer_from_ax), []).append(device)
     rows = []
     for (customer_id, from_ax), group in by_customer.items():

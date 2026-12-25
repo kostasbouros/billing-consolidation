@@ -134,7 +134,7 @@ curl -b jar -OJ $API/exports/9/download              # Reconciliation_2026-11_Gr
 
 `region` is `greece` (the default), `international` or `all`; it keeps that region's 3DT devices and
 the devices that are on no invoice. The xlsx has today's six sheets and headers, with the engine's outcome
-names in the cells. Three columns the engine does not produce stay empty: `3dT active hours`, `grp` and the
+names in the cells. Its Summary says how many `inactive_not_billed` devices the figures leave out. Three columns the engine does not produce stay empty: `3dT active hours`, `grp` and the
 per-customer `ax_vehicles_without_serial`. CSV is UTF-8 with a BOM; text that starts like a formula
 (`=`, `+`, `-`, `@`) gets a leading apostrophe so it cannot run in a spreadsheet. The devices and unexplained
 CSVs, and the lists behind the KPIs, end with `marked_product` and `marked_status`, set by hand on Devices.
@@ -224,6 +224,9 @@ widget. A second request before the first is answered is a 409, and the 21st in 
 
 Publishing a month opens a review case for each unexplained device, or adds the month to the case the
 device already has, so a device that stays unexplained keeps one case with every month in its history.
+A device that AX does not bill and that is Inactive in the unit listing (`inactive_not_billed`, ADR 0015)
+opens no case; publishing resolves its live case as `not_billable`. It is in no count but "all devices":
+`curl -b jar "$API/runs/1/devices?outcome=inactive_not_billed"` lists them.
 Publishing the month again with another run replaces that month's links. Cases are read with
 `cases:read` (not the Viewer or Operations) and worked with `cases:work` (Administrator, Billing manager, Analyst).
 Rules are edited by Administrators and Billing managers; mappings by Analysts too.
@@ -281,7 +284,8 @@ uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of measure
   `retention.purge`.
 - **Power BI:** the `reporting` schema (migration 0012) has read-only views over published months
   (`period_kpi`, `device_month`, `customer_month`, `review_case`) for a login holding the role
-  `portal_reporting`, which can read nothing else. `device_month` has no names, plates or SIMs.
+  `portal_reporting`, which can read nothing else. `device_month` has no names, plates or SIMs;
+  leave out its `inactive_not_billed` rows to agree with `period_kpi`.
   Setup: [docs/deployment.md, section 7](docs/deployment.md#7-power-bi-reporting-views).
 - **Folder import:** with `IMPORT_WATCH_DIR` set (`deploy/compose.folder-import.yml` mounts a share as
   it), the worker imports `<dir>/2026-11/*.xlsx` (and `<dir>/2026-11/41/*.csv` for an AX CSV) every 5

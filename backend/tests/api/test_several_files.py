@@ -205,7 +205,7 @@ def test_files_cut_in_two_give_the_hand_counted_totals(portal: Portal, tmp_path:
     assert (run["td_batch_ids"], run["ax_batch_ids"]) == (invoices, [ax])
     assert sorted(run["unit_batch_ids"]) == units
     # Hand-counted in tests/fixtures/EXPECTED.md, as for the whole files.
-    assert run["totals"]["td_devices"] == 169
+    assert run["totals"]["td_devices"] == 157
     assert run["totals"]["td_outcomes"]["matched_id"] == 97
 
 

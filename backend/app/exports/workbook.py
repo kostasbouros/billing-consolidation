@@ -17,7 +17,8 @@ from app.recon.engine import DeviceResult, Outcome, plate, roll_up
 from app.recon.period import Period
 
 NOT_ON_3DT = "not_on_3dt"
-OUTCOMES = [o.value for o in Outcome]
+LEFT_OUT = Outcome.INACTIVE_NOT_BILLED  # in Device detail and one Summary line only (ADR 0015)
+OUTCOMES = [o.value for o in Outcome if o is not LEFT_OUT]
 BY_REGION = ["region", *OUTCOMES, "Total"]
 SUMMARY = ["Metric", "Value"]
 BY_CUSTOMER = [
@@ -113,7 +114,7 @@ def build_list(title: str, headers: Sequence[str], rows: Iterable[Sequence[Any]]
 def _summary(
     devices: Sequence[DeviceResult], period: Period, region: str, silent: int
 ) -> list[Any]:
-    td = [d for d in devices if d.on_invoice]
+    td = [d for d in devices if d.counted]
     customers = roll_up(devices)
     rows: list[Any] = [
         ["Scope", region],
@@ -123,7 +124,12 @@ def _summary(
     ]
     on_td = Counter(d.outcome for d in td)
     for outcome in Outcome:
-        if outcome is Outcome.AX_ONLY:
+        if outcome is LEFT_OUT:
+            left_out = sum(d.outcome is LEFT_OUT for d in devices)
+            rows.append(
+                [f"{outcome.value} (on the 3DT invoice, left out of every figure)", left_out]
+            )
+        elif outcome is Outcome.AX_ONLY:
             rows.append(
                 [f"{outcome.value} (AX devices)", sum(d.outcome is outcome for d in devices)]
             )
@@ -269,10 +275,11 @@ def build_workbook(
 ) -> Workbook:
     """region: greece, international or all."""
     kept = _kept(devices, region)
+    counted = [d for d in kept if d.outcome is not LEFT_OUT]
     sheets: list[tuple[str, list[str], list[Any]]] = [
         ("Summary", SUMMARY, _summary(kept, period, region, silent_unit_days)),
-        ("By region", BY_REGION, _by_region(kept)),
-        ("By customer", BY_CUSTOMER, _by_customer(kept, silent_unit_days)),
+        ("By region", BY_REGION, _by_region(counted)),
+        ("By customer", BY_CUSTOMER, _by_customer(counted, silent_unit_days)),
         ("Device detail", DEVICE_DETAIL, _device_detail(kept)),
         ("Probable swaps", PROBABLE_SWAPS, _probable_swaps(kept)),
         ("Customer name map", CUSTOMER_NAME_MAP, _name_map(kept)),

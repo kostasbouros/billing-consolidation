@@ -2503,7 +2503,7 @@ export interface components {
                 [key: string]: string;
             } | null;
             /** Outcome */
-            outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | null;
+            outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed") | null;
             /** Product */
             product?: string | null;
             /** Region */
@@ -6744,8 +6744,8 @@ export interface operations {
     compare_devices_api_v1_runs__run_id__compare__other_id__devices_get: {
         parameters: {
             query: {
-                from_outcome: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | "absent";
-                to_outcome: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | "absent";
+                from_outcome: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed") | "absent";
+                to_outcome: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed") | "absent";
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;
@@ -6836,7 +6836,7 @@ export interface operations {
     run_devices_api_v1_runs__run_id__devices_get: {
         parameters: {
             query?: {
-                outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only") | null;
+                outcome?: ("matched_id" | "matched_vehicle" | "routes" | "template" | "standby" | "once" | "ended_line_still_invoiced" | "unexplained" | "ax_only" | "inactive_not_billed") | null;
                 /** @description 3DT company, as written */
                 company?: string | null;
                 /** @description customer_key */

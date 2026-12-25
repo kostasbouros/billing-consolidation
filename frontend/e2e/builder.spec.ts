@@ -4,7 +4,7 @@ import { setUpUsers, signIn, type Accounts } from "./support/users";
 
 // The dashboard builder (ADR 0012), on a stack with DASHBOARD_BUILDER=true and the month that
 // acceptance.spec.ts published. Everything after opening Dashboards is done with the keyboard.
-const UNEXPLAINED = 34; // backend/tests/fixtures/EXPECTED.md
+const UNEXPLAINED = 22; // backend/tests/fixtures/EXPECTED.md
 
 let users: Accounts;
 
@@ -142,7 +142,7 @@ test("a split by a column of the files counts by hand, and a part opens exactly 
   await page.getByLabel("Split by").selectOption({ label: "Network provider" });
   const table = page.getByRole("table", { name: "3DT invoiced devices by “Network provider”" });
   // backend/tests/fixtures/EXPECTED.md, "Splits by a column of the files"
-  await expect(table.getByRole("row")).toHaveText([/Network provider/, /^VODAFONE G64$/, /^VODAFONE10$/, /^COSMOTE7$/, /^\(blank\)88$/]);
+  await expect(table.getByRole("row")).toHaveText([/Network provider/, /^VODAFONE G64$/, /^VODAFONE10$/, /^COSMOTE7$/, /^\(blank\)76$/]);
   await page.getByLabel("Filter by another column").selectOption({ label: "Vehicle make" });
   await expect(page.getByRole("button", { name: "Vehicle make: Any" })).toBeVisible();
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
@@ -152,13 +152,13 @@ test("a split by a column of the files counts by hand, and a part opens exactly 
   await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
 
   await table.getByRole("link", { name: "(blank)" }).click();
-  await expect(page.getByText("88 devices loaded")).toBeVisible();
+  await expect(page.getByText("76 devices loaded")).toBeVisible();
   await page.goBack();
   await table.getByRole("link", { name: "COSMOTE" }).click();
   await expect(page.getByText("7 devices loaded", { exact: true })).toBeVisible();
   await expectAccessible(page, "devices filtered by a column of the files");
   await page.getByRole("button", { name: /Network provider: COSMOTE/ }).click();
-  await expect(page.getByText("169 devices loaded")).toBeVisible();
+  await expect(page.getByText("157 devices loaded")).toBeVisible();
 });
 
 test("widgets proposed by the AI are checked, chosen and added", async ({ page }) => {

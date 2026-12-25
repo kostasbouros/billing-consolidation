@@ -445,3 +445,11 @@ test("a sort chosen while devices load waits for the last one, and says so", asy
   await screen.findByText("3 devices loaded");
   expect(shownKeys()).toEqual(["A", "B", "C"]);
 });
+
+test("the inactive devices that AX does not bill can be picked as an outcome", async () => {
+  devicesApi(1);
+  openAt("/devices?period=2026-11&run=12&outcome=inactive_not_billed");
+  const outcome = await screen.findByLabelText("Outcome") as HTMLSelectElement;
+  expect(outcome.value).toBe("inactive_not_billed");
+  expect(outcome.selectedOptions[0]!.textContent).toBe("Inactive, not billed");
+});

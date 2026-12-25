@@ -49,10 +49,12 @@ described in [the README's web app section](../README.md#the-web-app).
 4. **Start the run**, then open **Reconciliation** and check the headline numbers. If they look
    wrong, fix the inputs and run again. Only published runs count.
 5. **Publish** and confirm. The month's unexplained devices then become cases, or join the cases already open
-   for them.
+   for them. A device that is *Inactive, not billed* (AX does not bill it and the unit listing says
+   Inactive) needs nothing from you: it gets no case, an old case closes by itself, and no figure
+   counts it. To see these devices, choose that **Outcome** on **Devices**.
 6. **Work the cases** on **Cases**. Each case shows the device's company and unit name, what each file said, and where to fix it. Assign them, add notes and resolve each one with a reason
    (billed in AX, not billable, terminated, duplicate, other). A case stays open across months
-   until someone resolves it. To mark many devices at once, for example a whole company, use
+   until someone resolves it, or its device becomes *Inactive, not billed*. To mark many devices at once, for example a whole company, use
    **Devices**: filter, *Select all*, then choose a product, a status or both.
 7. **Map new companies** under **Rules & mappings → Mappings**, so that next month's run rolls
    their devices up to the right AX customer.

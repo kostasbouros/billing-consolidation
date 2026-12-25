@@ -68,7 +68,8 @@ def test_3dt_devices_by_outcome(result: Reconciliation) -> None:
         Outcome.STANDBY: 6,
         Outcome.ONCE: 2,
         Outcome.MATCHED_VEHICLE: 8,
-        Outcome.UNEXPLAINED: 34,
+        Outcome.UNEXPLAINED: 22,
+        Outcome.INACTIVE_NOT_BILLED: 12,
     }
     assert sum(_td(result).values()) == 169
     assert result.disregarded_devices == 0
@@ -92,6 +93,7 @@ def test_vehicle_reasons_and_swaps(result: Reconciliation) -> None:
     assert reasons == {"vehicle_on_ax_only_serial": 7, "vehicle_on_line_without_serial": 1}
     assert sum(d.probable_swap for d in result.devices) == 14
     assert sum(d.review_reason == "ax_line_not_started" for d in result.devices) == 1
+    assert sum(d.review_reason == "ax_line_not_charged" for d in result.devices) == 4
 
 
 @pytest.mark.parametrize(
@@ -123,9 +125,7 @@ def test_unexplained_split(result: Reconciliation) -> None:
     )
     assert split == {
         ("company_in_ax", "Active"): 10,
-        ("company_in_ax", "Inactive"): 4,
         ("company_not_in_ax", "Active"): 9,
-        ("company_not_in_ax", "Inactive"): 8,
         ("company_not_in_ax", None): 3,
     }
 

@@ -39,6 +39,7 @@
   --outcome-ended-line-still-invoiced: #d97706;
   --outcome-unexplained: #b91c1c;
   --outcome-ax-only: #c026a3;
+  --outcome-inactive-not-billed: #8b5e3c;
   font-family: "Inter Variable", system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -64,6 +65,7 @@
   --outcome-ended-line-still-invoiced: #fcd34d;
   --outcome-unexplained: #f87171;
   --outcome-ax-only: #f0abfc;
+  --outcome-inactive-not-billed: #c8a98a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -87,6 +89,7 @@
     --outcome-ended-line-still-invoiced: #fcd34d;
     --outcome-unexplained: #f87171;
     --outcome-ax-only: #f0abfc;
+    --outcome-inactive-not-billed: #c8a98a;
   }
 }
 

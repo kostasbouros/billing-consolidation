@@ -92,7 +92,8 @@ Identifier.
 
 | Count | Fixtures |
 |---|---:|
-| 3DT devices (after disregard) | 169 |
+| 3DT devices (after disregard), on the invoice | 169 |
+| of which counted in the figures (169 − 12 inactive_not_billed) | 157 |
 | Devices dropped by the disregard rule | 0 |
 | AX side: serials with a ΧΡΕΩΣΗ line active in the period | 116 |
 | Serials whose ΧΡΕΩΣΗ lines all ended before 1/11/2026 | 15 |
@@ -102,14 +103,16 @@ Identifier.
 | ended_line_still_invoiced | 13 |
 | routes / template / standby / once | 6 / 3 / 6 / 2 |
 | matched_vehicle (swap / other serial / no serial) | 8 (7 / 0 / 1) |
-| unexplained | 34 |
+| unexplained | 22 |
+| inactive_not_billed (in no figure; see "Inactive, not billed") | 12 |
 | Sum (= 3DT devices) | 169 |
 | **AX-side devices by outcome** | |
 | matched_id / matched_vehicle / ax_only | 97 / 7 / 12 |
 | **Unexplained split** (company in AX = has a matched_id or matched_vehicle device) | |
-| Company in AX: Active / Inactive / not in listing | 10 / 4 / 0 |
-| Company not in AX: Active / Inactive / not in listing | 9 / 8 / 3 |
+| Company in AX: Active / Inactive / not in listing | 10 / 0 / 0 |
+| Company not in AX: Active / Inactive / not in listing | 9 / 0 / 3 |
 | Unexplained with review reason ax_line_not_started | 1 |
+| Unexplained with review reason ax_line_not_charged (serial only on ΜΗ_ΧΡΕΩΣΗ lines; all Active) | 4 |
 | probable_swap devices | 14 |
 | AX-side serials with active ΧΡΕΩΣΗ lines for more than one Κωδ.Πελ.Τιμ. | 4 |
 | **Active-units check** | |
@@ -145,25 +148,25 @@ only then were its new counts taken. Not from the engine, not from `monthly_reco
 
 Old `dash_history.csv` names map onto the engine's outcomes: matched = matched_id, td_only =
 unexplained, templates = template, name_matched = matched_vehicle on the 3DT side. "3DT side"
-counts are over devices on the invoice.
+counts are over devices on the invoice, without the 12 inactive_not_billed.
 
 | period_kpi column | Definition | Fixtures |
 |---|---|---:|
-| td_units / ax_units | 3DT devices / AX-side serials | 169 / 116 |
-| matched / td_only / ax_only | 3DT matched_id / 3DT unexplained / ax_only | 97 / 34 / 12 |
+| td_units / ax_units | counted 3DT devices / AX-side serials | 157 / 116 |
+| matched / td_only / ax_only | 3DT matched_id / 3DT unexplained / ax_only | 97 / 22 / 12 |
 | routes / templates / standby / once | 3DT devices with that outcome | 6 / 3 / 6 / 2 |
 | name_matched | 3DT matched_vehicle | 8 |
 | ended_line_still_invoiced | 3DT devices | 13 |
 | probable_swaps | devices flagged, both sides | 14 |
 | td_only_name_match | unexplained devices whose unit name matches an AX vehicle (always 0: those become matched_vehicle) | 0 |
 | ax_only_name_match | ax_only devices whose AX vehicle matches any 3DT unit name | 0 |
-| td_only_silent_90d | unexplained devices whose first listing row says more than `silent_unit_days` (90) days ago; minutes or hours ago count as 0 | 7 |
+| td_only_silent_90d | unexplained devices whose first listing row says more than `silent_unit_days` (90) days ago; minutes or hours ago count as 0 | 2 |
 | ax_vehicles_without_serial | ΧΡΕΩΣΗ lines active in the period with a blank SERIAL (lines, not vehicles) | 8 |
-| customers_ok / customers_routes | customer rows flagged ok / routes | 63 / 2 |
-| customers_gap | customer rows flagged 3dt_bills_more, ax_bills_more or same_count_different_units (24 + 4 + 0) | 28 |
-| match_pct | (3DT matched_id + matched_vehicle) ÷ 3DT devices × 100, two decimals: 105 ÷ 169 | 62.13 |
+| customers_ok / customers_routes | customer rows flagged ok / routes | 64 / 2 |
+| customers_gap | customer rows flagged 3dt_bills_more, ax_bills_more or same_count_different_units (15 + 4 + 0) | 19 |
+| match_pct | (3DT matched_id + matched_vehicle) ÷ 3DT devices × 100, two decimals: 105 ÷ 157 | 66.88 |
 
-Customer rows (step 8): 108 in all; flags ok 63, 3dt_bills_more 24, matched_vehicle 5, standby 6,
+Customer rows (step 8): 100 in all; flags ok 64, 3dt_bills_more 15, matched_vehicle 5, standby 6,
 ax_bills_more 4, template 3, routes 2, once 1.
 
 ### Result endpoint counts (same script and date)
@@ -174,11 +177,11 @@ come from the first listing row per Identifier; Product Info as written.
 | Filter or breakdown | Fixtures |
 |---|---:|
 | Unit status Active / Inactive / not in the listing | 136 / 28 / 24 |
-| Product Info `SFM` | 90 |
-| 3DT company `PKEA_BBP` (the company of each device's last line) | 24 |
-| Customer `542655552` | 44 |
+| Product Info `SFM`, in the device grid / in the product breakdown | 90 / 86 |
+| 3DT company `PKEA_BBP` (the company of each device's last line), in the grid / counted | 24 / 23 |
+| Customer `542655552`, in the grid / counted | 44 / 42 |
 | Region greece / international (164 of 169 invoice IMEIs are in the listing, so the invoice is Greek) | 169 / 0 |
-| 3DT devices per service: Google / Ultimate / SVR / Advanced / Base / Media Enabled | 124 / 121 / 24 / 12 / 11 / 3 |
+| Counted 3DT devices per service: Google / Ultimate / SVR / Advanced / Base / Media Enabled | 116 / 113 / 23 / 11 / 10 / 2 |
 | Google devices that are matched_id | 70 |
 
 ## Team KPIs (23 December 2026)
@@ -188,23 +191,23 @@ combined by hand; none comes from the code under test.
 
 | KPI | From | Fixtures |
 |---|---|---:|
-| Match % / devices not matched | 105 ÷ 169; 169 − 105 | 62.13 / 64 |
-| Unexplained and silent | td_only_silent_90d | 7 |
+| Match % / devices not matched | 105 ÷ 157; 157 − 105 | 66.88 / 52 |
+| Unexplained and silent | td_only_silent_90d | 2 |
 | Probable swaps | probable_swap devices, both sides | 14 |
-| Customers with a gap / customer rows | customers_gap / customer rows | 28 / 108 |
+| Customers with a gap / customer rows | customers_gap / customer rows | 19 / 100 |
 | Overdue AX lines | Overdue | 0 |
 | Active, not billed | active units in any category but g4s_internal | 0 |
 
 The fixtures hold one month, so `tests/api/test_team_kpis_api.py` builds September from November by
 hand: leave out the 19 Active unexplained devices, make the 6 `routes` devices unexplained, and add one
-unexplained device that is not in November at all. September then has 34 − 19 + 6 + 1 = 22 unexplained:
+unexplained device that is not in November at all. September then has 22 − 19 + 6 + 1 = 10 unexplained:
 
 | From September to November | Working | Count |
 |---|---|---:|
 | New unexplained | the 19 left out | 19 |
-| Unexplained in both months | 34 − 19 | 15 |
+| Unexplained in both months | 22 − 19 | 3 |
 | Resolved | 6 routes + 1 that left the invoice | 7 |
-| Check | 22 − 7 + 19 = 34; 15 + 19 = 34 | |
+| Check | 10 − 7 + 19 = 22; 3 + 19 = 22 | |
 
 ### Widgets by month (24 December 2026)
 
@@ -213,15 +216,15 @@ September is on the AX side, so it is not on the invoice.
 
 | Count | Working for September | September | October | November |
 |---|---|---:|---:|---:|
-| Unexplained | 34 − 19 + 6 + 1 | 22 | none | 34 |
-| 3DT invoiced devices | 169 − 19 | 150 | none | 169 |
+| Unexplained | 22 − 19 + 6 + 1 | 10 | none | 22 |
+| 3DT invoiced devices | 157 − 19 | 138 | none | 157 |
 | of which matched_id / matched_vehicle | unchanged | 97 / 8 | none | 97 / 8 |
-| of which unexplained | 34 − 19 + 6 | 21 | none | 34 |
+| of which unexplained | 22 − 19 + 6 | 9 | none | 22 |
 | of which ended_line_still_invoiced | unchanged | 13 | none | 13 |
 | of which routes | all 6 became unexplained | 0 | none | 6 |
 | of which template / standby / once | unchanged | 3 / 6 / 2 | none | 3 / 6 / 2 |
-| Match % | 105 ÷ 150; 105 ÷ 169 | 70.00 | none | 62.13 |
-| not matched | 150 − 105; 169 − 105 | 45 | none | 64 |
+| Match % | 105 ÷ 138; 105 ÷ 157 | 76.09 | none | 66.88 |
+| not matched | 138 − 105; 157 − 105 | 33 | none | 52 |
 | New unexplained | September has no earlier month | none | none | 19 |
 
 ## Connections (24 December 2026)
@@ -229,21 +232,22 @@ September is on the AX side, so it is not on the invoice.
 Definitions: `docs/superpowers/specs/2026-12-24-connections-dashboard-design.md`. Counted straight from
 the three workbooks with openpyxl, using no portal code: AX lines on both sheets, unique (Συμφωνία,
 Αρ.Γρ.); connections are unique Job Numbers; 3DT is unique IMEIs on the invoice by the Product Info of
-their first listing row. "No product" is 5 with a blank Product Info and 5 not in the listing.
+their first listing row. "No product" is 3 with a blank Product Info and 5 not in the listing. The 12 inactive_not_billed
+devices are left out of the 3DT column.
 
 | Product | 3DT | Connections | Subscriptions | Sheet 49 | Sheet 41 |
 |---|---:|---:|---:|---:|---:|
 | CIT | 8 | 12 | 18 | 13 | 5 |
 | International Markets | 0 | 1 | 1 | 1 | 0 |
 | PEOPLE | 2 | 0 | 0 | 0 | 0 |
-| SAM | 13 | 9 | 14 | 4 | 10 |
-| SFM | 90 | 90 | 103 | 55 | 48 |
+| SAM | 12 | 9 | 14 | 4 | 10 |
+| SFM | 86 | 90 | 103 | 55 | 48 |
 | SSC | 7 | 1 | 1 | 1 | 0 |
 | SVT | 0 | 2 | 2 | 0 | 2 |
-| WITH U CAR | 10 | 9 | 23 | 7 | 16 |
-| WITH U MOTO | 29 | 22 | 71 | 22 | 49 |
-| No product | 10 | 0 | 0 | 0 | 0 |
-| Total | 169 | 146 | 233 | 103 | 130 |
+| WITH U CAR | 9 | 9 | 23 | 7 | 16 |
+| WITH U MOTO | 25 | 22 | 71 | 22 | 49 |
+| No product | 8 | 0 | 0 | 0 | 0 |
+| Total | 157 | 146 | 233 | 103 | 130 |
 
 B2C (WITH U CAR + WITH U MOTO) is 9 + 22 = 31 connections; B2B is 146 - 31 = 115.
 
@@ -269,15 +273,16 @@ takes its connections away.
 Subscriptions: 233 − 2 = 231, 233 − 23 = 210, 233. November against October +23, 23 ÷ 210 = 11.0%; 2026
 against 2025 +2, 2 ÷ 231 = 0.9%.
 
-Devices, from "Widgets by month": Unexplained 22 in September and 34 in November is +12, 12 ÷ 22 = 54.5%,
+Devices, from "Widgets by month": Unexplained 10 in September and 22 in November is +12, 12 ÷ 10 = 120.0%,
 but the two are not neighbours, so by month nothing is compared. With September's run moved to November
-2025, "the same month a year before" gives exactly that. Match % goes from 70.00 to 62.13: −7.87 points,
+2025, "the same month a year before" gives exactly that. Match % goes from 76.09 to 66.88: −9.21 points,
 and no %.
 
 ### Splits by a column of the files (25 December 2026)
 
 Counted from the three raw workbooks with a script that uses no portal code (openpyxl only). It first gave
-the known totals: 233 agreement lines, 146 connections and 169 invoiced devices. "None" is an empty cell, or
+the known totals: 233 agreement lines, 146 connections and 169 invoiced devices. Counted again without the 12
+inactive_not_billed devices on 25 December 2026, after the script had given every earlier figure. "None" is an empty cell, or
 the date 1900-01-01, which AX writes for "no end".
 
 Connections (unique job numbers) and subscriptions (lines), from the agreements file:
@@ -293,14 +298,37 @@ Connections (unique job numbers) and subscriptions (lines), from the agreements 
 
 Connections of SFM alone (90) by Πάροχος Δικτύου: VODAFONE G 47, none 28, VODAFONE 9, COSMOTE 3, NO SIM 3.
 
-The 169 invoiced devices, by a column of the unit listing (the row with the device's Identifier) or of the AX
+The 157 counted devices of the invoice, by a column of the unit listing (the row with the device's Identifier) or of the AX
 lines with its SERIAL, whether charged or ended:
 
 | Column | Devices |
 |---|---|
-| Unit Model, the four largest | FMC920 17, FMB120 15, FMB920 14, FMC130 13; none 50 |
-| Product Type | SFM 93, WITH U MOTO 30, SAM 12, WITH U CAR 10, CIT 8, SSC 7, People 2, DEMO 1; none 6 |
-| Created Date, year | 2023 39, 2024 37, 2025 33, 2026 26, 2022 12, 2020 12, 2021 5; none 5 |
-| Πάροχος Δικτύου | VODAFONE G 64, VODAFONE 10, COSMOTE 7; none 88 |
-| Περ.Τιμ/σης | Τρίμηνη 69, Ετήσια 32, Μηνιαίο 14, Εξαμηνιαία 1; none 54 (one device is in two) |
-| Start Utc, year | 2026 95, 2025 23, 2023 20, 2024 18, 2022 13; none 1 (one device is in two) |
+| Unit Model, the four largest | FMC920 17, FMB120 14, FMC130 13, GL500/GL505 12 (then FMB920 11); none 44 |
+| Product Type | SFM 88, WITH U MOTO 26, SAM 11, WITH U CAR 9, CIT 8, SSC 7, People 2; none 6 |
+| Created Date, year | 2023 35, 2024 35, 2025 31, 2026 26, 2020 11, 2022 10, 2021 4; none 5 |
+| Πάροχος Δικτύου | VODAFONE G 64, VODAFONE 10, COSMOTE 7; none 76 |
+| Περ.Τιμ/σης | Τρίμηνη 69, Ετήσια 32, Μηνιαίο 14, Εξαμηνιαία 1; none 42 (one device is in two) |
+| Start Utc, year | 2026 91, 2025 23, 2023 16, 2024 16, 2022 12; none 0 (one device is in two) |
+
+## Inactive, not billed (25 December 2026)
+
+Reason: the owner decided that a device which AX does not bill and which is Inactive in the unit listing is
+not Unexplained, needs no follow-up and is left out of the month's figures (ADR 0015). The owner approved the
+change of golden values with the plan; the tables above already hold the new ones.
+
+Counted by Claude from the raw fixture cells with openpyxl, importing nothing from `app/`. The script first
+gave every old value below, then the new ones. The 12 devices are the Inactive ones of the old unexplained split
+(4 with their company in AX, 8 without). The one not-started device is Active, so it stays unexplained.
+
+| Value | Before | Now |
+|---|---:|---:|
+| Unexplained / inactive_not_billed | 34 / none | 22 / 12 |
+| 3DT devices counted | 169 | 157 |
+| Match % / not matched | 62.13 / 64 | 66.88 / 52 |
+| Unexplained and silent | 7 | 2 |
+| Customer rows / ok / 3dt_bills_more / with a gap | 108 / 63 / 24 / 28 | 100 / 64 / 15 / 19 |
+| Google / Ultimate / SVR / Advanced / Base / Media Enabled | 124 / 121 / 24 / 12 / 11 / 3 | 116 / 113 / 23 / 11 / 10 / 2 |
+| 3DT by product: SFM / SAM / CAR / MOTO / none | 90 / 13 / 10 / 29 / 10 | 86 / 12 / 9 / 25 / 8 |
+
+Unchanged: matched_id 97, matched_vehicle 8 / 7, ended 13, routes / template / standby / once 6 / 3 / 6 / 2,
+ax_only 12, probable swaps 14, 188 devices in the run and in the unfiltered device grid.

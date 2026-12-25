@@ -2,9 +2,9 @@
 
 Expected moves for a catch-all routes pattern '.*', worked out by hand from the outcome counts
 in tests/fixtures/EXPECTED.md (Phase 2). Routes is tried first, so every 3DT device left after
-the id join takes it: unexplained 34, template 3, standby 6, once 2, and the 8 3DT devices
-matched by vehicle (step 5 only looks at what the rules left). With no 3DT-only device left,
-the 7 AX-side devices matched by vehicle are ax_only again. matched_id and
+the id join takes it: unexplained 22, inactive_not_billed 12, template 3, standby 6, once 2, and
+the 8 3DT devices matched by vehicle (step 5 only looks at what the rules left). With no
+3DT-only device left, the 7 AX-side devices matched by vehicle are ax_only again. matched_id and
 ended_line_still_invoiced do not move.
 """
 
@@ -16,7 +16,8 @@ from tests.api.portal import Portal
 from tests.api.test_run_job import _started
 
 CATCH_ALL_MOVES = {
-    ("unexplained", "routes"): 34,
+    ("unexplained", "routes"): 22,
+    ("inactive_not_billed", "routes"): 12,
     ("template", "routes"): 3,
     ("standby", "routes"): 6,
     ("once", "routes"): 2,
@@ -78,7 +79,7 @@ def test_a_catch_all_routes_pattern_moves_the_hand_counted_devices(portal: Porta
         "SELECT count(*) FROM recon.device_result WHERE run_id = :r AND outcome = 'unexplained'",
         r=run_id,
     )
-    assert unexplained[0][0] == 34
+    assert unexplained[0][0] == 22
 
 
 def test_saving_makes_a_new_version_and_leaves_the_old_one(portal: Portal) -> None:
