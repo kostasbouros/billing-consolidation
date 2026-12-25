@@ -31,7 +31,7 @@ from app.db.models import (
     ReconRun,
 )
 from app.db.results import DeviceFilter
-from app.db.rules import all_categories
+from app.db.rules import category_names
 from app.exports.workbook import build_list, build_workbook
 from app.recon.engine import DeviceResult as EngineDevice
 from app.recon.engine import Outcome
@@ -161,6 +161,8 @@ async def _rows(
         return (*columns, *MARK_COLUMNS, CATEGORY_COLUMN), await _with_marks(db, list(rows))
     if model is CustomerResult:
         return columns, await _with_names(db, run_id, list(rows))
+    if model is ActiveUnitFinding:
+        return columns, await _with_categories(db, list(rows))
     return columns, list(rows)
 
 
@@ -178,6 +180,14 @@ async def _with_marks(db: AsyncSession, rows: list[Any]) -> list[Any]:
         mark = marked.get(r.device_key)
         r.marked_product = mark.product if mark else None
         r.marked_status = mark.status if mark else None
+    return await _with_categories(db, rows)
+
+
+async def _with_categories(db: AsyncSession, rows: list[Any]) -> list[Any]:
+    """The rows, each with its category's name as a plain attribute for the writers."""
+    names = await category_names(db)
+    for r in rows:
+        r.category_name = None if r.category is None else names[r.category]
     return rows
 
 
@@ -259,7 +269,7 @@ async def _workbook(db: AsyncSession, run: ReconRun, region: str) -> Workbook:
         period=Period(run.period.year, run.period.month),
         region=region,
         silent_unit_days=silent,
-        category_names={c.key: c.name_en for c in await all_categories(db)},
+        category_names=await category_names(db),
     )
 
 
@@ -306,7 +316,8 @@ async def _list_book(db: AsyncSession, run: ReconRun, payload: dict[str, Any]) -
     elif name == "overdue_lines":
         columns, rows = OVERDUE_COLUMNS, list(await kpi_lists.other_rows(db, run, name))
     elif name == "active_not_billed":
-        columns, rows = FINDING_COLUMNS, list(await kpi_lists.other_rows(db, run, name))
+        columns = FINDING_COLUMNS
+        rows = await _with_categories(db, list(await kpi_lists.other_rows(db, run, name)))
     else:
         typed = {k: fold(v[len(PART) :]) for k, v in filters.items() if str(v).startswith(PART)}
         exact = DeviceFilter(**{k: v for k, v in filters.items() if k not in typed})

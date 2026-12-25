@@ -19,6 +19,10 @@ type Preview = components["schemas"]["RulesPreviewOut"];
 /** What is previewed and saved together. */
 type Draft = { categories: Category[]; rules: Rule[] };
 
+let lastId = 0;
+/** A React key for a rule of the draft: a rule has no id, and its place changes when one goes. */
+const newId = () => ++lastId;
+
 /** The headline numbers a preview compares (period_kpi names). */
 const KPIS = ["td_only", "matched", "name_matched", "routes", "templates", "standby", "once", "own_category", "ax_only", "match_pct"] as const;
 const SHOWN_DEVICES = 200;
@@ -34,6 +38,7 @@ export function RulesPage({ me }: { me: Me }) {
   const [shown, setShown] = useState<number | null>(null);
   const [latest, setLatest] = useState<number | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [ids, setIds] = useState<number[]>([]); // one for each rule of the draft
   const [savedAs, setSavedAs] = useState(""); // the rules as loaded, to tell a changed draft
   const [period, setPeriod] = useState(route.period ?? "");
   const [preview, setPreview] = useState<{ of: string; result: Preview } | null>(null);
@@ -46,6 +51,7 @@ export function RulesPage({ me }: { me: Me }) {
     if (!data) { setMessage({ error: true, text: t("analysis.error") }); return; }
     const loaded: Draft = { categories: data.categories, rules: data.rules };
     setDraft(loaded);
+    setIds(loaded.rules.map(newId));
     setSavedAs(JSON.stringify(loaded));
     setShown(data.version);
     if (version === undefined) setLatest(data.version);
@@ -140,9 +146,12 @@ export function RulesPage({ me }: { me: Me }) {
         </thead>
         <tbody>
           {draft.rules.map((r, i) => (editable ? (
-            <RuleEditor key={i} rule={r} n={i + 1} categories={draft.categories} run={run}
+            <RuleEditor key={ids[i]} rule={r} n={i + 1} categories={draft.categories} run={run}
               onChange={(next) => setRules((rules) => rules.map((old, j) => (j === i ? next : old)))}
-              onRemove={() => setRules((rules) => rules.filter((_, j) => j !== i))} />
+              onRemove={() => {
+                setRules((rules) => rules.filter((_, j) => j !== i));
+                setIds((all) => all.filter((_, j) => j !== i));
+              }} />
           ) : (
             <tr key={i}>
               <td>{r.own_category ? `${ownName(r.own_category)} · ${t(`rules.applies.${r.applies_to}`)}` : t(`rules.categories.${r.category}`)}</td>
@@ -161,7 +170,10 @@ export function RulesPage({ me }: { me: Me }) {
       {editable && (
         <>
           <div className="toolbar">
-            <button type="button" className="secondary" onClick={() => setRules((rules) => [...rules, blankRule()])}>{t("rules.add")}</button>
+            <button type="button" className="secondary" onClick={() => {
+              setRules((rules) => [...rules, blankRule()]);
+              setIds((all) => [...all, newId()]);
+            }}>{t("rules.add")}</button>
             <label>
               {t("rules.previewMonth")}{" "}
               <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} />

@@ -1,21 +1,43 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 
 type Known = components["schemas"]["KnownCategoryOut"];
 
+/** Waits before asking again for names that did not load. */
+const RETRY_MS = [2_000, 4_000, 8_000, 16_000, 32_000];
+
 const Categories = createContext<{ known: Known[]; reload: () => void }>({ known: [], reload: () => undefined });
 
 /** The categories users made, read once for every screen; `on` for those who may read runs. */
 export function CategoriesProvider({ on, children }: { on: boolean; children: ReactNode }) {
   const [known, setKnown] = useState<Known[]>([]);
+  const asking = useRef<{ live: boolean; wait?: ReturnType<typeof setTimeout> }>({ live: false });
+  const stop = useCallback(() => {
+    asking.current.live = false;
+    clearTimeout(asking.current.wait);
+  }, []);
   const reload = useCallback(() => {
+    stop();
     if (!on) return;
+    const mine: typeof asking.current = { live: true };
+    asking.current = mine;
     // Without the names a device's category reads "Own category"; nothing else depends on them.
-    api.GET("/api/v1/rule-categories").then(({ data }) => setKnown(Array.isArray(data) ? data : []), () => undefined);
-  }, [on]);
-  useEffect(reload, [reload]);
+    // A failure keeps the names there are, and one that may pass is tried again.
+    const ask = (tries: number) => {
+      const failed = () => {
+        if (mine.live && tries < RETRY_MS.length) mine.wait = setTimeout(() => ask(tries + 1), RETRY_MS[tries]);
+      };
+      api.GET("/api/v1/rule-categories").then(({ data, response }) => {
+        if (!mine.live) return;
+        if (Array.isArray(data)) setKnown(data);
+        else if (response.status >= 500) failed();
+      }, failed);
+    };
+    ask(0);
+  }, [on, stop]);
+  useEffect(() => { reload(); return stop; }, [reload, stop]);
   const value = useMemo(() => ({ known, reload }), [known, reload]);
   return <Categories.Provider value={value}>{children}</Categories.Provider>;
 }

@@ -134,7 +134,7 @@ curl -b jar -OJ $API/exports/9/download              # Reconciliation_2026-11_Gr
 
 `region` is `greece` (the default), `international` or `all`; it keeps that region's 3DT devices and
 the devices that are on no invoice. The xlsx has today's six sheets and headers, with the engine's outcome
-names in the cells, and a seventh sheet, `By category`, for the users' own categories (English names). Its Summary says how many `inactive_not_billed` devices the figures leave out. Three columns the engine does not produce stay empty: `3dT active hours`, `grp` and the
+names in the cells, and a seventh sheet, `By category`, for the users' own categories (English names, a deleted one marked `(deleted)`; `inactive_not_billed` devices are left out). Its Summary says how many `inactive_not_billed` devices the figures leave out. Three columns the engine does not produce stay empty: `3dT active hours`, `grp` and the
 per-customer `ax_vehicles_without_serial`. CSV is UTF-8 with a BOM; text that starts like a formula
 (`=`, `+`, `-`, `@`) gets a leading apostrophe so it cannot run in a spreadsheet. The devices and unexplained
 CSVs, and the lists behind the KPIs, end with `marked_product` and `marked_status`, set by hand on Devices,

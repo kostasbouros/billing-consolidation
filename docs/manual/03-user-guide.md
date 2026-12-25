@@ -89,7 +89,7 @@ On a results screen, choose the region (Greece, International or All) in the **R
 | Reconciliation: Unexplained, Active-units check, Overdue billing | a `.csv` of that tab |
 | Customers | a `.csv` of the customer list |
 
-The Unexplained file ends with `marked_product` and `marked_status`, set by hand on Devices, and `category_name`, your own category. The workbook's last sheet, **By category**, lists your own categories. Files use the English category names.
+The Unexplained file ends with `marked_product` and `marked_status`, set by hand on Devices, and `category_name`, your own category. The workbook's last sheet, **By category**, lists your own categories and leaves *Inactive, not billed* devices out, as every other figure does. Files use the English category names; a deleted category reads "(deleted)".
 
 A CSV of the whole device list can be made through the API only.
 

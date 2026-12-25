@@ -103,7 +103,6 @@
         "standby",
         "once",
         "ended_line_still_invoiced",
-        "inactive_not_billed",
         "unexplained",
         "ax_only",
         "own_category",

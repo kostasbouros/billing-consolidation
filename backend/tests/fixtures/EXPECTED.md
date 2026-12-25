@@ -356,5 +356,8 @@ The category has one rule: customer is the AX name of 542655552. That customer h
 | ax_only | 12 | 8 | 8 |
 | 3DT devices / match % | 157 / 66.88 | 157 / 66.88 | 157 / 66.88 |
 
+The workbook's By category sheet leaves the 2 inactive ones out (owner, 25 December 2026): its Total is
+22 + 10 + 10 = 42.
+
 With a second condition, product is SFM, it has 35 devices: matched_id 22, matched_vehicle 5, unexplained 6,
 inactive_not_billed 2.

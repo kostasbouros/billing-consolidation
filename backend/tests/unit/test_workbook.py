@@ -245,18 +245,19 @@ IN_GROUP = [
 ]
 
 
-def test_by_category_counts_each_outcome_and_every_device_devices_lists() -> None:
-    book = _build([*DEVICES, *IN_GROUP])
+def test_by_category_counts_each_outcome_and_leaves_inactive_devices_out() -> None:
+    only_inactive = _own("F1", Outcome.INACTIVE_NOT_BILLED, "f", on_invoice=True)
+    book = _build([*DEVICES, *IN_GROUP, only_inactive])
     rows = _rows(book, "By category")
     assert book.sheetnames[-1] == "By category"
-    (group,) = rows[1:]  # a category with no device has no row
+    assert "inactive_not_billed" not in rows[0]
+    (group,) = rows[1:]  # a category with no counted device has no row
     counted = {k: v for k, v in zip(rows[0], group, strict=True) if v}
     assert counted == {
         "category": "Group",
         "matched_id": 1,
         "own_category": 2,
-        "inactive_not_billed": 1,
-        "Total": 4,
+        "Total": 3,
     }
 
 

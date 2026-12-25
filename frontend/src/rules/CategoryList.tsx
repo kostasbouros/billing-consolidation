@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { TableBox } from "../analysis/TableBox";
 import type { components } from "../api/schema";
@@ -18,7 +19,17 @@ export function CategoryList({ categories, ruleCounts, onChange }: {
 }) {
   const { t, i18n } = useTranslation();
   const set = (i: number, change: Partial<Category>) => onChange?.(categories.map((c, j) => (j === i ? { ...c, ...change } : c)));
-  const move = (i: number, by: 1 | -1) => {
+  // The button that moved a row. At the top or bottom it is switched off, and the row's other one
+  // takes the focus, so that a keyboard user does not lose their place.
+  const pressed = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    const button = pressed.current;
+    pressed.current = null;
+    if (button?.disabled) button.closest("td")?.querySelector<HTMLButtonElement>("button[data-move]:enabled")?.focus();
+    else button?.focus();
+  }, [categories]);
+  const move = (i: number, by: 1 | -1, button: HTMLButtonElement) => {
+    pressed.current = button;
     const next = [...categories];
     [next[i], next[i + by]] = [next[i + by]!, next[i]!];
     onChange?.(next);
@@ -58,8 +69,8 @@ export function CategoryList({ categories, ruleCounts, onChange }: {
                   <td>{t(onChange && rules > 0 ? "rules.own.countKept" : "rules.own.count", { count: rules })}</td>
                   {onChange && (
                     <td className="row-actions">
-                      <button type="button" className="link" disabled={i === 0} aria-label={t("rules.own.upOf", { name })} onClick={() => move(i, -1)}>{t("rules.own.up")}</button>
-                      <button type="button" className="link" disabled={i === categories.length - 1} aria-label={t("rules.own.downOf", { name })} onClick={() => move(i, 1)}>{t("rules.own.down")}</button>
+                      <button type="button" className="link" data-move disabled={i === 0} aria-label={t("rules.own.upOf", { name })} onClick={(e) => move(i, -1, e.currentTarget)}>{t("rules.own.up")}</button>
+                      <button type="button" className="link" data-move disabled={i === categories.length - 1} aria-label={t("rules.own.downOf", { name })} onClick={(e) => move(i, 1, e.currentTarget)}>{t("rules.own.down")}</button>
                       <button type="button" className="link" disabled={rules > 0} aria-label={t("rules.own.deleteOf", { name })} onClick={() => onChange(categories.filter((_, j) => j !== i))}>{t("rules.own.delete")}</button>
                     </td>
                   )}

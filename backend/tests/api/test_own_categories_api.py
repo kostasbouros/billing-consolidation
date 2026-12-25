@@ -5,6 +5,7 @@ Expected counts are typed by hand from tests/fixtures/EXPECTED.md, section "Own 
 
 import asyncio
 import json
+from datetime import date
 from typing import Any
 
 import pytest
@@ -15,6 +16,7 @@ from app.dashboards.proposals import LookUp
 from app.db.models import ReconRun
 from app.db.proposals import look_up
 from tests.api.portal import Portal
+from tests.api.test_compare_history import _run
 from tests.api.test_exports_api import _csv, _xlsx
 from tests.api.test_results_api import _all
 from tests.api.test_rules_api import _moves, _published, _rules
@@ -356,10 +358,123 @@ def test_every_export_shows_the_category(portal: Portal) -> None:
         "category": "Group",
         "matched_id": 22,
         "matched_vehicle": 10,
-        "inactive_not_billed": 2,
         "own_category": 10,
-        "Total": 44,
+        "Total": 42,  # the 2 inactive ones are in no figure
     }
     summary = {r[0].value: r[1].value for r in book["Summary"].iter_rows(min_row=2)}
     assert summary["own_category (3DT devices)"] == 6
     assert summary["own_category (AX devices)"] == 4
+
+
+def test_exports_mark_a_deleted_category_whose_name_is_in_use_again(portal: Portal) -> None:
+    with portal.client("billing_manager") as c:
+        assert _save(c, [GROUP], [_own()]).status_code == 201
+        run_id = _published(portal)
+        again = {**GROUP, "key": "new"}
+        assert _save(c, [again], [_own("new")], base=2).status_code == 201
+        devices = _csv(portal, c, run_id, "devices", "all")
+        book, _ = _xlsx(portal, c, run_id, region="all")
+    assert sum(row[-1] == "Group (deleted)" for row in devices) == 44
+    assert book["By category"].cell(row=2, column=1).value == "Group (deleted)"
+
+
+# Worked out by hand. November: g has D1 and D2, h has D3. December: g has D1, D2, D4 and D5,
+# h has none, z has D3. D6 is in no category in both.
+IN_NOV = {"D1": "g", "D2": "g", "D3": "h", "D6": None}
+IN_DEC = {"D1": "g", "D2": "g", "D4": "g", "D5": "g", "D3": "z", "D6": None}
+# Greek order: Άλφα, Βήτα, Ωμέγα (h, z, g). English order: Alpha, Middle, Zulu (g, h, z).
+NAMES = {"g": ("Ωμέγα", "Alpha"), "h": ("Άλφα", "Middle"), "z": ("Βήτα", "Zulu")}
+
+
+def _two_months(portal: Portal) -> int:
+    for key, (el, en) in NAMES.items():
+        portal.query(
+            "INSERT INTO core.rule_category (key, name_el, name_en) VALUES (:k, :el, :en)"
+            " RETURNING id",
+            k=key,
+            el=el,
+            en=en,
+        )
+    run_id = 0
+    for month, devices in ((11, IN_NOV), (12, IN_DEC)):
+        run_id = _run(portal, date(2026, month, 1), [(k, "matched_id", "C1") for k in devices], {})
+        portal.query(
+            "UPDATE recon.recon_run SET totals = '{}' WHERE id = :r RETURNING id", r=run_id
+        )
+        for key, category in devices.items():
+            portal.query(
+                "UPDATE recon.device_result SET category_id ="
+                " (SELECT id FROM core.rule_category WHERE key = :c)"
+                " WHERE run_id = :r AND device_key = :k RETURNING id",
+                c=category,
+                r=run_id,
+                k=key,
+            )
+        with portal.client("billing_manager") as c:
+            assert c.post(f"/api/v1/runs/{run_id}/publish").status_code == 200
+    return run_id
+
+
+def test_growth_by_category_equals_the_hand_count(portal: Portal) -> None:
+    portal.app.dependency_overrides[get_builder_enabled] = lambda: True
+    run_id = _two_months(portal)
+    grown = {"measure": "devices", "months": 3, "change": "previous"}
+    with portal.client("analyst") as c:
+        split = _widget(c, run_id, **grown, break_down_by="category", sort="change_asc")["data"]
+        one = _widget(c, run_id, **grown, filters={"category": "g"})["data"]
+    assert [m["value"] for m in split["months"]] == [4, 6]
+    assert (split["months"][1]["change"], split["months"][1]["percent"]) == (2, 50.0)
+    rows = {r["key"]: (r["counts"], r["changes"][1], r["percents"][1]) for r in split["table"]}
+    assert rows == {
+        "h": ([1, 0], -1, -100.0),
+        "z": ([0, 1], 1, None),  # nothing to compare a percentage with
+        "g": ([2, 4], 2, 100.0),
+        None: ([1, 1], 0, 0.0),
+    }
+    assert [r["key"] for r in split["table"]] == ["h", "z", "g", None]
+    assert [m["value"] for m in one["months"]] == [2, 4]
+    assert (one["months"][1]["change"], one["months"][1]["percent"]) == (2, 100.0)
+
+
+@pytest.mark.parametrize(
+    ("language", "first", "over_time"),
+    [("el", ["z", "g"], ["z", "g", "h"]), ("en", ["g", "z"], ["g", "z", "h"])],
+)
+def test_a_split_sorted_by_name_follows_the_language_asked_for(
+    portal: Portal, language: str, first: list[str], over_time: list[str]
+) -> None:
+    """Over time the newest month orders the rows; what only an older month has comes after."""
+    portal.app.dependency_overrides[get_builder_enabled] = lambda: True
+    run_id = _two_months(portal)
+    config = {"measure": "devices", "break_down_by": "category", "sort": "label"}
+    asked = [
+        {"id": "w", "type": "measure", "version": 1, "config": more, "language": language}
+        for more in (config, {**config, "limit": 1}, {**config, "months": 3})
+    ]
+    with portal.client("analyst") as c:
+        answer = c.post(f"/api/v1/runs/{run_id}/widget-data", json={"widgets": asked}).json()
+    month, short, months = (r["data"] for r in answer["results"])
+
+    def keys(rows: list[dict[str, Any]]) -> list[str]:
+        return [r["key"] for r in rows if r["kind"] == "value"]
+
+    assert keys(month["rows"]) == first
+    assert keys(short["rows"]) == first[:1]
+    assert keys(months["table"]) == over_time
+
+
+def test_accents_do_not_push_a_category_down_the_list(portal: Portal) -> None:
+    portal.app.dependency_overrides[get_builder_enabled] = lambda: True
+    _two_months(portal)
+    ((november,),) = portal.query("SELECT id FROM recon.recon_run WHERE period = '2026-11-01'")
+    for key, name in (("g", "Έψιλον"), ("h", "δέλτα")):
+        portal.query(
+            "UPDATE core.rule_category SET name_el = :n WHERE key = :k RETURNING id", n=name, k=key
+        )
+    config = {"measure": "devices", "break_down_by": "category", "sort": "label"}
+    w = {"id": "w", "type": "measure", "version": 1, "config": config, "language": "el"}
+    with portal.client("analyst") as c:
+        answer = c.post(f"/api/v1/runs/{november}/widget-data", json={"widgets": [w]}).json()
+    rows = answer["results"][0]["data"]["rows"]
+    # δέλτα before Έψιλον: neither the accent nor the capital counts.
+    assert [r["key"] for r in rows if r["kind"] == "value"] == ["h", "g"]

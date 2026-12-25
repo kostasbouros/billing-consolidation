@@ -16,6 +16,9 @@ from app.db import connections, fields, kpi_lists, widgets
 from app.db.kpi_lists import Scope
 from app.db.models import DeviceResult, ReconRun, RuleCategory
 from app.db.results import NOT_IN_LISTING, DeviceFilter, count_devices
+from app.recon.rules import fold
+
+Language = Literal["el", "en"]
 
 
 class Opens(TypedDict):
@@ -109,7 +112,7 @@ async def _count(db: AsyncSession, run: ReconRun, m: Measure, f: DeviceFilter) -
 
 
 async def values(
-    db: AsyncSession, scope: Scope, f: DeviceFilter, split: str
+    db: AsyncSession, scope: Scope, f: DeviceFilter, split: str, language: Language = "en"
 ) -> list[tuple[str, str, int]]:
     """(key, label, devices) for each value of a dimension. The key is what the grid's filter
     takes; only the label of a customer or a category differs from it. Devices with no value are
@@ -151,9 +154,10 @@ async def values(
         )
         return [(k, (name or "").strip() or k, n) for k, name, n in found]
     if split == "category":
-        # The English name; the web app shows the name in its own language, by the key.
+        # In the language asked for, which orders them; the web app shows its own name, by the key.
+        name_in = RuleCategory.name_el if language == "el" else RuleCategory.name_en
         named_rows = await db.execute(
-            select(RuleCategory.key, RuleCategory.name_en, func.count())
+            select(RuleCategory.key, name_in, func.count())
             .select_from(d)
             .join(RuleCategory, RuleCategory.id == d.category_id)
             .where(*where)
@@ -171,20 +175,30 @@ async def values(
     return [(k, k, n) for k, n in rows if k is not None]
 
 
-def _sort(found: list[tuple[str, str, int]], sort: str) -> None:
+def _sort(found: list[tuple[str, str, int]], sort: str, split: str) -> None:
+    def name(label: str) -> str:  # a category's as a person reads it: no accents, no capitals
+        return fold(label) if split == "category" else label
+
     if sort in ("label", "label_desc"):
-        found.sort(key=lambda r: (r[1], r[0]), reverse=sort == "label_desc")
+        found.sort(key=lambda r: (name(r[1]), r[0]), reverse=sort == "label_desc")
     else:
-        found.sort(key=lambda r: (r[2] if sort == "value_asc" else -r[2], r[1], r[0]))
+        found.sort(key=lambda r: (r[2] if sort == "value_asc" else -r[2], name(r[1]), r[0]))
 
 
 async def _split(
-    db: AsyncSession, scope: Scope, f: DeviceFilter, split: str, sort: str, limit: int, total: int
+    db: AsyncSession,
+    scope: Scope,
+    f: DeviceFilter,
+    split: str,
+    sort: str,
+    limit: int,
+    total: int,
+    language: Language,
 ) -> tuple[list[Row], int]:
     """The parts, the largest `limit` of them as asked, then the devices with no value and, where
     the parts add up, the rest as one row. Also how many values are not shown."""
-    found = await values(db, scope, f, split)
-    _sort(found, sort)
+    found = await values(db, scope, f, split, language)
+    _sort(found, sort, split)
     shown, hidden = found[:limit], len(found[limit:])
     rows = [Row(key=k, label=label, kind="value", count=n) for k, label, n in shown]
     blank = 0
@@ -234,7 +248,13 @@ async def _runs(db: AsyncSession, run: ReconRun, first: date) -> dict[date, Reco
 
 
 async def _in_run(
-    db: AsyncSession, run: ReconRun, m: Measure, f: DeviceFilter, split: str | None, today: date
+    db: AsyncSession,
+    run: ReconRun,
+    m: Measure,
+    f: DeviceFilter,
+    split: str | None,
+    today: date,
+    language: Language,
 ) -> Counted:
     """Counted as data() counts one month, so it equals that month's widget and its list."""
     out = Counted(run_id=run.id)
@@ -247,7 +267,7 @@ async def _in_run(
         return out
     out.value = out.count = await count_devices(db, scope.run_id, f, *scope.clauses)
     if split is not None:
-        out.parts = await values(db, scope, f, split)
+        out.parts = await values(db, scope, f, split, language)
         if SPLITS[split].can_be_blank:
             none = replace(f, blank=(*f.blank, split))
             out.blank = await count_devices(db, scope.run_id, none, *scope.clauses)
@@ -295,7 +315,7 @@ def _table(
     each: dict[date, dict[str, int]] = {}
     for period in sorted(counted, reverse=True):
         found = list(counted[period].parts)
-        _sort(found, sort)
+        _sort(found, sort, split)
         order += [(k, label) for k, label, _ in found if all(k not in e for e in each.values())]
         each[period] = {k: n for k, _, n in found}
     if sort in ("change_desc", "change_asc"):
@@ -357,6 +377,7 @@ async def over_months(
     today: date,
     years: int | None = None,
     change: Change | None = None,
+    language: Language = "en",
 ) -> MonthsData:
     """A measure for each month and year asked for, its parts, and the change of each (ADR 0012
     and 0014). There is no total of the months: the same device is in several."""
@@ -371,7 +392,9 @@ async def over_months(
     if m.family == "agreement":
         counted = await _in_files(db, {p: loaded[p] for p in needed if p}, m, f, split)
     else:
-        counted = {p: await _in_run(db, loaded[p], m, f, split, today) for p in needed if p}
+        counted = {
+            p: await _in_run(db, loaded[p], m, f, split, today, language) for p in needed if p
+        }
 
     def month(c: Column) -> Month:
         now = counted.get(c.period, Counted()) if c.period else Counted()
@@ -438,6 +461,7 @@ async def data(
     sort: str,
     limit: int,
     today: date,
+    language: Language = "en",
 ) -> Data:
     """A measure's number, last month's, its parts and the rows behind it."""
     out = Data(
@@ -465,7 +489,7 @@ async def data(
             out["note"] = {"days": await kpi_lists.silent_days(db)}
         scope = await selection(db, run, m)
         if split is not None and scope is not None and value is not None:
-            rows, hidden = await _split(db, scope, f, split, sort, limit, value)
+            rows, hidden = await _split(db, scope, f, split, sort, limit, value, language)
             out["rows"], out["rows_not_shown"] = rows, hidden
     elif m.key == "active_not_billed":
         n = (await widgets.kpi(db, run.id, m.key, f)).value

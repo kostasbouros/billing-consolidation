@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -39,14 +39,28 @@ export function RuleEditor({ rule, n, categories, run, onChange, onRemove }: {
   const setCondition = (i: number, c: Condition) =>
     set({ conditions: rule.conditions.map((old, j) => (j === i ? c : old)) });
 
+  /** The conditions before the rule became a disregarded company, which holds one exact name. */
+  const before = useRef<Condition[] | null>(null);
+  const isCompany = (c: Condition) => c.field === "3dt_company";
+
+  /** Them again, with the company's name as it is now. */
+  function restored(): Condition[] {
+    const kept = before.current;
+    before.current = null;
+    if (!disregard || !kept) return rule.conditions;
+    const company = kept.findIndex(isCompany);
+    return kept.map((c, i) => (i === company ? { ...c, value: rule.conditions[0]?.value ?? c.value } : c));
+  }
+
   function setCategory(value: string) {
-    if (value.startsWith(OWN)) return set({ category: "own", own_category: value.slice(OWN.length) });
-    const category = value as Rule["category"];
-    const first = rule.conditions[0];
-    const builtIn = { category, own_category: null, applies_to: "all" } as const;
-    set(category === "disregard" && first
-      ? { ...builtIn, conditions: [{ field: "3dt_company", op: "is", value: first.field === "3dt_company" ? first.value : "" }] }
-      : builtIn);
+    if (value === "disregard") {
+      before.current = rule.conditions;
+      const name = rule.conditions.find(isCompany)?.value ?? "";
+      return set({ category: "disregard", own_category: null, applies_to: "all", conditions: [{ field: "3dt_company", op: "is", value: name }] });
+    }
+    const conditions = restored();
+    if (value.startsWith(OWN)) return set({ category: "own", own_category: value.slice(OWN.length), conditions });
+    set({ category: value as Rule["category"], own_category: null, applies_to: "all", conditions });
   }
 
   return (

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import DeviceResult, ReconRun, Rule, RuleCategory, RuleSet
 from app.db.models.core import rule_set_category
-from app.db.reference import stored
+from app.db.reference import categories_of, stored
 from app.db.run_job import reconcile_run
 from app.recon.rules import OWN, AppliesTo, Condition
 from app.recon.rules import RuleSet as EngineRuleSet
@@ -64,6 +64,17 @@ async def rules_of(db: AsyncSession, rule_set_id: int) -> list[Rule]:
 async def all_categories(db: AsyncSession) -> list[RuleCategory]:
     """Every category users ever saved, the oldest first."""
     return list(await db.scalars(select(RuleCategory).order_by(RuleCategory.id)))
+
+
+async def category_names(db: AsyncSession) -> dict[str, str]:
+    """The English name of every category by its key, for files. One the latest version of the rules
+    no longer lists is marked, as on screen: a newer category may have its name."""
+    latest = await get_version(db, None)
+    listed = set() if latest is None else {c.key for c in await categories_of(db, latest.id)}
+    return {
+        c.key: c.name_en if c.key in listed else f"{c.name_en} (deleted)"
+        for c in await all_categories(db)
+    }
 
 
 @dataclass(frozen=True)

@@ -148,10 +148,6 @@ class DeviceResult(IdTimestamps, Base):
     def category(self) -> str | None:
         return self.own_category.key if self.own_category else None
 
-    @property
-    def category_name(self) -> str | None:
-        return self.own_category.name_en if self.own_category else None
-
 
 class CustomerResult(IdTimestamps, Base):
     """app.recon.engine.CustomerResult, with one count column per outcome."""
@@ -200,10 +196,6 @@ class ActiveUnitFinding(IdTimestamps, Base):
     @property
     def category(self) -> str | None:
         return self.own_category.key if self.own_category else None
-
-    @property
-    def category_name(self) -> str | None:
-        return self.own_category.name_en if self.own_category else None
 
 
 class BillingOverdueLine(IdTimestamps, Base):
