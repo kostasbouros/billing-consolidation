@@ -303,7 +303,7 @@ BACKUP_DIR=/var/backups/portal deploy/restore_drill.sh   # restores the newest d
 #   2026-12-23T01:07:14Z portal-...dump restore 2s passed: 1 published months identical
 uv run python -m app.run_totals                          # published runs' totals as JSON (backend; the drill compares these)
 uv run pytest -m load tests/api -s                       # twelve months at the real files' size, timed (backend, slow)
-uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of measures, and widgets over twelve months (backend, about five minutes)
+uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of measures, and widgets over twelve months, own categories included (backend, about six minutes)
 ```
 
 - **Retention:** the worker deletes, once a day, months older than `retention_months` (setting,
