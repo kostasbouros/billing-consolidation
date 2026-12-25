@@ -51,6 +51,8 @@ def kpis(
         "templates": on_td[Outcome.TEMPLATE],
         "standby": on_td[Outcome.STANDBY],
         "once": on_td[Outcome.ONCE],
+        # On either side; those on the invoice stay in td_units.
+        "own_category": sum(d.outcome is Outcome.OWN_CATEGORY for d in result.devices),
         "name_matched": on_td[Outcome.MATCHED_VEHICLE],
         "ended_line_still_invoiced": on_td[Outcome.ENDED_LINE_STILL_INVOICED],
         "probable_swaps": sum(d.probable_swap for d in result.devices),

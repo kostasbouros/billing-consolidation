@@ -110,15 +110,37 @@ def _company(facts: Facts) -> str:
     return next(iter(facts.get(COMPANY, ())), "").strip()
 
 
-@dataclass(frozen=True)
-class Pattern:
-    """One rule: a device must meet every condition."""
+def _tests(
+    conditions: Sequence[Condition], category: Category | None
+) -> tuple[Callable[[Facts], bool], ...]:
+    if not conditions:
+        raise ValueError("a rule has no condition")
+    return tuple(_test(c, category) for c in conditions)
 
-    category: Category
+
+@dataclass(frozen=True, kw_only=True)
+class _Rule:
+    """A device must meet every condition."""
+
     conditions: tuple[Condition, ...]
     tests: tuple[Callable[[Facts], bool], ...] = field(compare=False, repr=False)
     valid_from: Period | None = None
     valid_to: Period | None = None
+
+    def matches_in(self, period: Period, facts: Facts) -> bool:
+        after_start = self.valid_from is None or period >= self.valid_from
+        before_end = self.valid_to is None or period <= self.valid_to
+        return after_start and before_end and self.matches(facts)
+
+    def matches(self, facts: Facts) -> bool:
+        return all(test(facts) for test in self.tests)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Pattern(_Rule):
+    """A rule of a built-in category."""
+
+    category: Category
 
     @classmethod
     def of(
@@ -129,10 +151,13 @@ class Pattern:
         valid_from: Period | None = None,
         valid_to: Period | None = None,
     ) -> "Pattern":
-        if not conditions:
-            raise ValueError("a rule has no condition")
-        tests = tuple(_test(c, category) for c in conditions)
-        return cls(category, tuple(conditions), tests, valid_from, valid_to)
+        return cls(
+            category=category,
+            conditions=tuple(conditions),
+            tests=_tests(conditions, category),
+            valid_from=valid_from,
+            valid_to=valid_to,
+        )
 
     @classmethod
     def compile(
@@ -147,19 +172,45 @@ class Pattern:
         condition = Condition(COMPANY, "pattern", text)
         return cls.of(category, [condition], valid_from=valid_from, valid_to=valid_to)
 
-    def applies_in(self, period: Period) -> bool:
-        after_start = self.valid_from is None or period >= self.valid_from
-        before_end = self.valid_to is None or period <= self.valid_to
-        return after_start and before_end
 
-    def matches(self, facts: Facts) -> bool:
-        return all(test(facts) for test in self.tests)
+AppliesTo = Literal["all", "no_match"]
+
+
+@dataclass(frozen=True, kw_only=True)
+class OwnRule(_Rule):
+    """A rule of a category that users made: for every device, or only for those without a match."""
+
+    applies_to: AppliesTo
+
+    @classmethod
+    def of(
+        cls,
+        conditions: Sequence[Condition],
+        *,
+        applies_to: AppliesTo,
+        valid_from: Period | None = None,
+        valid_to: Period | None = None,
+    ) -> "OwnRule":
+        return cls(
+            conditions=tuple(conditions),
+            tests=_tests(conditions, None),
+            applies_to=applies_to,
+            valid_from=valid_from,
+            valid_to=valid_to,
+        )
+
+
+@dataclass(frozen=True)
+class OwnCategory:
+    key: str  # never changes, unlike the names people see
+    rules: tuple[OwnRule, ...]
 
 
 @dataclass(frozen=True)
 class RuleSet:
     disregarded: frozenset[str]  # upper-cased, trimmed company names
     patterns: Mapping[Category, tuple[Pattern, ...]] = field(default_factory=dict)
+    own: tuple[OwnCategory, ...] = ()  # in the order they are tried
 
     def is_disregarded(self, company: str) -> bool:
         return company.strip().upper() in self.disregarded
@@ -167,9 +218,18 @@ class RuleSet:
     def classify(self, facts: Facts, period: Period) -> Category | None:
         """The first category, in Category order, with a rule that matches in this period."""
         for category in Category:
-            for pattern in self.patterns.get(category, ()):
-                if pattern.applies_in(period) and pattern.matches(facts):
-                    return category
+            if any(p.matches_in(period, facts) for p in self.patterns.get(category, ())):
+                return category
+        return None
+
+    def own_category(self, facts: Facts, period: Period, *, has_match: bool) -> str | None:
+        """The key of the first own category with a rule that reaches this device."""
+        for category in self.own:
+            for rule in category.rules:
+                if has_match and rule.applies_to == "no_match":
+                    continue
+                if rule.matches_in(period, facts):
+                    return category.key
         return None
 
 

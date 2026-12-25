@@ -33,6 +33,7 @@ class Outcome(StrEnum):
     ENDED_LINE_STILL_INVOICED = "ended_line_still_invoiced"
     INACTIVE_NOT_BILLED = "inactive_not_billed"  # on the invoice, in no figure (ADR 0015)
     UNEXPLAINED = "unexplained"
+    OWN_CATEGORY = "own_category"  # explained by a category users made (ADR 0016)
     AX_ONLY = "ax_only"
 
 
@@ -57,6 +58,7 @@ class DeviceResult:
     review_reason: str | None = None
     probable_swap: bool = False
     unexplained_group: str | None = None  # company_in_ax / company_not_in_ax, unexplained only
+    category: str | None = None  # key of the own category it is in, whatever its outcome
     unit_status: str | None = None  # None: not in the unit listing
     last_data_days: int | None = None
     product_info: str | None = None
@@ -78,6 +80,7 @@ class ActiveFinding(StrEnum):
     TEMPLATE = "template"
     STANDBY = "standby"
     ONCE = "once"
+    OWN_CATEGORY = "own_category"
     VEHICLE_BILLED_OTHER_SERIAL = "vehicle_billed_other_serial"
     VEHICLE_BILLED_NO_SERIAL = "vehicle_billed_no_serial"
     AX_LINE_NOT_CHARGED = "ax_line_not_charged"
@@ -90,6 +93,7 @@ class ActiveUnitResult:
     finding: ActiveFinding
     company: str | None
     unit_name: str | None
+    category: str | None = None  # key of the own category
 
 
 @dataclass(frozen=True)
@@ -431,6 +435,20 @@ def reconcile(
             outcome[key] = Outcome.INACTIVE_NOT_BILLED
             swaps.discard(key)
 
+    # Own categories, last, so that none can change a match or the 3DT devices (ADR 0016). A device
+    # without a match is explained by its category; any other result stays, beside the category.
+    category_of: dict[str, str] = {}
+    if rules.own:
+        for key in outcome:
+            has_match = outcome[key] not in (Outcome.UNEXPLAINED, Outcome.AX_ONLY)
+            own = rules.own_category(facts(key), period, has_match=has_match)
+            if own is None:
+                continue
+            category_of[key] = own
+            if not has_match:
+                outcome[key] = Outcome.OWN_CATEGORY
+                swaps.discard(key)
+
     # Step 6: split what is left by whether the 3DT company is billed in AX at all.
     in_ax = {
         td[key].company
@@ -452,6 +470,7 @@ def reconcile(
             review_reason=reason.get(key),
             probable_swap=key in swaps,
             unexplained_group=group.get(key),
+            category=category_of.get(key),
             **_customer(key, td, ax_side, company_customer),
             **_unit_fields(unit_rows.get(key)),
         )
@@ -467,11 +486,14 @@ def reconcile(
             continue
         company = row.company or ""
         category = rules.classify(facts(key), period)
+        own = None
         unit_names = unit_name_keys(row.unit_name)
         if rules.is_disregarded(company):
             found = ActiveFinding.G4S_INTERNAL
         elif category is not None:
             found = ActiveFinding(category.value)
+        elif own := rules.own_category(facts(key), period, has_match=False):
+            found = ActiveFinding.OWN_CATEGORY
         elif unit_names & ax_any_names:
             found = ActiveFinding.VEHICLE_BILLED_OTHER_SERIAL
         elif unit_names & no_serial_names:
@@ -480,7 +502,7 @@ def reconcile(
             found = ActiveFinding.AX_LINE_NOT_CHARGED
         else:
             found = ActiveFinding.NOT_INVOICED_ANYWHERE
-        active_units.append(ActiveUnitResult(key, found, row.company, row.unit_name))
+        active_units.append(ActiveUnitResult(key, found, row.company, row.unit_name, own))
 
     return Reconciliation(
         period,
@@ -512,6 +534,7 @@ _QUIET_FLAGS = (
     (Outcome.TEMPLATE, "template"),
     (Outcome.STANDBY, "standby"),
     (Outcome.ONCE, "once"),
+    (Outcome.OWN_CATEGORY, "own_category"),
     (Outcome.MATCHED_VEHICLE, "matched_vehicle"),
 )
 
