@@ -67,7 +67,7 @@ DEVICE_DETAIL = [
 PROBABLE_SWAPS = ["k_3dT", "unit", "td_co", "k_AX", "veh_AX", "ax_cust_AX", "p_td"]
 CUSTOMER_NAME_MAP = ["td_co", "ax_cust", "n"]
 # A category users made sits beside the outcome (ADR 0016), so here every outcome is counted, the
-# one left out of the figures too: Total is the number of devices the Devices screen lists for it.
+# one left out of the figures too: for all regions, Total is what the Devices screen lists for it.
 BY_CATEGORY = ["category", *(o.value for o in Outcome), "Total"]
 GAP_FLAGS = {"3dt_bills_more", "ax_bills_more", "same_count_different_units"}
 Key = tuple[str, bool]

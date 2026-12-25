@@ -63,7 +63,7 @@ export function useValueName() {
   const { t } = useTranslation();
   const own = useCategories();
   return (dimension: string, value: string, label?: string | null) =>
-    dimension === "category" ? own.name(value) : valueName(t, dimension, label ?? value);
+    dimension === "category" ? own.label(value) : valueName(t, dimension, label ?? value);
 }
 
 /** What a widget is called on screen: a KPI card by its KPI, a measure by its own title or by what

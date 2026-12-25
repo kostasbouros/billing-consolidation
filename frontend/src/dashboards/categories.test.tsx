@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { initI18n } from "../i18n";
 import { CategoriesProvider } from "../rules/categories";
 import type { Widget } from "./api";
+import { AskAi } from "./AskAi";
 import { DashboardScreen } from "./DashboardScreen";
 import { ANALYST, CATALOGUE, REGISTRY, board, dashboards } from "./testing";
 import { WidgetSettings } from "./WidgetSettings";
@@ -93,4 +94,29 @@ test("an older widget's settings offer the categories too, and none until one ex
   api([]);
   shown(form);
   expect(screen.queryByLabelText("Category")).toBeNull();
+});
+
+test("a deleted category is marked in a widget's filter and rows, as its name may be in use again", async () => {
+  api([{ ...CATEGORIES[0], name_en: "Group" }, { ...CATEGORIES[1], name_en: "Group" }]);
+  shown(<WidgetView widget={{ ...SPLIT, config: { ...SPLIT.config, filters: { category: "g0" } } }} period="2026-11" run={12} permissions={[]}
+    result={{ ...answer, data: { ...answer.data, rows: [{ key: "g1", label: "Group", kind: "value", count: 44 }, { key: "g0", label: "Group", kind: "value", count: 3 }] } }} />);
+  expect(await screen.findByText("Category Group (deleted)")).toBeTruthy();
+  expect(screen.getAllByRole("rowheader").map((r) => r.textContent)).toEqual(["Group", "Group (deleted)"]);
+});
+
+test("a category the AI could not find in the month is picked from the user's own", async () => {
+  const fake = api();
+  fake.replies["POST /api/v1/dashboard-proposals"] = { status: 202, body: { id: 1 } };
+  fake.replies["GET /api/v1/dashboard-proposals/1"] = { status: 200, body: { status: "ready", error: null, refused: [], not_possible: [], left_out: 0,
+    widgets: [{ type: "measure", version: 1, config: { measure: "td_devices" }, why: "Because.",
+      names: [{ dimension: "category", text: "Gruop", key: null, more: false, options: [] }] }] } };
+  const added = vi.fn();
+  shown(<AskAi registry={REGISTRY as never} run={12} onAdd={added} pollMs={1} />);
+  fireEvent.change(screen.getByLabelText("What do you want to see?"), { target: { value: "devices in Gruop" } });
+  fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+  const pick = await screen.findByLabelText("Category: which one is “Gruop”?");
+  expect(within(pick).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose…", "Group", "Old (deleted)"]);
+  fireEvent.change(pick, { target: { value: "g1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add 1 widget to the dashboard" }));
+  expect(added.mock.calls[0]![0][0].config).toEqual({ measure: "td_devices", filters: { category: "g1" } });
 });
