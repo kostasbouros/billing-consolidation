@@ -29,7 +29,7 @@ export const isDatePart = (key: string): boolean => isColumn(key) && key.split("
 
 /** The lists the KPI cards open, each on its own screen. */
 export const DEVICE_LISTS = [
-  "invoiced", "matched", "unmatched", "new_unexplained", "resolved_unexplained", "stuck_unexplained", "silent_unexplained", "probable_swaps",
+  "in_figures", "invoiced", "matched", "unmatched", "new_unexplained", "resolved_unexplained", "stuck_unexplained", "silent_unexplained", "probable_swaps",
 ] as const;
 export type DeviceList = (typeof DEVICE_LISTS)[number];
 export const LISTS = [

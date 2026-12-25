@@ -333,6 +333,9 @@ gave every old value below, then the new ones. The 12 devices are the Inactive o
 Unchanged: matched_id 97, matched_vehicle 8 / 7, ended 13, routes / template / standby / once 6 / 3 / 6 / 2,
 ax_only 12, probable swaps 14, 188 devices in the run and in the unfiltered device grid.
 
+The dashboards' "All devices" figure is 188 − 12 = 176 (owner, 25 December 2026: these devices are left out of it
+too). By hand, less the inactive ones: customer 542655552 has 44 − 2 = 42, Greece 169 − 12 = 157.
+
 ## Own categories (25 December 2026)
 
 What a category made by users does to the fixtures (ADR 0016). No value above changes, because no category exists
@@ -357,7 +360,7 @@ The category has one rule: customer is the AX name of 542655552. That customer h
 | 3DT devices / match % | 157 / 66.88 | 157 / 66.88 | 157 / 66.88 |
 
 The workbook's By category sheet leaves the 2 inactive ones out (owner, 25 December 2026): its Total is
-22 + 10 + 10 = 42.
+22 + 10 + 10 = 42. The "All devices" figure split by category gives the same 42, and 176 − 42 = 134 with no category.
 
 With a second condition, product is SFM, it has 35 devices: matched_id 22, matched_vehicle 5, unexplained 6,
 inactive_not_billed 2.

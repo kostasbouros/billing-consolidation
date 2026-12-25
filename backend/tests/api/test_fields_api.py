@@ -14,7 +14,7 @@ from app.dashboards.measures import MEASURES
 from app.db import measures
 from app.db.kpi_lists import list_devices
 from app.db.models import ReconRun
-from app.db.results import DeviceFilter, devices
+from app.db.results import DeviceFilter
 from tests.api.portal import Portal
 from tests.api.test_growth_api import _ask, _rows
 from tests.api.test_measures_api import TODAY
@@ -175,18 +175,18 @@ def test_every_column_equals_the_list_it_opens(portal: Portal, run_id: int) -> N
                 got = await measures.data(
                     db, run, MEASURES["devices"], DeviceFilter(), split, "label", 1000, TODAY
                 )
-                assert got["value"] == 188
+                assert got["value"] == 176
                 parts = 0
                 for row in got["rows"]:
                     blank = row["kind"] == "blank"
                     f = DeviceFilter.of(
                         {} if blank else {split: row["key"]}, [split] if blank else []
                     )
-                    listed = await devices(db, run.id, f, after_id=None, limit=None)
+                    listed = await list_devices(db, run, "in_figures", f, after_id=None, limit=None)
                     assert row["count"] == len(listed) > 0, (split, row["key"])
                     parts += row["count"]
                     checked += 1
-                assert parts == 188 if got["parts_add_up"] else parts >= 188, split
+                assert parts == 176 if got["parts_add_up"] else parts >= 176, split
         return checked
 
     assert asyncio.run(check()) > 300

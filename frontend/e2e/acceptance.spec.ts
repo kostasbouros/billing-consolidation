@@ -9,7 +9,7 @@ const FIXTURES = "../backend/tests/fixtures";
 const FILES = ["ax.xlsx", "invoice_3dt.xlsx", "unit_listing.xlsx"];
 // Hand-counted in backend/tests/fixtures/EXPECTED.md (Phase 6): devices of customer 542655552.
 const CUSTOMER = "542655552";
-const CUSTOMER_DEVICES = 44;
+const CUSTOMER_DEVICES = 42; // 44 less 2 inactive, not billed
 
 let users: Accounts;
 

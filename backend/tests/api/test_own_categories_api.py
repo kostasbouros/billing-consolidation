@@ -307,18 +307,22 @@ def test_a_widget_split_by_category_counts_by_hand_and_the_rest_is_blank(portal:
         refused = _widget(c, run_id, measure="connections", break_down_by="category")
         url = f"/api/v1/runs/{run_id}/devices"
         assert len(_all(c, f"{url}?category=group")) == 44
-    # 22 + 10 matched, 6 + 4 moved, 2 inactive (EXPECTED.md, "Own categories"), of 188.
+        assert len(_all(c, f"{url}?category=group&list=in_figures")) == 42
+    # 22 + 10 matched, 6 + 4 moved (EXPECTED.md, "Own categories"), of 176: no inactive ones.
     first = split["devices"]["rows"]
     assert first == [
-        {"key": "group", "label": "Group", "kind": "value", "count": 44},
-        {"key": None, "label": None, "kind": "blank", "count": 144},
+        {"key": "group", "label": "Group", "kind": "value", "count": 42},
+        {"key": None, "label": None, "kind": "blank", "count": 134},
     ]
     assert split["devices"]["parts_add_up"] is True
     assert [r["kind"] for r in split["ax_only"]["rows"]] == ["blank"]  # its 4 moved
     for data in split.values():
         assert sum(r["count"] for r in data["rows"]) == data["value"]
-    assert alone["value"] == 44
-    assert alone["opens"]["filters"] == {"category": "group"}
+    assert alone["value"] == 42
+    assert (alone["opens"]["list"], alone["opens"]["filters"]) == (
+        "in_figures",
+        {"category": "group"},
+    )
     assert (refused["status"], refused["reason"]) == ("invalid", "breakdown_not_allowed")
 
 

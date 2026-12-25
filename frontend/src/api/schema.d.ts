@@ -2561,7 +2561,7 @@ export interface components {
             /** @default {} */
             filters: components["schemas"]["ListFilters"];
             /** List */
-            list: ("invoiced" | "matched" | "unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | ("customers_gap" | "overdue_lines" | "active_not_billed");
+            list: ("in_figures" | "invoiced" | "matched" | "unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | ("customers_gap" | "overdue_lines" | "active_not_billed");
         };
         /**
          * ListFilters
@@ -7008,7 +7008,7 @@ export interface operations {
                 /** @description A column of the files, as ax.network_provider=COSMOTE; may repeat */
                 field?: string[] | null;
                 /** @description A KPI card's list; resolved_unexplained: last month's rows */
-                list?: ("invoiced" | "matched" | "unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | null;
+                list?: ("in_figures" | "invoiced" | "matched" | "unmatched" | "new_unexplained" | "resolved_unexplained" | "stuck_unexplained" | "silent_unexplained" | "probable_swaps") | null;
                 /** @description next_cursor of the previous page */
                 cursor?: string | null;
                 limit?: number;

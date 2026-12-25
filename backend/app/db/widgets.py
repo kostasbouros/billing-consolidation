@@ -28,7 +28,7 @@ async def kpi(db: AsyncSession, run_id: int, name: str, f: DeviceFilter) -> Kpi:
     on the 3DT side) / 3DT devices x 100, two decimals."""
     d = DeviceResult
     if name == "devices":
-        return Kpi(await count_devices(db, run_id, f))
+        return Kpi(await count_devices(db, run_id, f, IN_FIGURES))
     if name == "td_devices":
         return Kpi(await count_devices(db, run_id, f, COUNTED))
     if name == "matched":

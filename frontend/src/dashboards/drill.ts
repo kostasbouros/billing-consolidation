@@ -3,8 +3,8 @@ import type { Widget } from "./api";
 
 /** KPIs whose count is the device grid's with the outcome filter added. */
 const OUTCOME_KPIS = new Set(["unexplained", "ended_line_still_invoiced", "ax_only"]);
-/** KPIs taken on the 3DT invoice side: the grid's list with the same devices. */
-const INVOICE_LISTS: Record<string, DeviceList> = { td_devices: "invoiced", matched: "matched" };
+/** KPIs that leave devices out: the grid's list with the same devices. */
+const KPI_LISTS: Record<string, DeviceList> = { devices: "in_figures", td_devices: "invoiced", matched: "matched" };
 
 function own(widget: Widget): Record<string, string> {
   const filters = (widget.config?.filters ?? {}) as Record<string, unknown>;
@@ -27,7 +27,7 @@ export function drillFilters(widget: Widget, extra: Record<string, string> = {})
   switch (widget.type) {
     case "kpi_card": {
       const kpi = String(config.kpi);
-      if (kpi === "devices" || INVOICE_LISTS[kpi]) return filters;
+      if (KPI_LISTS[kpi]) return filters;
       return OUTCOME_KPIS.has(kpi) ? merge(filters, { outcome: kpi }) : null;
     }
     case "outcome_bar":
@@ -45,7 +45,7 @@ export function drillFilters(widget: Widget, extra: Record<string, string> = {})
 /** The grid list a widget (or its part, `extra`) counts within, if any. A vehicle match has rows on
  * both sides (8 on the 3DT side, 7 on the AX side on the fixture run); the bar counts the invoice's. */
 function deviceList(widget: Widget, extra: Record<string, string>): DeviceList | undefined {
-  if (widget.type === "kpi_card") return INVOICE_LISTS[String(widget.config?.kpi)];
+  if (widget.type === "kpi_card") return KPI_LISTS[String(widget.config?.kpi)];
   return widget.type === "outcome_bar" && extra.outcome === "matched_vehicle" ? "invoiced" : undefined;
 }
 

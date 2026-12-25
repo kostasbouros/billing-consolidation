@@ -86,7 +86,7 @@ def test_hand_counted_totals_and_parts(portal: Portal, run_id: int) -> None:
     def get(key: str, split: str | None = None, **f: Any) -> measures.Data:
         return asyncio.run(read(key, split, **f))
 
-    values = {"devices": 188, "td_devices": 157, "matched": 105, "unexplained": 22, "ax_only": 12}
+    values = {"devices": 176, "td_devices": 157, "matched": 105, "unexplained": 22, "ax_only": 12}
     assert {k: get(k)["value"] for k in values} == values
     assert get("match_pct")["value"] == 66.88
     assert get("match_pct")["opens"]["count"] == 52  # the devices that are not matched
@@ -122,7 +122,7 @@ def test_a_missing_earlier_month_is_not_zero(portal: Portal, run_id: int) -> Non
 
     new, plain, cases = (asyncio.run(read(k)) for k in ("new_unexplained", "devices", "open_cases"))
     assert (new["value"], new["previous"]) == (None, None)
-    assert (plain["value"], plain["previous"]) == (188, None)
+    assert (plain["value"], plain["previous"]) == (176, None)
     assert plain["previous_reason"] == "no_earlier_month"
     assert (cases["previous"], cases["previous_reason"]) == (None, "as_of_today")
 

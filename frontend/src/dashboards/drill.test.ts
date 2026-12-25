@@ -18,6 +18,7 @@ test("the all-devices KPI opens the grid with just its filters", () => {
 
 test("the invoice-side KPIs open their own lists, with the widget's filters", () => {
   const at = (kpi: string) => widgetHref(w("kpi_card", { kpi, filters: { region: "greece" } }), {}, "2026-11", 12);
+  expect(at("devices")).toBe("#/devices?period=2026-11&run=12&list=in_figures&region=greece");
   expect(at("td_devices")).toBe("#/devices?period=2026-11&run=12&list=invoiced&region=greece");
   expect(at("matched")).toBe("#/devices?period=2026-11&run=12&list=matched&region=greece");
 });

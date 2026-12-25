@@ -22,7 +22,7 @@ from app.db.models import (
     DeviceResult,
     ReconRun,
 )
-from app.db.results import COUNTED, DeviceFilter, count_devices
+from app.db.results import COUNTED, IN_FIGURES, DeviceFilter, count_devices
 from app.recon.kpis import GAP_FLAGS
 
 MATCHED = ("matched_id", "matched_vehicle")
@@ -73,6 +73,8 @@ async def device_scope(db: AsyncSession, run: ReconRun, name: str) -> Scope | No
     """None: the list needs an earlier published month and there is none."""
     d = DeviceResult
     unexplained = d.outcome == "unexplained"
+    if name == "in_figures":
+        return Scope(run.id, (IN_FIGURES,))
     if name == "invoiced":
         return Scope(run.id, (COUNTED,))
     if name == "matched":
