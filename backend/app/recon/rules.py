@@ -15,6 +15,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from app.imports.keys import device_key
 from app.recon.period import Period
 
 
@@ -48,9 +49,14 @@ FieldName = Literal[
     "tags",
     "unit_status",
     "distributor_region",
+    "serial",
+    "3dt_serial",
+    "ax_serial",
 ]
 COMPANY: FieldName = "3dt_company"
-Op = Literal["is", "contains", "starts_with", "pattern"]
+SERIALS: frozenset[FieldName] = frozenset({"serial", "3dt_serial", "ax_serial"})
+MAX_SERIALS = 1000  # in one list
+Op = Literal["is", "contains", "starts_with", "pattern", "one_of"]
 # What the rules can test of one device; a missing field, or an empty value, is no value.
 Facts = Mapping[FieldName, tuple[str, ...]]
 
@@ -74,6 +80,30 @@ class Condition:
     value: str
 
 
+# A long number as Excel shortens it, 3.56938E+14 or 3,56938E+14, anywhere in the text: looked for
+# before a list is split, because a comma also separates.
+_SHORTENED = re.compile(r"(?:^|[\s,;])[+-]?\d(?:[.,]\d+)?[eE][+-]\d+(?=$|[\s,;])")
+
+
+def _serial_test(condition: Condition) -> Callable[[Facts], bool]:
+    """Serials are compared as devices are matched. The facts hold device keys already."""
+    name, op = condition.field, condition.op
+    if _SHORTENED.search(condition.value):
+        raise ValueError("a serial number was shortened by Excel; paste it as text")
+    parts = re.split(r"[\n,;\t]", condition.value) if op == "one_of" else [condition.value]
+    wanted = frozenset(key for part in parts if (key := device_key(part)))
+    if not wanted:
+        raise ValueError("a condition has an empty value")
+    if len(wanted) > MAX_SERIALS:
+        raise ValueError(f"a list has more than {MAX_SERIALS} serial numbers")
+    if op in ("is", "one_of"):
+        return lambda facts: not wanted.isdisjoint(facts.get(name, ()))
+    (part,) = wanted
+    if op == "contains":
+        return lambda facts: any(part in key for key in facts.get(name, ()))
+    return lambda facts: any(key.startswith(part) for key in facts.get(name, ()))
+
+
 def _test(condition: Condition, category: Category | None) -> Callable[[Facts], bool]:
     """Whether a device meets the condition. ValueError (re.error for a bad pattern) if the
     condition cannot work."""
@@ -93,6 +123,10 @@ def _test(condition: Condition, category: Category | None) -> Callable[[Facts], 
         if category is None:
             return lambda facts: bool(_company(facts)) and bool(regex.search(_company(facts)))
         return lambda facts: regex.search(_company(facts)) is not None
+    if name in SERIALS:
+        return _serial_test(condition)
+    if op == "one_of":
+        raise ValueError("a list can only test a serial number")
     wanted = fold(condition.value)
     if not wanted:
         raise ValueError("a condition has an empty value")

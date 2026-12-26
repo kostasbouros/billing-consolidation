@@ -12,6 +12,7 @@ import { choices, type PeriodChoice } from "../frame/runs";
 import { CategoryList, type Category } from "./CategoryList";
 import { useCategories } from "./categories";
 import { RuleEditor, blankRule, type Rule } from "./RuleEditor";
+import { MAX_SERIALS, serialsOf } from "./serials";
 
 type Me = components["schemas"]["Me"];
 type Version = components["schemas"]["VersionOut"];
@@ -157,7 +158,7 @@ export function RulesPage({ me }: { me: Me }) {
               <td>{r.own_category ? `${ownName(r.own_category)} · ${t(`rules.applies.${r.applies_to}`)}` : t(`rules.categories.${r.category}`)}</td>
               <td>
                 {r.conditions.map((c, j) => (
-                  <div key={j}>{t(`rules.fields.${c.field}`)} {t(`rules.ops.${c.op}`)} <code>{c.value}</code></div>
+                  <div key={j}>{t(`rules.fields.${c.field}`)} {t(`rules.ops.${c.op}`)} {c.op === "one_of" ? <SerialList value={c.value} /> : <code>{c.value}</code>}</div>
                 ))}
               </td>
               <td>{r.valid_from ? formatPeriod(r.valid_from, i18n.language as Language) : ""}</td>
@@ -195,6 +196,18 @@ export function RulesPage({ me }: { me: Me }) {
         </>
       )}
     </section>
+  );
+}
+
+/** A list of serials, folded behind how many it holds. */
+function SerialList({ value }: { value: string }) {
+  const { t } = useTranslation();
+  const serials = serialsOf(value);
+  return (
+    <details>
+      <summary>{t("rules.serials", { n: serials.length, max: MAX_SERIALS })}</summary>
+      <code>{serials.join(", ")}</code>
+    </details>
   );
 }
 

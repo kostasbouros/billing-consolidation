@@ -7,20 +7,24 @@ import { formatPeriod } from "../i18n/format";
 import { useDistributorNames } from "../imports/DistributorNames";
 import { regionsOf } from "../imports/distributors";
 import type { Category } from "./CategoryList";
+import { MAX_SERIALS, serialsOf } from "./serials";
 
 export type Rule = components["schemas"]["RuleIo"];
 export type Condition = components["schemas"]["ConditionIo"];
 
 export const CATEGORIES = ["disregard", "routes", "template", "standby", "once"] as const;
 const MAX_CONDITIONS = 10;
-/** Where the server finds a field's values (filter-values); null: they are known without asking. */
+/** Where the server finds a field's values (filter-values); null: it is not asked. */
 const DIMENSION: Record<Condition["field"], string | null> = {
   "3dt_company": "company", customer: "customer", product: "product", ax_product: "ax.product",
   service: "service", unit_group: "unit.unit_group", tags: "unit.tags", unit_status: null,
-  distributor_region: null,
+  distributor_region: null, serial: null, "3dt_serial": null, ax_serial: null,
 };
 const FIELDS = Object.keys(DIMENSION) as Condition["field"][];
 const STATUSES = ["Active", "Inactive"];
+/** Fields that only a device AX bills has. */
+const BILLED: Condition["field"][] = ["ax_product", "ax_serial"];
+const isSerial = (field: Condition["field"]) => field === "serial" || field === "3dt_serial" || field === "ax_serial";
 
 export const blankRule = (): Rule =>
   ({ category: "routes", applies_to: "all", conditions: [blankCondition()], valid_from: null, valid_to: null, note: null });
@@ -121,14 +125,21 @@ function ConditionEditor({ condition, fixed, billed, label, run, onChange, onRem
   const [near, setNear] = useState(false); // the box was entered: only then are values looked up
   const suggestions = useSuggestions(condition.field, condition.value, near ? run : undefined);
   const list = useId();
-  // A built-in category only reaches devices that AX does not bill, so none has an AX product.
-  const fields: Condition["field"][] = fixed ? ["3dt_company"] : FIELDS.filter((f) => billed || f !== "ax_product" || condition.field === f);
+  // A built-in category only reaches devices that AX does not bill, so none has an AX product or serial.
+  const fields: Condition["field"][] = fixed ? ["3dt_company"] : FIELDS.filter((f) => billed || !BILLED.includes(f) || condition.field === f);
   const ops: Condition["op"][] = fixed ? ["is"] : ["is", "contains", "starts_with"];
   if (!fixed && condition.field === "3dt_company") ops.push("pattern");
+  if (!fixed && isSerial(condition.field)) ops.push("one_of");
 
   function setField(field: Condition["field"]) {
-    const op = condition.op === "pattern" && field !== "3dt_company" ? "is" : condition.op;
-    onChange({ ...condition, field, op });
+    const kept = condition.op === "pattern" ? field === "3dt_company" : condition.op !== "one_of" || isSerial(field);
+    setOp(kept ? condition.op : "is", field);
+  }
+
+  /** Only a list holds several serials: any other comparison keeps the first. */
+  function setOp(op: Condition["op"], field = condition.field) {
+    const value = condition.op === "one_of" && op !== "one_of" ? serialsOf(condition.value)[0] ?? "" : condition.value;
+    onChange({ field, op, value });
   }
 
   return (
@@ -138,12 +149,23 @@ function ConditionEditor({ condition, fixed, billed, label, run, onChange, onRem
         {fields.map((f) => <option key={f} value={f}>{t(`rules.fields.${f}`)}</option>)}
       </select>
       <select aria-label={t("rules.opOf", label)} value={condition.op}
-        onChange={(e) => onChange({ ...condition, op: e.target.value as Condition["op"] })}>
+        onChange={(e) => setOp(e.target.value as Condition["op"])}>
         {ops.map((o) => <option key={o} value={o}>{t(`rules.ops.${o}`)}</option>)}
       </select>
-      <input aria-label={t("rules.valueOf", label)} value={condition.value} required maxLength={500} list={list}
-        onFocus={() => setNear(true)} onChange={(e) => onChange({ ...condition, value: e.target.value })} />
-      <datalist id={list}>{suggestions.map((v) => <option key={v} value={v} />)}</datalist>
+      {condition.op === "one_of" ? (
+        <div className="serials">
+          <textarea aria-label={t("rules.valueOf", label)} aria-describedby={list} value={condition.value} required rows={4}
+            onChange={(e) => onChange({ ...condition, value: e.target.value })} />
+          <p id={list} className="muted">{t("rules.serials", { n: serialsOf(condition.value).length, max: MAX_SERIALS })}</p>
+          <p className="muted">{t("rules.serialsHint")}</p>
+        </div>
+      ) : (
+        <>
+          <input aria-label={t("rules.valueOf", label)} value={condition.value} required maxLength={500} list={list}
+            onFocus={() => setNear(true)} onChange={(e) => onChange({ ...condition, value: e.target.value })} />
+          <datalist id={list}>{suggestions.map((v) => <option key={v} value={v} />)}</datalist>
+        </>
+      )}
       {onRemove && (
         <button type="button" className="link" aria-label={t("rules.removeConditionOf", label)} onClick={onRemove}>{t("rules.remove")}</button>
       )}
@@ -168,5 +190,5 @@ function useSuggestions(field: Condition["field"], text: string, run: number | u
     return () => { live = false; clearTimeout(wait); };
   }, [dimension, text, run]);
   if (field === "distributor_region") return regionsOf(known);
-  return dimension === null ? STATUSES : found;
+  return field === "unit_status" ? STATUSES : found;
 }

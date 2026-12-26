@@ -239,14 +239,14 @@ Rules are edited by Administrators and Billing managers; mappings by Analysts to
 
 A rule puts the 3DT devices without a match that meet **all** its conditions in its category. A
 condition has a `field` (`3dt_company`, `customer`, `product`, `service`, `unit_group`, `tags`,
-`unit_status`, `distributor_region`), an `op` (`is`, `contains`, `starts_with`; they ignore case, accents and extra
+`unit_status`, `distributor_region`, `serial`, `3dt_serial`), an `op` (`is`, `contains`, `starts_with`; they ignore case, accents and extra
 spaces) and a `value`. `pattern`, a regular expression, works on `3dt_company` only. A device without
 the field never meets the condition. A `disregard` rule is one
 `3dt_company` `is` with the exact name: only the case is ignored.
 
 Users can add categories of their own (ADR 0016). A version lists them in `categories`, in the order they
 are tried; the first with a matching rule wins. Their rules have the category `own` and name one by its key,
-may also test `ax_product`, and reach every device that meets them. With `"applies_to": "no_match"` they reach
+may also test `ax_product` and `ax_serial`, and reach every device that meets them. With `"applies_to": "no_match"` they reach
 only Unexplained and AX only ones, and with `"td_only"` only Unexplained ones, so AX only devices still show. A matched device keeps its outcome and also gets the category; an Unexplained or AX
 only one becomes `own_category`.
 
@@ -255,6 +255,18 @@ only one becomes `own_category`.
  "rules": [{"category": "own", "own_category": "example-group", "applies_to": "all",
             "conditions": [{"field": "customer", "op": "is", "value": "Example Transport Ltd"}]}]}
 ```
+
+A rule can test the serial number (ADR 0019): `serial` wherever it is found, `3dt_serial` only for a device on the 3DT
+invoice, `ax_serial` only for one AX charges in the month. Spaces and case are ignored. Besides `is`, `contains` and
+`starts_with`, these fields take `one_of`, a list of at most 1,000 serials separated by new lines, commas, semicolons
+or tabs:
+
+```json
+{"category": "own", "own_category": "example-group", "applies_to": "no_match",
+ "conditions": [{"field": "serial", "op": "one_of", "value": "860120000000001\n860120000000002"}]}
+```
+
+Serials stay in every saved version of the rules; the 24-month retention does not delete them.
 
 A rule can test the region of the device's distributor (ADR 0018). This one puts the devices of a region that are
 on the 3DT invoice but not in AX in a category; matched and AX only devices stay as they are:

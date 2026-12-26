@@ -78,6 +78,9 @@ version before it would apply such a rule to every device, and 0025 cannot be do
 
 Migration 0026 adds the region of a distributor, a column that may be empty. Rules use it once someone fills it in.
 
+Rules on serial numbers (ADR 0019) need no migration. A version of the app before them reads such a rule as
+matching nothing. The serials stay in saved versions of the rules; the retention job does not delete them.
+
 Migration 0023 adds the distributors of 3DTracking files. Run the seed after it: it grants the new permission
 `distributors:edit` to Administrators and Billing managers. Then a Billing manager adds the distributors, sets
 one on each month's files, and runs and publishes those months again, oldest first.
