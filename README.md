@@ -48,6 +48,8 @@ curl -b jar $API/imports/1                              # status: uploaded, vali
 curl -b jar $API/imports/1/issues                       # what the checks found, by sheet, row and column
 curl -b jar $API/imports/1/preview                      # counts and the diff against last month
 curl -b jar -X POST $API/imports/1/confirm              # needs_review -> ready
+curl -b jar -H 'Content-Type: application/json' -d '{"name":"Example distributor"}' $API/distributors   # 201 {"id":1,...}; PATCH and DELETE /distributors/1 rename and remove it
+curl -b jar -H 'Content-Type: application/json' -X PUT -d '{"distributor_id":1}' $API/imports/1/distributor   # whose 3DTracking file it is; null for none, 409 for an AX file or a locked month
 ```
 
 A CSV needs a little more at upload: an AX CSV its business line (`-F ax_entity=41` or `49`);

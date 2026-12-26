@@ -8,7 +8,7 @@ described in [the README's web app section](../README.md#the-web-app).
 | Role | Can |
 |---|---|
 | Administrator | everything, including users, roles, settings and the audit log; signs in with an authenticator app |
-| Billing manager | opens and deletes months, imports, confirms and removes files, runs, publishes and locks months, works cases, marks devices, edits rules and mappings, exports |
+| Billing manager | opens and deletes months, imports, confirms and removes files, runs, publishes and locks months, works cases, marks devices, edits rules, mappings and distributors, exports |
 | Analyst | imports files, starts runs, exports, works cases, marks devices, edits mappings, builds dashboards |
 | Viewer | reads published months, builds their own dashboards and sees those shared with them |
 | Auditor | reads months, runs, cases, rules, mappings and the audit log; changes nothing |
@@ -38,7 +38,8 @@ described in [the README's web app section](../README.md#the-web-app).
 1. **Get the files:** every 3DTracking invoice of the month (one per reseller), the AX
    agreements export (with every sheet) and the unit listing. Save an `.xls` as `.xlsx` first.
 2. **Imports:** open the month, then drop all the files on it. Wait until each one shows
-   *Ready for review*. If one shows *Needs columns*, choose *Match columns* and say which column
+   *Ready for review*. If the portal has distributors, choose whose file each invoice and unit listing is
+   before you send it, or later in the month's files; an AX file has none. If one shows *Needs columns*, choose *Match columns* and say which column
    holds each item; the portal remembers it for the next file with the same headings.
 3. **Review each file:** check the row counts against last month and read the issues. A
    warning is information; an error means the file was refused, and it says why. Confirm each

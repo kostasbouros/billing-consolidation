@@ -32,7 +32,8 @@ Collect every 3DTracking invoice of the month (one per reseller), the AX agreeme
 1. Go to **Imports**. Choose the month at the top, or open a new one (it suggests the month after the newest). ![Imports before a month is open](img/U-06-imports-no-month.jpg) ![A month just opened](img/U-07-month-opened.jpg)
 2. Drop the files on the dropzone, or click it to choose them. They are listed as *Ready to send* and nothing is uploaded yet. Choose **Send N files** (N is the number listed). Each file is then sent on its own: a refused file shows the reason and the others still go.
 3. For a CSV, choose its AX business line (41 monitoring, 49 subscriptions), or leave "Not an AX file". ![Files chosen, ready to send](img/U-08-files-ready-to-send.jpg)
-4. Watch each file go through its stages until it shows *Ready for review*. ![Files waiting to be read](img/U-09a-waiting-to-be-read.jpg) ![Files ready for review](img/U-09b-ready-for-review.jpg)
+4. If **Distributor** is shown, choose whose file each invoice and unit listing is. Leave *No distributor* for an AX file, or for a unit listing that covers several distributors.
+5. Watch each file go through its stages until it shows *Ready for review*. ![Files waiting to be read](img/U-09a-waiting-to-be-read.jpg) ![Files ready for review](img/U-09b-ready-for-review.jpg)
 
 **If a file shows *Needs columns*,** the portal does not recognise its headings. Tell it which column holds what:
 
@@ -58,6 +59,8 @@ If a file was already imported, you get "was already imported". Find the first i
 5. To confirm every file that is ready at once, choose **Confirm all N files** above the month's files. ![Several invoices of one month, and Confirm all](img/U-55-confirm-all.jpg)
 
 **Several files of one kind:** 3DTracking sends one invoice per reseller. Upload and confirm them all, and the run counts them together. The same goes for AX files and unit listings. A row that is in two files is taken from the newer one, and all other rows are kept. So a corrected file only has to hold the corrected rows. If rows must go, remove the older file (section 3.12).
+
+**Distributors:** the month's files show the distributor of each invoice and unit listing. Choose another one there at any time until the month is locked. A change counts from the next run. If an invoice has no distributor, the month's status says so. ![Choosing the distributor of a file](img/U-66-file-distributor.jpg)
 
 **Before you start the run,** check that no file still waits: a run uses only confirmed files, and a forgotten invoice makes its devices look as if they were missing from 3DT.
 
@@ -215,6 +218,9 @@ You can read months, runs, cases, rules, mappings, roles and the audit log, and 
 | `<file>`: larger than N MB | The file is over the upload limit | Ask an Administrator about the `upload_max_mb` setting |
 | `<file>` was already imported | The same file is already in use | Find the first import under **The month's files**, in the month it was sent to |
 | `<a>` is the same file as `<b>` | Two identical files in one upload | Upload one |
+| N invoices have no distributor | Nobody has said whose they are | Choose it under **The month's files**, then run again |
+| This distributor is not on the list any more | It was removed meanwhile | Reload the page and choose another |
+| An AX file holds the devices of every distributor | You set a distributor on an AX file | Nothing: it has none |
 | Needs columns | The portal does not recognise the file's headings | Choose **Match columns** (step 2) |
 | Not found in the file: ... | Needed columns are missing or have other names | Match them by hand, or export the file again with them |
 | This is a list of customer invoices. It has no device column, ... | The wrong report was exported | Export the AX agreements and send that file |

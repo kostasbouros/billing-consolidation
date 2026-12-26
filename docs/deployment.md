@@ -73,6 +73,10 @@ after that, restore the backup.
 Migration 0022 adds the category to the Power BI views, as last columns, and the view `reporting.rule_category`;
 reports made before keep working.
 
+Migration 0023 adds the distributors of 3DTracking files. Run the seed after it: it grants the new permission
+`distributors:edit` to Administrators and Billing managers. Then a Billing manager adds the distributors, sets
+one on each month's files, and runs and publishes those months again, oldest first.
+
 ## 4. Backups
 
 Add both jobs to root's crontab (`sudo crontab -e`):

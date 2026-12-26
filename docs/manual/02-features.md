@@ -43,6 +43,7 @@ Who can open which screen:
 | Administration: Users | yes | no | no | no | no |
 | Administration: Roles | yes | read | no | no | read |
 | Administration: Settings | yes | read | no | no | no |
+| Administration: Distributors | yes | yes | no | no | no |
 | Administration: Audit log | yes | no | no | no | yes |
 
 Viewer, Operations and Auditor see published runs only. An unpublished run is "not found" to them. Roles are seeded in the database, and the screens cannot edit them.
@@ -59,6 +60,7 @@ Viewer, Operations and Auditor see published runs only. An unpublished run is "n
 - **Customer invoices:** a list of customer invoices is refused, because it has no device column. The message asks for the AX agreements export instead.
 - **Removing:** Administrators and Billing managers can remove a file or delete a whole month. The runs that used it go too; review cases stay (Part 3, section 3.12).
 - **Several files of one kind:** a month can have any number of 3DT invoices (3DTracking sends one per reseller), AX files and unit listings, and a run reads them all. A row that is in two files is taken from the newer one; a row that only one has is kept. Newer means uploaded later, but for a unit listing the later report date. The same row means: the same invoice number, device and service on an invoice; the same Συμφωνία and Αρ.Γρ. in AX; the same identifier in a unit listing.
+- **Distributor:** 3DTracking serves several distributors. Each invoice and unit listing can have one, chosen at upload or later in the month's files. An AX file has none, because it holds the units of every distributor. Each run stores the distributor of every device: that of its invoice file, else of its unit listing, else the one that all invoiced devices of its 3DT company share, else the one that all devices of its AX customer share. A company or customer under two distributors passes on neither. No match or figure changes.
 - **Rows missing from a newer file stay.** To count only the newest file, remove the older one.
 - **Locked months** refuse uploads, column matching, confirms, removals, runs and publishing.
 - **Size limit:** setting `upload_max_mb`, default 50 MB.
