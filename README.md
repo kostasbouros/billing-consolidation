@@ -136,11 +136,12 @@ curl -b jar -OJ $API/exports/9/download              # Reconciliation_2026-11_Gr
 
 `region` is `greece` (the default), `international` or `all`; it keeps that region's 3DT devices and
 the devices that are on no invoice. The xlsx has today's six sheets and headers, with the engine's outcome
-names in the cells, and a seventh sheet, `By category`, for the users' own categories (English names, a deleted one marked `(deleted)`; `inactive_not_billed` devices are left out). Its Summary says how many `inactive_not_billed` devices the figures leave out. Three columns the engine does not produce stay empty: `3dT active hours`, `grp` and the
+names in the cells, and a seventh sheet, `By category`, for the users' own categories (English names, a deleted one marked `(deleted)`; `inactive_not_billed` devices are left out), and an eighth, `By distributor`, which adds up to all devices in the figures (`No distributor` last, a removed one marked `(removed)`). Its Summary says how many `inactive_not_billed` devices the figures leave out. Three columns the engine does not produce stay empty: `3dT active hours`, `grp` and the
 per-customer `ax_vehicles_without_serial`. CSV is UTF-8 with a BOM; text that starts like a formula
 (`=`, `+`, `-`, `@`) gets a leading apostrophe so it cannot run in a spreadsheet. The devices and unexplained
 CSVs, and the lists behind the KPIs, end with `marked_product` and `marked_status`, set by hand on Devices,
-and `category_name`, the user's own category; the active-findings CSV has only the last of these.
+`category_name`, the user's own category, and `distributor_name`; the active-findings CSV has only the last two of
+these. The customers CSV ends with `distributor_names`.
 
 The list behind a team KPI (ADR 0006) is an xlsx of its own. It needs `lists:export`, which the Operations
 role has too:
@@ -274,6 +275,7 @@ curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"base_version":1,"note":"New Co bills once","rules":[...]}' $API/rules   # 201 {"version":2}
 curl -b jar $API/rule-categories                    # every own category ever saved, with its names
 curl -b jar "$API/runs/1/devices?category=example-group"   # its devices, whatever their outcome
+curl -b jar "$API/runs/1/devices?distributor=1"   # those of a distributor, by its id; ?blank=distributor for those without
 curl -b jar $API/customer-aliases/unmapped          # 3DT companies without an AX customer, with suggestions
 curl -b jar -H "$CSRF" -H 'Content-Type: application/json' \
      -d '{"items":[{"company":"Acme Ltd","ax_billing_code":"C4"}]}' $API/customer-aliases/bulk
@@ -312,11 +314,12 @@ uv run pytest -m load tests/api/test_load_measures.py -s # dashboards of measure
   default 24): files, staging lines, runs, exports and closed cases, and the marks of devices that are in
   no run any more. KPIs stay. Audited as
   `retention.purge`.
-- **Power BI:** the `reporting` schema (migrations 0012 and 0022) has read-only views over published months
-  (`period_kpi`, `device_month`, `customer_month`, `review_case`, `rule_category`) for a login holding the role
+- **Power BI:** the `reporting` schema (migrations 0012, 0022 and 0024) has read-only views over published months
+  (`period_kpi`, `device_month`, `customer_month`, `review_case`, `rule_category`, `distributor`) for a login holding the role
   `portal_reporting`, which can read nothing else. `device_month` has no names, plates or SIMs;
   leave out its `inactive_not_billed` rows to agree with `period_kpi`. Join its `category_id` to
-  `rule_category.id` for the name of a user's own category, which can hold a customer's name.
+  `rule_category.id` for the name of a user's own category, which can hold a customer's name, and its `distributor_id` to
+  `distributor.id` for the distributor's name.
   Setup: [docs/deployment.md, section 7](docs/deployment.md#7-power-bi-reporting-views).
 - **Folder import:** with `IMPORT_WATCH_DIR` set (`deploy/compose.folder-import.yml` mounts a share as
   it), the worker imports `<dir>/2026-11/*.xlsx` (and `<dir>/2026-11/41/*.csv` for an AX CSV) every 5
@@ -456,11 +459,11 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
   server. **Export** (roles that may export) asks for the region, prepares the file and then offers
   the download.
 - **Customers:** one row per customer and side, named from the file that names it (the AX billing
-  name, with the code under AX code, else the 3DT company), with the flag filter. Click a row for its figures and
+  name, with the code under AX code, else the 3DT company), with the flag filter and, once there are distributors, a distributor filter. Click a row for its figures and
   devices; "Open in Devices" shows them in the device grid.
 - **Devices:** every device of the run in one list; more load as you scroll. The filters at the top
   are kept in the address, so a dashboard's click-through lands here already filtered. **With no value
-  for** finds devices without a company, product, service, region or business line. Click a row
+  for** finds devices without a company, product, service, region, business line, category or distributor. Click a row
   for its drawer: the 3DT invoice side, the AX side, the unit listing and the device's months. People who work cases
   can tick devices, or select all that the filters find, and set a product, a status or both by hand:
   a label that changes no figure, with Undo.

@@ -62,7 +62,10 @@ described in [the README's web app section](../README.md#the-web-app).
    To group devices yourself, for example a whole customer, add a category and a rule under
    **Rules & mappings → Rules**, then run and publish the month again. Dashboard widgets can be split or
    filtered by **Category**, and the Excel workbook has a **By category** sheet.
-   Run and publish older months again too, oldest first, before you compare a category between months.
+   If you use distributors, **Distributor** works the same way on Devices, Customers, dashboards and in the
+   workbook (**By distributor**).
+   Run and publish older months again too, oldest first, before you compare a category or a distributor
+   between months.
 8. **Export** the workbook for the month if it is needed outside the portal.
 9. **Lock** the month once it is final. A locked month refuses new files, runs and publishing.
    Only an Administrator can unlock it.
