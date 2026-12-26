@@ -8,9 +8,11 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -37,36 +39,54 @@ NOW = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
 TOTP_TEST_KEY = "ZmFrZS1rZXktZm9yLXRlc3RzLW9ubHktMDAwMDAwMDA="
 
 
+def _sessions(db_url: str) -> async_sessionmaker[AsyncSession]:
+    # NullPool: each asyncio.run() and the TestClient use their own event loop. The app's
+    # own database role, as in production, so a test that needs more than it may fails.
+    return async_sessionmaker(
+        create_async_engine(db_url, poolclass=NullPool, connect_args=connect_args(APP_ROLE)),
+        expire_on_commit=False,
+    )
+
+
+async def seed_portal(db_url: str) -> None:
+    """The seed, and one user per role: what every Portal's database starts with."""
+    sm = _sessions(db_url)
+    await seed(sm, None, None)
+    password_hash = hash_password(PASSWORD)
+    async with sm.begin() as db:
+        for role in ROLES:
+            user = AppUser(
+                email=f"{role}@example.test", display_name=role, password_hash=password_hash
+            )
+            db.add(user)
+            await db.flush()
+            role_id = await db.scalar(select(Role.id).where(Role.code == role))
+            await db.execute(user_role.insert().values(user_id=user.id, role_id=role_id))
+
+
+@lru_cache
+def _shared_app() -> FastAPI:
+    """One app per test process: building its routes takes longer than most tests. It keeps
+    nothing between tests but the overrides, which each Portal replaces."""
+    return create_app()
+
+
 class Portal:
+    """db_url is the test's own copy of a database prepared by seed_portal."""
+
     def __init__(self, db_url: str, upload_dir: Path) -> None:
-        # NullPool: each asyncio.run() and the TestClient use their own event loop. The app's
-        # own database role, as in production, so a test that needs more than it may fails.
-        self.sm: async_sessionmaker[AsyncSession] = async_sessionmaker(
-            create_async_engine(db_url, poolclass=NullPool, connect_args=connect_args(APP_ROLE)),
-            expire_on_commit=False,
-        )
+        self.sm = _sessions(db_url)
         self.upload_dir = upload_dir
-        self.user_ids: dict[str, int] = {}
-        asyncio.run(self._setup())
-        self.app = create_app()
+        emails = {f"{role}@example.test": role for role in ROLES}
+        self.user_ids: dict[str, int] = {
+            emails[email]: i for i, email in self.query("SELECT id, email FROM core.app_user")
+        }
+        self.app = _shared_app()
+        self.app.dependency_overrides.clear()
         self.app.dependency_overrides[get_sm] = lambda: self.sm
         self.app.dependency_overrides[get_upload_dir] = lambda: upload_dir
         self.app.dependency_overrides[get_now] = lambda: NOW
         self.app.dependency_overrides[get_secret_box] = lambda: SecretBox(TOTP_TEST_KEY)
-
-    async def _setup(self) -> None:
-        await seed(self.sm, None, None)
-        password_hash = hash_password(PASSWORD)
-        async with self.sm.begin() as db:
-            for role in ROLES:
-                user = AppUser(
-                    email=f"{role}@example.test", display_name=role, password_hash=password_hash
-                )
-                db.add(user)
-                await db.flush()
-                role_id = await db.scalar(select(Role.id).where(Role.code == role))
-                await db.execute(user_role.insert().values(user_id=user.id, role_id=role_id))
-                self.user_ids[role] = user.id
 
     @contextmanager
     def client(self, role: str | None, *, mfa_done: bool = True) -> Iterator[TestClient]:
@@ -75,7 +95,11 @@ class Portal:
         An administrator's session needs the second step. By default it is marked done straight
         in the database (a shortcut, so the other tests need not enrol); mfa_done=False leaves
         the raw session, for the tests of the second step itself."""
-        with TestClient(self.app, base_url="https://testserver") as client:
+        # Not `with TestClient(...)`: that runs FastAPI's startup, which works out every route
+        # again (0.3 s a client). The app has no startup code of its own; if it gets some, put
+        # `with` back.
+        client = TestClient(self.app, base_url="https://testserver")
+        try:
             if role is not None:
                 response = client.post(
                     "/api/v1/auth/login",
@@ -91,6 +115,8 @@ class Portal:
                 # Every write needs the CSRF token (phase-5 spec): send it on all requests.
                 client.headers["X-CSRF-Token"] = client.cookies.get("portal_csrf") or ""
             yield client
+        finally:
+            client.close()
 
     def run_jobs(self) -> int:
         """Run queued jobs until none is due; returns how many ran."""

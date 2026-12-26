@@ -28,6 +28,7 @@
 
 ### Changed
 
+- For developers: the database tests take under 5 minutes instead of 11, with `uv run python tools/test_db.py` in `backend/`. The same tests run, each still on a database of its own.
 - The "All devices" figure on dashboards no longer counts "Inactive, not billed" devices, in total, by month or in any split. Its link opens the same devices (`list=in_figures` on `GET /runs/{id}/devices`). The Devices screen without a filter still lists every device.
 - **Breaking for API users:** a classification rule holds `conditions`, each with a `field`, an `op` and a `value`, instead of `pattern` (`GET /rules`, `POST /rules`, `POST /rules/preview`). A rule can test the 3DT company, customer, product, 3DT service, unit group, tags or unit status, with "is", "contains" or "starts with"; case, accents and extra spaces don't matter. All its conditions must match. Rules already saved keep working as patterns on the 3DT company, and no result changes until a rule does. Migration 0020: run `alembic upgrade head`. The engine version is 3.
 - While editing a dashboard, a widget is moved by dragging it and resized by its edges or corner, and a click on it opens its settings. The eight arrow buttons on each widget are gone; the arrow keys, and Shift with an arrow, do the same for a widget reached with Tab. The settings open in a panel at the side.

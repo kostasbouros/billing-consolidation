@@ -24,3 +24,5 @@ CLAUDE.local.md
 !backend/tests/fixtures/**/*.csv
 # TLS keys for deploy/compose.prod.yml.
 deploy/tls/
+# How long each database test took last time (backend/tools/test_db.py).
+backend/.test_times.json

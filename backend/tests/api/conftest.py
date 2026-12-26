@@ -69,9 +69,22 @@ def migrated_db() -> Iterator[str]:
         yield name
 
 
-@pytest.fixture
-def db_url(migrated_db: str) -> Iterator[str]:
+@pytest.fixture(scope="session")
+def seeded_db(migrated_db: str) -> Iterator[str]:
+    """A migrated database with the seed and one user per role, which a test with portal copies
+    and no test may open. Seeding took half of a short test's time when each test did its own."""
+    from tests.api.portal import seed_portal
+
     with _database(migrated_db) as name:
+        asyncio.run(seed_portal(_url(name)))
+        yield name
+
+
+@pytest.fixture
+def db_url(request: pytest.FixtureRequest) -> Iterator[str]:
+    """The test's own database: empty tables, or the seeded ones if the test uses portal."""
+    template = "seeded_db" if "portal" in request.fixturenames else "migrated_db"
+    with _database(request.getfixturevalue(template)) as name:
         yield _url(name)
 
 
