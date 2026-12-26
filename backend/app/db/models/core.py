@@ -156,13 +156,15 @@ class CustomerAlias(IdTimestamps, Base):
 
 class Distributor(IdTimestamps, Base):
     """A 3DTracking distributor or reseller (ADR 0017). name_key: engine.company_key(name). One
-    that files or runs use is hidden (removed_at), never deleted, so they keep its name."""
+    that files or runs use is hidden (removed_at), never deleted, so they keep its name. region:
+    what rules test for its devices (ADR 0018), not the Greece/International tag of an invoice."""
 
     __tablename__ = "distributor"
     __table_args__ = {"schema": SCHEMA}
 
     name: Mapped[str] = mapped_column(Text)
     name_key: Mapped[str] = mapped_column(Text, unique=True)
+    region: Mapped[str | None] = mapped_column(Text)
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -212,7 +214,7 @@ class Rule(IdTimestamps, Base):
     __table_args__ = (
         UniqueConstraint("rule_set_id", "category", "position"),
         one_of("category", RULE_CATEGORIES),
-        one_of("applies_to", ("all", "no_match")),
+        one_of("applies_to", ("all", "no_match", "td_only")),
         CheckConstraint("(category = 'own') = (own_category_id IS NOT NULL)", name="own_category"),
         CheckConstraint("extract(day from valid_from) = 1", name="valid_from_first_of_month"),
         CheckConstraint("extract(day from valid_to) = 1", name="valid_to_first_of_month"),

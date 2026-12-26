@@ -161,6 +161,42 @@ def test_twelve_months_at_real_size_meet_the_targets(portal: Portal) -> None:
     assert max(r["run_s"] for r in report) < RUN_TARGET_S, report
 
 
+def test_a_rule_on_a_region_keeps_a_run_at_real_size_within_the_target(portal: Portal) -> None:
+    """Such a rule reconciles twice (ADR 0018). The same month, without the rule and with it."""
+    period = MONTHS[-1]
+    _open(portal, period)
+    names = ("invoice_3dt.xlsx", "ax.xlsx", "unit_listing.xlsx")
+    batch_ids = _upload(portal, period, [(n, _scaled(n)) for n in names])
+    _timed_jobs(portal)
+    spent: dict[str, float] = {}
+    with portal.client("billing_manager") as c:
+        d = c.post("/api/v1/distributors", json={"name": "A", "region": "Cyprus"}).json()["id"]
+        c.put(f"/api/v1/imports/{batch_ids[0]}/distributor", json={"distributor_id": d})
+        for batch_id in batch_ids:
+            assert c.post(f"/api/v1/imports/{batch_id}/confirm").status_code == 200
+        for what in ("without", "with"):
+            if what == "with":
+                condition = {"field": "distributor_region", "op": "is", "value": "Cyprus"}
+                rule = {"category": "own", "own_category": "cy", "conditions": [condition]}
+                kept = c.get("/api/v1/rules").json()["rules"]
+                body = {
+                    "base_version": 1,
+                    "note": "region",
+                    "categories": [{"key": "cy", "name_el": "Κύπρος", "name_en": "Cyprus"}],
+                    "rules": [*kept, rule | {"applies_to": "td_only"}],
+                }
+                assert c.post("/api/v1/rules", json=body).status_code == 201
+            assert c.post("/api/v1/runs", json={"period": period}).status_code == 202
+            spent[what] = _timed_jobs(portal)[RUN_JOB]
+    moved = portal.query(
+        "SELECT run_id, count(*) FILTER (WHERE outcome = 'own_category') "
+        "FROM recon.device_result GROUP BY run_id ORDER BY run_id"
+    )
+    print(moved, spent)  # noqa: T201 - the timings are the point of this test
+    assert moved[0][1] == 0 and moved[1][1] > 0
+    assert max(spent.values()) < RUN_TARGET_S, spent
+
+
 def test_removing_a_file_and_a_month_at_real_size_is_quick(portal: Portal) -> None:
     ax, units = _scaled("ax.xlsx"), _scaled("unit_listing.xlsx", scale=134)
     ids: dict[str, list[int]] = {}

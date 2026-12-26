@@ -137,7 +137,7 @@ test.each([
   expect(screen.queryByRole("button", { name: /Confirm all/ })).toBeNull();
 });
 
-const KENYA = { status: 200, body: [{ id: 1, name: "Kenya", removed: false }] };
+const KENYA = { status: 200, body: [{ id: 1, name: "Kenya", region: null, removed: false }] };
 const ALL = { ...ME_ADMIN, permissions: ["imports:read", "periods:read", "imports:create", "imports:confirm", "runs:read"] };
 
 test("with distributors on the list, a file without one says so where it is read", async () => {

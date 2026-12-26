@@ -44,7 +44,7 @@ test("a KPI card links to Devices with the widget's filters, or to the list it c
 
 test("a card's filters are named under its title", () => {
   show(w("kpi_card", { kpi: "devices", filters: { region: "greece", customer: "542655552" } }), ok({ value: 44, previous: null }));
-  expect(screen.getByText("Customer 542655552 · Region Greece")).toBeTruthy();
+  expect(screen.getByText("Customer 542655552 · Invoice region Greece")).toBeTruthy();
 });
 
 test("the outcome bar labels each outcome and links each to its devices", () => {

@@ -1,22 +1,23 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
 import { useDistributorNames } from "../imports/DistributorNames";
-import { distributorName, type Distributor } from "../imports/distributors";
+import { distributorName, regionsOf, type Distributor } from "../imports/distributors";
 import { problemTitle } from "./problem";
 
 type Answer = Promise<{ error?: unknown; response: Response }>;
-type Asking = { id: number; what: "rename" | "remove" };
+type Asking = { id: number; what: "edit" | "remove" };
 const MAX_NAME = 100;
 
-/** The 3DTracking distributors a file can belong to: add, rename, remove, bring back. */
+/** The 3DTracking distributors a file can belong to: add, edit, remove, bring back. */
 export function Distributors() {
   const { t } = useTranslation();
   const { reload } = useDistributorNames(); // the names on the other screens
   const [list, setList] = useState<Distributor[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [added, setAdded] = useState("");
+  const [addedRegion, setAddedRegion] = useState("");
   const [asking, setAsking] = useState<Asking | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,7 +56,9 @@ export function Distributors() {
       setBusy(false);
     }
   }
-  const add = (name: string) => act(() => api.POST("/api/v1/distributors", { body: { name } }));
+  /** Without a region, one that is brought back keeps its own. */
+  const add = (name: string, region?: string) =>
+    act(() => api.POST("/api/v1/distributors", { body: region ? { name, region } : { name } }));
   const ask = (next: Asking | null) => {
     setError(null);
     setAsking(next);
@@ -63,6 +66,7 @@ export function Distributors() {
 
   if (failed) return <p role="alert" className="error">{t("admin.distributors.failed")}</p>;
   if (!list) return <p className="muted">{t("common.loading")}</p>;
+  const regions = regionsOf(list);
   return (
     <>
       <h2>{t("admin.pages.distributors")}</h2>
@@ -70,13 +74,13 @@ export function Distributors() {
       {list.length === 0 ? <p className="muted">{t("admin.distributors.empty")}</p> : (
         <TableBox label={t("admin.pages.distributors")}><table className="grid" aria-label={t("admin.pages.distributors")}>
           <thead>
-            <tr><th>{t("admin.distributors.name")}</th><th><span className="sr-only">{t("common.actions")}</span></th></tr>
+            <tr><th>{t("admin.distributors.name")}</th><th>{t("admin.distributors.region")}</th><th><span className="sr-only">{t("common.actions")}</span></th></tr>
           </thead>
           <tbody>
             {list.map((d) => (
-              <Row key={d.id} d={d} busy={busy} asking={asking?.id === d.id ? asking.what : null}
+              <Row key={d.id} d={d} regions={regions} busy={busy} asking={asking?.id === d.id ? asking.what : null}
                 onAsk={(what) => ask(what && { id: d.id, what })}
-                onRename={(name) => void act(() => api.PATCH("/api/v1/distributors/{distributor_id}", { params: { path: { distributor_id: d.id } }, body: { name } }))}
+                onEdit={(name, region) => void act(() => api.PATCH("/api/v1/distributors/{distributor_id}", { params: { path: { distributor_id: d.id } }, body: { name, region: region || null } }))}
                 onRemove={() => void act(() => api.DELETE("/api/v1/distributors/{distributor_id}", { params: { path: { distributor_id: d.id } } }))}
                 onRestore={() => void add(d.name)} />
             ))}
@@ -86,11 +90,15 @@ export function Distributors() {
       {error && <p role="alert" className="error">{error}</p>}
       <form className="panel" onSubmit={(e: FormEvent) => {
         e.preventDefault();
-        void add(added).then((saved) => saved && setAdded(""));
+        void add(added, addedRegion.trim()).then((saved) => {
+          if (!saved) return;
+          setAdded("");
+          setAddedRegion("");
+        });
       }}>
-        <label htmlFor="new-distributor">{t("admin.distributors.new")}</label>
         <div className="row">
-          <input id="new-distributor" required maxLength={MAX_NAME} value={added} onChange={(e) => setAdded(e.target.value)} />
+          <label>{t("admin.distributors.new")}<input required maxLength={MAX_NAME} value={added} onChange={(e) => setAdded(e.target.value)} /></label>
+          <RegionBox label={t("admin.distributors.newRegion")} regions={regions} value={addedRegion} onChange={setAddedRegion} />
           <button type="submit" disabled={busy}>{t("admin.distributors.add")}</button>
         </div>
       </form>
@@ -98,12 +106,26 @@ export function Distributors() {
   );
 }
 
-function Row({ d, busy, asking, onAsk, onRename, onRemove, onRestore }: {
-  d: Distributor; busy: boolean; asking: Asking["what"] | null; onAsk: (what: Asking["what"] | null) => void;
-  onRename: (name: string) => void; onRemove: () => void; onRestore: () => void;
+/** A region is free text; those in use are suggested, so that one region is written one way. */
+function RegionBox({ label, regions, value, onChange, ...input }: {
+  label: string; regions: string[]; value: string; onChange: (region: string) => void; "aria-label"?: string;
+}) {
+  const list = useId();
+  return (
+    <>
+      <label>{label}<input {...input} maxLength={MAX_NAME} list={list} value={value} onChange={(e) => onChange(e.target.value)} /></label>
+      <datalist id={list}>{regions.map((r) => <option key={r} value={r} />)}</datalist>
+    </>
+  );
+}
+
+function Row({ d, regions, busy, asking, onAsk, onEdit, onRemove, onRestore }: {
+  d: Distributor; regions: string[]; busy: boolean; asking: Asking["what"] | null; onAsk: (what: Asking["what"] | null) => void;
+  onEdit: (name: string, region: string) => void; onRemove: () => void; onRestore: () => void;
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(d.name);
+  const [region, setRegion] = useState(d.region ?? "");
   const button = (what: string, onClick: () => void) => (
     <button type="button" className="link" disabled={busy} aria-label={t(`admin.distributors.${what}Of`, { name: d.name })} onClick={onClick}>
       {t(`admin.distributors.${what}`)}
@@ -114,10 +136,11 @@ function Row({ d, busy, asking, onAsk, onRename, onRemove, onRestore }: {
     <>
       <tr>
         <td>{distributorName(d, t)}</td>
+        <td>{d.region}</td>
         <td className="row-actions">
           {d.removed ? button("restore", onRestore) : (
             <>
-              {button("rename", () => { setName(d.name); onAsk("rename"); })}
+              {button("edit", () => { setName(d.name); setRegion(d.region ?? ""); onAsk("edit"); })}
               {button("remove", () => onAsk("remove"))}
             </>
           )}
@@ -125,11 +148,12 @@ function Row({ d, busy, asking, onAsk, onRename, onRemove, onRestore }: {
       </tr>
       {asking && (
         <tr>
-          <td colSpan={2}>
-            {asking === "rename" ? (
-              <form className="row" onSubmit={(e) => { e.preventDefault(); onRename(name); }}>
-                <input aria-label={t("admin.distributors.newNameOf", { name: d.name })} autoFocus required maxLength={MAX_NAME}
-                  value={name} onChange={(e) => setName(e.target.value)} />
+          <td colSpan={3}>
+            {asking === "edit" ? (
+              <form className="panel row" onSubmit={(e) => { e.preventDefault(); onEdit(name, region.trim()); }}>
+                <label>{t("admin.distributors.name")}<input aria-label={t("admin.distributors.newNameOf", { name: d.name })} autoFocus required
+                  maxLength={MAX_NAME} value={name} onChange={(e) => setName(e.target.value)} /></label>
+                <RegionBox label={t("admin.distributors.region")} aria-label={t("admin.distributors.regionOf", { name: d.name })} regions={regions} value={region} onChange={setRegion} />
                 <button type="submit" disabled={busy}>{t("common.save")}</button>
                 <button type="button" className="secondary" onClick={() => onAsk(null)}>{t("common.cancel")}</button>
               </form>

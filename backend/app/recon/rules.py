@@ -47,6 +47,7 @@ FieldName = Literal[
     "unit_group",
     "tags",
     "unit_status",
+    "distributor_region",
 ]
 COMPANY: FieldName = "3dt_company"
 Op = Literal["is", "contains", "starts_with", "pattern"]
@@ -178,12 +179,13 @@ class Pattern(_Rule):
         return cls.of(category, [condition], valid_from=valid_from, valid_to=valid_to)
 
 
-AppliesTo = Literal["all", "no_match"]
+# no_match: Unexplained, AX only, or an Active unit on neither side. td_only: Unexplained only.
+AppliesTo = Literal["all", "no_match", "td_only"]
 
 
 @dataclass(frozen=True, kw_only=True)
 class OwnRule(_Rule):
-    """A rule of a category that users made: for every device, or only for those without a match."""
+    """A rule of a category that users made, for the devices that applies_to names."""
 
     applies_to: AppliesTo
 
@@ -204,6 +206,11 @@ class OwnRule(_Rule):
             valid_to=valid_to,
         )
 
+    def reaches(self, *, has_match: bool, on_invoice: bool) -> bool:
+        if self.applies_to == "all":
+            return True
+        return not has_match and (on_invoice or self.applies_to == "no_match")
+
 
 @dataclass(frozen=True)
 class OwnCategory:
@@ -220,6 +227,12 @@ class RuleSet:
     def is_disregarded(self, company: str) -> bool:
         return company.strip().upper() in self.disregarded
 
+    def uses(self, name: FieldName) -> bool:
+        """Whether a rule tests this field."""
+        rules = [p for patterns in self.patterns.values() for p in patterns]
+        own = [r for category in self.own for r in category.rules]
+        return any(c.field == name for rule in (*rules, *own) for c in rule.conditions)
+
     def classify(self, facts: Facts, period: Period) -> Category | None:
         """The first category, in Category order, with a rule that matches in this period."""
         for category in Category:
@@ -227,11 +240,13 @@ class RuleSet:
                 return category
         return None
 
-    def own_category(self, facts: Facts, period: Period, *, has_match: bool) -> str | None:
+    def own_category(
+        self, facts: Facts, period: Period, *, has_match: bool, on_invoice: bool
+    ) -> str | None:
         """The key of the first own category with a rule that reaches this device."""
         for category in self.own:
             for rule in category.rules:
-                if has_match and rule.applies_to == "no_match":
+                if not rule.reaches(has_match=has_match, on_invoice=on_invoice):
                     continue
                 if rule.matches_in(period, facts):
                     return category.key

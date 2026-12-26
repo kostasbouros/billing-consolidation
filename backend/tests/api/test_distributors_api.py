@@ -34,7 +34,12 @@ def test_distributors_are_listed_by_name_and_can_be_renamed(portal: Portal) -> N
         _add(c, "Kenya")
         assert _list(c) == [("Kenya", False), ("Papua New Guinea", False)]
         renamed = c.patch(f"/api/v1/distributors/{png}", json={"name": "Austria"})
-        assert renamed.json() == {"id": png, "name": "Austria", "removed": False}
+        assert renamed.json() == {
+            "id": png,
+            "name": "Austria",
+            "region": None,
+            "removed": False,
+        }
         # Its own name written differently is no clash.
         assert c.patch(f"/api/v1/distributors/{png}", json={"name": "AUSTRIA"}).status_code == 200
     with portal.client("viewer") as c:

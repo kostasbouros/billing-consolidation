@@ -77,6 +77,27 @@ def test_a_category_and_its_rule_are_saved_together_and_kept_per_version(portal:
     assert patterns == [("(?!)",)]
 
 
+def test_a_rule_for_only_3dt_devices_leaves_the_ax_only_ones(portal: Portal) -> None:
+    """Of the customer's 10 devices without a match, 6 are Unexplained and 4 are AX only."""
+    _published(portal)
+    rule = _own(applies_to="td_only")
+    with portal.client("billing_manager") as c:
+        body = c.post(
+            "/api/v1/rules/preview",
+            json={
+                "period": "2026-11",
+                "categories": [GROUP],
+                "rules": [*_rules(c)["rules"], rule],
+            },
+        ).json()
+        assert _save(c, [GROUP], [rule]).status_code == 201
+        saved = [r for r in _rules(c)["rules"] if r["category"] == "own"]
+    assert body["categories"] == [{"key": "group", "before": 0, "after": 6}]
+    assert _moves(body) == {("unexplained", "own_category"): 6}
+    assert body["kpis_after"]["ax_only"] == body["kpis_before"]["ax_only"]
+    assert [r["applies_to"] for r in saved] == ["td_only"]
+
+
 @pytest.mark.parametrize(("applies_to", "devices"), [("all", 44), ("no_match", 10)])
 def test_the_preview_counts_devices_per_category_and_match_pct_stays(
     portal: Portal, applies_to: str, devices: int

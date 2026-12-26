@@ -72,7 +72,9 @@ class RuleIo(BaseModel):
         default=None, description="With category 'own': the key of one of `categories`"
     )
     applies_to: AppliesTo = Field(
-        default="all", description="With category 'own': all devices, or those without a match"
+        default="all",
+        description="With category 'own': all devices, those without a match, or only those of"
+        " them on the 3DT invoice (td_only)",
     )
     conditions: list[ConditionIo] = Field(max_length=10, description="All must match")
     valid_from: str | None = Field(default=None, pattern=PERIOD_PATTERN)

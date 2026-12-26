@@ -25,16 +25,28 @@ TAKEN = {"description": "Another distributor has this name"}
 
 class DistributorIn(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    region: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = Field(
+        default=None,
+        description="What rules test for its devices. Not sent: stays as it is; null: none",
+    )
+
+    def set_region(self, row: Distributor) -> bool:
+        """Returns whether it changed."""
+        if "region" not in self.model_fields_set:
+            return False
+        before, row.region = row.region, " ".join((self.region or "").split()) or None
+        return row.region != before
 
 
 class DistributorOut(BaseModel):
     id: int
     name: str
+    region: str | None
     removed: bool = Field(description="No longer offered; files and past months keep it")
 
     @classmethod
     def of(cls, d: Distributor) -> "DistributorOut":
-        return cls(id=d.id, name=d.name, removed=d.removed_at is not None)
+        return cls(id=d.id, name=d.name, region=d.region, removed=d.removed_at is not None)
 
 
 class DistributorRemoved(BaseModel):
@@ -62,12 +74,13 @@ async def list_distributors(sm: Sm) -> list[DistributorOut]:
 async def add_distributor(
     body: DistributorIn, sm: Sm, user: Editor, origin: Origin
 ) -> DistributorOut:
-    """Adding the name of a removed distributor brings it back, with its files and months."""
+    """Adding a removed distributor's name brings it back, with its files, months and region."""
     async with sm.begin() as db:
         try:
             row, restored = await repo.add(db, body.name)
         except repo.NameTaken:
             raise _taken() from None
+        body.set_region(row)
         await audit.record(
             db,
             actor_id=user.id,
@@ -84,22 +97,26 @@ async def add_distributor(
 async def rename_distributor(
     distributor_id: int, body: DistributorIn, sm: Sm, user: Editor, origin: Origin
 ) -> DistributorOut:
-    """The new name shows everywhere, past months included."""
+    """A new name shows everywhere, past months included; a new region counts from the next run."""
     async with sm.begin() as db:
         row = await _offered(db, distributor_id)
+        old_name = row.name
         try:
             await repo.rename(db, row, body.name)
         except repo.NameTaken:
             raise _taken() from None
-        await audit.record(
-            db,
-            actor_id=user.id,
-            action="distributor.rename",
-            entity="distributor",
-            entity_id=row.id,
-            after=audit.snapshot(row),
-            origin=origin,
-        )
+        moved = body.set_region(row)
+        actions = ["distributor.rename"] if row.name != old_name or not moved else []
+        for action in [*actions, *(["distributor.region"] if moved else [])]:
+            await audit.record(
+                db,
+                actor_id=user.id,
+                action=action,
+                entity="distributor",
+                entity_id=row.id,
+                after=audit.snapshot(row),
+                origin=origin,
+            )
         return DistributorOut.of(row)
 
 

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
+import { DistributorsProvider } from "../imports/DistributorNames";
 import { RulesScreen } from "./RulesScreen";
 
 afterEach(() => {
@@ -159,7 +160,7 @@ test("AX product is not offered: these categories only reach devices that AX doe
   openAt("/rules");
   await screen.findByLabelText("Field of condition 1 of rule 1");
   expect(options("Field of condition 1 of rule 1")).toEqual([
-    "3dt_company", "customer", "product", "service", "unit_group", "tags", "unit_status"]);
+    "3dt_company", "customer", "product", "service", "unit_group", "tags", "unit_status", "distributor_region"]);
 });
 
 test("a disregarded company is one exact 3DT company", async () => {
@@ -189,6 +190,22 @@ test("the value box suggests the customers of the preview month, by name", async
   fireEvent.change(value, { target: { value: "kenya" } });
   await waitFor(() => expect([...(value.list?.options ?? [])].map((o) => o.value)).toEqual(["G4S Kenya Limited"]));
   expect(api.calls.filter((c) => c.path.endsWith("/filter-values")).at(-1)?.body).toEqual({ dimension: "customer", search: "kenya" });
+});
+
+test("the value box suggests the regions of the distributors, each once, without a published run", async () => {
+  const api = rulesApi({
+    "GET /api/v1/runs": { status: 200, body: { items: [], next_cursor: null } },
+    "GET /api/v1/distributors": { status: 200, body: [
+      { id: 1, name: "A", region: "Cyprus", removed: false }, { id: 2, name: "B", region: "Cyprus", removed: false },
+      { id: 3, name: "C", region: null, removed: false }, { id: 4, name: "D", region: "Africa", removed: true }] },
+  });
+  window.history.replaceState(null, "", "/#/rules?period=2026-11");
+  render(<DistributorsProvider on><RulesScreen me={MANAGER} /></DistributorsProvider>);
+  fireEvent.change(await screen.findByLabelText("Field of condition 1 of rule 1"), { target: { value: "distributor_region" } });
+  const value = screen.getByLabelText("Value of condition 1 of rule 1") as HTMLInputElement;
+  fireEvent.focus(value);
+  await waitFor(() => expect([...(value.list?.options ?? [])].map((o) => o.value)).toEqual(["Africa", "Cyprus"]));
+  expect(api.calls.some((c) => c.path.endsWith("/filter-values"))).toBe(false);
 });
 
 test("without a published run the value can still be typed", async () => {
@@ -370,9 +387,11 @@ test("Applies to starts at All devices and is offered for own categories only", 
   const applies = await screen.findByLabelText("What rule 2 applies to");
   expect((applies as HTMLSelectElement).selectedOptions[0]!.textContent).toBe("All devices");
   expect(screen.queryByLabelText("What rule 1 applies to")).toBeNull();
-  fireEvent.change(applies, { target: { value: "no_match" } });
+  expect(options("What rule 2 applies to")).toEqual(["all", "no_match", "td_only"]);
+  expect([...(applies as HTMLSelectElement).options].at(-1)!.textContent).toBe("Only 3DT devices without a match");
+  fireEvent.change(applies, { target: { value: "td_only" } });
   preview();
-  await waitFor(() => expect(sentDraft(api)?.rules[1]).toMatchObject({ applies_to: "no_match" }));
+  await waitFor(() => expect(sentDraft(api)?.rules[1]).toMatchObject({ applies_to: "td_only" }));
 });
 
 test("AX product is offered in an own category, which also reaches billed devices", async () => {

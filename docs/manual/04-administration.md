@@ -47,7 +47,7 @@ The permission list:
 | users:manage | Manage users and their roles |
 | periods:read / create / lock / unlock / delete | See, open, lock, reopen, delete a month |
 | imports:read / create / confirm / download / delete | See, upload and match columns, confirm or supersede, download an original file, remove a file with the runs that used it |
-| distributors:edit | Add, rename and remove distributors |
+| distributors:edit | Add, rename and remove distributors, and set their region |
 | profiles:read, jobs:read | See import profiles and background jobs |
 | runs:read / create / publish | See, start and publish runs (Viewer, Operations and Auditor: published only) |
 | exports:create | Export a run |
@@ -97,7 +97,8 @@ Each field shows its range ("From 5 to 1440"). A value outside it is stopped by 
 **Administration → Distributors** holds the 3DTracking distributors that a file can belong to. Administrators and Billing managers edit it. ![Distributors](img/M-16-distributors.jpg)
 
 - **Add** one by its name. A name can be used once; capitals and extra spaces do not matter.
-- **Rename** shows the new name everywhere, past months included.
+- **Edit** changes the name and the region. A new name shows everywhere, past months included.
+- **Region** is optional, for rules on the devices of a region (see 3.7). Write one region the same way on each of its distributors; the box suggests those in use. A change counts from the next run.
 - **Remove** asks first. A distributor that no file or run uses is deleted. Any other can't be chosen any more, and files and past months keep it, marked "(removed)". **Bring back** undoes it.
 
 ## 4.5 Audit log
@@ -108,7 +109,7 @@ Each field shows its range ("From 5 to 1440"). A value outside it is stopped by 
 - Imports, runs, exports, retention purges (`retention.purge`) and folder imports (user agent `folder-import`) are recorded.
 - Removing a file is `import.remove`, with its name and how many runs and exports went with it. Deleting a month is `period.delete`. Matching columns by hand is `import.match`, with the kind of file and how many columns were chosen, not the headings or any value.
 - Marking devices by hand is `device.mark` and taking it back `device.mark_undo`: the product, the status and the number of devices and cases, not which devices.
-- It never holds IMEIs, note text, rule patterns, category names, distributor names or company names.
+- It never holds IMEIs, note text, rule patterns, category names, distributor names or regions, or company names.
 
 ## 4.6 Environment reference
 

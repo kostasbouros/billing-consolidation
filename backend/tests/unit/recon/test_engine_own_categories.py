@@ -22,6 +22,7 @@ from tests.unit.recon.rows import NOV, ax, ax_file, inv, invoice_file, listing, 
 
 C1 = Condition("customer", "is", "Customer C1")
 ACME = Condition("3dt_company", "is", "ACME")
+NARROW: tuple[AppliesTo, ...] = ("no_match", "td_only")
 
 
 def own(key: str, condition: Condition, applies_to: AppliesTo = "all") -> OwnCategory:
@@ -84,8 +85,9 @@ def test_other_results_keep_their_outcome_and_get_the_category(
 ) -> None:
     result = run([line], ax_lines, rule_set(own("K", ACME), **patterns), units)
     assert by_key(result)["1"] == (Outcome(expected), "K")
-    narrow = run([line], ax_lines, rule_set(own("K", ACME, "no_match"), **patterns), units)
-    assert by_key(narrow)["1"] == (Outcome(expected), None)
+    for narrow_to in NARROW:
+        narrow = run([line], ax_lines, rule_set(own("K", ACME, narrow_to), **patterns), units)
+        assert by_key(narrow)["1"] == (Outcome(expected), None)
 
 
 def test_the_first_category_in_the_list_wins() -> None:
@@ -153,3 +155,16 @@ def test_a_pattern_never_reaches_a_device_without_a_company() -> None:
             "3": (Outcome.AX_ONLY, None),
             "4": (Outcome.UNEXPLAINED, None),
         }, pattern
+
+
+def test_only_3dt_devices_without_a_match_leaves_ax_only_ones_alone() -> None:
+    assert by_key(run(INVOICED, BILLED, rule_set(own("K", C1, "td_only")))) == {
+        "1": (Outcome.MATCHED_ID, None),
+        "2": (Outcome.OWN_CATEGORY, "K"),
+        "3": (Outcome.AX_ONLY, None),
+    }
+
+
+def test_only_3dt_devices_without_a_match_leaves_active_units_on_no_invoice_alone() -> None:
+    (found,) = run([], [], rule_set(own("K", ACME, "td_only")), [unit("9")]).active_units
+    assert (found.finding, found.category) == (ActiveFinding.NOT_INVOICED_ANYWHERE, None)

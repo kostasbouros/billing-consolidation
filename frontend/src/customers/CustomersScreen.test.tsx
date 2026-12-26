@@ -227,7 +227,7 @@ test("a customer shows its distributors and can be filtered by one or by none", 
   ], next_cursor: null }) });
   const answer = globalThis.fetch;
   vi.stubGlobal("fetch", async (input: Request) => (new URL(input.url).pathname === "/api/v1/distributors"
-    ? json([{ id: 1, name: "Kenya", removed: false }, { id: 2, name: "Brinks", removed: true }]) : answer(input)));
+    ? json([{ id: 1, name: "Kenya", region: null, removed: false }, { id: 2, name: "Brinks", region: null, removed: true }]) : answer(input)));
   window.history.replaceState(null, "", "/#/customers?period=2026-11&run=12");
   render(<DistributorsProvider on><CustomersScreen me={MANAGER} /></DistributorsProvider>);
   const pick = await screen.findByLabelText("Distributor");

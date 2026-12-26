@@ -84,6 +84,7 @@ Base URL `http://localhost:5173` (dev) or `https://<host>` (production).
 | M-01 | admin | Users list | `#/admin/users` | Adm | create a few users | the table |
 | M-02 | admin | Add user | `#/admin/users` | Adm | click add | form |
 | M-03 | admin | Set-password link | `#/admin/users` | Adm | issue a link | the link and its expiry |
+| U-69 | user | A rule on a region | `#/rules?period=2026-11` | BM | category "Billed in Cyprus", rule on Region (of the distributor) | category, applies to, field, value |
 | M-04 | admin | Change roles, deactivate | `#/admin/users` | Adm | open a user | role checkboxes |
 | M-05 | admin | Own-roles refusal | `#/admin/users` | Adm | try to change own roles | the message |
 | M-06 | admin | Roles page | `#/admin/roles` | Adm | none | role/permission grid |

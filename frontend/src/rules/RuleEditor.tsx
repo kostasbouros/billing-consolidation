@@ -4,6 +4,8 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import type { Language } from "../i18n";
 import { formatPeriod } from "../i18n/format";
+import { useDistributorNames } from "../imports/DistributorNames";
+import { regionsOf } from "../imports/distributors";
 import type { Category } from "./CategoryList";
 
 export type Rule = components["schemas"]["RuleIo"];
@@ -11,10 +13,11 @@ export type Condition = components["schemas"]["ConditionIo"];
 
 export const CATEGORIES = ["disregard", "routes", "template", "standby", "once"] as const;
 const MAX_CONDITIONS = 10;
-/** Where the server finds a field's values (filter-values); null: they are fixed. */
+/** Where the server finds a field's values (filter-values); null: they are known without asking. */
 const DIMENSION: Record<Condition["field"], string | null> = {
   "3dt_company": "company", customer: "customer", product: "product", ax_product: "ax.product",
   service: "service", unit_group: "unit.unit_group", tags: "unit.tags", unit_status: null,
+  distributor_region: null,
 };
 const FIELDS = Object.keys(DIMENSION) as Condition["field"][];
 const STATUSES = ["Active", "Inactive"];
@@ -76,7 +79,7 @@ export function RuleEditor({ rule, n, categories, run, onChange, onRemove }: {
         {rule.category === "own" && (
           <select className="applies-to" aria-label={t("rules.appliesOf", { n })} value={rule.applies_to}
             onChange={(e) => set({ applies_to: e.target.value as Rule["applies_to"] })}>
-            {(["all", "no_match"] as const).map((a) => <option key={a} value={a}>{t(`rules.applies.${a}`)}</option>)}
+            {(["all", "no_match", "td_only"] as const).map((a) => <option key={a} value={a}>{t(`rules.applies.${a}`)}</option>)}
           </select>
         )}
       </td>
@@ -151,6 +154,7 @@ function ConditionEditor({ condition, fixed, billed, label, run, onChange, onRem
 /** Values of the field in that run that hold the text typed; only a help, so a failure gives none. */
 function useSuggestions(field: Condition["field"], text: string, run: number | undefined): string[] {
   const [found, setFound] = useState<string[]>([]);
+  const { known } = useDistributorNames();
   const dimension = DIMENSION[field];
   useEffect(() => {
     setFound([]);
@@ -163,5 +167,6 @@ function useSuggestions(field: Condition["field"], text: string, run: number | u
     }, 300);
     return () => { live = false; clearTimeout(wait); };
   }, [dimension, text, run]);
+  if (field === "distributor_region") return regionsOf(known);
   return dimension === null ? STATUSES : found;
 }

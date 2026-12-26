@@ -12,6 +12,7 @@ the run and counts, never device keys, names or SIMs.
 import logging
 from collections import Counter
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any
 
 from sqlalchemy import delete, select
@@ -33,7 +34,6 @@ from app.db.models import (
     RuleCategory,
 )
 from app.db.reference import load_rule_set
-from app.imports.invoice import InvoiceFile
 from app.imports.keys import device_key
 from app.imports.units import UnitListing
 from app.recon.engine import IntegrityReport, Outcome, Reconciliation, check_integrity, reconcile
@@ -56,9 +56,10 @@ async def _locked_run(db: AsyncSession, run_id: int) -> ReconRun:
 
 async def reconcile_run(
     db: AsyncSession, run: ReconRun, rules: EngineRuleSet | None = None
-) -> tuple[Reconciliation, list[InvoiceFile], UnitListing, dict[str, Any]]:
-    """The engine's result, the invoices and the unit listing it used, and the run's period_kpi
-    values. Given rules replace the run's rule set (the rules preview); nothing is written."""
+) -> tuple[Reconciliation, UnitListing, dict[str, int], dict[str, Any]]:
+    """The engine's result, the unit listing it used, each device's distributor, and the run's
+    period_kpi values. Given rules replace the run's rule set (the rules preview); nothing is
+    written."""
     if not run.unit_batch_ids:
         raise PermanentJobError(f"run {run.id} has no unit listing")
     invoices = await invoices_from_batches(db, list(run.td_batch_ids))
@@ -66,17 +67,26 @@ async def reconcile_run(
     units = await units_from_batches(db, list(run.unit_batch_ids))
     if rules is None:
         _, rules = await load_rule_set(db, rule_set_id=run.rule_set_id)
-    period = Period(run.period.year, run.period.month)
-    result = reconcile(
+    once = partial(
+        reconcile,
         invoices=invoices,
         ax=ax,
         units=units,
         rules=rules,
-        period=period,
+        period=Period(run.period.year, run.period.month),
         customer_map=await customer_map(db),
     )
+    result = once()
+    of_device = await distributors.of_run(db, run, result, invoices, units)
+    # A device's distributor depends on no outcome, so it is known from a first result; rules on
+    # its region need a second one (ADR 0018).
+    if of_device and rules.uses("distributor_region"):
+        region = await distributors.regions(db)
+        of_region = {key: region[d] for key, d in of_device.items() if d in region}
+        if of_region:
+            result = once(regions=of_region)
     silent_days = int(await setting(db, "silent_unit_days") or 90)
-    return result, invoices, units, kpis(result, ax.lines, silent_days)
+    return result, units, of_device, kpis(result, ax.lines, silent_days)
 
 
 def _counts(outcomes: list[Outcome]) -> dict[str, int]:
@@ -264,8 +274,7 @@ def run_handler() -> Handler:
                 run = await _locked_run(db, run_id)
                 if run.status != "running":  # another worker finished it
                     return {"run_id": run_id, "status": run.status}
-                result, invoices, units, kpi = await reconcile_run(db, run)
-                of_device = await distributors.of_run(db, run, result, invoices, units)
+                result, units, of_device, kpi = await reconcile_run(db, run)
                 report = check_integrity(result)
                 await _store(db, run, result, units, of_device, kpi, report)
         except Exception as exc:
