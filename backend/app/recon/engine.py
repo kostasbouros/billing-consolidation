@@ -304,8 +304,10 @@ def reconcile(
     rules: RuleSet,
     period: Period,
     customer_map: Mapping[str, str] | None = None,
+    regions: Mapping[str, str] | None = None,
 ) -> Reconciliation:
-    """customer_map: confirmed 3DT company -> AX billing code, keyed by company_key()."""
+    """customer_map: confirmed 3DT company -> AX billing code, keyed by company_key().
+    regions: device key -> the region of its distributor, for the rules (ADR 0018)."""
     unit_rows: dict[str, Unit] = {}
     for row in units.units:
         unit_key = _key(row.identifier)
@@ -373,6 +375,7 @@ def reconcile(
             "customer": (customer,),
             "service": device.services if device is not None else (),
             "ax_product": axd.products if axd is not None else (),
+            "distributor_region": ((regions or {}).get(key),),
         }
         if unit is not None:
             found |= {

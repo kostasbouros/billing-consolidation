@@ -313,8 +313,8 @@ test("blank and unexplained-group filters are asked of the server, and a value t
   expect(asked[0]!.getAll("blank")).toEqual(["product", "region"]);
   expect(asked[0]!.get("unexplained_group")).toBe("company_in_ax");
   const blank = screen.getByLabelText("With no value for") as HTMLSelectElement;
-  expect(blank.selectedOptions[0]!.textContent).toBe("Product, Region");
-  fireEvent.change(screen.getByLabelText("Region"), { target: { value: "greece" } });
+  expect(blank.selectedOptions[0]!.textContent).toBe("Product, Invoice region");
+  fireEvent.change(screen.getByLabelText("Invoice region"), { target: { value: "greece" } });
   await waitFor(() => expect(window.location.hash).toContain("region=greece"));
   expect(window.location.hash).toContain("blank=product");
   expect(window.location.hash).not.toContain("blank=region");
@@ -502,7 +502,7 @@ test("without any own category there is no column and no filter for it", async (
   expect(screen.queryByLabelText("Category")).toBeNull();
 });
 
-const DISTRIBUTORS = [{ id: 1, name: "Brinks", removed: true }, { id: 2, name: "Kenya", removed: false }];
+const DISTRIBUTORS = [{ id: 1, name: "Brinks", region: null, removed: true }, { id: 2, name: "Kenya", region: null, removed: false }];
 
 function openWithDistributors(hash: string, known = DISTRIBUTORS) {
   const api = fakeApi({

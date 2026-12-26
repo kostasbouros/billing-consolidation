@@ -136,7 +136,7 @@ test("a choice that is not possible stays in view with its reason", async () => 
   const outcome = options("Split by").find((o) => o.value === "outcome")!;
   expect([outcome.disabled, outcome.textContent]).toEqual([true, "Outcome: Unexplained already means one outcome"]);
   const region = options("Split by").find((o) => o.value === "region")!;
-  expect([region.disabled, region.textContent]).toEqual([true, "Region: There is already a filter for it"]);
+  expect([region.disabled, region.textContent]).toEqual([true, "Invoice region: There is already a filter for it"]);
   const bars = options("Show as").find((o) => o.value === "bar")!;
   expect([bars.disabled, bars.textContent]).toEqual([true, "Bars: Choose a split first"]);
   choose("What to count", "open_cases");
@@ -156,7 +156,7 @@ test("filters: a customer by name, a fixed value from a list, and (blank)", asyn
   click("Settings of Unexplained");
   click("Customer: Any");
   fireEvent.click(await screen.findByRole("button", { name: /Πελάτης Α/ }));
-  choose("Region", "__blank");
+  choose("Invoice region", "__blank");
   expect((await savedWidgets(api))[0]!.config).toEqual({ measure: "unexplained", filters: { customer: "C1" }, blank: ["region"] });
 });
 

@@ -124,7 +124,7 @@ test("a category the AI could not find in the month is picked from the user's ow
 
 test("a split by distributor names each part, also the devices with none, and opens its devices", async () => {
   const fake = api();
-  fake.replies["GET /api/v1/distributors"] = { status: 200, body: [{ id: 2, name: "Kenya", removed: false }] };
+  fake.replies["GET /api/v1/distributors"] = { status: 200, body: [{ id: 2, name: "Kenya", region: null, removed: false }] };
   const config = { measure: "devices", break_down_by: "distributor", filters: {} };
   const rows = [{ key: "2", label: "An older name", kind: "value", count: 44 }, { key: null, label: null, kind: "blank", count: 144 }];
   const view = (more: object, data: object) => render(<DistributorsProvider on><WidgetView widget={{ ...SPLIT, config: { ...config, ...more } }}
@@ -143,7 +143,7 @@ test("a split by distributor names each part, also the devices with none, and op
 });
 
 test("the settings offer the distributors by name and save the id", async () => {
-  api().replies["GET /api/v1/distributors"] = { status: 200, body: [{ id: 2, name: "Kenya", removed: false }] };
+  api().replies["GET /api/v1/distributors"] = { status: 200, body: [{ id: 2, name: "Kenya", region: null, removed: false }] };
   const applied = vi.fn();
   const kpi: Widget = { id: "k1", type: "kpi_card", version: 1, x: 0, y: 0, w: 2, h: 2, config: { kpi: "devices" } };
   render(<DistributorsProvider on><WidgetSettings widget={kpi} type={CATALOGUE[0] as never} name="K" onApply={applied} onCancel={() => undefined} /></DistributorsProvider>);

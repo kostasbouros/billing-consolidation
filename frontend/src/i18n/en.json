@@ -188,14 +188,17 @@
       "addButton": "Add user"
     },
     "distributors": {
-      "intro": "The 3DTracking distributors that a file can belong to. A new name shows everywhere, past months included.",
+      "intro": "The 3DTracking distributors that a file can belong to. A new name shows everywhere, past months included. Rules can test the region of a device's distributor; a new region counts from the next run.",
       "failed": "The distributors could not be loaded. Reload to try again.",
       "empty": "No distributors yet. Add the first one below.",
       "name": "Name",
       "new": "New distributor",
       "add": "Add",
-      "rename": "Rename",
-      "renameOf": "Rename {{name}}",
+      "region": "Region",
+      "newRegion": "Region (optional)",
+      "regionOf": "Region of {{name}}",
+      "edit": "Edit",
+      "editOf": "Edit {{name}}",
       "newNameOf": "New name of {{name}}",
       "remove": "Remove",
       "removeOf": "Remove {{name}}",
@@ -613,7 +616,7 @@
       "company": "Company",
       "product": "Product",
       "service": "Service",
-      "region": "Region",
+      "region": "Invoice region",
       "business_line": "Business line",
       "unit_status": "Unit status",
       "outcome": "Outcome",
@@ -768,7 +771,7 @@
       "company": "by company",
       "product": "by product",
       "service": "by service",
-      "region": "by region",
+      "region": "by invoice region",
       "business_line": "by business line",
       "unit_status": "by unit status",
       "outcome": "by outcome",
@@ -923,7 +926,7 @@
   },
   "analysis": {
     "export": {
-      "region": "Region",
+      "region": "Invoice region",
       "regions": {
         "greece": "Greece",
         "international": "International",
@@ -1289,7 +1292,8 @@
       "service": "3DT service",
       "unit_group": "Unit group",
       "tags": "Tags",
-      "unit_status": "Unit status"
+      "unit_status": "Unit status",
+      "distributor_region": "Region (of the distributor)"
     },
     "ops": {
       "is": "is",

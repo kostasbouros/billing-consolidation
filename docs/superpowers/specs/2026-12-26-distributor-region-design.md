@@ -47,4 +47,3 @@ The existing preview on the Rules screen shows what would move before it is save
 - Region as a dashboard split or filter, or as a column in Devices, exports or Power BI. Category and Distributor
   already show there, and a new breakdown needs the owner's approval (ADR 0012).
 - A region per company, limiting matches to one region, and any region taken from a file.
-

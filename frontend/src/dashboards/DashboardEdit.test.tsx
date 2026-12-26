@@ -81,10 +81,10 @@ test("a widget's settings set its KPI and filters; empty ones are left out", asy
   const api = await editing();
   fireEvent.click(await screen.findByRole("button", { name: "Settings of Unexplained" }));
   const form = screen.getByRole("form", { name: "Settings of Unexplained" });
-  expect(within(within(form).getByLabelText("Region")).getAllByRole("option").map((o) => o.textContent))
+  expect(within(within(form).getByLabelText("Invoice region")).getAllByRole("option").map((o) => o.textContent))
     .toEqual(["Any", "Greece", "International"]);
   fireEvent.change(within(form).getByLabelText("KPI"), { target: { value: "ax_only" } });
-  fireEvent.change(within(form).getByLabelText("Region"), { target: { value: "greece" } });
+  fireEvent.change(within(form).getByLabelText("Invoice region"), { target: { value: "greece" } });
   fireEvent.change(within(form).getByLabelText("Customer"), { target: { value: " 542655552 " } });
   fireEvent.click(within(form).getByRole("button", { name: "Apply" }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));

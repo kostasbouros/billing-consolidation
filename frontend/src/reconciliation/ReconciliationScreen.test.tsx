@@ -160,7 +160,7 @@ test("an active unit in an own category names it", async () => {
 test("an active unit not billed shows its distributor", async () => {
   window.history.replaceState(null, "", "/#/reconciliation/active-units?period=2026-11&run=12");
   fakeApi({
-    "GET /api/v1/distributors": { status: 200, body: [{ id: 2, name: "Kenya", removed: false }] },
+    "GET /api/v1/distributors": { status: 200, body: [{ id: 2, name: "Kenya", region: null, removed: false }] },
     "GET /api/v1/runs/12/active-findings": page([{ device_key: "DEV1", finding: "not_invoiced_anywhere", company: "Acme", unit_name: null, product_type: null, category: null, distributor_id: 2 }]),
   });
   render(<DistributorsProvider on><ReconciliationScreen me={MANAGER} /></DistributorsProvider>);

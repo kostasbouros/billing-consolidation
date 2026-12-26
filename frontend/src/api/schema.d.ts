@@ -608,7 +608,7 @@ export interface paths {
         put?: never;
         /**
          * Add Distributor
-         * @description Adding the name of a removed distributor brings it back, with its files and months.
+         * @description Adding a removed distributor's name brings it back, with its files, months and region.
          */
         post: operations["add_distributor_api_v1_distributors_post"];
         delete?: never;
@@ -633,7 +633,7 @@ export interface paths {
         head?: never;
         /**
          * Rename Distributor
-         * @description The new name shows everywhere, past months included.
+         * @description A new name shows everywhere, past months included; a new region counts from the next run.
          */
         patch: operations["rename_distributor_api_v1_distributors__distributor_id__patch"];
         trace?: never;
@@ -2121,7 +2121,7 @@ export interface components {
              * Field
              * @enum {string}
              */
-            field: "3dt_company" | "customer" | "product" | "ax_product" | "service" | "unit_group" | "tags" | "unit_status";
+            field: "3dt_company" | "customer" | "product" | "ax_product" | "service" | "unit_group" | "tags" | "unit_status" | "distributor_region";
             /**
              * Op
              * @enum {string}
@@ -2334,6 +2334,11 @@ export interface components {
         DistributorIn: {
             /** Name */
             name: string;
+            /**
+             * Region
+             * @description What rules test for its devices. Not sent: stays as it is; null: none
+             */
+            region?: string | null;
         };
         /** DistributorOut */
         DistributorOut: {
@@ -2341,6 +2346,8 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /** Region */
+            region: string | null;
             /**
              * Removed
              * @description No longer offered; files and past months keep it

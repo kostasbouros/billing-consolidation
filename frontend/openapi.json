@@ -1182,7 +1182,8 @@
               "service",
               "unit_group",
               "tags",
-              "unit_status"
+              "unit_status",
+              "distributor_region"
             ],
             "title": "Field",
             "type": "string"
@@ -1922,6 +1923,19 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What rules test for its devices. Not sent: stays as it is; null: none",
+            "title": "Region"
           }
         },
         "required": [
@@ -1940,6 +1954,17 @@
             "title": "Name",
             "type": "string"
           },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
           "removed": {
             "description": "No longer offered; files and past months keep it",
             "title": "Removed",
@@ -1949,6 +1974,7 @@
         "required": [
           "id",
           "name",
+          "region",
           "removed"
         ],
         "title": "DistributorOut",
@@ -9151,7 +9177,7 @@
         ]
       },
       "post": {
-        "description": "Adding the name of a removed distributor brings it back, with its files and months.",
+        "description": "Adding a removed distributor's name brings it back, with its files, months and region.",
         "operationId": "add_distributor_api_v1_distributors_post",
         "parameters": [
           {
@@ -9273,7 +9299,7 @@
         ]
       },
       "patch": {
-        "description": "The new name shows everywhere, past months included.",
+        "description": "A new name shows everywhere, past months included; a new region counts from the next run.",
         "operationId": "rename_distributor_api_v1_distributors__distributor_id__patch",
         "parameters": [
           {

@@ -87,7 +87,7 @@ test("the files sort by a header, and an open file keeps its issues under it", a
   expect(names()).toEqual(["invoice-30", "invoice-31", "No issues", "invoice-29"]);
 });
 
-const DISTRIBUTORS = [{ id: 1, name: "Kenya", removed: false }, { id: 2, name: "Brinks", removed: true }];
+const DISTRIBUTORS = [{ id: 1, name: "Kenya", region: null, removed: false }, { id: 2, name: "Brinks", region: null, removed: true }];
 
 test("each file shows its distributor, also a removed one, and an AX file has none", () => {
   render(<History canDownload={false} onReview={vi.fn()} distributors={DISTRIBUTORS} batches={[

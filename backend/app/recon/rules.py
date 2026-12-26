@@ -47,6 +47,7 @@ FieldName = Literal[
     "unit_group",
     "tags",
     "unit_status",
+    "distributor_region",
 ]
 COMPANY: FieldName = "3dt_company"
 Op = Literal["is", "contains", "starts_with", "pattern"]
@@ -225,6 +226,12 @@ class RuleSet:
 
     def is_disregarded(self, company: str) -> bool:
         return company.strip().upper() in self.disregarded
+
+    def uses(self, name: FieldName) -> bool:
+        """Whether a rule tests this field."""
+        rules = [p for patterns in self.patterns.values() for p in patterns]
+        own = [r for category in self.own for r in category.rules]
+        return any(c.field == name for rule in (*rules, *own) for c in rule.conditions)
 
     def classify(self, facts: Facts, period: Period) -> Category | None:
         """The first category, in Category order, with a rule that matches in this period."""

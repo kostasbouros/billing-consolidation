@@ -61,7 +61,7 @@ test("what is asked is sent with the run and the language, and the ticked widget
     .toEqual({ run_id: 12, text: "Unexplained devices by product", lang: "en" });
   const first = within(list).getAllByRole("listitem")[0]!;
   expect(first.textContent).toContain("Unexplained by product · Last 6 months");
-  expect(first.textContent).toContain("Region Greece");
+  expect(first.textContent).toContain("Invoice region Greece");
   expect(first.textContent).toContain("Because.");
   fireEvent.click(within(list).getByRole("checkbox", { name: "AX only" }));
   click("Add 3 widgets to the dashboard");

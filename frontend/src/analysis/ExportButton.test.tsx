@@ -28,7 +28,7 @@ test("sends the chosen region and shows the download when the export is ready", 
   vi.useFakeTimers();
   const api = fakeApi({ "POST /api/v1/runs/12/exports": { status: 202, body: { export_id: 5 } }, "GET /api/v1/exports/5": job("queued") });
   render(<ExportButton me={MANAGER} runId={12} format="csv" view="overdue" pollMs={1000} />);
-  fireEvent.change(screen.getByLabelText("Region"), { target: { value: "international" } });
+  fireEvent.change(screen.getByLabelText("Invoice region"), { target: { value: "international" } });
   fireEvent.click(screen.getByRole("button", { name: "Export" }));
   await tick(0);
   expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({ format: "csv", view: "overdue", region: "international" });

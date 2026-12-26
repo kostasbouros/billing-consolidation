@@ -114,7 +114,7 @@ NEVER: dict[str, set[str]] = {
     "device_mark": {"device_key", "note", "case_id", "case_was"},
     "rule_set": set(),
     "customer_alias": {"raw_name", "normalised_key"},  # company names
-    "distributor": {"name", "name_key"},  # may be a company's name
+    "distributor": {"name", "name_key", "region"},  # may be a company's name
     "ui_language": set(),
     "ui_text": {"english", "question"},  # the original and the AI's note, not a change
 }

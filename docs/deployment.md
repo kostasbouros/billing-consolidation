@@ -76,6 +76,8 @@ reports made before keep working.
 Migration 0025 adds a choice to the rules of own categories, "Only 3DT devices without a match" (`td_only`). The
 version before it would apply such a rule to every device, and 0025 cannot be downgraded while a rule uses it.
 
+Migration 0026 adds the region of a distributor, a column that may be empty. Rules use it once someone fills it in.
+
 Migration 0023 adds the distributors of 3DTracking files. Run the seed after it: it grants the new permission
 `distributors:edit` to Administrators and Billing managers. Then a Billing manager adds the distributors, sets
 one on each month's files, and runs and publishes those months again, oldest first.

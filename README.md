@@ -48,7 +48,9 @@ curl -b jar $API/imports/1                              # status: uploaded, vali
 curl -b jar $API/imports/1/issues                       # what the checks found, by sheet, row and column
 curl -b jar $API/imports/1/preview                      # counts and the diff against last month
 curl -b jar -X POST $API/imports/1/confirm              # needs_review -> ready
-curl -b jar -H 'Content-Type: application/json' -d '{"name":"Example distributor"}' $API/distributors   # 201 {"id":1,...}; PATCH and DELETE /distributors/1 rename and remove it
+curl -b jar -H 'Content-Type: application/json' -d '{"name":"Example distributor"}' $API/distributors   # 201 {"id":1,...}; PATCH and DELETE /distributors/1 change and remove it
+curl -b jar -H "$CSRF" -H 'Content-Type: application/json' -X PATCH \
+     -d '{"name":"Example distributor","region":"Cyprus"}' $API/distributors/1   # its region, for rules; null clears it, not sent keeps it
 curl -b jar -H 'Content-Type: application/json' -X PUT -d '{"distributor_id":1}' $API/imports/1/distributor   # whose 3DTracking file it is; null for none, 409 for an AX file or a locked month
 ```
 
@@ -134,7 +136,7 @@ curl -b jar $API/exports/9                           # status, file name, rows  
 curl -b jar -OJ $API/exports/9/download              # Reconciliation_2026-11_Greece.xlsx
 ```
 
-`region` is `greece` (the default), `international` or `all`; it keeps that region's 3DT devices and
+`region` ("Invoice region" on screen) is `greece` (the default), `international` or `all`; it keeps that region's 3DT devices and
 the devices that are on no invoice. The xlsx has today's six sheets and headers, with the engine's outcome
 names in the cells, and a seventh sheet, `By category`, for the users' own categories (English names, a deleted one marked `(deleted)`; `inactive_not_billed` devices are left out), and an eighth, `By distributor`, which adds up to all devices in the figures (`No distributor` last, a removed one marked `(removed)`). Its Summary says how many `inactive_not_billed` devices the figures leave out. Three columns the engine does not produce stay empty: `3dT active hours`, `grp` and the
 per-customer `ax_vehicles_without_serial`. CSV is UTF-8 with a BOM; text that starts like a formula
@@ -237,7 +239,7 @@ Rules are edited by Administrators and Billing managers; mappings by Analysts to
 
 A rule puts the 3DT devices without a match that meet **all** its conditions in its category. A
 condition has a `field` (`3dt_company`, `customer`, `product`, `service`, `unit_group`, `tags`,
-`unit_status`), an `op` (`is`, `contains`, `starts_with`; they ignore case, accents and extra
+`unit_status`, `distributor_region`), an `op` (`is`, `contains`, `starts_with`; they ignore case, accents and extra
 spaces) and a `value`. `pattern`, a regular expression, works on `3dt_company` only. A device without
 the field never meets the condition. A `disregard` rule is one
 `3dt_company` `is` with the exact name: only the case is ignored.
@@ -252,6 +254,14 @@ only one becomes `own_category`.
 {"categories": [{"key": "example-group", "name_el": "Όμιλος Παράδειγμα", "name_en": "Example group"}],
  "rules": [{"category": "own", "own_category": "example-group", "applies_to": "all",
             "conditions": [{"field": "customer", "op": "is", "value": "Example Transport Ltd"}]}]}
+```
+
+A rule can test the region of the device's distributor (ADR 0018). This one puts the devices of a region that are
+on the 3DT invoice but not in AX in a category; matched and AX only devices stay as they are:
+
+```json
+{"category": "own", "own_category": "billed-in-cyprus", "applies_to": "td_only",
+ "conditions": [{"field": "distributor_region", "op": "is", "value": "Cyprus"}]}
 ```
 
 ```json
@@ -456,14 +466,14 @@ manager) first say what will go, then remove it for good. Deleting a month asks 
 - **Reconciliation:** six tabs for the month's run, each with its own address
   (`#/reconciliation/overdue?period=2026-11&run=12`). Click a header to sort, type in Filter to keep
   matching rows; Active-units check and Overdue billing also filter by finding or kind on the
-  server. **Export** (roles that may export) asks for the region, prepares the file and then offers
+  server. **Export** (roles that may export) asks for the invoice region, prepares the file and then offers
   the download.
 - **Customers:** one row per customer and side, named from the file that names it (the AX billing
   name, with the code under AX code, else the 3DT company), with the flag filter and, once there are distributors, a distributor filter. Click a row for its figures and
   devices; "Open in Devices" shows them in the device grid.
 - **Devices:** every device of the run in one list; more load as you scroll. The filters at the top
   are kept in the address, so a dashboard's click-through lands here already filtered. **With no value
-  for** finds devices without a company, product, service, region, business line, category or distributor. Click a row
+  for** finds devices without a company, product, service, invoice region, business line, category or distributor. Click a row
   for its drawer: the 3DT invoice side, the AX side, the unit listing and the device's months. People who work cases
   can tick devices, or select all that the filters find, and set a product, a status or both by hand:
   a label that changes no figure, with Undo.

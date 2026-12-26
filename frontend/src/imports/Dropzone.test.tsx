@@ -120,7 +120,7 @@ test("a refused file tells the screen, so it can read the month again (it may ha
   await waitFor(() => expect(onRefused).toHaveBeenCalledOnce());
 });
 
-const DISTRIBUTORS = [{ id: 1, name: "Kenya", removed: false }, { id: 2, name: "Brinks", removed: true }];
+const DISTRIBUTORS = [{ id: 1, name: "Kenya", region: null, removed: false }, { id: 2, name: "Brinks", region: null, removed: true }];
 
 test("each file goes with the distributor chosen for it, and an AX CSV with none", async () => {
   const upload = vi.fn(async (): Promise<UploadOutcome> => ({ ok: true, batchId: 70 + upload.mock.calls.length }));

@@ -84,7 +84,7 @@ See section 3.7.
 
 ### Step 8. Export
 
-On a results screen, choose the region (Greece, International or All) in the **Region** list next to the **Export** button, then choose **Export**. Wait until the download link appears, for example "Download Reconciliation_2026-11_Greece.xlsx (188 rows)", then click it. ![Export: region list and download link](img/U-19-export-and-ai-summary.jpg) The format depends on where you are:
+On a results screen, choose the region (Greece, International or All) in the **Invoice region** list next to the **Export** button, then choose **Export**. Wait until the download link appears, for example "Download Reconciliation_2026-11_Greece.xlsx (188 rows)", then click it. ![Export: region list and download link](img/U-19-export-and-ai-summary.jpg) The format depends on where you are:
 
 | Screen or tab | File |
 |---|---|
@@ -121,7 +121,7 @@ An Imports screen that is already open keeps showing the old state: reload the p
 
 - **Reconciliation** ![Reconciliation, Products tab](img/U-17-reconciliation-products.jpg) has six tabs, each with its own address. Click a column header to sort. Type in **Filter** to keep matching rows. Active-units check and Overdue billing also filter by finding or kind. ![Reconciliation, Overdue billing tab](img/U-18-overdue-billing.jpg)
 - **Customers** ![Customers](img/U-21-customers.jpg): each row shows the customer's name: for an AX customer the billing name from the AX agreements file (`Πελάτης Τιμολόγησης`), with its billing code under **AX code**; otherwise the 3DT company from the invoice. Click a row for its figures and devices; the drawer is titled with the name and code, and its **Device** box finds one of the customer's devices. **Open in Devices** shows them in the grid. ![Customer details](img/U-22-customer-details.jpg)
-- **Devices** ![Devices filtered to Unexplained](img/U-23-devices-unexplained.jpg): filters sit at the top. In **Device**, type or paste any part of the device ID and press `Enter`; spaces don't matter. In Customer, Company, Product and Service, type any part of the name and press `Enter`; capitals and accents don't matter. **With no value for** finds devices that have no company, product, service, region, business line, category or distributor, and **Unexplained: company** separates unexplained devices by whether their company is in AX. A filter marked "(exact)" came from a link and matches the whole name. The **Customer** column shows the customer's name, as on Customers; the **Customer** filter still takes the AX code or the 3DT company. Click a column header to sort, and again to reverse; while devices are still loading, the order is applied once all are in. Click a row to see the customer's name and code, the 3DT invoice side, the AX side, the unit listing and the device's months. ![Device details](img/U-24-device-details.jpg) If the device has an open case, the drawer links to it.
+- **Devices** ![Devices filtered to Unexplained](img/U-23-devices-unexplained.jpg): filters sit at the top. In **Device**, type or paste any part of the device ID and press `Enter`; spaces don't matter. In Customer, Company, Product and Service, type any part of the name and press `Enter`; capitals and accents don't matter. **With no value for** finds devices that have no company, product, service, invoice region, business line, category or distributor, and **Unexplained: company** separates unexplained devices by whether their company is in AX. A filter marked "(exact)" came from a link and matches the whole name. The **Customer** column shows the customer's name, as on Customers; the **Customer** filter still takes the AX code or the 3DT company. Click a column header to sort, and again to reverse; while devices are still loading, the order is applied once all are in. Click a row to see the customer's name and code, the 3DT invoice side, the AX side, the unit listing and the device's months. ![Device details](img/U-24-device-details.jpg) If the device has an open case, the drawer links to it.
 - **Mark many devices at once** (Administrator, Billing manager, Analyst), for example every device of one company that is in one file only: ![Devices with 22 devices selected and the bar that marks them](img/U-48-mark-devices.jpg)
   1. On Devices, type the company and press `Enter`. Choose an **Outcome** too if you want only some of its devices.
   2. Press **Select all**, or tick single devices.
@@ -182,6 +182,14 @@ Older versions can be opened read-only.
 3. Set the condition, for example customer *is* Example Transport. An own category can also test the AX product. ![A rule for an own category](img/U-64-own-category-rule.jpg)
 4. **Preview**. *Devices per category* counts every device the category reaches, matched ones included. The figures above it show how many leave Unexplained and AX only.
 5. Save, then run and publish each month you want changed, oldest first.
+
+**A category for a region,** for example for units that another country bills:
+
+1. Under **Administration → Distributors**, give each distributor of the region the same region, such as *Cyprus*. The month's files must have their distributor.
+2. Under **Rules & mappings → Rules**, add the category, then a rule with **Applies to** *Only 3DT devices without a match* and the condition **Region (of the distributor)** *is* Cyprus. ![A rule on a region](img/U-69-region-rule.jpg)
+3. **Preview**, save, run and publish. The region's devices that are on the 3DT invoice but not in AX leave Unexplained and open no case. Matched and AX only devices stay as they are. A device without a distributor, or whose distributor has no region, is not reached.
+
+A case that was open before stays open until someone closes it.
 
 To see its devices, choose the **Category** on Devices. ![Devices of an own category](img/U-65-own-category-devices.jpg) **Up** and **Down** change the order; if two categories have a matching rule, the higher one wins. To rename one, type over its name: the new name also shows in past months. To delete one, first remove its rules or move them to another category. Past months that used it keep showing it. On a dashboard with the builder on, choose *Category* under **Split by** or **Filter**; it appears once you have a category.
 

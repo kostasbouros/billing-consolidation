@@ -62,6 +62,9 @@ described in [the README's web app section](../README.md#the-web-app).
    To group devices yourself, for example a whole customer, add a category and a rule under
    **Rules & mappings → Rules**, then run and publish the month again. Dashboard widgets can be split or
    filtered by **Category**, and the Excel workbook has a **By category** sheet.
+   To explain the devices of another region, give each distributor a region under **Administration →
+   Distributors**, and write a rule on **Region (of the distributor)** that applies to *Only 3DT devices
+   without a match*. They leave Unexplained and open no case.
    If you use distributors, **Distributor** works the same way on Devices, Customers, dashboards and in the
    workbook (**By distributor**).
    Run and publish older months again too, oldest first, before you compare a category or a distributor

@@ -21,6 +21,11 @@ export function useDistributors(): Distributor[] | "failed" | null {
   return list;
 }
 
+/** The regions in use, each once, for a box that suggests them. */
+export function regionsOf(list: Distributor[]): string[] {
+  return [...new Set(list.flatMap((d) => (d.region ? [d.region] : [])))].sort((a, b) => a.localeCompare(b));
+}
+
 export function distributorName(d: Distributor, t: TFunction): string {
   return d.removed ? t("admin.distributors.removed", { name: d.name }) : d.name;
 }

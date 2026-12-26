@@ -31,6 +31,14 @@ async def file_names(db: AsyncSession) -> dict[int, str]:
     }
 
 
+async def regions(db: AsyncSession) -> dict[int, str]:
+    """The region of each distributor that has one, by the distributor's id."""
+    rows = await db.execute(
+        select(Distributor.id, Distributor.region).where(Distributor.region.is_not(None))
+    )
+    return {distributor_id: region for distributor_id, region in rows if region is not None}
+
+
 async def offered(db: AsyncSession, distributor_id: int) -> Distributor | None:
     """One that can still be chosen, kept as it is until the caller commits."""
     return await db.scalar(

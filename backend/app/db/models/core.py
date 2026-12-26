@@ -156,13 +156,15 @@ class CustomerAlias(IdTimestamps, Base):
 
 class Distributor(IdTimestamps, Base):
     """A 3DTracking distributor or reseller (ADR 0017). name_key: engine.company_key(name). One
-    that files or runs use is hidden (removed_at), never deleted, so they keep its name."""
+    that files or runs use is hidden (removed_at), never deleted, so they keep its name. region:
+    what rules test for its devices (ADR 0018), not the Greece/International tag of an invoice."""
 
     __tablename__ = "distributor"
     __table_args__ = {"schema": SCHEMA}
 
     name: Mapped[str] = mapped_column(Text)
     name_key: Mapped[str] = mapped_column(Text, unique=True)
+    region: Mapped[str | None] = mapped_column(Text)
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
