@@ -1283,6 +1283,8 @@
     "fieldOf": "Field of condition {{c}} of rule {{n}}",
     "opOf": "Comparison of condition {{c}} of rule {{n}}",
     "valueOf": "Value of condition {{c}} of rule {{n}}",
+    "serials": "Serial numbers in the list: {{n}} (at most {{max}})",
+    "serialsHint": "One per line, or separated by commas or “;”.",
     "removeConditionOf": "Remove condition {{c}} of rule {{n}}",
     "fields": {
       "3dt_company": "3DT company",
@@ -1293,13 +1295,17 @@
       "unit_group": "Unit group",
       "tags": "Tags",
       "unit_status": "Unit status",
-      "distributor_region": "Region (of the distributor)"
+      "distributor_region": "Region (of the distributor)",
+      "serial": "Serial number (3DT or AX)",
+      "3dt_serial": "3DT serial number",
+      "ax_serial": "AX serial number"
     },
     "ops": {
       "is": "is",
       "contains": "contains",
       "starts_with": "starts with",
-      "pattern": "matches pattern"
+      "pattern": "matches pattern",
+      "one_of": "is one of"
     },
     "own": {
       "title": "Categories",

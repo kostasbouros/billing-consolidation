@@ -65,6 +65,8 @@ described in [the README's web app section](../README.md#the-web-app).
    To explain the devices of another region, give each distributor a region under **Administration →
    Distributors**, and write a rule on **Region (of the distributor)** that applies to *Only 3DT devices
    without a match*. They leave Unexplained and open no case.
+   For certain devices, a rule can test the **Serial number**: how it starts, or whether it is in a list you
+   paste.
    If you use distributors, **Distributor** works the same way on Devices, Customers, dashboards and in the
    workbook (**By distributor**).
    Run and publish older months again too, oldest first, before you compare a category or a distributor

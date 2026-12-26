@@ -46,16 +46,21 @@ Category = Literal["disregard", "routes", "template", "standby", "once", "own"]
 MAX_RULES = 2000
 MAX_CATEGORIES = 50
 MAX_NAME = 80
+MAX_VALUE = 500
+MAX_LIST = 20_000  # characters of a pasted list, which holds at most MAX_SERIALS
 PREVIEW_DEVICES_MAX = 2000
 
 
 class ConditionIo(BaseModel):
     """'pattern' is a regular expression, for the 3DT company only; the others ignore case,
-    accents and extra spaces. A disregarded company ignores only case."""
+    accents and extra spaces. A disregarded company ignores only case.
+
+    'one_of' is a list of serial numbers, for the serial fields only: 1000 at most, separated by
+    new lines, commas, semicolons or tabs. Any other value has 500 characters at most."""
 
     field: FieldName
     op: Op
-    value: str = Field(max_length=500)
+    value: str = Field(max_length=MAX_LIST)
 
 
 class CategoryIo(BaseModel):
@@ -204,6 +209,8 @@ def _engine_rules(body: RulesIn) -> EngineRuleSet:
             raise Problem(422, f"rule {number}: a rule has no condition")
         if not all(c.value for c in r.tested()):
             raise Problem(422, f"rule {number}: a condition has an empty value")
+        if any(len(c.value) > MAX_VALUE and c.op != "one_of" for c in r.conditions):
+            raise Problem(422, f"rule {number}: a value has more than {MAX_VALUE} characters")
         if r.category != OWN and r.own_category is not None:
             raise Problem(422, f"rule {number}: a built-in category takes no own category")
         if r.category != OWN and r.applies_to != "all":

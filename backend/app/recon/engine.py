@@ -20,7 +20,7 @@ from app.recon.rules import Category, Facts, FieldName, RuleSet
 
 CHARGE = "ΧΡΕΩΣΗ"
 # Recorded on each run. Raise it with any change that can alter a result.
-ENGINE_VERSION = "4"
+ENGINE_VERSION = "5"
 
 
 class Outcome(StrEnum):
@@ -376,6 +376,9 @@ def reconcile(
             "service": device.services if device is not None else (),
             "ax_product": axd.products if axd is not None else (),
             "distributor_region": ((regions or {}).get(key),),
+            "serial": (key,),
+            "3dt_serial": (key,) if device is not None else (),
+            "ax_serial": (key,) if axd is not None else (),
         }
         if unit is not None:
             found |= {

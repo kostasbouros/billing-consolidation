@@ -160,7 +160,7 @@ test("AX product is not offered: these categories only reach devices that AX doe
   openAt("/rules");
   await screen.findByLabelText("Field of condition 1 of rule 1");
   expect(options("Field of condition 1 of rule 1")).toEqual([
-    "3dt_company", "customer", "product", "service", "unit_group", "tags", "unit_status", "distributor_region"]);
+    "3dt_company", "customer", "product", "service", "unit_group", "tags", "unit_status", "distributor_region", "serial", "3dt_serial"]);
 });
 
 test("a disregarded company is one exact 3DT company", async () => {
@@ -481,4 +481,64 @@ test("a category moved to the top or bottom keeps the keyboard focus in its row"
   press("Move Demo units down");
   press("Move Demo units up");
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Move Demo units down" }));
+});
+
+const LIST = "860 123\n860124, 860125;\n860123\n";
+const SERIALS = { ...WITH_OWN, rules: [{ ...WITH_OWN.rules[1]!, conditions: [{ field: "serial", op: "one_of", value: LIST }] }] };
+
+test("a list is offered for serial numbers only, and the AX serial in own categories only", async () => {
+  rulesApi({ "GET /api/v1/rules": { status: 200, body: WITH_OWN } });
+  openAt("/rules");
+  const field = await screen.findByLabelText("Field of condition 1 of rule 2");
+  expect(options("Comparison of condition 1 of rule 2")).not.toContain("one_of");
+  fireEvent.change(field, { target: { value: "ax_serial" } });
+  expect(options("Comparison of condition 1 of rule 2")).toEqual(["is", "contains", "starts_with", "one_of"]);
+  expect(options("Field of condition 1 of rule 1")).not.toContain("ax_serial");
+});
+
+test("a pasted list keeps its lines, counts each serial once and is sent as typed", async () => {
+  const api = rulesApi({ "GET /api/v1/rules": { status: 200, body: WITH_OWN } });
+  openAt("/rules?period=2026-11");
+  fireEvent.change(await screen.findByLabelText("Field of condition 1 of rule 2"), { target: { value: "serial" } });
+  fireEvent.change(screen.getByLabelText("Comparison of condition 1 of rule 2"), { target: { value: "one_of" } });
+  const box = screen.getByLabelText("Value of condition 1 of rule 2");
+  expect(box.tagName).toBe("TEXTAREA");
+  fireEvent.change(box, { target: { value: LIST } });
+  expect(screen.getByText("Serial numbers in the list: 3 (at most 1000)")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+  await screen.findByRole("region", { name: "Preview" });
+  expect(previewed(api)[1]!.conditions).toEqual([{ field: "serial", op: "one_of", value: LIST }]);
+});
+
+test("leaving a list, by comparison or by field, keeps its first serial", async () => {
+  rulesApi({ "GET /api/v1/rules": { status: 200, body: SERIALS } });
+  openAt("/rules");
+  const value = () => (screen.getByLabelText("Value of condition 1 of rule 1") as HTMLInputElement).value;
+  fireEvent.change(await screen.findByLabelText("Comparison of condition 1 of rule 1"), { target: { value: "is" } });
+  expect(value()).toBe("860123");
+  fireEvent.change(screen.getByLabelText("Comparison of condition 1 of rule 1"), { target: { value: "one_of" } });
+  fireEvent.change(screen.getByLabelText("Value of condition 1 of rule 1"), { target: { value: LIST } });
+  fireEvent.change(screen.getByLabelText("Field of condition 1 of rule 1"), { target: { value: "customer" } });
+  expect((screen.getByLabelText("Comparison of condition 1 of rule 1") as HTMLSelectElement).value).toBe("is");
+  expect(value()).toBe("860123");
+});
+
+test("a serial number has no suggestions", async () => {
+  const api = rulesApi({ "GET /api/v1/runs": { status: 200, body: { items: RUNS, next_cursor: null } } });
+  openAt("/rules?period=2026-11");
+  fireEvent.change(await screen.findByLabelText("Field of condition 1 of rule 1"), { target: { value: "unit_status" } });
+  const value = screen.getByLabelText("Value of condition 1 of rule 1") as HTMLInputElement;
+  fireEvent.focus(value);
+  expect([...(value.list?.options ?? [])].map((o) => o.value)).toEqual(["Active", "Inactive"]);
+  fireEvent.change(screen.getByLabelText("Field of condition 1 of rule 1"), { target: { value: "serial" } });
+  expect([...(value.list?.options ?? [])]).toEqual([]);
+  expect(api.calls.some((c) => c.path.endsWith("/filter-values"))).toBe(false);
+});
+
+test("read-only, a list shows how many serials it has and opens to show them", async () => {
+  rulesApi({ "GET /api/v1/rules": { status: 200, body: SERIALS } });
+  openAt("/rules", ANALYST);
+  const count = await screen.findByText("Serial numbers in the list: 3 (at most 1000)");
+  expect(count.closest("details")!.open).toBe(false);
+  expect(screen.getByText("860123, 860124, 860125")).toBeTruthy();
 });

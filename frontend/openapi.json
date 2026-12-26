@@ -1171,7 +1171,7 @@
         "type": "object"
       },
       "ConditionIo": {
-        "description": "'pattern' is a regular expression, for the 3DT company only; the others ignore case,\naccents and extra spaces. A disregarded company ignores only case.",
+        "description": "'pattern' is a regular expression, for the 3DT company only; the others ignore case,\naccents and extra spaces. A disregarded company ignores only case.\n\n'one_of' is a list of serial numbers, for the serial fields only: 1000 at most, separated by\nnew lines, commas, semicolons or tabs. Any other value has 500 characters at most.",
         "properties": {
           "field": {
             "enum": [
@@ -1183,7 +1183,10 @@
               "unit_group",
               "tags",
               "unit_status",
-              "distributor_region"
+              "distributor_region",
+              "serial",
+              "3dt_serial",
+              "ax_serial"
             ],
             "title": "Field",
             "type": "string"
@@ -1193,13 +1196,14 @@
               "is",
               "contains",
               "starts_with",
-              "pattern"
+              "pattern",
+              "one_of"
             ],
             "title": "Op",
             "type": "string"
           },
           "value": {
-            "maxLength": 500,
+            "maxLength": 20000,
             "title": "Value",
             "type": "string"
           }

@@ -2115,18 +2115,21 @@ export interface components {
          * ConditionIo
          * @description 'pattern' is a regular expression, for the 3DT company only; the others ignore case,
          *     accents and extra spaces. A disregarded company ignores only case.
+         *
+         *     'one_of' is a list of serial numbers, for the serial fields only: 1000 at most, separated by
+         *     new lines, commas, semicolons or tabs. Any other value has 500 characters at most.
          */
         ConditionIo: {
             /**
              * Field
              * @enum {string}
              */
-            field: "3dt_company" | "customer" | "product" | "ax_product" | "service" | "unit_group" | "tags" | "unit_status" | "distributor_region";
+            field: "3dt_company" | "customer" | "product" | "ax_product" | "service" | "unit_group" | "tags" | "unit_status" | "distributor_region" | "serial" | "3dt_serial" | "ax_serial";
             /**
              * Op
              * @enum {string}
              */
-            op: "is" | "contains" | "starts_with" | "pattern";
+            op: "is" | "contains" | "starts_with" | "pattern" | "one_of";
             /** Value */
             value: string;
         };

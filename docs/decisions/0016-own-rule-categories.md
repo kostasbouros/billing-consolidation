@@ -44,3 +44,7 @@ The owner decided that "Inactive, not billed" devices are not a figure of the By
 for them and Total leaves them out. Device detail and the Devices screen still list them. Excel and CSV files mark a
 deleted category "(deleted)", as the screens do. A widget split by category is sorted by the names of the language on
 screen, ignoring accents and capitals; the web app sends that language with the widget.
+
+## Addendum (2026-12-26): serial numbers
+ADR 0019 replaces "nothing that identifies a person, vehicle or device is offered": rules can now test a device's
+serial number. SIMs, plates and unit names are still not offered.

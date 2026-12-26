@@ -162,7 +162,7 @@ Auditors see the queue and drawer but have no work controls. ![Auditor's menu](i
 **Rules** (Billing manager edits; Analyst and Auditor read) ![Rules](img/U-35-rules.jpg):
 
 1. Add, change or remove rules. A rule has a category and one or more conditions, which must all match:
-   - Pick the **field**: 3DT company, customer, product, 3DT service, unit group, tags or unit status. Customer is the name shown on Customers.
+   - Pick the **field**: 3DT company, customer, product, 3DT service, unit group, tags, unit status, region of the distributor or serial number. Customer is the name shown on Customers.
    - Pick the **comparison**: is, contains or starts with. Capitals, accents and extra spaces don't matter. "Matches pattern" is for the 3DT company only, and needs a regular expression.
    - Type the **value**, or pick one of those suggested from the month in **Preview on**.
    - **Add condition** narrows the rule: customer *is* Example Transport and product *contains* SFM. For "either, or", add a second rule in the same category.
@@ -188,6 +188,15 @@ Older versions can be opened read-only.
 1. Under **Administration → Distributors**, give each distributor of the region the same region, such as *Cyprus*. The month's files must have their distributor.
 2. Under **Rules & mappings → Rules**, add the category, then a rule with **Applies to** *Only 3DT devices without a match* and the condition **Region (of the distributor)** *is* Cyprus. ![A rule on a region](img/U-69-region-rule.jpg)
 3. **Preview**, save, run and publish. The region's devices that are on the 3DT invoice but not in AX leave Unexplained and open no case. Matched and AX only devices stay as they are. A device without a distributor, or whose distributor has no region, is not reached.
+
+**A rule for certain serial numbers,** for example a list of devices from an email:
+
+1. Pick the **field**. *Serial number (3DT or AX)* finds the device on either side. *3DT serial number* needs it on the 3DT invoice. *AX serial number* needs an AX line charged in that month, and is offered for your own categories only. For devices on both sides, add a 3DT and an AX condition to the same rule.
+2. Pick the **comparison**. *Starts with* suits a family of devices. *Is one of* takes a list: paste up to 1,000 serial numbers, one per line or separated by commas or ";". ![A rule on a list of serial numbers](img/U-70-serial-rule.jpg)
+3. Check the count under the box. If it is lower than expected, the serials were probably separated by spaces only, or some are in the list twice.
+4. **Preview**, save, run and publish as above.
+
+If the portal says a serial number was shortened by Excel, format the column as text in Excel and copy it again; a number like 3.56938E+14 has lost its last digits. Serial numbers stay in the older versions of the rules, which everyone who can open Rules can read.
 
 A case that was open before stays open until someone closes it.
 
