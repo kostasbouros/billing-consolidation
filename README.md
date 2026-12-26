@@ -528,7 +528,8 @@ npm run dev                                    # shell on :5173, /api proxied to
 | What | Command (directory) |
 |---|---|
 | Fast tests, no database | `uv run pytest -q tests/unit` (backend) |
-| Database tests (Postgres running) | `uv run pytest -q tests/api` (backend) |
+| Database tests, all, in parallel (Docker running) | `uv run python tools/test_db.py` (backend; about 5 minutes, starts and removes its own databases) |
+| Some database tests | `uv run python tools/test_db.py tests/api/test_runs_api.py` (backend), or with Postgres running `uv run pytest -q tests/api/test_runs_api.py` |
 | Load test, twelve months (slow, local) | `uv run pytest -m load tests/api -s` (backend) |
 | Lint and types | `uv run ruff check app tests alembic` and `uv run mypy` (backend) |
 | Front end | `npm run lint`, `npm run typecheck`, `npm test` (frontend) |

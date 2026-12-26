@@ -1,3 +1,8 @@
+# Tools
+
+`test_db.py` runs the database tests in parallel; see "Tests and checks" in the main README. It is in
+use, unlike the scripts below. `TEST_DB_PARTS` sets the number of parts (6).
+
 # Reference scripts (owner's machine only)
 
 One-off scripts that read the real source files. They produced the committed November 2026
