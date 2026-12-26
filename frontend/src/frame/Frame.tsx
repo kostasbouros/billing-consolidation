@@ -8,6 +8,7 @@ import { useRoute, type Screen } from "../route";
 import { CustomersScreen } from "../customers/CustomersScreen";
 import { DashboardScreen } from "../dashboards/DashboardScreen";
 import { DevicesScreen } from "../devices/DevicesScreen";
+import { DistributorsProvider } from "../imports/DistributorNames";
 import { ImportsScreen } from "../imports/ImportsScreen";
 import { ReconciliationScreen } from "../reconciliation/ReconciliationScreen";
 import { CategoriesProvider } from "../rules/categories";
@@ -49,7 +50,7 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
           <ApiStatus />
           <UserMenu me={me} onSignOut={() => void signOut()} />
         </header>
-        <main className="content"><CategoriesProvider on={readsRuns}>
+        <main className="content"><CategoriesProvider on={readsRuns}><DistributorsProvider on={readsRuns}>
           {route.screen === "admin" ? <Administration me={me} path={route.rest} />
             : route.screen === "imports" ? <ImportsScreen me={me} />
             : route.screen === "dashboards" ? <DashboardScreen me={me} />
@@ -60,7 +61,7 @@ export function Frame({ me, onSignedOut }: { me: Me; onSignedOut: () => void }) 
             : route.screen === "cases" ? <CasesScreen me={me} />
             : route.screen === "rules" ? <RulesScreen me={me} />
             : <Placeholder screen={route.screen} />}
-        </CategoriesProvider></main>
+        </DistributorsProvider></CategoriesProvider></main>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { TableBox } from "../analysis/TableBox";
 import { api } from "../api/client";
+import { useDistributorNames } from "../imports/DistributorNames";
 import { distributorName, type Distributor } from "../imports/distributors";
 import { problemTitle } from "./problem";
 
@@ -12,6 +13,7 @@ const MAX_NAME = 100;
 /** The 3DTracking distributors a file can belong to: add, rename, remove, bring back. */
 export function Distributors() {
   const { t } = useTranslation();
+  const { reload } = useDistributorNames(); // the names on the other screens
   const [list, setList] = useState<Distributor[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [added, setAdded] = useState("");
@@ -43,6 +45,7 @@ export function Distributors() {
         return false;
       }
       setAsking(null);
+      reload();
       await load();
       return true;
     } catch {

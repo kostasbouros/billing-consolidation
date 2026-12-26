@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
 import { ListView } from "../analysis/ListView";
 import { buildRoute, useRoute } from "../route";
-import { useCategories } from "../rules/categories";
+import { useListed } from "../dashboards/listed";
 import { SummaryPanel } from "./SummaryPanel";
 import { TAB_IDS, tabSpec, type TabId } from "./tabs";
 
@@ -14,7 +14,7 @@ const FIRST: Record<string, string> = { "overdue|overdue_lines": "overdue", "act
 /** The month's reconciliation lists, one tab each; the tab is in the address. */
 export function ReconciliationScreen({ me }: { me: Me }) {
   const { t } = useTranslation();
-  const own = useCategories();
+  const lists = useListed();
   const [route] = useRoute();
   const asked = route.rest.replace(/^\//, "");
   const tab: TabId = (TAB_IDS as readonly string[]).includes(asked) ? (asked as TabId) : "products";
@@ -31,7 +31,7 @@ export function ReconciliationScreen({ me }: { me: Me }) {
       </nav>
       {route.run === undefined ? <p className="muted">{t("dashboards.screen.noRun")}</p>
         : <ListView key={`${route.run}|${tab}|${route.list ?? ""}`} me={me}
-            first={FIRST[`${tab}|${route.list}`]} runId={route.run} spec={tabSpec(tab, t, route.run, own)} />}
+            first={FIRST[`${tab}|${route.list}`]} runId={route.run} spec={tabSpec(tab, t, route.run, lists)} />}
     </section>
   );
 }

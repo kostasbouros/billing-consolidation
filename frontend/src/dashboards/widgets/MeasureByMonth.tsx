@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Language } from "../../i18n";
 import { formatNumber, formatPeriod, shortPeriod } from "../../i18n/format";
 import { opensHref, type Opens } from "../drill";
-import { MaybeLink, dimensionName, signed, useValueName } from "./common";
+import { MaybeLink, dimensionName, restName, signed, useValueName } from "./common";
 
 /** One month, or with `year` a year as its last loaded month (`period`). The change is against
  * `compared_with`; without one there is nothing to compare with. */
@@ -98,7 +98,7 @@ export function MeasureByMonth({ label, counts, split, months, table, bars, open
       </thead>
       <tbody>
         {table.map((r) => {
-          const row = r.kind === "value" ? named(split, r.key ?? "", r.label) : t(`dashboards.measured.${r.kind}`);
+          const row = r.kind === "value" ? named(split, r.key ?? "", r.label) : restName(t, split, r.kind);
           const part: Record<string, string> = r.kind === "blank" ? { blank: split } : { [split]: r.key ?? "" };
           return (
             <tr key={`${r.kind}-${r.key ?? ""}`}>

@@ -352,8 +352,8 @@ def test_every_export_shows_the_category(portal: Portal) -> None:
         devices = _csv(portal, c, run_id, "devices", "all")
         customers = _csv(portal, c, run_id, "customers", "all")
         book, _ = _xlsx(portal, c, run_id, region="all")
-    assert sum(row[-1] == "Group" for row in devices) == 44
-    ((moved),) = [row[-1] for row in customers if row[:2] == ["542655552", "true"]]
+    assert sum(row[-2] == "Group" for row in devices) == 44
+    ((moved),) = [row[-2] for row in customers if row[:2] == ["542655552", "true"]]
     assert moved == "10"
     rows = [[c.value for c in row] for row in book["By category"].iter_rows()]
     counted = {k: v for k, v in zip(rows[0], rows[1], strict=True) if v}
@@ -378,7 +378,7 @@ def test_exports_mark_a_deleted_category_whose_name_is_in_use_again(portal: Port
         assert _save(c, [again], [_own("new")], base=2).status_code == 201
         devices = _csv(portal, c, run_id, "devices", "all")
         book, _ = _xlsx(portal, c, run_id, region="all")
-    assert sum(row[-1] == "Group (deleted)" for row in devices) == 44
+    assert sum(row[-2] == "Group (deleted)" for row in devices) == 44
     assert book["By category"].cell(row=2, column=1).value == "Group (deleted)"
 
 

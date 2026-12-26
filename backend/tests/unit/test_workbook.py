@@ -91,6 +91,7 @@ DEVICES = [
 
 
 NAMES = {"g": "Group", "f": "=1+1", "unused": "Unused"}
+DISTRIBUTORS = {"G1": "Kenya", "G2": "Austria", "G4": "Kenya"}  # by device
 
 
 def _rows(book: Workbook, sheet: str) -> list[list[Any]]:
@@ -99,7 +100,12 @@ def _rows(book: Workbook, sheet: str) -> list[list[Any]]:
 
 def _build(devices: list[DeviceResult] = DEVICES, region: str = "all") -> Workbook:
     return build_workbook(
-        devices, period=NOV, region=region, silent_unit_days=90, category_names=NAMES
+        devices,
+        period=NOV,
+        region=region,
+        silent_unit_days=90,
+        category_names=NAMES,
+        distributors=DISTRIBUTORS,
     )
 
 
@@ -249,7 +255,6 @@ def test_by_category_counts_each_outcome_and_leaves_inactive_devices_out() -> No
     only_inactive = _own("F1", Outcome.INACTIVE_NOT_BILLED, "f", on_invoice=True)
     book = _build([*DEVICES, *IN_GROUP, only_inactive])
     rows = _rows(book, "By category")
-    assert book.sheetnames[-1] == "By category"
     assert "inactive_not_billed" not in rows[0]
     (group,) = rows[1:]  # a category with no counted device has no row
     counted = {k: v for k, v in zip(rows[0], group, strict=True) if v}
@@ -269,6 +274,22 @@ def test_the_category_is_named_in_device_detail_and_counted_by_customer() -> Non
     customers = _rows(book, "By customer")
     own = {r[0]: r[customers[0].index("own_category")] for r in customers[1:]}
     assert (own["Acme SA"], own["ACME"]) == (2, 0)
+
+
+def test_by_distributor_counts_every_device_in_the_figures_once() -> None:
+    book = _build(IN_GROUP)
+    assert book.sheetnames[-1] == "By distributor"
+    header, *rows = _rows(book, "By distributor")
+    assert "inactive_not_billed" not in header
+    counted = [{k: v for k, v in zip(header, r, strict=True) if v} for r in rows]
+    assert counted == [
+        {"distributor": "Austria", "own_category": 1, "Total": 1},
+        {"distributor": "Kenya", "matched_id": 1, "Total": 1},  # G4 is in no figure
+        {"distributor": "No distributor", "own_category": 1, "Total": 1},
+    ]
+    detail = _rows(book, "Device detail")
+    assert detail[0][-1] == "distributor"
+    assert {r[0]: r[-1] for r in detail[1:]} == {**DISTRIBUTORS, "G3": None}
 
 
 def test_the_summary_counts_own_categories_on_both_sides() -> None:

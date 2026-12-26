@@ -9,7 +9,7 @@ export type Screen = (typeof SCREENS)[number];
 
 /** The dashboard catalogue's filter dimensions (slice 1), in the order an address lists them. */
 export const DIMENSIONS = [
-  "customer", "company", "product", "service", "region", "business_line", "unit_status", "outcome", "category",
+  "customer", "company", "product", "service", "region", "business_line", "unit_status", "outcome", "category", "distributor",
 ] as const;
 
 /** What an address may filter by: a typed device ID, the dimensions, the group of an unexplained
@@ -19,7 +19,7 @@ const FILTERS = ["device", ...DIMENSIONS, "unexplained_group", "mark"] as const;
 
 /** The dimensions a device can have no value for. In the address "blank" repeats
  * ("blank=product&blank=region"); in a route's filters it is one text, "product,region". */
-export const BLANKS = ["company", "product", "service", "region", "business_line", "category"] as const;
+export const BLANKS = ["company", "product", "service", "region", "business_line", "category", "distributor"] as const;
 export const blanksOf = (filters: Record<string, string>): string[] => filters.blank?.split(",").filter(Boolean) ?? [];
 
 /** A column of the loaded files as a filter or a split, such as "ax.network_provider" or, for a date,

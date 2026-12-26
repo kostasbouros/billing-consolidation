@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { fakeApi, ME_ADMIN, type Reply } from "../testing/fakeApi";
+import { DistributorsProvider } from "../imports/DistributorNames";
 import { CategoriesProvider } from "../rules/categories";
 import { ReconciliationScreen } from "./ReconciliationScreen";
 
@@ -154,4 +155,15 @@ test("an active unit in an own category names it", async () => {
   window.history.replaceState(null, "", "/#/reconciliation/active-units?period=2026-11&run=12");
   render(<CategoriesProvider on><ReconciliationScreen me={MANAGER} /></CategoriesProvider>);
   expect(await screen.findByText("Own category: Group")).toBeTruthy();
+});
+
+test("an active unit not billed shows its distributor", async () => {
+  window.history.replaceState(null, "", "/#/reconciliation/active-units?period=2026-11&run=12");
+  fakeApi({
+    "GET /api/v1/distributors": { status: 200, body: [{ id: 2, name: "Kenya", removed: false }] },
+    "GET /api/v1/runs/12/active-findings": page([{ device_key: "DEV1", finding: "not_invoiced_anywhere", company: "Acme", unit_name: null, product_type: null, category: null, distributor_id: 2 }]),
+  });
+  render(<DistributorsProvider on><ReconciliationScreen me={MANAGER} /></DistributorsProvider>);
+  expect(await screen.findByRole("columnheader", { name: "Distributor" })).toBeTruthy();
+  expect(screen.getByText("Kenya")).toBeTruthy();
 });

@@ -1350,6 +1350,14 @@
             "title": "Customer Name",
             "type": "string"
           },
+          "distributors": {
+            "description": "Ids, of the devices this row counts",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Distributors",
+            "type": "array"
+          },
           "flag": {
             "title": "Flag",
             "type": "string"
@@ -1378,7 +1386,8 @@
           "ax_devices",
           "outcomes",
           "gap",
-          "flag"
+          "flag",
+          "distributors"
         ],
         "title": "CustomerOut",
         "type": "object"
@@ -1670,6 +1679,17 @@
           "device_key": {
             "title": "Device Key",
             "type": "string"
+          },
+          "distributor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distributor Id"
           },
           "last_data_days": {
             "anyOf": [
@@ -2300,6 +2320,17 @@
           "device_key": {
             "title": "Device Key",
             "type": "string"
+          },
+          "distributor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distributor Id"
           },
           "finding": {
             "title": "Finding",
@@ -2941,6 +2972,17 @@
               }
             ],
             "title": "Customer"
+          },
+          "distributor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distributor"
           },
           "fields": {
             "anyOf": [
@@ -12386,6 +12428,24 @@
               ],
               "description": "Key, as in /rule-categories",
               "title": "Category"
+            }
+          },
+          {
+            "description": "Id, as in /distributors",
+            "in": "query",
+            "name": "distributor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Id, as in /distributors",
+              "title": "Distributor"
             }
           },
           {

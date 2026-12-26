@@ -12,9 +12,9 @@ const opt = (e?: string[]) => ({ anyOf: [e ? { enum: e, type: "string" } : { typ
 const FILTERS = { $defs: { Filters: { type: "object", additionalProperties: false, properties: {
   customer: opt(), company: opt(), product: opt(), service: opt(), region: opt(["greece", "international"]),
   business_line: opt(), unit_status: opt(["Active", "Inactive", "not_in_listing"]),
-  outcome: opt(["matched_id", "matched_vehicle", "unexplained", "ax_only"]), category: opt(),
+  outcome: opt(["matched_id", "matched_vehicle", "unexplained", "ax_only"]), category: opt(), distributor: opt(),
 } } } };
-const DIMS = ["customer", "company", "product", "service", "region", "business_line", "unit_status", "outcome", "category"];
+const DIMS = ["customer", "company", "product", "service", "region", "business_line", "unit_status", "outcome", "category", "distributor"];
 /** The catalogue in the shape the API sends (pydantic JSON schemas), cut down by hand. */
 export const CATALOGUE = [
   { name: "kpi_card", version: 1, dimensions: DIMS, config_schema: { ...FILTERS, type: "object", properties: {
@@ -62,7 +62,7 @@ export const REGISTRY = {
     dimension("customer", null, false), dimension("company", null, true), dimension("product", null, true), dimension("service", null, true),
     dimension("region", ["greece", "international"], true), dimension("business_line", ["41", "49"], true),
     dimension("unit_status", ["Active", "Inactive", "not_in_listing"], false), dimension("outcome", ["matched_id", "unexplained", "ax_only"], false),
-    dimension("category", null, true),
+    dimension("category", null, true), dimension("distributor", null, true),
     ...COLUMNS.map((key) => dimension(key, null, true)),
   ],
 };

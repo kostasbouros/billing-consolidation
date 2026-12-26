@@ -77,6 +77,9 @@ Migration 0023 adds the distributors of 3DTracking files. Run the seed after it:
 `distributors:edit` to Administrators and Billing managers. Then a Billing manager adds the distributors, sets
 one on each month's files, and runs and publishes those months again, oldest first.
 
+Migration 0024 adds the distributor to the Power BI view `device_month`, as its last column, and the view
+`reporting.distributor`; reports made before keep working.
+
 ## 4. Backups
 
 Add both jobs to root's crontab (`sudo crontab -e`):

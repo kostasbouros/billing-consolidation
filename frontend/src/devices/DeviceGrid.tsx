@@ -5,7 +5,7 @@ import { isRow } from "../analysis/keys";
 import { ariaSort, type Sorting } from "../analysis/sorting";
 import type { Column } from "../analysis/table";
 import { valueName } from "../dashboards/widgets/common";
-import type { CategoryNames } from "../rules/categories";
+import type { Listed } from "../dashboards/listed";
 import type { Device } from "./pages";
 
 /** The tick boxes, for those who may mark devices. */
@@ -15,14 +15,15 @@ const ROW = 36;
 /** Ask for the next page when the last drawn row is this close to the loaded end. */
 const NEAR = 20;
 
-/** own: the categories users made; without any, there is no column for them. */
-export function deviceColumns(t: (k: string) => string, own: CategoryNames): Column<Device>[] {
+/** lists: the categories and distributors people keep; without any, there is no column for them. */
+export function deviceColumns(t: (k: string) => string, { category, distributor }: Listed): Column<Device>[] {
   return [
     { key: "device", label: t("analysis.col.device"), value: (d) => d.device_key, id: true },
     { key: "outcome", label: t("dashboards.dimension.outcome"), value: (d) => valueName(t, "outcome", d.outcome) },
-    ...(own.known.length ? [{ key: "category", label: t("dashboards.dimension.category"), value: (d: Device) => (d.category ? own.name(d.category) : null) }] : []),
+    ...(category.known.length ? [{ key: "category", label: t("dashboards.dimension.category"), value: (d: Device) => (d.category ? category.name(d.category) : null) }] : []),
     { key: "customer", label: t("dashboards.dimension.customer"), value: (d) => d.customer_name },
     { key: "company", label: t("dashboards.dimension.company"), value: (d) => d.td_company ?? null },
+    ...(distributor.known.length ? [{ key: "distributor", label: t("dashboards.dimension.distributor"), value: (d: Device) => distributor.name(d.distributor_id) }] : []),
     { key: "unit", label: t("analysis.col.unitName"), value: (d) => d.td_unit_name ?? null },
     { key: "vehicle", label: t("analysis.col.vehicle"), value: (d) => d.ax_vehicle ?? null },
     { key: "ax_product", label: t("analysis.col.axProduct"), value: (d) => d.ax_products.join(", ") || null },

@@ -34,7 +34,7 @@ APPROVED = {
 
 def test_the_registry_holds_the_measures_of_adr_0012() -> None:
     assert set(MEASURES) == APPROVED
-    assert len(DIMENSIONS) == 9  # the eight, and the category of ADR 0016
+    assert len(DIMENSIONS) == 10  # the eight, and those of ADR 0016 and 0017
 
 
 def test_a_measure_that_fixes_the_outcome_neither_splits_nor_filters_by_it() -> None:
@@ -146,8 +146,9 @@ def test_every_measure_has_a_name_and_a_definition(lang: str) -> None:
         assert texts["dimension"].get(key), key
 
 
-def test_a_category_splits_and_filters_devices_but_not_connections() -> None:
-    assert "category" in MEASURES["devices"].breakdowns
-    assert "category" in MEASURES["match_pct"].filters
-    assert "category" not in MEASURES["connections"].splits
-    assert "category" not in MEASURES["subscriptions"].takes
+@pytest.mark.parametrize("key", ["category", "distributor"])
+def test_what_a_run_adds_splits_and_filters_devices_but_not_connections(key: str) -> None:
+    assert key in MEASURES["devices"].breakdowns
+    assert key in MEASURES["match_pct"].filters
+    assert key not in MEASURES["connections"].splits
+    assert key not in MEASURES["subscriptions"].takes

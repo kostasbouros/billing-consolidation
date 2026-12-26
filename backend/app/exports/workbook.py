@@ -63,6 +63,7 @@ DEVICE_DETAIL = [
     "probable_swap",
     "review2",
     "category",
+    "distributor",
 ]
 PROBABLE_SWAPS = ["k_3dT", "unit", "td_co", "k_AX", "veh_AX", "ax_cust_AX", "p_td"]
 CUSTOMER_NAME_MAP = ["td_co", "ax_cust", "n"]
@@ -70,6 +71,8 @@ CUSTOMER_NAME_MAP = ["td_co", "ax_cust", "n"]
 # one that is in no figure. Device detail and the Devices screen still list those devices.
 COUNTED = [o for o in Outcome if o is not LEFT_OUT]
 BY_CATEGORY = ["category", *(o.value for o in COUNTED), "Total"]
+BY_DISTRIBUTOR = ["distributor", *BY_CATEGORY[1:]]
+NO_DISTRIBUTOR = "No distributor"
 GAP_FLAGS = {"3dt_bills_more", "ax_bills_more", "same_count_different_units"}
 Key = tuple[str, bool]
 
@@ -225,7 +228,18 @@ def _by_category(devices: Sequence[DeviceResult], names: Mapping[str, str]) -> l
     return sorted(rows, key=lambda r: str(r[0]))
 
 
-def _device_detail(devices: Sequence[DeviceResult], categories: Mapping[str, str]) -> list[Any]:
+def _by_distributor(devices: Sequence[DeviceResult], of: Mapping[str, str]) -> list[Any]:
+    """Every device in the figures, so the rows add up to them; those without one come last."""
+    counts: dict[str | None, Counter[Outcome]] = {}
+    for d in devices:
+        counts.setdefault(of.get(d.device_key), Counter())[d.outcome] += 1
+    ordered = sorted(counts.items(), key=lambda c: (c[0] is None, c[0] or ""))
+    return [[k or NO_DISTRIBUTOR, *(n[o] for o in COUNTED), n.total()] for k, n in ordered]
+
+
+def _device_detail(
+    devices: Sequence[DeviceResult], categories: Mapping[str, str], distributors: Mapping[str, str]
+) -> list[Any]:
     names = _names(devices)
     rows = [
         [
@@ -249,6 +263,7 @@ def _device_detail(devices: Sequence[DeviceResult], categories: Mapping[str, str
             d.probable_swap,
             d.review_reason,
             None if d.category is None else categories[d.category],
+            distributors.get(d.device_key),
         ]
         for d in devices
     ]
@@ -297,18 +312,21 @@ def build_workbook(
     region: str,
     silent_unit_days: int,
     category_names: Mapping[str, str],
+    distributors: Mapping[str, str],
 ) -> Workbook:
-    """region: greece, international or all. category_names: of the users' categories, by key."""
+    """region: greece, international or all. category_names: of the users' categories, by key.
+    distributors: the name of each device's, by device key."""
     kept = _kept(devices, region)
     counted = [d for d in kept if d.outcome is not LEFT_OUT]
     sheets: list[tuple[str, list[str], list[Any]]] = [
         ("Summary", SUMMARY, _summary(kept, period, region, silent_unit_days)),
         ("By region", BY_REGION, _by_region(counted)),
         ("By customer", BY_CUSTOMER, _by_customer(counted, silent_unit_days)),
-        ("Device detail", DEVICE_DETAIL, _device_detail(kept, category_names)),
+        ("Device detail", DEVICE_DETAIL, _device_detail(kept, category_names, distributors)),
         ("Probable swaps", PROBABLE_SWAPS, _probable_swaps(kept)),
         ("Customer name map", CUSTOMER_NAME_MAP, _name_map(kept)),
         ("By category", BY_CATEGORY, _by_category(counted, category_names)),
+        ("By distributor", BY_DISTRIBUTOR, _by_distributor(counted, distributors)),
     ]
     book = Workbook()
     book.remove(book.active)

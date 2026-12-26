@@ -28,6 +28,7 @@ Dimension = Literal[
     "unit_status",
     "outcome",
     "category",
+    "distributor",
 ]
 
 
@@ -54,6 +55,7 @@ DIMENSIONS: dict[str, Dim] = {
         Dim("unit_status", False, get_args(UnitStatus)),
         Dim("outcome", False, get_args(OutcomeName)),
         Dim("category", False, None),  # one that users made (ADR 0016)
+        Dim("distributor", False, None),  # of the 3DTracking file it came from (ADR 0017)
     )
 }
 # Everything a count can be split or filtered by; Measure.splits and .takes say which it allows.

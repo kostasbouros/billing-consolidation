@@ -5,7 +5,7 @@ import type { components } from "../api/schema";
 import { Drawer } from "../analysis/Drawer";
 import { valueName } from "../dashboards/widgets/common";
 import { LEFT_OUT } from "../dashboards/widgets/OutcomeBar";
-import { useCategories } from "../rules/categories";
+import { useListed } from "../dashboards/listed";
 import type { Language } from "../i18n";
 import { formatDate, formatPeriod } from "../i18n/format";
 import { markText } from "./DeviceGrid";
@@ -16,14 +16,15 @@ type History = components["schemas"]["HistoryOut"];
 /** One device: what the 3DT invoice says, what AX says, the unit listing, then its months. */
 export function DeviceDrawer({ device: d, onClose }: { device: Device; onClose: () => void }) {
   const { t } = useTranslation();
-  const own = useCategories();
+  const { category, distributor } = useListed();
   return (
     <Drawer title={t("analysis.device.title", { key: d.device_key })} onClose={onClose}>
       <p>
         {valueName(t, "outcome", d.outcome)} · {t("dashboards.dimension.customer")}: {d.customer_name === d.customer_key ? d.customer_key : `${d.customer_name} (${d.customer_key})`}
         {d.probable_swap && ` · ${t("analysis.device.swap")}`}
       </p>
-      {d.category && <p>{t("dashboards.dimension.category")}: {own.name(d.category)}</p>}
+      {d.category && <p>{t("dashboards.dimension.category")}: {category.name(d.category)}</p>}
+      {distributor.known.length > 0 && <p>{t("dashboards.dimension.distributor")}: {distributor.name(d.distributor_id)}</p>}
       {d.review_reason && <p>{t("analysis.device.review")}: {t(`analysis.reason.${d.review_reason}`, { defaultValue: d.review_reason })}</p>}
       {d.outcome === LEFT_OUT && <p>{t("analysis.device.leftOut")}</p>}
       <DeviceFacts device={d} />

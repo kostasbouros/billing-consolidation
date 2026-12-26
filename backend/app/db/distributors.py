@@ -24,6 +24,13 @@ async def every(db: AsyncSession) -> list[Distributor]:
     return list(await db.scalars(select(Distributor).order_by(Distributor.name_key)))
 
 
+async def file_names(db: AsyncSession) -> dict[int, str]:
+    """The name of each by its id, for files; a removed one is marked, as on screen."""
+    return {
+        d.id: d.name if d.removed_at is None else f"{d.name} (removed)" for d in await every(db)
+    }
+
+
 async def offered(db: AsyncSession, distributor_id: int) -> Distributor | None:
     """One that can still be chosen, kept as it is until the caller commits."""
     return await db.scalar(

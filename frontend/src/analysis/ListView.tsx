@@ -18,6 +18,8 @@ export type ListSpec<T> = {
   /** The loader for one server filter value ("" = none); `key` changes when it would load something else. */
   load: (filter: string) => { key: string; page: (cursor: string | undefined) => Promise<PageAnswer<T>> };
   serverFilter?: ServerFilter;
+  /** A filter on the loaded rows: a select, shown when it has values. */
+  choice?: { label: string; values: { key: string; label: string }[]; keep: (row: T, key: string) => boolean };
   exportAs?: { format: "xlsx" | "csv"; view: ExportView | null };
   /** The list behind a team KPI: the server filter value that shows it. */
   kpiList?: { filter: string; name: ListName };
@@ -45,10 +47,12 @@ export function ListView<T>({ me, runId, spec, first = "" }: {
   const { t } = useTranslation();
   const [server, setServer] = useState(first);
   const [text, setText] = useState("");
+  const [chosen, setChosen] = useState("");
   const { key, page } = spec.load(server);
   const { rows, status } = useLoadAll(key, page);
   const message = useStatusText(status);
-  const found = rows ? filterRows(rows, spec.columns, text) : [];
+  const kept = chosen && spec.choice ? rows?.filter((r) => spec.choice!.keep(r, chosen)) : rows;
+  const found = kept ? filterRows(kept, spec.columns, text) : [];
   const shown = spec.firstOrder ? [...found].sort(spec.firstOrder) : found;
 
   return (
@@ -63,13 +67,22 @@ export function ListView<T>({ me, runId, spec, first = "" }: {
             </select>
           </label>
         )}
+        {spec.choice && spec.choice.values.length > 0 && (
+          <label>
+            {spec.choice.label}{" "}
+            <select value={chosen} onChange={(e) => setChosen(e.target.value)}>
+              <option value="">{t("analysis.all")}</option>
+              {spec.choice.values.map((v) => <option key={v.key} value={v.key}>{v.label}</option>)}
+            </select>
+          </label>
+        )}
         <label>
           {t("analysis.filter")}{" "}
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} />
         </label>
         {spec.kpiList && spec.kpiList.filter === server && me.permissions.includes("lists:export")
           ? <ListDownload me={me} runId={runId} list={spec.kpiList.name} columns={spec.columns} rows={shown}
-              ready={status === "ready" && rows !== null} narrowed={text.trim() !== ""} />
+              ready={status === "ready" && rows !== null} narrowed={text.trim() !== "" || chosen !== ""} />
           : spec.exportAs && <ExportButton me={me} runId={runId} format={spec.exportAs.format} view={spec.exportAs.view} />}
       </div>
       {message ? <p className={status === "error" ? "error" : "muted"}>{message}</p>

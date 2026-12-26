@@ -4,7 +4,7 @@ import type { components } from "../api/schema";
 import { valueName } from "../dashboards/widgets/common";
 import { OUTCOMES } from "../dashboards/widgets/OutcomeBar";
 import { PAGE, paged, whole } from "../analysis/fetch";
-import type { CategoryNames } from "../rules/categories";
+import type { Listed } from "../dashboards/listed";
 import type { ListSpec } from "../analysis/ListView";
 import type { Column } from "../analysis/table";
 import { formatDate } from "../i18n/format";
@@ -31,7 +31,7 @@ function outcomeColumns<T extends { outcomes: Record<string, number> }>(t: TFunc
 }
 
 /** What each tab lists, how it loads, which filter the server applies and how it exports. */
-export function tabSpec(id: TabId, t: TFunction, runId: number, own: CategoryNames): ListSpec<never> {
+export function tabSpec(id: TabId, t: TFunction, runId: number, { category, distributor }: Listed): ListSpec<never> {
   const path = { run_id: runId };
   const caption = t(`analysis.tabs.${id}`);
   const devices = { key: "devices", label: t("analysis.col.devices"), numeric: true };
@@ -63,10 +63,11 @@ export function tabSpec(id: TabId, t: TFunction, runId: number, own: CategoryNam
       caption, rowKey: (r) => `${r.device_key}|${r.finding}`,
       columns: [
         { key: "device", label: t("analysis.col.device"), value: (r) => r.device_key, id: true },
-        { key: "finding", label: t("analysis.col.finding"), value: (r) => t(`analysis.finding.${r.finding}`) + (r.category ? `: ${own.name(r.category)}` : "") },
+        { key: "finding", label: t("analysis.col.finding"), value: (r) => t(`analysis.finding.${r.finding}`) + (r.category ? `: ${category.name(r.category)}` : "") },
         { key: "company", label: t("dashboards.dimension.company"), value: (r) => r.company },
         { key: "unit", label: t("analysis.col.unitName"), value: (r) => r.unit_name },
-        { key: "type", label: t("analysis.col.productType"), value: (r) => r.product_type }],
+        { key: "type", label: t("analysis.col.productType"), value: (r) => r.product_type },
+        ...(distributor.known.length ? [{ key: "distributor", label: t("dashboards.dimension.distributor"), value: (r: Finding) => distributor.name(r.distributor_id) }] : [])],
       load: (f) => ({ key: `${runId}|active|${f}`, page: (cursor) => paged(api.GET("/api/v1/runs/{run_id}/active-findings", {
         params: { path, query: { finding: (f || undefined) as (typeof FINDINGS)[number] | undefined, cursor, limit: PAGE } } })) }),
       serverFilter: { label: t("analysis.col.finding"), values: FINDINGS, name: (v) => t(`analysis.finding.${v}`) },

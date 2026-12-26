@@ -65,9 +65,23 @@ def _categories(portal: Portal, run_id: int) -> None:
     )
 
 
+def _distributors(portal: Portal, run_id: int) -> None:
+    """Eleven devices in twelve have one of eleven distributors (ADR 0017)."""
+    portal.query(
+        "INSERT INTO core.distributor (name, name_key) "
+        "SELECT 'Distributor ' || n, 'distributor ' || n FROM generate_series(1, 11) n RETURNING 1"
+    )
+    portal.query(
+        "UPDATE recon.device_result d SET distributor_id = x.id FROM core.distributor x "
+        "WHERE d.run_id = :r AND x.name = 'Distributor ' || (d.id % 12) RETURNING 1",
+        r=run_id,
+    )
+
+
 def _twelve_months(portal: Portal, scale: int = SCALE, run_id: int | None = None) -> int:
     run_id = run_id or _ran(portal)
     _categories(portal, run_id)  # before the copies, which keep them
+    _distributors(portal, run_id)
     with portal.client("billing_manager") as c:
         assert _publish(c, run_id).status_code == 200
     _copy(
@@ -303,6 +317,27 @@ def test_devices_by_category_over_twelve_months_are_quick(portal: Portal) -> Non
         ("devices", "category", OVER),
         ("td_devices", "category", OVER),
         ("ax_only", "category", FALLS),
+        ("td_devices", None, {**OVER, **in_one}),
+        ("td_devices", "customer", {**OVER, **in_one}),
+    ]
+    _is_quick(_growth_times(portal, run_id, asked))
+
+
+def test_devices_by_distributor_over_twelve_months_are_quick(portal: Portal) -> None:
+    portal.app.dependency_overrides[get_builder_enabled] = lambda: True
+    run_id = _twelve_months(portal)
+    ((devices, placed),) = portal.query(
+        "SELECT count(*), count(distributor_id) FROM recon.device_result WHERE run_id = :r",
+        r=run_id,
+    )
+    assert placed > devices / 2, (devices, placed)
+    ((one,),) = portal.query("SELECT id::text FROM core.distributor WHERE name = 'Distributor 5'")
+    in_one = {"filters": {"distributor": one}}
+    asked: list[tuple[str, str | None, dict[str, Any]]] = [
+        ("devices", "distributor", {}),
+        ("devices", "distributor", OVER),
+        ("td_devices", "distributor", OVER),
+        ("ax_only", "distributor", FALLS),
         ("td_devices", None, {**OVER, **in_one}),
         ("td_devices", "customer", {**OVER, **in_one}),
     ]

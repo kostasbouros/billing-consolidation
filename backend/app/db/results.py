@@ -4,7 +4,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from sqlalchemy import ColumnElement, and_, func, select, tuple_
+from sqlalchemy import ColumnElement, Text, and_, cast, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dashboards.fields import FIELDS
@@ -39,6 +39,7 @@ class DeviceFilter:
     business_line: str | None = None  # one of the device's AX sheets (41, 49)
     unexplained_group: str | None = None
     category: str | None = None  # the key of one that users made
+    distributor: str | None = None  # the id of one, as text
     # What the device has no value for: a dimensions.BlankDimension, or a column of a file.
     blank: Sequence[str] = ()
     fields: Mapping[str, str] = field(default_factory=dict)  # by a key of app.dashboards.fields
@@ -85,6 +86,8 @@ class DeviceFilter:
         if self.category is not None:
             key = select(RuleCategory.id).where(RuleCategory.key == self.category)
             out.append(d.category_id == key.scalar_subquery())
+        if self.distributor is not None:
+            out.append(cast(d.distributor_id, Text) == self.distributor)
         none: dict[str, ColumnElement[bool]] = {
             "company": d.td_company.is_(None),
             "product": d.product_info.is_(None),
@@ -92,6 +95,7 @@ class DeviceFilter:
             "region": d.td_region.is_(None),
             "business_line": func.cardinality(d.ax_entities) == 0,
             "category": d.category_id.is_(None),
+            "distributor": d.distributor_id.is_(None),
         }
         out += [none[name] for name in self.blank if name in none]
         columns = [name for name in self.blank if name not in none]
@@ -183,6 +187,24 @@ async def customer_names(db: AsyncSession, rows: Sequence[_Named]) -> list[str]:
         else r.customer_key
         for r in rows
     ]
+
+
+async def customer_distributors(
+    db: AsyncSession, run_id: int, rows: Sequence[CustomerResult]
+) -> list[list[int]]:
+    """The distributors of each customer row's devices, but for the devices in no figure."""
+    d = DeviceResult
+    found = await db.execute(
+        select(d.customer_key, d.customer_from_ax, d.distributor_id)
+        .where(d.run_id == run_id, IN_FIGURES)
+        .distinct()
+        .order_by(d.distributor_id)
+    )
+    of: dict[tuple[str, bool], list[int]] = {}
+    for key, from_ax, distributor_id in found:
+        if distributor_id is not None:
+            of.setdefault((key, from_ax), []).append(distributor_id)
+    return [of.get((r.customer_key, r.customer_from_ax), []) for r in rows]
 
 
 async def active_findings(

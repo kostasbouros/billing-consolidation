@@ -5,7 +5,7 @@ import { useStatusText } from "../analysis/ListView";
 import { useSort } from "../analysis/sorting";
 import type { components } from "../api/schema";
 import { ListDownload } from "../analysis/ListDownload";
-import { useCategories } from "../rules/categories";
+import { useListed } from "../dashboards/listed";
 import { DEVICE_LISTS, useRoute, type DeviceList } from "../route";
 import { DeviceDrawer } from "./DeviceDrawer";
 import { DeviceGrid, deviceColumns } from "./DeviceGrid";
@@ -26,8 +26,8 @@ export function DevicesScreen({ me }: { me: components["schemas"]["Me"] }) {
   const works = me.permissions.includes("cases:work");
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const products = useMemo(() => [...new Set(loaded.flatMap((d) => d.mark?.product ?? []))], [loaded]);
-  const own = useCategories();
-  const columns = useMemo(() => deviceColumns(t, own), [t, own]);
+  const lists = useListed();
+  const columns = useMemo(() => deviceColumns(t, lists), [t, lists]);
   const found = useMemo(() => (keep ? loaded.filter(keep) : loaded), [loaded, keep]);
   const { shown: rows, sort, sortBy } = useSort(found, columns, done);
   // The device, not its place: a new order leaves the same one selected and its drawer open.

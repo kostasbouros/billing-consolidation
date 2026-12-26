@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { DevicesScreen } from "./DevicesScreen";
 import { setLanguage } from "../i18n";
+import { DistributorsProvider } from "../imports/DistributorNames";
 import { CategoriesProvider } from "../rules/categories";
 import { ME_ADMIN, fakeApi } from "../testing/fakeApi";
 import { device } from "./testing";
@@ -499,4 +500,37 @@ test("without any own category there is no column and no filter for it", async (
   await screen.findByText("D1");
   expect(screen.queryByRole("columnheader", { name: "Category" })).toBeNull();
   expect(screen.queryByLabelText("Category")).toBeNull();
+});
+
+const DISTRIBUTORS = [{ id: 1, name: "Brinks", removed: true }, { id: 2, name: "Kenya", removed: false }];
+
+function openWithDistributors(hash: string, known = DISTRIBUTORS) {
+  const api = fakeApi({
+    "GET /api/v1/distributors": { status: 200, body: known },
+    "GET /api/v1/runs/12/devices": { status: 200, body: { items: [device("D1", { distributor_id: 2 }), device("D2", { distributor_id: 1 }), device("D3")], next_cursor: null } },
+  });
+  window.history.replaceState(null, "", `/#${hash}`);
+  render(<DistributorsProvider on><DevicesScreen me={{ ...ME_ADMIN, permissions: ["runs:read"] }} /></DistributorsProvider>);
+  return api;
+}
+
+test("a device's distributor has a column, a line in the drawer and a filter", async () => {
+  const api = openWithDistributors("/devices?period=2026-11&run=12");
+  for (const name of ["Kenya", "Brinks (removed)", "No distributor"]) expect(await screen.findByRole("cell", { name })).toBeTruthy();
+  fireEvent.click(screen.getByText("D1"));
+  expect(await screen.findByText("Distributor: Kenya")).toBeTruthy();
+  const pick = screen.getByLabelText("Distributor");
+  expect(Array.from(pick.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["All", "Kenya", "Brinks (removed)"]);
+  fireEvent.change(pick, { target: { value: "2" } });
+  await waitFor(() => expect(api.calls.at(-1)!.query).toContain("distributor=2"));
+  fireEvent.change(screen.getByLabelText("With no value for"), { target: { value: "distributor" } });
+  await waitFor(() => expect(api.calls.at(-1)!.query).toContain("blank=distributor"));
+  expect(api.calls.at(-1)!.query).not.toContain("distributor=2");
+});
+
+test("without any distributor there is no column and no filter for it", async () => {
+  openWithDistributors("/devices?period=2026-11&run=12", []);
+  await screen.findByText("D1");
+  expect(screen.queryByRole("columnheader", { name: "Distributor" })).toBeNull();
+  expect(screen.queryByLabelText("Distributor")).toBeNull();
 });

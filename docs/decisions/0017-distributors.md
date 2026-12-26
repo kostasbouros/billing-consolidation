@@ -30,8 +30,15 @@ We will let a person say whose each 3DTracking file is, and work out each device
   company with the same name under two distributors is still one company in matching.
 - **Privacy.** A distributor's name can be a company's name, so the audit log records changes by id only.
 
+- **Where it shows.** Devices, the device drawer, Customers, Active-units check, the exports and Power BI, always
+  as the last column of a file or view. Distributor is an approved breakdown and filter of the device measures
+  (ADR 0012; the owner approved it with the plan), not of connections and subscriptions, which count AX lines. A
+  filter holds the id, and the name is looked up. The AI provider gets no distributor's name except one that a
+  person types.
+
 ## Consequences
-- Migration 0023 adds a table and three columns that may be empty, and rewrites nothing.
+- Migration 0023 adds a table and three columns that may be empty, and rewrites nothing. Migration 0024 adds the
+  distributor to the Power BI views.
 - The result is stored with the run. A change on a file counts from the next run, so months already published
   must be run and published again, oldest first.
 - An AX customer with no 3DT device that month stays without a distributor.

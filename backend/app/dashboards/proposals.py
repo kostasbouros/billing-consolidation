@@ -54,6 +54,7 @@ MEANS: dict[str, str] = {
     "unit_status": "the unit's status in the 3DT unit listing",
     "outcome": "the result of the reconciliation for the device",
     "category": "the user's own rule category of the device",
+    "distributor": "the 3DTracking distributor whose file the device came from",
 }
 OTHER_WIDGETS: dict[str, str] = {
     "connections_by_product": "connections and subscriptions of the month for each product",

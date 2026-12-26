@@ -101,6 +101,7 @@ class DeviceOut(BaseModel):
     category: str | None = Field(
         default=None, description="Key of a category users made, whatever the outcome"
     )
+    distributor_id: int | None = None
     mark: MarkOut | None = None
 
     @classmethod
@@ -137,9 +138,10 @@ class CustomerOut(BaseModel):
     outcomes: dict[str, int]
     gap: int
     flag: str
+    distributors: list[int] = Field(description="Ids, of the devices this row counts")
 
     @classmethod
-    def of(cls, c: CustomerResult, name: str) -> "CustomerOut":
+    def of(cls, c: CustomerResult, name: str, distributors: list[int]) -> "CustomerOut":
         # An inactive device that AX does not bill is in no customer row (ADR 0015).
         names = [o for o in get_args(OutcomeName) if o != "inactive_not_billed"]
         return cls(
@@ -151,6 +153,7 @@ class CustomerOut(BaseModel):
             outcomes={o: getattr(c, o) for o in names if getattr(c, o)},
             gap=c.gap,
             flag=c.flag,
+            distributors=distributors,
         )
 
 
@@ -161,6 +164,7 @@ class FindingOut(BaseModel):
     unit_name: str | None
     product_type: str | None
     category: str | None = None
+    distributor_id: int | None = None
 
 
 class OverdueOut(BaseModel):
@@ -237,6 +241,7 @@ async def run_devices(
     business_line: Annotated[str | None, Query(description="AX sheet, e.g. 41 or 49")] = None,
     unexplained_group: UnexplainedGroup | None = None,
     category: Annotated[str | None, Query(description="Key, as in /rule-categories")] = None,
+    distributor: Annotated[str | None, Query(description="Id, as in /distributors")] = None,
     blank: Annotated[
         list[str] | None,
         Query(description="Only devices with no value for this filter or field; may repeat"),
@@ -269,6 +274,7 @@ async def run_devices(
         business_line,
         unexplained_group,
         category,
+        distributor,
         tuple(blank or ()),
         _columns(field or []),
     )
@@ -313,7 +319,8 @@ async def run_customers(
         await readable_run(db, run_id, user)
         rows = await results.customers(db, run_id, flag, after_id=pages.decode(cursor), limit=limit)
         names = await results.customer_names(db, rows)
-    items = [CustomerOut.of(c, n) for c, n in zip(rows, names, strict=True)]
+        of = await results.customer_distributors(db, run_id, rows)
+    items = [CustomerOut.of(c, n, d) for c, n, d in zip(rows, names, of, strict=True)]
     return pages.page(items, rows[-1].id if rows else None, limit)
 
 
