@@ -68,3 +68,13 @@ test("a viewer who types the administration address gets no access", async () =>
 
   expect(await screen.findByRole("heading", { name: "No access" })).toBeTruthy();
 });
+
+test("a billing manager opens Distributors, the only page they may edit", async () => {
+  window.history.replaceState(null, "", "/#/admin");
+  const api = signedInAs({ ...ME_ADMIN, permissions: ["periods:read", "runs:read", "distributors:edit"] });
+  api.replies["GET /api/v1/distributors"] = { status: 200, body: [] };
+  render(<App />);
+  const tabs = await screen.findByRole("navigation", { name: "Administration" });
+  expect(within(tabs).getAllByRole("link").map((a) => a.textContent)).toEqual(["Distributors"]);
+  expect(await screen.findByLabelText("New distributor")).toBeTruthy();
+});

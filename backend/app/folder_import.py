@@ -93,7 +93,7 @@ async def _import_one(
                 )
             )
         async with sm.begin() as db:
-            await record_upload(db, None, period, ax_entity, saved, now, ORIGIN)
+            await record_upload(db, None, period, ax_entity, None, saved, now, ORIGIN)
             await asyncio.to_thread(keep_upload, saved[0], upload_dir)
     finally:
         discard_uploads(saved)

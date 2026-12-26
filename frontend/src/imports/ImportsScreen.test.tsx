@@ -18,6 +18,7 @@ function month(status = "open") {
     "GET /api/v1/periods": { status: 200, body: [{ period: "2026-11", status }] },
     "GET /api/v1/imports": { status: 200, body: { items: [], next_cursor: null } },
     "GET /api/v1/runs": { status: 200, body: { items: [], next_cursor: null } },
+    "GET /api/v1/distributors": { status: 200, body: [] },
   });
 }
 
@@ -41,7 +42,7 @@ test("someone without imports:read gets no access", () => {
 
 const batch = (id: number, status: string) => ({
   id, period: "2026-11", status, source_type: "unit_listing", original_filename: `units-${id}.xlsx`, size_bytes: 1,
-  sha256: "s", ax_entity: null, sheet_names: null, header_row: null, detected_period: null, snapshot_at: null,
+  sha256: "s", ax_entity: null, distributor_id: null, sheet_names: null, header_row: null, detected_period: null, snapshot_at: null,
   row_count: 100, rejected_count: 0, uploaded_by: 1, uploaded_at: "2026-12-01T08:00:00Z", confirmed_by: null,
   confirmed_at: null, superseded_by: null, column_match: null,
 });
@@ -134,4 +135,35 @@ test.each([
   render(<ImportsScreen me={me} />);
   await screen.findByRole("button", { name: "Review invoice-33.xlsx" });
   expect(screen.queryByRole("button", { name: /Confirm all/ })).toBeNull();
+});
+
+const KENYA = { status: 200, body: [{ id: 1, name: "Kenya", removed: false }] };
+const ALL = { ...ME_ADMIN, permissions: ["imports:read", "periods:read", "imports:create", "imports:confirm", "runs:read"] };
+
+test("with distributors on the list, a file without one says so where it is read", async () => {
+  const api = month();
+  api.replies["GET /api/v1/distributors"] = KENYA;
+  api.replies["GET /api/v1/imports"] = files(invoice(32, "needs_review"));
+  api.replies["GET /api/v1/imports/32/preview"] = preview;
+  render(<ImportsScreen me={ALL} />);
+  expect(await screen.findByLabelText("Distributor of invoice-32.xlsx")).toBeTruthy();
+  expect(screen.getByText("1 invoice has no distributor. Choose it in the month's files.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Review invoice-32.xlsx" }));
+  expect(await screen.findByText("This file has no distributor. Choose it in the month's files, if it is of one only.")).toBeTruthy();
+});
+
+test("in a locked month the distributor is shown and cannot be changed", async () => {
+  const api = month("locked");
+  api.replies["GET /api/v1/distributors"] = KENYA;
+  api.replies["GET /api/v1/imports"] = files({ ...invoice(32, "ready"), distributor_id: 1 });
+  render(<ImportsScreen me={ALL} />);
+  expect(await screen.findByRole("cell", { name: "Kenya" })).toBeTruthy();
+  expect(screen.queryByLabelText("Distributor of invoice-32.xlsx")).toBeNull();
+});
+
+test("a distributor list that does not load says so", async () => {
+  const api = month();
+  api.replies["GET /api/v1/distributors"] = { status: 500 };
+  render(<ImportsScreen me={ALL} />);
+  expect(await screen.findByText("The distributors could not be loaded. Reload to try again.")).toBeTruthy();
 });

@@ -16,7 +16,7 @@ const OPEN = { period: "2026-11", status: "open" };
 
 const batch = (id: number, source: string, status = "ready"): Batch => ({
   id, period: "2026-11", status, source_type: source, original_filename: `${source}.xlsx`, size_bytes: 1,
-  sha256: "s", ax_entity: null, sheet_names: null, header_row: null, detected_period: null, snapshot_at: null,
+  sha256: "s", ax_entity: null, distributor_id: null, sheet_names: null, header_row: null, detected_period: null, snapshot_at: null,
   row_count: 1, rejected_count: 0, uploaded_by: 1, uploaded_at: "2026-12-01T08:00:00Z", confirmed_by: null,
   confirmed_at: null, superseded_by: null, column_match: null,
 });
@@ -120,4 +120,14 @@ test("Publish asks first, names the run it replaces, and Cancel publishes nothin
   fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("group")).toBeNull();
   expect(api.calls.filter((c) => c.method === "POST")).toEqual([]);
+});
+
+test("the strip counts the invoices in use that have no distributor", async () => {
+  withRuns([]);
+  const invoices = [batch(3, "invoice_3dt"), batch(4, "invoice_3dt", "needs_review"), batch(5, "invoice_3dt", "failed"),
+    { ...batch(6, "invoice_3dt"), distributor_id: 1 }, batch(2, "ax"), batch(1, "unit_listing")];
+  const { rerender } = render(<StatusStrip me={VIEWER} month={OPEN} batches={invoices} distributors onChanged={vi.fn()} />);
+  expect(await screen.findByText("2 invoices have no distributor. Choose it in the month's files.")).toBeTruthy();
+  rerender(<StatusStrip me={VIEWER} month={OPEN} batches={invoices} onChanged={vi.fn()} />);
+  expect(screen.queryByText(/no distributor/)).toBeNull(); // the list is empty: nobody uses them
 });

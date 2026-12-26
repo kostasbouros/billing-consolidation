@@ -596,6 +596,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/distributors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Distributors */
+        get: operations["list_distributors_api_v1_distributors_get"];
+        put?: never;
+        /**
+         * Add Distributor
+         * @description Adding the name of a removed distributor brings it back, with its files and months.
+         */
+        post: operations["add_distributor_api_v1_distributors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/distributors/{distributor_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Distributor */
+        delete: operations["remove_distributor_api_v1_distributors__distributor_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Distributor
+         * @description The new name shows everywhere, past months included.
+         */
+        patch: operations["rename_distributor_api_v1_distributors__distributor_id__patch"];
+        trace?: never;
+    };
     "/api/v1/exports/{export_id}": {
         parameters: {
             query?: never;
@@ -756,6 +798,26 @@ export interface paths {
         put?: never;
         /** Confirm Import */
         post: operations["confirm_import_api_v1_imports__batch_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{batch_id}/distributor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Import Distributor
+         * @description Say whose 3DTracking file it is. Counts from the next run; finished runs keep theirs.
+         */
+        put: operations["set_import_distributor_api_v1_imports__batch_id__distributor_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1696,6 +1758,14 @@ export interface components {
             /** User Agent */
             user_agent: string | null;
         };
+        /** BatchDistributorIn */
+        BatchDistributorIn: {
+            /**
+             * Distributor Id
+             * @description null: none, as for a file of several
+             */
+            distributor_id: number | null;
+        };
         /** BatchOut */
         BatchOut: {
             /** Ax Entity */
@@ -1707,6 +1777,11 @@ export interface components {
             confirmed_by: number | null;
             /** Detected Period */
             detected_period: string | null;
+            /**
+             * Distributor Id
+             * @description As in /distributors; never of an AX file
+             */
+            distributor_id: number | null;
             /** Header Row */
             header_row: number | null;
             /** Id */
@@ -1748,6 +1823,11 @@ export interface components {
              * @description AX business line (41 or 49); needed for an AX CSV
              */
             ax_entity?: string | null;
+            /**
+             * Distributor Id
+             * @description Whose 3DTracking files they are; an AX file has none
+             */
+            distributor_id?: number | null;
             /**
              * Files
              * @description One or more .xlsx or .csv files
@@ -2242,6 +2322,31 @@ export interface components {
             several: boolean;
             /** Values */
             values: string[] | null;
+        };
+        /** DistributorIn */
+        DistributorIn: {
+            /** Name */
+            name: string;
+        };
+        /** DistributorOut */
+        DistributorOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Removed
+             * @description No longer offered; files and past months keep it
+             */
+            removed: boolean;
+        };
+        /** DistributorRemoved */
+        DistributorRemoved: {
+            /**
+             * Kept
+             * @description Hidden and not deleted, because a file or a run names it
+             */
+            kept: boolean;
         };
         /** EventOut */
         EventOut: {
@@ -5338,6 +5443,170 @@ export interface operations {
             };
         };
     };
+    list_distributors_api_v1_distributors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributorOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_distributor_api_v1_distributors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DistributorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributorOut"];
+                };
+            };
+            /** @description Another distributor has this name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_distributor_api_v1_distributors__distributor_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                distributor_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributorRemoved"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_distributor_api_v1_distributors__distributor_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                distributor_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DistributorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistributorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another distributor has this name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_export_api_v1_exports__export_id__get: {
         parameters: {
             query?: never;
@@ -5803,6 +6072,57 @@ export interface operations {
             };
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_import_distributor_api_v1_imports__batch_id__distributor_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: {
+                portal_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchDistributorIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

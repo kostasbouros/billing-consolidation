@@ -86,6 +86,7 @@ def test_roles_get_the_phase_7_permissions_of_plan_6_5(db_url: str) -> None:
         "imports:confirm",
         "imports:delete",
         "imports:download",
+        "distributors:edit",  # ADR 0017
         "profiles:read",
         "jobs:read",
         "runs:read",

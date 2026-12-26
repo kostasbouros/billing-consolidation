@@ -12,9 +12,11 @@ type PreviewOut = components["schemas"]["PreviewOut"];
 
 /** What a loaded file holds, before anyone relies on it, and the confirm step. With
  * `joins` the month already has a confirmed file of this kind, and the two are put together. */
-export function Preview({ batch, joins = false, canConfirm, onMatch, onChanged, onRefused }: {
+export function Preview({ batch, joins = false, noDistributor = false, canConfirm, onMatch, onChanged, onRefused }: {
   batch: Batch;
   joins?: boolean;
+  /** Distributors are in use, and nobody has said whose this 3DTracking file is. */
+  noDistributor?: boolean;
   canConfirm: boolean;
   /** Given to those who may match the file's columns again. */
   onMatch?: () => void;
@@ -112,6 +114,7 @@ export function Preview({ batch, joins = false, canConfirm, onMatch, onChanged, 
         <p>{t(`imports.match.by.${match.how}`, { name: match.by ?? "—", at: formatDateTime(match.at) })}</p>
       )}
       {joins && <p>{t("imports.preview.joins")}</p>}
+      {noDistributor && <p>{t("imports.distributor.fileMissing")}</p>}
       {(canConfirm || onMatch) && (
         <div className="row">
           {canConfirm && (

@@ -22,7 +22,7 @@ from app.api.problems import Problem
 from app.api.v1.periods import PERIOD_PATTERN, first_day
 from app.auth.deps import require
 from app.auth.models import User
-from app.db import audit, batches, jobs, periods, preview
+from app.db import audit, batches, distributors, jobs, periods, preview
 from app.db.imports import IMPORT_JOB, stored_path
 from app.db.models import IdempotencyKey, ImportBatch
 from app.db.removal import hold_stored_files
@@ -87,9 +87,18 @@ def discard_uploads(saved: list[Saved]) -> None:
         s.temp.unlink(missing_ok=True)
 
 
-def _request_hash(period: str, ax_entity: str | None, saved: list[Saved]) -> str:
-    text = json.dumps([period, ax_entity, sorted(s.sha256 for s in saved)])
+def _request_hash(
+    period: str, ax_entity: str | None, distributor_id: int | None, saved: list[Saved]
+) -> str:
+    text = json.dumps([period, ax_entity, distributor_id, sorted(s.sha256 for s in saved)])
     return hashlib.sha256(text.encode()).hexdigest()
+
+
+async def _check_distributor(db: AsyncSession, distributor_id: int | None) -> None:
+    if distributor_id is not None and await distributors.offered(db, distributor_id) is None:
+        raise Problem(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "This distributor is not on the list any more"
+        )
 
 
 async def record_upload(
@@ -97,6 +106,7 @@ async def record_upload(
     uploaded_by: int | None,
     period: str,
     ax_entity: str | None,
+    distributor_id: int | None,
     saved: list[Saved],
     now: datetime,
     origin: audit.Origin,
@@ -107,6 +117,7 @@ async def record_upload(
         raise Problem(status.HTTP_409_CONFLICT, f"Period {period} is not open; open it first")
     if row.status == "locked":
         raise Problem(status.HTTP_409_CONFLICT, f"Period {period} is locked")
+    await _check_distributor(db, distributor_id)
     seen: dict[str, str] = {}
     for s in saved:
         if s.sha256 in seen:
@@ -131,6 +142,7 @@ async def record_upload(
             sha256=s.sha256,
             size_bytes=s.size,
             ax_entity=ax_entity,
+            distributor_id=distributor_id,
             uploaded_by=uploaded_by,
         )
         db.add(batch)
@@ -174,6 +186,9 @@ async def upload(
     ax_entity: Annotated[
         str | None, Form(description="AX business line (41 or 49); needed for an AX CSV")
     ] = None,
+    distributor_id: Annotated[
+        int | None, Form(description="Whose 3DTracking files they are; an AX file has none")
+    ] = None,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> Any:
     if ax_entity is not None and ax_entity not in AX.sheet_labels:
@@ -199,7 +214,7 @@ async def upload(
             saved.append(
                 await asyncio.to_thread(save_upload, f.file, name, upload_dir / ".incoming", limit)
             )
-        request_hash = _request_hash(period, ax_entity, saved)
+        request_hash = _request_hash(period, ax_entity, distributor_id, saved)
         async with sm.begin() as db:
             if idempotency_key is not None:
                 earlier = await batches.idempotent_response(
@@ -212,7 +227,9 @@ async def upload(
                             "This Idempotency-Key was used for a different upload",
                         )
                     return JSONResponse(earlier.response, status_code=earlier.status_code)
-            result = await record_upload(db, user.id, period, ax_entity, saved, now, origin)
+            result = await record_upload(
+                db, user.id, period, ax_entity, distributor_id, saved, now, origin
+            )
             if idempotency_key is not None:
                 db.add(
                     IdempotencyKey(
@@ -251,6 +268,7 @@ class BatchOut(BaseModel):
     size_bytes: int
     sha256: str
     ax_entity: str | None
+    distributor_id: int | None = Field(description="As in /distributors; never of an AX file")
     sheet_names: list[str] | None
     header_row: int | None
     detected_period: str | None
@@ -276,6 +294,7 @@ class BatchOut(BaseModel):
             size_bytes=b.size_bytes,
             sha256=b.sha256,
             ax_entity=b.ax_entity,
+            distributor_id=b.distributor_id,
             sheet_names=b.sheet_names,
             header_row=b.header_row,
             detected_period=b.detected_period.strftime("%Y-%m") if b.detected_period else None,
@@ -500,6 +519,47 @@ async def confirm_import(
             db,
             actor_id=user.id,
             action="import.confirm",
+            entity="import_batch",
+            entity_id=batch.id,
+            before=before,
+            after=audit.snapshot(batch),
+            origin=origin,
+        )
+        return (await batches_out(db, [batch]))[0]
+
+
+class BatchDistributorIn(BaseModel):
+    distributor_id: int | None = Field(description="null: none, as for a file of several")
+
+
+@router.put("/{batch_id}/distributor", responses={404: {}, 409: {}})
+async def set_import_distributor(
+    batch_id: int,
+    body: BatchDistributorIn,
+    sm: Sm,
+    user: Annotated[User, Depends(require("imports:create"))],
+    origin: Annotated[audit.Origin, Depends(get_origin)],
+) -> BatchOut:
+    """Say whose 3DTracking file it is. Counts from the next run; finished runs keep theirs."""
+    async with sm.begin() as db:
+        # The month before the file, the order in which a removal takes them.
+        period = await periods.hold_period(db, (await _batch_or_404(db, batch_id)).period)
+        batch = await _locked_or_404(db, batch_id)
+        if period is not None and period.status == "locked":
+            raise Problem(status.HTTP_409_CONFLICT, "The period is locked")
+        if batch.source_type == "ax":
+            raise Problem(
+                status.HTTP_409_CONFLICT, "An AX file holds the devices of every distributor"
+            )
+        await _check_distributor(db, body.distributor_id)
+        before = audit.snapshot(batch)
+        batch.distributor_id = body.distributor_id
+        await db.flush()
+        await db.refresh(batch)
+        await audit.record(
+            db,
+            actor_id=user.id,
+            action="import.distributor",
             entity="import_batch",
             entity_id=batch.id,
             before=before,

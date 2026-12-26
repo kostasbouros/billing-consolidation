@@ -47,6 +47,7 @@ The permission list:
 | users:manage | Manage users and their roles |
 | periods:read / create / lock / unlock / delete | See, open, lock, reopen, delete a month |
 | imports:read / create / confirm / download / delete | See, upload and match columns, confirm or supersede, download an original file, remove a file with the runs that used it |
+| distributors:edit | Add, rename and remove distributors |
 | profiles:read, jobs:read | See import profiles and background jobs |
 | runs:read / create / publish | See, start and publish runs (Viewer, Operations and Auditor: published only) |
 | exports:create | Export a run |
@@ -65,7 +66,7 @@ Role grants:
 | Role | Permissions |
 |---|---|
 | Administrator | all |
-| Billing manager | read set; periods create, lock and delete; imports create, confirm, download and delete; runs create and publish; exports; roles and settings read; rules edit; own dashboards; case and mapping work |
+| Billing manager | read set; periods create, lock and delete; imports create, confirm, download and delete; runs create and publish; exports; roles and settings read; distributors edit; rules edit; own dashboards; case and mapping work |
 | Analyst | read set; imports create; runs create; exports; own dashboards; case work; mapping edit; rules read |
 | Viewer | periods and runs read; own dashboards |
 | Operations | as Viewer, plus lists:export |
@@ -91,6 +92,14 @@ Role grants:
 
 Each field shows its range ("From 5 to 1440"). A value outside it is stopped by the browser before saving, with its own message, for example "Value must be greater than or equal to 5." If that check is bypassed, the server refuses it with a message such as "lockout_window_minutes must be from 5 to 1440". ![A setting out of range](img/M-08-setting-out-of-range.jpg) If someone else saved the setting since you opened it, the save is refused with "Someone else changed this setting meanwhile. It now shows their value; change it again if you still need to." A Billing manager sees the page read-only. ![Settings, read-only for a Billing manager](img/M-09-settings-read-only.jpg)
 
+### Distributors
+
+**Administration → Distributors** holds the 3DTracking distributors that a file can belong to. Administrators and Billing managers edit it. ![Distributors](img/M-16-distributors.jpg)
+
+- **Add** one by its name. A name can be used once; capitals and extra spaces do not matter.
+- **Rename** shows the new name everywhere, past months included.
+- **Remove** asks first. A distributor that no file or run uses is deleted. Any other can't be chosen any more, and files and past months keep it, marked "(removed)". **Bring back** undoes it.
+
 ## 4.5 Audit log
 
 **Administration → Audit log** lists every change and sign-in with who, when (UTC), where from, and before and after values. "Who" is a user number, such as "User 5", not a name; type that number in **User id** to filter by one person. **Details** opens the before and after values, with the address and browser. Filter by action, for example `setting.update`. ![Audit log](img/M-10-audit-log.jpg) ![Audit entry details, before and after](img/M-11-audit-details.jpg)
@@ -99,7 +108,7 @@ Each field shows its range ("From 5 to 1440"). A value outside it is stopped by 
 - Imports, runs, exports, retention purges (`retention.purge`) and folder imports (user agent `folder-import`) are recorded.
 - Removing a file is `import.remove`, with its name and how many runs and exports went with it. Deleting a month is `period.delete`. Matching columns by hand is `import.match`, with the kind of file and how many columns were chosen, not the headings or any value.
 - Marking devices by hand is `device.mark` and taking it back `device.mark_undo`: the product, the status and the number of devices and cases, not which devices.
-- It never holds IMEIs, note text, rule patterns, category names or company names.
+- It never holds IMEIs, note text, rule patterns, category names, distributor names or company names.
 
 ## 4.6 Environment reference
 

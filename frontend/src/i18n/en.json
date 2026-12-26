@@ -69,6 +69,7 @@
       "users": "Users",
       "roles": "Roles",
       "settings": "Settings",
+      "distributors": "Distributors",
       "translations": "Translations",
       "audit": "Audit log"
     },
@@ -185,6 +186,25 @@
       "add": "Add a user",
       "notAdded": "The user was not added, try again",
       "addButton": "Add user"
+    },
+    "distributors": {
+      "intro": "The 3DTracking distributors that a file can belong to. A new name shows everywhere, past months included.",
+      "failed": "The distributors could not be loaded. Reload to try again.",
+      "empty": "No distributors yet. Add the first one below.",
+      "name": "Name",
+      "new": "New distributor",
+      "add": "Add",
+      "rename": "Rename",
+      "renameOf": "Rename {{name}}",
+      "newNameOf": "New name of {{name}}",
+      "remove": "Remove",
+      "removeOf": "Remove {{name}}",
+      "removeAsk": "Remove {{name}}?",
+      "removeWhat": "It can't be chosen for files any more. Files and past months that use it keep it, marked “(removed)”.",
+      "restore": "Bring back",
+      "restoreOf": "Bring back {{name}}",
+      "removed": "{{name}} (removed)",
+      "notSaved": "The change was not saved, try again"
     }
   },
   "frame": {
@@ -471,6 +491,17 @@
       "publishAsk": "Publish run #{{id}} for {{period}}?",
       "publishWhat": "Everyone who can read results will see it, and its unexplained devices become cases.",
       "publishReplaces": "It replaces run #{{id}}, which is published now."
+    },
+    "distributor": {
+      "title": "Distributor",
+      "none": "No distributor",
+      "of": "Distributor of {{name}}",
+      "choose": "Distributor of {{name}} (not for AX files)",
+      "hint": "Not for AX files",
+      "fromNextRun": "A change of distributor counts from the next run of the month.",
+      "missing_one": "{{count}} invoice has no distributor. Choose it in the month's files.",
+      "missing_other": "{{count}} invoices have no distributor. Choose it in the month's files.",
+      "fileMissing": "This file has no distributor. Choose it in the month's files, if it is of one only."
     }
   },
   "dashboards": {

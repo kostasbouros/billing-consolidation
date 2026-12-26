@@ -11,7 +11,7 @@ afterEach(() => {
 
 const batch = (id: number, status: string, extra: Partial<Batch> = {}): Batch => ({
   id, period: "2026-11", status, source_type: "invoice_3dt", original_filename: `invoice-${id}.xlsx`,
-  size_bytes: 10, sha256: "s", ax_entity: null, sheet_names: null, header_row: null, detected_period: null,
+  size_bytes: 10, sha256: "s", ax_entity: null, distributor_id: null, sheet_names: null, header_row: null, detected_period: null,
   snapshot_at: null, row_count: 17776, rejected_count: 3, uploaded_by: 1, uploaded_at: "2026-12-01T08:05:00Z",
   confirmed_by: null, confirmed_at: null, superseded_by: null, column_match: null, ...extra,
 });
@@ -85,4 +85,48 @@ test("the files sort by a header, and an open file keeps its issues under it", a
   expect(names()).toEqual(["invoice-31", "No issues", "invoice-30", "invoice-29"]);
   fireEvent.click(screen.getByRole("button", { name: "Rows" }));
   expect(names()).toEqual(["invoice-30", "invoice-31", "No issues", "invoice-29"]);
+});
+
+const DISTRIBUTORS = [{ id: 1, name: "Kenya", removed: false }, { id: 2, name: "Brinks", removed: true }];
+
+test("each file shows its distributor, also a removed one, and an AX file has none", () => {
+  render(<History canDownload={false} onReview={vi.fn()} distributors={DISTRIBUTORS} batches={[
+    batch(31, "ready", { distributor_id: 1 }), batch(30, "ready", { distributor_id: 2 }), batch(29, "ready"),
+    batch(28, "ready", { source_type: "ax", original_filename: "ax.xlsx" })]} />);
+  expect(screen.getByRole("row", { name: /invoice-31\.xlsx 3DT invoice Kenya Confirmed/ })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /invoice-30\.xlsx 3DT invoice Brinks \(removed\) Confirmed/ })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /invoice-29\.xlsx 3DT invoice No distributor Confirmed/ })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /ax\.xlsx AX agreements – Confirmed/ })).toBeTruthy();
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+test("the distributor of a loaded file can be changed, but not of an AX file", async () => {
+  const api = fakeApi({ "PUT /api/v1/imports/31/distributor": { status: 200, body: batch(31, "ready", { distributor_id: 1 }) } });
+  const onDistributor = vi.fn();
+  render(<History canDownload={false} onReview={vi.fn()} distributors={DISTRIBUTORS} onDistributor={onDistributor} batches={[
+    batch(31, "ready", { distributor_id: 2 }), batch(28, "ready", { source_type: "ax", original_filename: "ax.xlsx" })]} />);
+  expect(screen.queryByLabelText("Distributor of ax.xlsx")).toBeNull();
+  const choice = screen.getByLabelText<HTMLSelectElement>("Distributor of invoice-31.xlsx");
+  expect([...choice.options].map((o) => o.textContent)).toEqual(["No distributor", "Kenya", "Brinks (removed)"]);
+  expect(choice.value).toBe("2");
+  expect(screen.getByText("A change of distributor counts from the next run of the month.")).toBeTruthy();
+
+  fireEvent.change(choice, { target: { value: "1" } });
+  await vi.waitFor(() => expect(onDistributor).toHaveBeenCalledOnce());
+  expect(api.calls[0]).toMatchObject({ method: "PUT", path: "/api/v1/imports/31/distributor", body: { distributor_id: 1 } });
+  expect(choice.value).toBe("1");
+
+  fireEvent.change(choice, { target: { value: "" } });
+  await vi.waitFor(() => expect(api.calls[1]?.body).toEqual({ distributor_id: null }));
+});
+
+test("a refused change shows the reason and the file's own distributor again", async () => {
+  fakeApi({ "PUT /api/v1/imports/31/distributor": { status: 409, body: { title: "The period is locked", status: 409 } } });
+  const onDistributor = vi.fn();
+  render(<History canDownload={false} onReview={vi.fn()} distributors={DISTRIBUTORS} onDistributor={onDistributor} batches={[batch(31, "ready")]} />);
+  const choice = screen.getByLabelText<HTMLSelectElement>("Distributor of invoice-31.xlsx");
+  fireEvent.change(choice, { target: { value: "1" } });
+  expect((await screen.findByRole("alert")).textContent).toBe("The period is locked");
+  expect(choice.value).toBe("");
+  expect(onDistributor).toHaveBeenCalledOnce(); // the month may have been locked meanwhile
 });

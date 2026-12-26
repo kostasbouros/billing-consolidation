@@ -24,7 +24,14 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.models.base import Base, IdTimestamps
-from app.db.models.core import CATEGORY_FK, REGIONS, USER_FK, RuleCategory, one_of
+from app.db.models.core import (
+    CATEGORY_FK,
+    DISTRIBUTOR_FK,
+    REGIONS,
+    USER_FK,
+    RuleCategory,
+    one_of,
+)
 
 SCHEMA = "recon"
 RUN_STATUSES = ("queued", "running", "succeeded", "failed", "published")
@@ -140,6 +147,8 @@ class DeviceResult(IdTimestamps, Base):
     unit_model: Mapped[str | None] = mapped_column(Text)
     sim: Mapped[str | None] = mapped_column(Text)
     created_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # app.recon.distributors
+    distributor_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(DISTRIBUTOR_FK))
     # The category users made that it falls in, beside its outcome (ADR 0016).
     category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(CATEGORY_FK))
     own_category: Mapped[RuleCategory | None] = relationship(lazy="joined")
@@ -190,6 +199,7 @@ class ActiveUnitFinding(IdTimestamps, Base):
     company: Mapped[str | None] = mapped_column(Text)
     unit_name: Mapped[str | None] = mapped_column(Text)
     product_type: Mapped[str | None] = mapped_column(Text)
+    distributor_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(DISTRIBUTOR_FK))
     category_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(CATEGORY_FK))
     own_category: Mapped[RuleCategory | None] = relationship(lazy="joined")
 

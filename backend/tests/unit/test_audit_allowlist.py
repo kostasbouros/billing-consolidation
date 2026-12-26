@@ -16,6 +16,7 @@ from app.db.models import (
     Dashboard,
     DashboardShare,
     DeviceMark,
+    Distributor,
     ImportBatch,
     Job,
     LoginAttempt,
@@ -50,6 +51,7 @@ MODELS: dict[str, type[Base]] = {
     "device_mark": DeviceMark,
     "rule_set": RuleSet,
     "customer_alias": CustomerAlias,
+    "distributor": Distributor,
     "ui_language": UiLanguage,
     "ui_text": UiText,
 }
@@ -76,6 +78,7 @@ DERIVED: dict[str, set[str]] = {
     "device_mark": {"devices", "cases"},  # counts of a change
     "rule_set": {"rules", "categories"},  # how many the version holds
     "customer_alias": {"confirmed", "cleared"},  # counts of a bulk change
+    "distributor": set(),
     "ui_language": set(),
     "ui_text": {"translate"},  # the number of texts sent to the AI
 }
@@ -111,6 +114,7 @@ NEVER: dict[str, set[str]] = {
     "device_mark": {"device_key", "note", "case_id", "case_was"},
     "rule_set": set(),
     "customer_alias": {"raw_name", "normalised_key"},  # company names
+    "distributor": {"name", "name_key"},  # may be a company's name
     "ui_language": set(),
     "ui_text": {"english", "question"},  # the original and the AI's note, not a change
 }

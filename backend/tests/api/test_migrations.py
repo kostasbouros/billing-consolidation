@@ -26,6 +26,7 @@ EXPECTED: dict[str, set[str]] = {
         "period",
         "customer",
         "customer_alias",
+        "distributor",
         "rule_set",
         "rule",
         "rule_category",

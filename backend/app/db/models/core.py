@@ -154,6 +154,21 @@ class CustomerAlias(IdTimestamps, Base):
     confirmed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(USER_FK))
 
 
+class Distributor(IdTimestamps, Base):
+    """A 3DTracking distributor or reseller (ADR 0017). name_key: engine.company_key(name). One
+    that files or runs use is hidden (removed_at), never deleted, so they keep its name."""
+
+    __tablename__ = "distributor"
+    __table_args__ = {"schema": SCHEMA}
+
+    name: Mapped[str] = mapped_column(Text)
+    name_key: Mapped[str] = mapped_column(Text, unique=True)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+DISTRIBUTOR_FK = "core.distributor.id"
+
+
 class RuleSet(IdTimestamps, Base):
     """A version of the classification rules. A run records the version it used."""
 
