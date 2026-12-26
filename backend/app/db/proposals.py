@@ -105,6 +105,8 @@ async def look_up(
         if dimension == "category":
             greek = greek or {c.key: c.name_el for c in await all_categories(db)}
             called = {r[0]: (fold(r[1]), fold(greek[r[0]])) for r in found[at]}
+        elif dimension == "distributor":  # its key is a number, which nobody means
+            called = {r[0]: (fold(r[1]), fold(r[1])) for r in found[at]}
         else:
             called = {r[0]: (fold(r[1].strip()), fold(r[0])) for r in found[at]}
         hits = [r for r in found[at] if any(want in name for name in called[r[0]])]

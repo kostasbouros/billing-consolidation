@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { initI18n } from "../i18n";
+import { DistributorsProvider } from "../imports/DistributorNames";
 import { CategoriesProvider } from "../rules/categories";
 import type { Widget } from "./api";
 import { AskAi } from "./AskAi";
@@ -119,4 +120,34 @@ test("a category the AI could not find in the month is picked from the user's ow
   fireEvent.change(pick, { target: { value: "g1" } });
   fireEvent.click(screen.getByRole("button", { name: "Add 1 widget to the dashboard" }));
   expect(added.mock.calls[0]![0][0].config).toEqual({ measure: "td_devices", filters: { category: "g1" } });
+});
+
+test("a split by distributor names each part, also the devices with none, and opens its devices", async () => {
+  const fake = api();
+  fake.replies["GET /api/v1/distributors"] = { status: 200, body: [{ id: 2, name: "Kenya", removed: false }] };
+  const config = { measure: "devices", break_down_by: "distributor", filters: {} };
+  const rows = [{ key: "2", label: "An older name", kind: "value", count: 44 }, { key: null, label: null, kind: "blank", count: 144 }];
+  const view = (more: object, data: object) => render(<DistributorsProvider on><WidgetView widget={{ ...SPLIT, config: { ...config, ...more } }}
+    result={{ ...answer, data: { ...answer.data, opens: { list: null, filters: {}, blank: [], count: 188 }, ...data } }} period="2026-11" run={12} permissions={[]} /></DistributorsProvider>);
+  view({}, { rows });
+  expect((await screen.findByRole("link", { name: "Kenya" })).getAttribute("href")).toBe("#/devices?period=2026-11&run=12&distributor=2");
+  expect(screen.getByRole("link", { name: "No distributor" }).getAttribute("href")).toBe("#/devices?period=2026-11&run=12&blank=distributor");
+  expect(screen.getByRole("table", { name: "All devices by distributor" })).toBeTruthy();
+  cleanup();
+  view({ months: 3 }, { chart: "table", months: [{ period: "2026-11", run_id: 12, value: 188, count: 188 }], table: rows.map((r) => ({ ...r, counts: [r.count] })) });
+  expect(await screen.findByRole("rowheader", { name: "Kenya" })).toBeTruthy();
+  expect(screen.getByRole("rowheader", { name: "No distributor" })).toBeTruthy();
+  cleanup();
+  view({ break_down_by: null, filters: { distributor: "2" } }, { rows: [], chart: "number" });
+  expect(await screen.findByText("Distributor Kenya")).toBeTruthy();
+});
+
+test("the settings offer the distributors by name and save the id", async () => {
+  api().replies["GET /api/v1/distributors"] = { status: 200, body: [{ id: 2, name: "Kenya", removed: false }] };
+  const applied = vi.fn();
+  const kpi: Widget = { id: "k1", type: "kpi_card", version: 1, x: 0, y: 0, w: 2, h: 2, config: { kpi: "devices" } };
+  render(<DistributorsProvider on><WidgetSettings widget={kpi} type={CATALOGUE[0] as never} name="K" onApply={applied} onCancel={() => undefined} /></DistributorsProvider>);
+  fireEvent.change(await screen.findByLabelText("Distributor"), { target: { value: "2" } });
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+  expect(applied).toHaveBeenCalledWith({ kpi: "devices", filters: { distributor: "2" } });
 });

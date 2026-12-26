@@ -648,7 +648,8 @@
         "number": "3DT invoice number",
         "service_start": "Service start on the 3DT invoice"
       },
-      "category": "Category"
+      "category": "Category",
+      "distributor": "Distributor"
     },
     "trend": {
       "matched": "Matched",
@@ -772,6 +773,7 @@
       "unit_status": "by unit status",
       "outcome": "by outcome",
       "category": "by category",
+      "distributor": "by distributor",
       "column": "by “{{name}}”"
     },
     "months": {

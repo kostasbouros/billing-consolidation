@@ -14,7 +14,7 @@ from app.dashboards.measures import DIMENSIONS, SPLITS, Measure
 from app.dashboards.periods import Change, Column, columns, earliest
 from app.db import connections, fields, kpi_lists, widgets
 from app.db.kpi_lists import Scope
-from app.db.models import DeviceResult, ReconRun, RuleCategory
+from app.db.models import DeviceResult, Distributor, ReconRun, RuleCategory
 from app.db.results import NOT_IN_LISTING, DeviceFilter, count_devices
 from app.recon.rules import fold
 
@@ -115,8 +115,8 @@ async def values(
     db: AsyncSession, scope: Scope, f: DeviceFilter, split: str, language: Language = "en"
 ) -> list[tuple[str, str, int]]:
     """(key, label, devices) for each value of a dimension. The key is what the grid's filter
-    takes; only the label of a customer or a category differs from it. Devices with no value are
-    left out."""
+    takes; only the label of a customer, a category or a distributor differs from it. Devices with
+    no value are left out."""
     d = DeviceResult
     where = (d.run_id == scope.run_id, *await f.clauses(db, scope.run_id), *scope.clauses)
     if split in FIELDS:
@@ -164,6 +164,15 @@ async def values(
             .group_by(RuleCategory.id)
         )
         return [(k, name, n) for k, name, n in named_rows]
+    if split == "distributor":
+        of_each = await db.execute(
+            select(Distributor.id, Distributor.name, func.count())
+            .select_from(d)
+            .join(Distributor, Distributor.id == d.distributor_id)
+            .where(*where)
+            .group_by(Distributor.id)
+        )
+        return [(str(k), name, n) for k, name, n in of_each]
     key: Any = {
         "company": d.td_company,
         "product": d.product_info,
@@ -176,8 +185,8 @@ async def values(
 
 
 def _sort(found: list[tuple[str, str, int]], sort: str, split: str) -> None:
-    def name(label: str) -> str:  # a category's as a person reads it: no accents, no capitals
-        return fold(label) if split == "category" else label
+    def name(label: str) -> str:  # one that users wrote is read without accents or capitals
+        return fold(label) if split in ("category", "distributor") else label
 
     if sort in ("label", "label_desc"):
         found.sort(key=lambda r: (name(r[1]), r[0]), reverse=sort == "label_desc")

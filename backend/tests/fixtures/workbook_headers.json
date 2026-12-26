@@ -69,7 +69,8 @@
         "days_silent",
         "probable_swap",
         "review2",
-        "category"
+        "category",
+        "distributor"
       ]
     },
     {
@@ -96,6 +97,23 @@
       "name": "By category",
       "header": [
         "category",
+        "matched_id",
+        "matched_vehicle",
+        "routes",
+        "template",
+        "standby",
+        "once",
+        "ended_line_still_invoiced",
+        "unexplained",
+        "ax_only",
+        "own_category",
+        "Total"
+      ]
+    },
+    {
+      "name": "By distributor",
+      "header": [
+        "distributor",
         "matched_id",
         "matched_vehicle",
         "routes",

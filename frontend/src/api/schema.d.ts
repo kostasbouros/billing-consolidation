@@ -2174,6 +2174,11 @@ export interface components {
              * @description AX `Πελάτης Τιμολόγησης` when customer_from_ax, else the 3DT company
              */
             customer_name: string;
+            /**
+             * Distributors
+             * @description Ids, of the devices this row counts
+             */
+            distributors: number[];
             /** Flag */
             flag: string;
             /** Gap */
@@ -2278,6 +2283,8 @@ export interface components {
             customer_name: string;
             /** Device Key */
             device_key: string;
+            /** Distributor Id */
+            distributor_id?: number | null;
             /** Last Data Days */
             last_data_days: number | null;
             mark?: components["schemas"]["MarkOut"] | null;
@@ -2465,6 +2472,8 @@ export interface components {
             company: string | null;
             /** Device Key */
             device_key: string;
+            /** Distributor Id */
+            distributor_id?: number | null;
             /** Finding */
             finding: string;
             /** Product Type */
@@ -2683,6 +2692,8 @@ export interface components {
             company?: string | null;
             /** Customer */
             customer?: string | null;
+            /** Distributor */
+            distributor?: string | null;
             /** Fields */
             fields?: {
                 [key: string]: string;
@@ -7323,6 +7334,8 @@ export interface operations {
                 unexplained_group?: ("company_in_ax" | "company_not_in_ax") | null;
                 /** @description Key, as in /rule-categories */
                 category?: string | null;
+                /** @description Id, as in /distributors */
+                distributor?: string | null;
                 /** @description Only devices with no value for this filter or field; may repeat */
                 blank?: string[] | null;
                 /** @description A column of the files, as ax.network_provider=COSMOTE; may repeat */

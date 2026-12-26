@@ -2,9 +2,9 @@ import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { DIMENSIONS, isColumn } from "../../route";
-import { useCategories } from "../../rules/categories";
 import type { Widget } from "../api";
 import { widgetHref } from "../drill";
+import { useListed } from "../listed";
 
 /** What every widget view gets: the widget, its data, and the month and run it was asked for. */
 export type ViewProps = { widget: Widget; data: Record<string, unknown>; period?: string; run?: number; permissions?: string[];
@@ -57,13 +57,20 @@ export function valueName(t: (key: string) => string, dimension: string, value: 
   return value;
 }
 
-/** valueName(), and a category users made by its name: the server sends its key. `label` is the
+/** valueName(), and a category or distributor by its name in the portal's list. `label` is the
  * server's own name for the value, such as a customer's. */
 export function useValueName() {
   const { t } = useTranslation();
-  const own = useCategories();
+  const lists = useListed();
   return (dimension: string, value: string, label?: string | null) =>
-    dimension === "category" ? own.label(value) : valueName(t, dimension, label ?? value);
+    dimension === "category" ? lists.category.label(value)
+      : dimension === "distributor" ? lists.distributor.label(value, label)
+      : valueName(t, dimension, label ?? value);
+}
+
+/** What a part of a split without a value of its own is called: the devices with none, or the rest. */
+export function restName(t: TFunction, split: string, kind: "blank" | "other"): string {
+  return kind === "blank" && split === "distributor" ? t("imports.distributor.none") : t(`dashboards.measured.${kind}`);
 }
 
 /** What a widget is called on screen: a KPI card by its KPI, a measure by its own title or by what

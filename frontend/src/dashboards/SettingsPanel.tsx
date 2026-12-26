@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isColumn, isDatePart } from "../route";
-import { useCategories } from "../rules/categories";
 import type { Widget } from "./api";
+import { isListed, useListed } from "./listed";
 import { CHANGES, MONTHS, YEARS, chartRefusal, filterRefusal, monthsRefusal, sorts, splitRefusal, tidy, type MeasureConfig, type Registry } from "./registry";
 import { ValuePicker, isLooked } from "./ValuePicker";
 import { MOST_ROWS } from "./widgets/MeasureWidget";
@@ -18,7 +18,7 @@ export function SettingsPanel({ widget, registry, run, onChange }: {
   widget: Widget; registry: Registry; run?: number; onChange: (config: MeasureConfig, tag?: string) => void;
 }) {
   const { t } = useTranslation();
-  const own = useCategories();
+  const lists = useListed();
   const [added, setAdded] = useState<string[]>([]); // columns chosen to filter by, before they have a value
   const config = widget.config as MeasureConfig;
   const measure = registry.measures.find((m) => m.key === config.measure);
@@ -35,9 +35,9 @@ export function SettingsPanel({ widget, registry, run, onChange }: {
 
   const columns = registry.dimensions.filter((d) => isColumn(d.key) && measure.filters.includes(d.key));
   const inUse = (d: string) => config.filters?.[d] !== undefined || !!config.blank?.includes(d) || added.includes(d);
-  // Category is offered once someone has made one.
+  // Category and distributor are offered once someone has made one.
   const main = registry.dimensions.filter((d) => !isColumn(d.key)
-    && (d.key !== "category" || own.known.length > 0 || inUse(d.key) || config.break_down_by === d.key));
+    && (!isListed(d.key) || lists[d.key].known.length > 0 || inUse(d.key) || config.break_down_by === d.key));
   /** The columns of each file as a group of options. */
   const byFile = (keys: string[], reason: (d: string) => string | null) => FILES.map((file) => {
     const own = keys.filter((k) => k.startsWith(`${file}.`));
@@ -98,7 +98,7 @@ export function SettingsPanel({ widget, registry, run, onChange }: {
               onChange={(v) => filter(key, v === "" || v === BLANK ? null : v, v === BLANK)}>
               <option value="">{t("dashboards.edit.any")}</option>
               {values?.map((v) => <option key={v} value={v}>{valueName(t, key, v)}</option>)}
-              {key === "category" && own.choices(value).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+              {isListed(key) && lists[key].choices(value).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
               {can_be_blank && <option value={BLANK}>{t("dashboards.measured.blank")}</option>}
             </Choice>
           );

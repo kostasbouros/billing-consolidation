@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import type { Start } from "./Gallery";
-import { useCategories } from "../rules/categories";
 import { START } from "./layout";
+import { isListed, useListed } from "./listed";
 import { PARTS, NUMBER, WIDE } from "./ready";
 import { FROM_FILES, type Registry } from "./registry";
 import { ValuePicker, isLooked } from "./ValuePicker";
@@ -113,10 +113,10 @@ export function AskAi({ registry, run, onAdd, pollMs = 1500 }: {
         <>
           <ul aria-label={t("dashboards.ask.proposed")}>
             {widgets.map((w, i) => {
-              // A settled name is shown as the customer's name, not as its key. A category's key
-              // stays: FilterLine names it in the interface's language.
+              // A settled name is shown as the customer's name, not as its key. The key of a
+              // category or distributor stays: FilterLine names it from the portal's list.
               const labels = Object.fromEntries(w.names.flatMap((n) =>
-                n.options.filter((o) => o.key === n.key).map((o) => [n.dimension, n.dimension === "category" ? o.key : o.label])));
+                n.options.filter((o) => o.key === n.key).map((o) => [n.dimension, isListed(n.dimension) ? o.key : o.label])));
               const shown = { ...w, id: "", x: 0, y: 0, w: 0, h: 0,
                 config: { ...w.config, filters: { ...(w.config.filters as object), ...labels } } };
               return (
@@ -159,11 +159,11 @@ export function AskAi({ registry, run, onAdd, pollMs = 1500 }: {
 function Unsettled({ name, measure, run, value, onPick }: { name: Name; measure?: string; run: number; value: string | null; onPick: (key: string | null) => void }) {
   const { t } = useTranslation();
   const named = useValueName();
-  const own = useCategories();
+  const lists = useListed();
   const dimension = dimensionName(t, name.dimension);
-  // The user's own categories are few and known here, so all of them are offered, also those with no
+  // Categories and distributors are few and known here, so all of them are offered, also those with no
   // device in this month; the search box of the other dimensions knows only this month's values.
-  const options = name.dimension === "category" && (name.more || !name.options.length) ? own.choices(value) : name.more ? [] : name.options;
+  const options = isListed(name.dimension) && (name.more || !name.options.length) ? lists[name.dimension].choices(value) : name.more ? [] : name.options;
   if (options.length) {
     return (
       <label>{t("dashboards.ask.which", { dimension, text: name.text })}

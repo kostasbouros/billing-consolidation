@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db import kpi_lists, marks, results
 from app.db.batches import setting
+from app.db.distributors import file_names
 from app.db.jobs import Handler, PermanentJobError
 from app.db.models import (
     ActiveUnitFinding,
@@ -73,9 +74,11 @@ DEVICE_COLUMNS = (
 )
 # Set by hand (app.db.marks), after the run's own columns. The monthly workbook has none of them.
 MARK_COLUMNS = ("marked_product", "marked_status")
-# The category users made (ADR 0016), by its English name as the headers are English. It comes last,
-# so the earlier columns keep their place.
+# The category users made (ADR 0016), by its English name as the headers are English. It comes after
+# the earlier columns, and the distributor (ADR 0017) after it, so they keep their place.
 CATEGORY_COLUMN = "category_name"
+DISTRIBUTOR_COLUMN = "distributor_name"
+ADDED_COLUMNS = (*MARK_COLUMNS, CATEGORY_COLUMN, DISTRIBUTOR_COLUMN)
 CUSTOMER_COLUMNS = (
     "customer_key",
     "customer_from_ax",
@@ -94,6 +97,7 @@ CUSTOMER_COLUMNS = (
     "gap",
     "flag",
     "own_category",
+    "distributor_names",
 )
 FINDING_COLUMNS = (
     "device_key",
@@ -102,6 +106,7 @@ FINDING_COLUMNS = (
     "unit_name",
     "product_type",
     CATEGORY_COLUMN,
+    DISTRIBUTOR_COLUMN,
 )
 OVERDUE_COLUMNS = ("ax_line_id", "ax_entity", "agreement", "line_no", "kind", "due")
 
@@ -158,18 +163,23 @@ async def _rows(
         model, columns = BillingOverdueLine, OVERDUE_COLUMNS
     rows = await db.scalars(select(model).where(model.run_id == run_id, *where).order_by(model.id))
     if model is DeviceResult:
-        return (*columns, *MARK_COLUMNS, CATEGORY_COLUMN), await _with_marks(db, list(rows))
+        return (*columns, *ADDED_COLUMNS), await _with_marks(db, list(rows))
     if model is CustomerResult:
         return columns, await _with_names(db, run_id, list(rows))
     if model is ActiveUnitFinding:
-        return columns, await _with_categories(db, list(rows))
+        return columns, await _with_labels(db, list(rows))
     return columns, list(rows)
 
 
 async def _with_names(db: AsyncSession, run_id: int, rows: list[Any]) -> list[Any]:
-    """The customer rows, each with its customer_name as a plain attribute for the writers."""
-    for r, name in zip(rows, await results.customer_names(db, rows), strict=True):
+    """The customer rows, each with its customer_name and distributor_names as plain attributes for
+    the writers."""
+    known = await file_names(db)
+    names = await results.customer_names(db, rows)
+    of = await results.customer_distributors(db, run_id, rows)
+    for r, name, ids in zip(rows, names, of, strict=True):
         r.customer_name = name
+        r.distributor_names = sorted(known[i] for i in ids)
     return rows
 
 
@@ -180,13 +190,14 @@ async def _with_marks(db: AsyncSession, rows: list[Any]) -> list[Any]:
         mark = marked.get(r.device_key)
         r.marked_product = mark.product if mark else None
         r.marked_status = mark.status if mark else None
-    return await _with_categories(db, rows)
+    return await _with_labels(db, rows)
 
 
-async def _with_categories(db: AsyncSession, rows: list[Any]) -> list[Any]:
-    """The rows, each with its category's name as a plain attribute for the writers."""
-    names = await category_names(db)
+async def _with_labels(db: AsyncSession, rows: list[Any]) -> list[Any]:
+    """The rows, each with the names of its category and distributor, for the writers."""
+    names, known = await category_names(db), await file_names(db)
     for r in rows:
+        r.distributor_name = known.get(r.distributor_id)
         r.category_name = None if r.category is None else names[r.category]
     return rows
 
@@ -260,9 +271,12 @@ def write_workbook(path: Path, book: Workbook) -> None:
 
 
 async def _workbook(db: AsyncSession, run: ReconRun, region: str) -> Workbook:
-    rows = await db.scalars(
-        select(DeviceResult).where(DeviceResult.run_id == run.id).order_by(DeviceResult.id)
+    rows = list(
+        await db.scalars(
+            select(DeviceResult).where(DeviceResult.run_id == run.id).order_by(DeviceResult.id)
+        )
     )
+    known = await file_names(db)
     silent = int(await setting(db, "silent_unit_days") or 90)
     return build_workbook(
         [_engine_device(r) for r in rows],
@@ -270,6 +284,9 @@ async def _workbook(db: AsyncSession, run: ReconRun, region: str) -> Workbook:
         region=region,
         silent_unit_days=silent,
         category_names=await category_names(db),
+        distributors={
+            r.device_key: known[r.distributor_id] for r in rows if r.distributor_id is not None
+        },
     )
 
 
@@ -317,7 +334,7 @@ async def _list_book(db: AsyncSession, run: ReconRun, payload: dict[str, Any]) -
         columns, rows = OVERDUE_COLUMNS, list(await kpi_lists.other_rows(db, run, name))
     elif name == "active_not_billed":
         columns = FINDING_COLUMNS
-        rows = await _with_categories(db, list(await kpi_lists.other_rows(db, run, name)))
+        rows = await _with_labels(db, list(await kpi_lists.other_rows(db, run, name)))
     else:
         typed = {k: fold(v[len(PART) :]) for k, v in filters.items() if str(v).startswith(PART)}
         exact = DeviceFilter(**{k: v for k, v in filters.items() if k not in typed})
@@ -327,7 +344,7 @@ async def _list_book(db: AsyncSession, run: ReconRun, payload: dict[str, Any]) -
             for d in await kpi_lists.list_devices(db, run, name, exact, after_id=None, limit=None)
             if all(want in fold(TYPED[k](d)) for k, want in typed.items())
         ]
-        columns, rows = (*columns, *MARK_COLUMNS, CATEGORY_COLUMN), await _with_marks(db, rows)
+        columns, rows = (*columns, *ADDED_COLUMNS), await _with_marks(db, rows)
     cells = [[_list_cell(getattr(r, c)) for c in columns] for r in rows]
     return build_list(name, [_header(c) for c in columns], cells)
 

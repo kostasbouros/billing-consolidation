@@ -101,6 +101,6 @@ def test_power_bi_reads_the_own_categories(portal: Portal, db_url: str) -> None:
     assert named == [("Όμιλος", "Group", 44)]  # EXPECTED.md, "Own categories"
     assert moved == [(10,)]
     # New columns come last, so a report made before keeps working.
-    assert _columns(db_url, "device_month")[-2:] == ["created_date", "category_id"]
+    assert _columns(db_url, "device_month")[-3:-1] == ["created_date", "category_id"]
     assert _columns(db_url, "customer_month")[-2:] == ["flag", "own_category"]
     assert _columns(db_url, "rule_category") == ["id", "name_el", "name_en"]

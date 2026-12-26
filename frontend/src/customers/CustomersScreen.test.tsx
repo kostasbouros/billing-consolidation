@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { device } from "../devices/testing";
+import { DistributorsProvider } from "../imports/DistributorNames";
 import { ME_ADMIN } from "../testing/fakeApi";
 import { CustomersScreen } from "./CustomersScreen";
 
@@ -13,7 +14,7 @@ afterEach(() => {
 const MANAGER = { ...ME_ADMIN, id: 4, permissions: ["runs:read", "exports:create"] };
 const VIEWER = { ...ME_ADMIN, id: 5, permissions: ["runs:read"] };
 const customer = (key: string, fromAx: boolean, outcomes: Record<string, number>, more: object = {}) => ({
-  customer_key: key, customer_from_ax: fromAx, customer_name: key, td_devices: 0, ax_devices: 0, outcomes, gap: 0, flag: "ok", ...more,
+  customer_key: key, customer_from_ax: fromAx, customer_name: key, td_devices: 0, ax_devices: 0, outcomes, gap: 0, flag: "ok", distributors: [], ...more,
 });
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -218,4 +219,23 @@ test("a customer's devices in own categories are counted, and its flag says so",
   const at = screen.getAllByRole("columnheader").findIndex((h) => h.textContent === "Own category");
   expect(within(row).getAllByRole("cell")[at]!.textContent).toBe("10");
   expect(within(row).getAllByText("Own category")).toHaveLength(1);
+});
+
+test("a customer shows its distributors and can be filtered by one or by none", async () => {
+  customersApi({ customers: () => json({ items: [
+    customer("C1", true, {}, { distributors: [2, 1] }), customer("C2", false, {}, { distributors: [1] }), customer("C3", false, {}),
+  ], next_cursor: null }) });
+  const answer = globalThis.fetch;
+  vi.stubGlobal("fetch", async (input: Request) => (new URL(input.url).pathname === "/api/v1/distributors"
+    ? json([{ id: 1, name: "Kenya", removed: false }, { id: 2, name: "Brinks", removed: true }]) : answer(input)));
+  window.history.replaceState(null, "", "/#/customers?period=2026-11&run=12");
+  render(<DistributorsProvider on><CustomersScreen me={MANAGER} /></DistributorsProvider>);
+  const pick = await screen.findByLabelText("Distributor");
+  const names = () => rowsOf(screen.getByRole("table")).map((r) => within(r).getAllByRole("cell").map((c) => c.textContent)).map((c) => [c[0], c[3]]);
+  await waitFor(() => expect(names()).toEqual([["C1", "Brinks (removed), Kenya"], ["C2", "Kenya"], ["C3", "No distributor"]]));
+  expect(within(pick).getAllByRole("option").map((o) => o.textContent)).toEqual(["All", "Kenya", "Brinks (removed)", "No distributor"]);
+  fireEvent.change(pick, { target: { value: "1" } });
+  expect(names().map(([key]) => key)).toEqual(["C1", "C2"]);
+  fireEvent.change(pick, { target: { value: "none" } });
+  expect(names().map(([key]) => key)).toEqual(["C3"]);
 });
