@@ -14,7 +14,7 @@ Staging rows are never edited, so removing the newer file brings the older rows 
 
 from collections.abc import Hashable
 from dataclasses import fields
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -66,13 +66,23 @@ async def invoices_from_batches(db: AsyncSession, batch_ids: list[int]) -> list[
     return files[::-1]
 
 
-async def units_from_batches(db: AsyncSession, batch_ids: list[int]) -> UnitListing:
-    """The newest report's units, then those that only older ones have."""
+async def _dated(db: AsyncSession, batch_ids: list[int]) -> list[tuple[datetime, int]]:
+    """(report date, batch) of the unit listings, the newest report first."""
     batches = [await _batch(db, b) for b in batch_ids]
     dated = [(b.snapshot_at, b.id) for b in batches if b.snapshot_at is not None]
     if not dated or len(dated) < len(batches):
         raise LookupError(f"batches {batch_ids} are not all loaded unit listings")
-    dated.sort(reverse=True)
+    return sorted(dated, reverse=True)
+
+
+async def newest_listings(db: AsyncSession, batch_ids: list[int]) -> list[int]:
+    """The unit listings in the order that decides which one a unit's row comes from."""
+    return [batch_id for _, batch_id in await _dated(db, batch_ids)]
+
+
+async def units_from_batches(db: AsyncSession, batch_ids: list[int]) -> UnitListing:
+    """The newest report's units, then those that only older ones have."""
+    dated = await _dated(db, batch_ids)
     units: list[Unit] = []
     seen: set[str] = set()
     for _, batch_id in dated:

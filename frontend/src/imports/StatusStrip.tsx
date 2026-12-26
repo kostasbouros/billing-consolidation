@@ -16,10 +16,12 @@ const MOVING = ["queued", "running"];
 
 /** Which sources the month has, its latest run, and the two steps that follow: start a run,
  * publish a finished one. A locked month refuses both, and says so. */
-export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
+export function StatusStrip({ me, month, batches, distributors = false, onChanged, everyMs = 2000 }: {
   me: Me;
   month: Month;
   batches: Batch[];
+  /** There are distributors to choose from. */
+  distributors?: boolean;
   onChanged: () => void;
   everyMs?: number;
 }) {
@@ -120,6 +122,8 @@ export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
 
   const ready = new Set(batches.filter((b) => b.status === "ready").map((b) => b.source_type));
   const waiting = batches.filter((b) => b.status === "needs_review").length;
+  const unassigned = distributors ? batches.filter((b) =>
+    b.source_type === "invoice_3dt" && ["ready", "needs_review"].includes(b.status) && b.distributor_id === null).length : 0;
   const question = run ? t("imports.strip.publishAsk", { id: run.id, period: formatPeriod(month.period, i18n.language as Language) }) : "";
   return (
     <section className="strip panel">
@@ -133,6 +137,7 @@ export function StatusStrip({ me, month, batches, onChanged, everyMs = 2000 }: {
         ))}
       </ul>
       {waiting > 0 && !locked && <p className="waiting">{t("imports.strip.waiting", { count: waiting })}</p>}
+      {unassigned > 0 && !locked && <p className="waiting">{t("imports.distributor.missing", { count: unassigned })}</p>}
       {failed ? <p role="alert" className="error">{t("imports.strip.runsFailed")}</p>
         : run === undefined ? <p className="muted">{t("common.loading")}</p>
         : <p aria-live="polite">{run ? t(`imports.strip.${run.status}`, { id: run.id }) : t("imports.strip.noRun")}</p>}

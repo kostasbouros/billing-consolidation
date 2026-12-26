@@ -17,6 +17,7 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.db import distributors
 from app.db.batches import setting
 from app.db.engine_inputs import ax_from_batches, invoices_from_batches, units_from_batches
 from app.db.imports import copy_rows
@@ -32,6 +33,7 @@ from app.db.models import (
     RuleCategory,
 )
 from app.db.reference import load_rule_set
+from app.imports.invoice import InvoiceFile
 from app.imports.keys import device_key
 from app.imports.units import UnitListing
 from app.recon.engine import IntegrityReport, Outcome, Reconciliation, check_integrity, reconcile
@@ -54,9 +56,9 @@ async def _locked_run(db: AsyncSession, run_id: int) -> ReconRun:
 
 async def reconcile_run(
     db: AsyncSession, run: ReconRun, rules: EngineRuleSet | None = None
-) -> tuple[Reconciliation, UnitListing, dict[str, Any]]:
-    """The engine's result, the unit listing it used and the run's period_kpi values. Given
-    rules replace the run's rule set (the rules preview); nothing is written."""
+) -> tuple[Reconciliation, list[InvoiceFile], UnitListing, dict[str, Any]]:
+    """The engine's result, the invoices and the unit listing it used, and the run's period_kpi
+    values. Given rules replace the run's rule set (the rules preview); nothing is written."""
     if not run.unit_batch_ids:
         raise PermanentJobError(f"run {run.id} has no unit listing")
     invoices = await invoices_from_batches(db, list(run.td_batch_ids))
@@ -74,7 +76,7 @@ async def reconcile_run(
         customer_map=await customer_map(db),
     )
     silent_days = int(await setting(db, "silent_unit_days") or 90)
-    return result, units, kpis(result, ax.lines, silent_days)
+    return result, invoices, units, kpis(result, ax.lines, silent_days)
 
 
 def _counts(outcomes: list[Outcome]) -> dict[str, int]:
@@ -101,7 +103,10 @@ def totals(result: Reconciliation) -> dict[str, Any]:
 
 
 def _device_rows(
-    run_id: int, result: Reconciliation, category_id: dict[str, int]
+    run_id: int,
+    result: Reconciliation,
+    category_id: dict[str, int],
+    distributor_id: dict[str, int],
 ) -> list[dict[str, Any]]:
     return [
         {
@@ -132,6 +137,7 @@ def _device_rows(
             "sim": d.sim,
             "created_date": d.created_date,
             "category_id": None if d.category is None else category_id[d.category],
+            "distributor_id": distributor_id.get(d.device_key),
         }
         for d in result.devices
     ]
@@ -158,7 +164,11 @@ def _customer_rows(run_id: int, result: Reconciliation) -> list[dict[str, Any]]:
 
 
 def _active_rows(
-    run_id: int, result: Reconciliation, units: UnitListing, category_id: dict[str, int]
+    run_id: int,
+    result: Reconciliation,
+    units: UnitListing,
+    category_id: dict[str, int],
+    distributor_id: dict[str, int],
 ) -> list[dict[str, Any]]:
     product_type: dict[str, str | None] = {}
     for unit in units.units:
@@ -173,6 +183,7 @@ def _active_rows(
             "unit_name": a.unit_name,
             "product_type": product_type.get(a.device_key),
             "category_id": None if a.category is None else category_id[a.category],
+            "distributor_id": distributor_id.get(a.device_key),
         }
         for a in result.active_units
     ]
@@ -211,15 +222,18 @@ async def _store(
     run: ReconRun,
     result: Reconciliation,
     units: UnitListing,
+    distributor_id: dict[str, int],
     kpi: dict[str, Any],
     report: IntegrityReport,
 ) -> None:
     for model in RESULT_TABLES:
         await db.execute(delete(model).where(model.run_id == run.id))
     category_id = dict((await db.execute(select(RuleCategory.key, RuleCategory.id))).tuples().all())
-    await copy_rows(db, DeviceResult, _device_rows(run.id, result, category_id))
+    await copy_rows(db, DeviceResult, _device_rows(run.id, result, category_id, distributor_id))
     await copy_rows(db, CustomerResult, _customer_rows(run.id, result))
-    await copy_rows(db, ActiveUnitFinding, _active_rows(run.id, result, units, category_id))
+    await copy_rows(
+        db, ActiveUnitFinding, _active_rows(run.id, result, units, category_id, distributor_id)
+    )
     await copy_rows(db, BillingOverdueLine, await _overdue_rows(db, run, result))
     run.totals = totals(result) | {"kpi": kpi}
     run.integrity_ok = report.passed
@@ -250,9 +264,10 @@ def run_handler() -> Handler:
                 run = await _locked_run(db, run_id)
                 if run.status != "running":  # another worker finished it
                     return {"run_id": run_id, "status": run.status}
-                result, units, kpi = await reconcile_run(db, run)
+                result, invoices, units, kpi = await reconcile_run(db, run)
+                of_device = await distributors.of_run(db, run, result, invoices, units)
                 report = check_integrity(result)
-                await _store(db, run, result, units, kpi, report)
+                await _store(db, run, result, units, of_device, kpi, report)
         except Exception as exc:
             await _fail(sm, run_id)
             log.warning("run %s: failed: %s", run_id, type(exc).__name__)

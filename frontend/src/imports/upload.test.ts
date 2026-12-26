@@ -40,6 +40,12 @@ test("a file that is not AX sends no business line", async () => {
   expect(seen[0]?.fields).toEqual([["files", "invoice.xlsx"], ["period", "2026-11"]]);
 });
 
+test("a chosen distributor goes with the file", async () => {
+  const seen = serve(202, { batches: [{ batch_id: 33, job_id: 92, file_name: "invoice.xlsx" }] });
+  await uploadOne(new File(["x"], "invoice.xlsx"), "2026-11", null, "key-3", 7);
+  expect(seen[0]?.fields).toEqual([["files", "invoice.xlsx"], ["period", "2026-11"], ["distributor_id", "7"]]);
+});
+
 test("a refused file gives the server's reason", async () => {
   serve(409, { title: "invoice.xlsx was already imported", status: 409, batch_id: 7 });
   expect(await uploadOne(new File(["x"], "invoice.xlsx"), "2026-11", null, "k"))

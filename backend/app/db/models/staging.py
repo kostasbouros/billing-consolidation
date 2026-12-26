@@ -23,7 +23,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.models.base import Base, IdTimestamps
-from app.db.models.core import SOURCES, USER_FK, one_of
+from app.db.models.core import DISTRIBUTOR_FK, SOURCES, USER_FK, one_of
 
 SCHEMA = "staging"
 BATCH_STATUSES = (
@@ -63,6 +63,8 @@ class ImportBatch(IdTimestamps, Base):
     size_bytes: Mapped[int] = mapped_column(BigInteger)
     # AX business line chosen at upload for a CSV file, which has no sheet names.
     ax_entity: Mapped[str | None] = mapped_column(Text)
+    # Whose 3DTracking file it is, as a person said (ADR 0017); never set on an AX file.
+    distributor_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey(DISTRIBUTOR_FK))
     sheet_names: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     header_row: Mapped[int | None] = mapped_column(Integer)
     # How the columns were matched, when not by their exact names (app.db.column_match).

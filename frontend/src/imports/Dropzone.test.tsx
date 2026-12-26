@@ -119,3 +119,39 @@ test("a refused file tells the screen, so it can read the month again (it may ha
   fireEvent.click(screen.getByRole("button", { name: "Send 1 file" }));
   await waitFor(() => expect(onRefused).toHaveBeenCalledOnce());
 });
+
+const DISTRIBUTORS = [{ id: 1, name: "Kenya", removed: false }, { id: 2, name: "Brinks", removed: true }];
+
+test("each file goes with the distributor chosen for it, and an AX CSV with none", async () => {
+  const upload = vi.fn(async (): Promise<UploadOutcome> => ({ ok: true, batchId: 70 + upload.mock.calls.length }));
+  const onUploaded = vi.fn();
+  render(<Dropzone period="2026-11" locked={false} upload={upload} onUploaded={onUploaded} distributors={DISTRIBUTORS} />);
+  choose(file("kenya.xlsx"), file("units.xlsx"), file("ax.csv"));
+
+  const choice = screen.getByLabelText<HTMLSelectElement>("Distributor of kenya.xlsx (not for AX files)");
+  expect([...choice.options].map((o) => o.textContent)).toEqual(["No distributor", "Kenya"]); // not the removed one
+  fireEvent.change(choice, { target: { value: "1" } });
+  fireEvent.change(screen.getByLabelText("Distributor of ax.csv (not for AX files)"), { target: { value: "1" } });
+  fireEvent.change(screen.getByLabelText("Business line of ax.csv"), { target: { value: "41" } });
+  expect(screen.queryByLabelText("Distributor of ax.csv (not for AX files)")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Send 3 files" }));
+  await waitFor(() => expect(onUploaded).toHaveBeenCalledTimes(3));
+  expect((upload.mock.calls as unknown as unknown[][]).map((c) => c[4])).toEqual([1, null, null]);
+});
+
+test("without any distributor on the list there is no choice", () => {
+  render(<Dropzone period="2026-11" locked={false} upload={vi.fn()} onUploaded={vi.fn()} distributors={[DISTRIBUTORS[1]!]} />);
+  choose(file("kenya.xlsx"));
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+test("a sent file no longer shows what was chosen: the month's files say what counts", async () => {
+  render(<Dropzone period="2026-11" locked={false} upload={async () => ({ ok: true, batchId: 80 })} onUploaded={vi.fn()} distributors={DISTRIBUTORS} />);
+  choose(file("ax.xlsx"));
+  fireEvent.change(screen.getByLabelText("Distributor of ax.xlsx (not for AX files)"), { target: { value: "1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send 1 file" }));
+  expect(await screen.findByText("Sent")).toBeTruthy();
+  expect(screen.queryByText("Kenya")).toBeNull();
+  expect(screen.queryByRole("columnheader", { name: "Distributor" })).toBeNull();
+});

@@ -104,6 +104,27 @@
         "title": "AuditEntry",
         "type": "object"
       },
+      "BatchDistributorIn": {
+        "properties": {
+          "distributor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: none, as for a file of several",
+            "title": "Distributor Id"
+          }
+        },
+        "required": [
+          "distributor_id"
+        ],
+        "title": "BatchDistributorIn",
+        "type": "object"
+      },
       "BatchOut": {
         "properties": {
           "ax_entity": {
@@ -160,6 +181,18 @@
               }
             ],
             "title": "Detected Period"
+          },
+          "distributor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As in /distributors; never of an AX file",
+            "title": "Distributor Id"
           },
           "header_row": {
             "anyOf": [
@@ -292,6 +325,7 @@
           "size_bytes",
           "sha256",
           "ax_entity",
+          "distributor_id",
           "sheet_names",
           "header_row",
           "detected_period",
@@ -321,6 +355,18 @@
             ],
             "description": "AX business line (41 or 49); needed for an AX CSV",
             "title": "Ax Entity"
+          },
+          "distributor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whose 3DTracking files they are; an AX file has none",
+            "title": "Distributor Id"
           },
           "files": {
             "description": "One or more .xlsx or .csv files",
@@ -1847,6 +1893,59 @@
           "values"
         ],
         "title": "DimensionOut",
+        "type": "object"
+      },
+      "DistributorIn": {
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DistributorIn",
+        "type": "object"
+      },
+      "DistributorOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "removed": {
+            "description": "No longer offered; files and past months keep it",
+            "title": "Removed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "removed"
+        ],
+        "title": "DistributorOut",
+        "type": "object"
+      },
+      "DistributorRemoved": {
+        "properties": {
+          "kept": {
+            "description": "Hidden and not deleted, because a file or a run names it",
+            "title": "Kept",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kept"
+        ],
+        "title": "DistributorRemoved",
         "type": "object"
       },
       "EventOut": {
@@ -8956,6 +9055,254 @@
         ]
       }
     },
+    "/api/v1/distributors": {
+      "get": {
+        "operationId": "list_distributors_api_v1_distributors_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DistributorOut"
+                  },
+                  "title": "Response List Distributors Api V1 Distributors Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Distributors",
+        "tags": [
+          "distributors"
+        ]
+      },
+      "post": {
+        "description": "Adding the name of a removed distributor brings it back, with its files and months.",
+        "operationId": "add_distributor_api_v1_distributors_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributorIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Another distributor has this name"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Distributor",
+        "tags": [
+          "distributors"
+        ]
+      }
+    },
+    "/api/v1/distributors/{distributor_id}": {
+      "delete": {
+        "operationId": "remove_distributor_api_v1_distributors__distributor_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "distributor_id",
+            "required": true,
+            "schema": {
+              "title": "Distributor Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributorRemoved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Distributor",
+        "tags": [
+          "distributors"
+        ]
+      },
+      "patch": {
+        "description": "The new name shows everywhere, past months included.",
+        "operationId": "rename_distributor_api_v1_distributors__distributor_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "distributor_id",
+            "required": true,
+            "schema": {
+              "title": "Distributor Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributorIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Another distributor has this name"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename Distributor",
+        "tags": [
+          "distributors"
+        ]
+      }
+    },
     "/api/v1/exports/{export_id}": {
       "get": {
         "operationId": "get_export_api_v1_exports__export_id__get",
@@ -9722,6 +10069,81 @@
           }
         },
         "summary": "Confirm Import",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{batch_id}/distributor": {
+      "put": {
+        "description": "Say whose 3DTracking file it is. Counts from the next run; finished runs keep theirs.",
+        "operationId": "set_import_distributor_api_v1_imports__batch_id__distributor_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "portal_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchDistributorIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Import Distributor",
         "tags": [
           "imports"
         ]

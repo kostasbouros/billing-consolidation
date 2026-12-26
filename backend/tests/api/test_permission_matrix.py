@@ -62,6 +62,12 @@ TABLE: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/api/v1/imports/{batch_id}/columns"): PIPELINE,
     ("GET", "/api/v1/imports/{batch_id}/removal"): MANAGERS,
     ("DELETE", "/api/v1/imports/{batch_id}"): MANAGERS,
+    # Distributors: whoever uploads a file may say whose it is; the list is the managers'.
+    ("PUT", "/api/v1/imports/{batch_id}/distributor"): PIPELINE,
+    ("GET", "/api/v1/distributors"): EVERYONE,
+    ("POST", "/api/v1/distributors"): MANAGERS,
+    ("PATCH", "/api/v1/distributors/{distributor_id}"): MANAGERS,
+    ("DELETE", "/api/v1/distributors/{distributor_id}"): MANAGERS,
     ("GET", "/api/v1/import-profiles/{source_type}"): READ_IMPORTS,
     ("GET", "/api/v1/jobs/{job_id}"): READ_IMPORTS,
     # Runs and results: everyone with runs:read; the Viewer and Auditor see published runs only.

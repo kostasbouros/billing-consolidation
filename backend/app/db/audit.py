@@ -42,6 +42,7 @@ ALLOWED: dict[str, frozenset[str]] = {
             "sha256",
             "size_bytes",
             "ax_entity",
+            "distributor_id",
             "detected_period",
             "snapshot_at",
             "row_count",
@@ -118,6 +119,8 @@ ALLOWED: dict[str, frozenset[str]] = {
     "customer_alias": frozenset(
         _COMMON | {"source", "customer_id", "match_type", "confirmed_by", "confirmed", "cleared"}
     ),
+    # A distributor's name can be a company's, so it stays out, as category names do.
+    "distributor": frozenset(_COMMON | {"removed_at"}),
     "ui_language": frozenset(_COMMON | {"code", "enabled"}),
     # translate: how many texts were sent to the AI.
     "ui_text": frozenset(_COMMON | {"lang", "key", "text", "source", "translate"}),

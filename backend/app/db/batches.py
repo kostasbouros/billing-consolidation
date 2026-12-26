@@ -100,4 +100,6 @@ async def user_names(db: AsyncSession, ids: set[int]) -> dict[int, str]:
 
 
 async def lock_batch(db: AsyncSession, batch_id: int) -> ImportBatch | None:
-    return await db.scalar(select(ImportBatch).where(ImportBatch.id == batch_id).with_for_update())
+    query = select(ImportBatch).where(ImportBatch.id == batch_id).with_for_update()
+    # As it is now, also if this session read it before the lock.
+    return await db.scalar(query, execution_options={"populate_existing": True})

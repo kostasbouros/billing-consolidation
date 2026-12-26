@@ -93,6 +93,7 @@ def test_login_over_http_against_postgres(db_url: str) -> None:
             "dashboards:edit_default",
             "dashboards:read",
             "dashboards:share",
+            "distributors:edit",
             "exports:create",
             "imports:confirm",
             "imports:create",

@@ -245,6 +245,8 @@ def import_handler(upload_dir: Path) -> Handler:
                 await db.execute(insert(ImportIssue), _issue_rows(batch_id, issues))
             for name, value in values.items():
                 setattr(batch, name, value)
+            if batch.source_type == "ax":  # it holds every distributor's devices (ADR 0017)
+                batch.distributor_id = None
             batch.column_match = await matches.after_reading(db, batch, reading)
         log.info("import: batch %s loaded %s rows", batch_id, values["row_count"])
         return {"batch_id": batch_id, "status": "needs_review", "rows": values["row_count"]}

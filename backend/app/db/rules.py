@@ -171,7 +171,7 @@ async def published_run(db: AsyncSession, period: date) -> ReconRun | None:
 
 async def preview(db: AsyncSession, run: ReconRun, rules: EngineRuleSet) -> Preview:
     """The run's month re-reconciled in memory with the given rules; writes nothing."""
-    result, _, kpi_after = await reconcile_run(db, run, rules)
+    result, _, _, kpi_after = await reconcile_run(db, run, rules)
     stored_rows = (
         await db.execute(
             select(DeviceResult.device_key, DeviceResult.outcome, RuleCategory.key)

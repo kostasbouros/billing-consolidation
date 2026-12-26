@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
 import { AuditLog } from "./AuditLog";
+import { Distributors } from "./Distributors";
 import { Roles } from "./Roles";
 import { Settings } from "./Settings";
 import { Translations } from "./Translations";
@@ -13,6 +14,7 @@ export const ADMIN_PAGES = [
   { slug: "users", permission: "users:manage" },
   { slug: "roles", permission: "roles:read" },
   { slug: "settings", permission: "settings:read" },
+  { slug: "distributors", permission: "distributors:edit" },
   { slug: "translations", permission: "texts:edit" },
   { slug: "audit", permission: "audit:read" },
 ] as const;
@@ -62,6 +64,8 @@ function AdminPage({ slug, me }: { slug: Slug; me: Me }) {
       return <Roles />;
     case "settings":
       return <Settings canEdit={me.permissions.includes("settings:edit")} />;
+    case "distributors":
+      return <Distributors />;
     case "translations":
       return <Translations />;
     case "audit":

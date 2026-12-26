@@ -6,6 +6,7 @@ import type { Language } from "../i18n";
 import { formatPeriod } from "../i18n/format";
 import { FollowBatch } from "./BatchStage";
 import { ConfirmAll } from "./ConfirmAll";
+import { useDistributors } from "./distributors";
 import { Dropzone } from "./Dropzone";
 import { History } from "./History";
 import { MatchColumns } from "./MatchColumns";
@@ -28,6 +29,7 @@ export function ImportsScreen({ me }: { me: Me }) {
   const [version, setVersion] = useState(0);
   const [removed, setRemoved] = useState<number[]>([]);
   const [done, setDone] = useState<string | null>(null);
+  const distributors = useDistributors();
   const notice = useRef<HTMLParagraphElement>(null);
   const may = (p: string) => me.permissions.includes(p);
   const period = month?.period;
@@ -82,6 +84,8 @@ export function ImportsScreen({ me }: { me: Me }) {
   }
 
   const list = Array.isArray(batches) ? batches : [];
+  const known = Array.isArray(distributors) ? distributors : undefined;
+  const inUse = known?.some((d) => !d.removed) ?? false;
   const review = list.find((b) => b.id === reviewing && b.status === "needs_review");
   const toMatch = list.find((b) => b.id === matching && ["needs_mapping", "needs_review"].includes(b.status));
   const followed = list.find((b) => b.id === following);
@@ -93,11 +97,12 @@ export function ImportsScreen({ me }: { me: Me }) {
       <MonthBar me={me} onMonth={setMonth} refresh={version}
         onDeleted={(p) => setDone(t("imports.removal.monthDone", { period: formatPeriod(p, i18n.language as Language) }))} />
       <p role="status" ref={notice} tabIndex={-1} className="removed">{done}</p>
+      {distributors === "failed" && <p role="alert" className="error">{t("admin.distributors.failed")}</p>}
       {month && (
         <>
-          {may("runs:read") && <StatusStrip key={`${month.period}-${removed.length}`} me={me} month={month} batches={list} onChanged={reload} />}
+          {may("runs:read") && <StatusStrip key={`${month.period}-${removed.length}`} me={me} month={month} batches={list} distributors={inUse} onChanged={reload} />}
           {may("imports:create") && (
-            <Dropzone key={`drop-${month.period}`} period={month.period} locked={month.status === "locked"}
+            <Dropzone key={`drop-${month.period}`} period={month.period} locked={month.status === "locked"} distributors={known}
               onUploaded={() => undefined} onRefused={reload} sent={(id) => removed.includes(id) ? <span className="muted">{t("imports.removal.removed")}</span>
                 : <FollowBatch id={id} listed={list.find((b) => b.id === id)} onSettled={reload} onMatch={onMatch} />} />
           )}
@@ -110,6 +115,7 @@ export function ImportsScreen({ me }: { me: Me }) {
           )}
           {review && !toMatch && !followed && (
             <Preview key={review.id} batch={review} canConfirm={canConfirm}
+              noDistributor={inUse && review.source_type !== "ax" && review.distributor_id === null}
               joins={list.some((b) => b.status === "ready" && b.source_type === review.source_type)}
               onMatch={onMatch && (() => onMatch(review.id))}
               onChanged={() => { setReviewing(null); reload(); }} onRefused={reload} />
@@ -119,7 +125,8 @@ export function ImportsScreen({ me }: { me: Me }) {
             <ConfirmAll key={`confirm-${month.period}`} waiting={list.filter((b) => b.status === "needs_review")} onDone={reload} />
           )}
           <History batches={batches} canDownload={may("imports:download")} onReview={(id) => { setMatching(null); setReviewing(id); }} onMatch={onMatch}
-            onRemoved={may("imports:delete") ? fileRemoved : undefined} />
+            onRemoved={may("imports:delete") ? fileRemoved : undefined}
+            distributors={known} onDistributor={may("imports:create") && month.status !== "locked" ? reload : undefined} />
         </>
       )}
     </>

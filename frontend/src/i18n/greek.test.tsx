@@ -122,7 +122,7 @@ test("the imports screen in Greek has no English screen text", async () => {
     "GET /api/v1/runs": { status: 200, body: { items: [], next_cursor: null } },
     "GET /api/v1/imports": { status: 200, body: { items: [{
       id: 31, period: "2026-11", status: "needs_review", source_type: "ax", original_filename: "ax.xlsx", size_bytes: 1,
-      sha256: "s", ax_entity: null, sheet_names: null, header_row: null, detected_period: null, snapshot_at: null,
+      sha256: "s", ax_entity: null, distributor_id: null, sheet_names: null, header_row: null, detected_period: null, snapshot_at: null,
       row_count: 10, rejected_count: 0, uploaded_by: 1, uploaded_at: "2026-12-01T08:00:00Z", confirmed_by: null,
       confirmed_at: null, superseded_by: null }], next_cursor: null } },
   });
