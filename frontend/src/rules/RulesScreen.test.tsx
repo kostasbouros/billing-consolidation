@@ -370,9 +370,11 @@ test("Applies to starts at All devices and is offered for own categories only", 
   const applies = await screen.findByLabelText("What rule 2 applies to");
   expect((applies as HTMLSelectElement).selectedOptions[0]!.textContent).toBe("All devices");
   expect(screen.queryByLabelText("What rule 1 applies to")).toBeNull();
-  fireEvent.change(applies, { target: { value: "no_match" } });
+  expect(options("What rule 2 applies to")).toEqual(["all", "no_match", "td_only"]);
+  expect([...(applies as HTMLSelectElement).options].at(-1)!.textContent).toBe("Only 3DT devices without a match");
+  fireEvent.change(applies, { target: { value: "td_only" } });
   preview();
-  await waitFor(() => expect(sentDraft(api)?.rules[1]).toMatchObject({ applies_to: "no_match" }));
+  await waitFor(() => expect(sentDraft(api)?.rules[1]).toMatchObject({ applies_to: "td_only" }));
 });
 
 test("AX product is offered in an own category, which also reaches billed devices", async () => {

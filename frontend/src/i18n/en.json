@@ -1326,7 +1326,8 @@
     "appliesOf": "What rule {{n}} applies to",
     "applies": {
       "all": "All devices",
-      "no_match": "Only devices without a match"
+      "no_match": "Only devices without a match",
+      "td_only": "Only 3DT devices without a match"
     }
   },
   "mappings": {

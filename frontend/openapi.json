@@ -4685,10 +4685,11 @@
         "properties": {
           "applies_to": {
             "default": "all",
-            "description": "With category 'own': all devices, or those without a match",
+            "description": "With category 'own': all devices, those without a match, or only those of them on the 3DT invoice (td_only)",
             "enum": [
               "all",
-              "no_match"
+              "no_match",
+              "td_only"
             ],
             "title": "Applies To",
             "type": "string"

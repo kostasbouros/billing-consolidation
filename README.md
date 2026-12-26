@@ -244,8 +244,8 @@ the field never meets the condition. A `disregard` rule is one
 
 Users can add categories of their own (ADR 0016). A version lists them in `categories`, in the order they
 are tried; the first with a matching rule wins. Their rules have the category `own` and name one by its key,
-may also test `ax_product`, and reach every device that meets them, or with `"applies_to": "no_match"` only
-Unexplained and AX only ones. A matched device keeps its outcome and also gets the category; an Unexplained or AX
+may also test `ax_product`, and reach every device that meets them. With `"applies_to": "no_match"` they reach
+only Unexplained and AX only ones, and with `"td_only"` only Unexplained ones, so AX only devices still show. A matched device keeps its outcome and also gets the category; an Unexplained or AX
 only one becomes `own_category`.
 
 ```json

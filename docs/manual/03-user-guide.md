@@ -178,7 +178,7 @@ Older versions can be opened read-only.
 **Your own categories** (Billing manager), for example one for a whole customer:
 
 1. Under **Categories**, choose **Add category** and type its Greek and English names.
-2. Choose **Add rule**. In **Category** pick your category, and in **Applies to** pick *All devices* or *Only devices without a match*.
+2. Choose **Add rule**. In **Category** pick your category, and in **Applies to** pick *All devices*, *Only devices without a match* (Unexplained and AX only), or *Only 3DT devices without a match* (Unexplained; AX only devices stay as they are).
 3. Set the condition, for example customer *is* Example Transport. An own category can also test the AX product. ![A rule for an own category](img/U-64-own-category-rule.jpg)
 4. **Preview**. *Devices per category* counts every device the category reaches, matched ones included. The figures above it show how many leave Unexplained and AX only.
 5. Save, then run and publish each month you want changed, oldest first.

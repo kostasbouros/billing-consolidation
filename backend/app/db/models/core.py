@@ -212,7 +212,7 @@ class Rule(IdTimestamps, Base):
     __table_args__ = (
         UniqueConstraint("rule_set_id", "category", "position"),
         one_of("category", RULE_CATEGORIES),
-        one_of("applies_to", ("all", "no_match")),
+        one_of("applies_to", ("all", "no_match", "td_only")),
         CheckConstraint("(category = 'own') = (own_category_id IS NOT NULL)", name="own_category"),
         CheckConstraint("extract(day from valid_from) = 1", name="valid_from_first_of_month"),
         CheckConstraint("extract(day from valid_to) = 1", name="valid_to_first_of_month"),

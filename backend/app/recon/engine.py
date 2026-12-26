@@ -20,7 +20,7 @@ from app.recon.rules import Category, Facts, FieldName, RuleSet
 
 CHARGE = "ΧΡΕΩΣΗ"
 # Recorded on each run. Raise it with any change that can alter a result.
-ENGINE_VERSION = "3"
+ENGINE_VERSION = "4"
 
 
 class Outcome(StrEnum):
@@ -441,7 +441,7 @@ def reconcile(
     if rules.own:
         for key in outcome:
             has_match = outcome[key] not in (Outcome.UNEXPLAINED, Outcome.AX_ONLY)
-            own = rules.own_category(facts(key), period, has_match=has_match)
+            own = rules.own_category(facts(key), period, has_match=has_match, on_invoice=key in td)
             if own is None:
                 continue
             category_of[key] = own
@@ -492,7 +492,7 @@ def reconcile(
             found = ActiveFinding.G4S_INTERNAL
         elif category is not None:
             found = ActiveFinding(category.value)
-        elif own := rules.own_category(facts(key), period, has_match=False):
+        elif own := rules.own_category(facts(key), period, has_match=False, on_invoice=False):
             found = ActiveFinding.OWN_CATEGORY
         elif unit_names & ax_any_names:
             found = ActiveFinding.VEHICLE_BILLED_OTHER_SERIAL

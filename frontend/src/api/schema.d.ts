@@ -3238,11 +3238,11 @@ export interface components {
         RuleIo: {
             /**
              * Applies To
-             * @description With category 'own': all devices, or those without a match
+             * @description With category 'own': all devices, those without a match, or only those of them on the 3DT invoice (td_only)
              * @default all
              * @enum {string}
              */
-            applies_to: "all" | "no_match";
+            applies_to: "all" | "no_match" | "td_only";
             /**
              * Category
              * @enum {string}

@@ -76,7 +76,7 @@ export function RuleEditor({ rule, n, categories, run, onChange, onRemove }: {
         {rule.category === "own" && (
           <select className="applies-to" aria-label={t("rules.appliesOf", { n })} value={rule.applies_to}
             onChange={(e) => set({ applies_to: e.target.value as Rule["applies_to"] })}>
-            {(["all", "no_match"] as const).map((a) => <option key={a} value={a}>{t(`rules.applies.${a}`)}</option>)}
+            {(["all", "no_match", "td_only"] as const).map((a) => <option key={a} value={a}>{t(`rules.applies.${a}`)}</option>)}
           </select>
         )}
       </td>
